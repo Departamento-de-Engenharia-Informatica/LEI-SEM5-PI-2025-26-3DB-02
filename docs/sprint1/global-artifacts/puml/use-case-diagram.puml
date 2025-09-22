@@ -1,0 +1,50 @@
+@startuml
+title APBA Smart Port – Use Case Diagram
+
+actor "Port Authority Officer" as PAO
+actor "Shipping Agent Representative" as SAR
+actor "Logistics Operator" as LO
+actor "Administrator" as ADM
+
+rectangle "APBA Smart Port System" {
+  usecase "Register Vessel Type" as UC_VT
+  usecase "Register/Update Vessel" as UC_V
+  usecase "Submit Vessel Visit Notification" as UC_SVVN
+  usecase "Update In-Progress Notification" as UC_UPD_VVN
+  usecase "View Notification Status" as UC_VIEW_STATUS
+  usecase "Review & Approve/Reject Notification\n(assign dock)" as UC_REVIEW
+  usecase "Manage Docks" as UC_DOCKS
+  usecase "Manage Storage Areas" as UC_STORAGE
+
+  usecase "Manage Operating Staff\n(create/update/deactivate)" as UC_STAFF
+  usecase "Manage Physical Resources\n(cranes, trucks, equipment)" as UC_RES
+  usecase "Manage Qualifications" as UC_QUAL
+  usecase "Plan & Schedule Operations\n(resource/staff allocation, sequencing)" as UC_SCHEDULE
+
+  usecase "Administer Users & Roles" as UC_ADMIN
+}
+
+' Shipping Agent Representative
+SAR --> UC_SVVN
+SAR --> UC_UPD_VVN
+SAR --> UC_VIEW_STATUS
+
+' Port Authority Officer
+PAO --> UC_VT
+PAO --> UC_V
+PAO --> UC_REVIEW
+PAO --> UC_DOCKS
+PAO --> UC_STORAGE
+PAO --> UC_VIEW_STATUS
+
+' Logistics Operator
+LO --> UC_STAFF
+LO --> UC_RES
+LO --> UC_QUAL
+LO --> UC_SCHEDULE
+LO --> UC_VIEW_STATUS
+
+' Administrator
+ADM --> UC_ADMIN
+
+@enduml

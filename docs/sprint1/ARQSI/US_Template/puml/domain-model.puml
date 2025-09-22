@@ -1,0 +1,294 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+Title Domain Model - Shodrone
+
+'IDENTITY & ACCESS MANAGEMENT'
+
+package "Identity & Access Management" {
+    class User <<entity>> {
+       UserId : string
+       Name : string
+       PhoneNumber : string
+       Password : string
+       Active : boolean
+    }
+
+    class Role <<value object>> {
+        RoleName : string
+        RoleId : string
+    }
+
+    class Email <<value object>> {
+       EmailShodrone : shodrone.com
+       Email : string
+    }
+
+    note right of User
+      Represents an authenticated user
+      of the system (staff or customer).
+    end note
+
+    Note right of Email
+      Either have an email from the
+      ShowDrone domain
+      or have a normal domain email
+      (Customer Representative).
+    end note
+}
+
+'CUSTOMER MANAGEMENT'
+
+package "Customer Management" {
+    class Customer <<entity>> {
+        CompanyName : string
+    }
+
+    class CustomerType <<enum>> {
+        Public
+        Private
+        NGO
+        Startup
+    }
+
+    class Address <<value object>> {
+        Address : string
+    }
+
+    class VATNumber <<value object>> {
+        VATNumber : string
+    }
+
+    class CustomerRepresentative <<entity>> {
+       Name : string
+       Position: string
+       Active : boolean
+    }
+
+    enum CustomerStatus <<enum>> {
+        Regular
+        Deleted
+        Created
+        VIP
+        Infrigement
+    }
+
+    note right of Customer
+      Represents an organization that requests
+      drone shows. Identified by VAT.
+    end note
+
+    Note right of CustomerRepresentative
+       A person who represents an organization
+        that requests drone shows.
+        Identified by a unique ID.
+    end note
+}
+
+'SHOW MANAGEMENT'
+
+package "Show Management" {
+    class ShowRequest <<entity>> {
+        Date : Datetime
+        Time : Timestamp
+    }
+
+    class NumberOfDrones <<value object>>{
+        NumberMaxOfDrones : integer
+    }
+
+    class Show <<entity>> {
+       ShowId : string
+    }
+
+    class Place <<value object>> {
+       Place : string
+    }
+
+    class ShowDescription <<value object>> {
+       Description : string
+       ExclusivityRequirements : string
+    }
+
+    class ShowProposal <<entity>> {
+        Date : Datetime
+        Time : Timestamp
+    }
+
+    enum ShowStatus <<enum>> {
+        Pending
+        Approved
+        Canceled
+        Rejected
+        Completed
+        Testing
+        Tested
+    }
+
+    note right of ShowRequest
+      Request made by a customer to design or perform
+      a drone show. Can only have the status : Pending, Canceled, Rejected and Completed
+    end note
+
+    Note right of ShowProposal
+      Proposal created by Shodrone
+      with the figures and details
+      of the requested show.
+      Can only have the status :
+      Pending, Approved,
+      Canceled, Rejected,
+      Testing or Tested
+    end note
+
+    Note right of Show
+      Represents a confirmed show.
+      It results from an accepted ShowProposal
+      (status marked as "Approved").
+    end note
+}
+
+package "Figure Management"{
+    class Figure <<entity>> {
+        Name : string
+    }
+
+    class FigureVersion <<value object>> {
+            Name : string
+    }
+
+    enum FigureMode <<enum>> {
+        Static
+        Dynamic
+    }
+
+    enum FigureStatus <<enum>> {
+        Active
+        Pending
+        Decommissioned
+    }
+
+        Note right of Figure
+          A drone formation, static or dynamic.
+          May be exclusive to a customer.
+        end note
+}
+
+'DRONE MANAGEMENT'
+
+package "Drone Management" {
+    class DroneType <<entity>> {
+        Name : string
+    }
+
+    class DroneModel <<value object>> {
+        Name : string
+    }
+
+    class Drone <<entity>> {
+        Name : string
+    }
+
+    enum DroneStatus <<enum>> {
+        Removed
+        Active
+        In Maintenance
+        Damaged
+    }
+
+    note right of Drone
+      Represents a physical drone in inventory.
+      Has a unique ID.
+    end note
+
+    Note right of DroneType
+          Represents a type of
+          physical drone
+          in inventory.
+          Has a unique type ID.
+    end note
+}
+
+'SIMULATION & TESTING'
+
+package "Simulation & Testing" {
+    class Simulation <<entity>> {
+        SimulationDescription : string
+    }
+
+    class ErrorDetection <<value object>> {
+        ErrorDetectionId : string
+        Time : Timestamp
+        ErrorDescription: string
+    }
+
+    enum SimulationStatus <<enum>> {
+        Approved
+        Failed
+        Pending
+        Running
+    }
+
+    note right of Simulation
+      Tests safety and execution of a figure or show
+      via simulated environment.
+    end note
+}
+
+    class Duration <<value object>> {
+       Duration : integer
+    }
+
+'RELACIONAMENTOS'
+
+User "1" --> "1" Email : has
+User "1" --> "1..*" Role : has
+Customer "1" --> "1" Email : has
+CustomerRepresentative "1" --> "1" User : is linked to
+CustomerRepresentative "1..*" --> "1" Customer : represents
+
+Customer "1" --> "1" VATNumber : has
+Customer "1" --> "1" Address : has
+Customer "0..*" --> "1" CustomerStatus : has
+Customer "1" --> "0..*" ShowRequest : does
+Customer "0..*" --> "1" Figure : created / owns (exclusive)
+
+ShowProposal "0..*" --> "1" ShowStatus : has
+ShowRequest "0..*" --> "1" ShowStatus : has
+Show "1" <-- "1" ShowProposal : generates (when approved)
+
+Figure "1" --> "1..*" FigureVersion : has
+FigureVersion "0..*" --> "1" FigureMode : has
+FigureVersion "0..*" --> "1" FigureStatus : has
+FigureVersion "0..*" --> "1" Duration : has
+Figure "0..*" --> "1" DroneType : composed of
+FigureVersion "0..*" --> "1..*" Simulation : is tested in
+
+Simulation "1" --> "1" SimulationStatus : has
+Simulation "1..*" <-- "1" ShowProposal : is simulated / tested
+
+Drone "1" --> "1" DroneStatus : has
+DroneType "1" --> "1..*" Drone : has
+Drone "0..*" --> "1" DroneModel : has
+DroneType "1" --> "1..*" DroneModel : has
+
+ShowRequest "1" <--> "1..*" ShowProposal : generates / has
+ShowProposal "0..*" --> "1..*" Figure : includes
+ShowRequest "0..*" --> "1..*" Figure : includes
+ShowRequest "0..*" --> "1" Duration : has
+ShowProposal "0..*" --> "1" Duration : has
+ShowRequest "0..*" --> "1" NumberOfDrones : have
+ShowRequest "0..*" --> "1" Place : at
+ShowProposal "0..*" --> "1" NumberOfDrones : have
+ShowProposal "0..*" --> "1" Place : at
+ShowRequest "1" --> "1" ShowDescription : has
+ShowProposal "1" --> "1" ShowDescription : has
+
+ErrorDetection "1..*" <-- "1" Simulation : tracks
+Customer "0..*" --> "1" CustomerType : have
+
+@enduml
