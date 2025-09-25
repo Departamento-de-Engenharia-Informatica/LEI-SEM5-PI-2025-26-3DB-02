@@ -3,10 +3,21 @@ title Domain Model
 
 class VesselType {
   +name: String
-  +capacityTEU: int
-  +maxRows: int
-  +maxBays: int
-  +maxTiers: int
+  +TEUcapacity: int
+  +containersSpaceStruct: ContainersSpaceStruct
+  +dimensions: Dimension  
+}
+
+class ContainersSpaceStruct {
+  +rows: int
+  +bays: int
+  +tiers: int
+}
+
+class Dimension {
+  +length: int
+  +width: int
+  +height: int
 }
 
 class Vessel {
@@ -16,12 +27,12 @@ class Vessel {
 
 class ShippingAgentOrg {
   +id: String
-  +legalName: String
+  +name: String
   +taxNumber: String
-  +address: String
+  +associatedVessel: Vessel
 }
 
-class Representative {
+class ShippingAgentRepresentative {
   +citizenId: String
   +name: String
   +email: String
@@ -31,37 +42,99 @@ class Representative {
 class VesselVisit {
   +ETA: DateTime
   +ETD: DateTime
-  +status: VisitStatus   (IN_PROGRESS | SUBMITTED | APPROVED | REJECTED)
-  +decisionReason: String
+  +cargoManifest: CargoManifest
+  +status: VisitStatus 
+  +justification: String (NOT NULL IF VisitStatus is REJECTED)
+  +dock: Dock (NOT NULL IF VisitStatus is APPROVED)
+  +basicInformation: BasicInformation
+  +specialRequirements: String
+}
+
+enum VisitStatus {
+  +IN_PROGRESS
+  +APPROVED
+  +REJECTED
+} 
+
+class BasicInformation {
+  +captainName: String
+  +crewMembersNumber: int
 }
 
 class Dock {
   +code: String
   +name: String
+  +availability: AvailabilityTypes
   +location: String
   +lengthM: float
   +depthM: float
   +maxDraftM: float
 }
 
+class ScalingRequest {
+  +request: String
+  +representative: ShippingAgentRepresentative
+  +active: Boolean    (Accepted | Rejected)
+}
+
 class CargoManifest {
-  +kind: ManifestKind    (LOADING | UNLOADING)
+  +cargoManifestId: int 
+  +cargoType: CargoType
+  +containers: Container
+  +containersSpaceStruct: ContainersSpaceStruct 
+  +description: String
 }
 
-class CargoManifestEntry {
+class Container {
   +containerId: String   (ISO 6346:2022 válido)
-  +cargoType: String     (GENERAL | REEFER | HAZMAT | OVERSIZE)
-  +bay: int
-  +row: int
-  +tier: int
 }
 
-VesselType        "1"     -- "0..*" Vessel            : classifies >
-Representative    "1"     -- "0..*" VesselVisit       : submits >
-ShippingAgentOrg  "1"     -- "0..*" Representative    : employs >
-Vessel            "1"     -- "0..*" VesselVisit       : has visits >
-VesselVisit       "0..1"  -- "1"     Dock             : assigned to >
-VesselVisit       "1"     -- "0..2"  CargoManifest    : includes >
-CargoManifest     "1" *-- "1..*" CargoManifestEntry   : contains >
+enum CargoType {
+  +GENERAL
+  +REEFER
+  +HAZMAT
+  +OVERSIZE
+}
+
+
+class Resources {
+  +resourcesId: String
+  +name: String
+  +type: ResourcesType
+  +period: AvailabilityShift
+  +availability: AvailabilityTypes
+  +requirements: Requirements
+  +setupTime: DateTime  
+}
+
+enum ResourcesType {
+  +FIXED
+  +MOBILE
+}
+
+enum AvailabilityTypes {
+  +ACTIVE
+  +INACTIVE
+  +OUT_OF_SERVICE
+}
+class AvailabilityShift {
+  +shiftStart: DateTime
+  +shiftEnd: DateTime
+}
+
+enum Requirements {
+  +HeavyVehicleLicense
+  +CertifiedCraneOperator
+  + ...
+}
+
+class OperationalStaff {
+  +Id: String
+  +Name: String
+  +period: AvailabilityShift
+  +availability: AvailabilityTypes
+  +certificates: Requirements
+}
+
 
 @enduml
