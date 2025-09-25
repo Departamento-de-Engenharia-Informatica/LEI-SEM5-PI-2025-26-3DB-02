@@ -109,7 +109,9 @@ The domain model is divided into **Bounded Contexts**:
 - **Operations Management** → Docks, StorageAreas, CargoOperations. 
 - **Access & Identity** → Users, Roles, Authentication.
 
-#### 4.2 UML Diagrams
+![Domain Model](svg/domain-model.svg)
+
+### 4.2 UML Diagrams
 
 - Domain Model (class diagram with entities, aggregates, and relationships). 
 - Sequence diagrams for main workflows (submit notification, approve notification, allocate resources).

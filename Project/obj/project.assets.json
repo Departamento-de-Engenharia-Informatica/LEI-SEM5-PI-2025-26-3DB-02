@@ -805,19 +805,19 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\Acer\\.nuget\\packages\\": {}
+    "C:\\Users\\diogo\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Acer\\IdeaProjects\\VS Code\\LEI-SEM5-PI-2025-26-3DB-02\\Project\\DDDNetCore.csproj",
+      "projectUniqueName": "C:\\Users\\diogo\\IdeaProjects\\LEI-SEM5-PI-2025-26-3DB-02\\Project\\DDDNetCore.csproj",
       "projectName": "DDDNetCore",
-      "projectPath": "C:\\Users\\Acer\\IdeaProjects\\VS Code\\LEI-SEM5-PI-2025-26-3DB-02\\Project\\DDDNetCore.csproj",
-      "packagesPath": "C:\\Users\\Acer\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Acer\\IdeaProjects\\VS Code\\LEI-SEM5-PI-2025-26-3DB-02\\Project\\obj\\",
+      "projectPath": "C:\\Users\\diogo\\IdeaProjects\\LEI-SEM5-PI-2025-26-3DB-02\\Project\\DDDNetCore.csproj",
+      "packagesPath": "C:\\Users\\diogo\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\diogo\\IdeaProjects\\LEI-SEM5-PI-2025-26-3DB-02\\Project\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\Acer\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "C:\\Users\\diogo\\AppData\\Roaming\\NuGet\\NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net9.0"
