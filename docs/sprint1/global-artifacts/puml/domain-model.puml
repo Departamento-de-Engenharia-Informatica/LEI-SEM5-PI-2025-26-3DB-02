@@ -1,0 +1,67 @@
+@startuml
+title Domain Model
+
+class VesselType {
+  +name: String
+  +capacityTEU: int
+  +maxRows: int
+  +maxBays: int
+  +maxTiers: int
+}
+
+class Vessel {
+  +imo: String
+  +name: String
+}
+
+class ShippingAgentOrg {
+  +id: String
+  +legalName: String
+  +taxNumber: String
+  +address: String
+}
+
+class Representative {
+  +citizenId: String
+  +name: String
+  +email: String
+  +phone: String
+}
+
+class VesselVisit {
+  +ETA: DateTime
+  +ETD: DateTime
+  +status: VisitStatus   (IN_PROGRESS | SUBMITTED | APPROVED | REJECTED)
+  +decisionReason: String
+}
+
+class Dock {
+  +code: String
+  +name: String
+  +location: String
+  +lengthM: float
+  +depthM: float
+  +maxDraftM: float
+}
+
+class CargoManifest {
+  +kind: ManifestKind    (LOADING | UNLOADING)
+}
+
+class CargoManifestEntry {
+  +containerId: String   (ISO 6346:2022 válido)
+  +cargoType: String     (GENERAL | REEFER | HAZMAT | OVERSIZE)
+  +bay: int
+  +row: int
+  +tier: int
+}
+
+VesselType        "1"     -- "0..*" Vessel            : classifies >
+Representative    "1"     -- "0..*" VesselVisit       : submits >
+ShippingAgentOrg  "1"     -- "0..*" Representative    : employs >
+Vessel            "1"     -- "0..*" VesselVisit       : has visits >
+VesselVisit       "0..1"  -- "1"     Dock             : assigned to >
+VesselVisit       "1"     -- "0..2"  CargoManifest    : includes >
+CargoManifest     "1" *-- "1..*" CargoManifestEntry   : contains >
+
+@enduml
