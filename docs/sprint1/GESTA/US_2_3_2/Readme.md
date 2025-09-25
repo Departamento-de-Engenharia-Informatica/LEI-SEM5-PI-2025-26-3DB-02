@@ -11,6 +11,8 @@ The task focuses on interpreting the **organizational chart**, identifying forma
 **informal structures**, understanding hierarchical levels, and evaluating **decision-making 
 flexibility** and the **capacity for organizational adaptation**.
 
+---
+
 ## 2. Requirements
 
 **US 2.3.2 – As a Project Manager, I want the team to analyze the 
@@ -26,6 +28,8 @@ between line and staff positions.
 - US 2.3.2.5 – Highlight the organization’s ability to adapt to environmental, technological, 
 and market changes.
 
+---
+
 ## 3. Analysis
 
 ### 3.1 Organizational Chart & Hierarchical Structure
@@ -40,7 +44,7 @@ with sector-specific divisions across **8 major areas, 13 departments, and 19 su
 
 - **Formal structure**: represented by the official organizational chart, defining roles, responsibilities, and reporting lines. 
 - **Informal structure**: emerges through social interactions, direct communication channels, and spontaneous collaboration networks. 
-  - Examples include inter-departmental cooperation outside hierarchical chains, informal leadership figures, and spontaneous problem-solving teams. 
+  - Examples include interdepartmental cooperation outside hierarchical chains, informal leadership figures, and spontaneous problem-solving teams. 
   - Events such as the **Virgen del Carmen** procession or participation in staff exchange programs foster informal networks that enhance trust and collaboration.
 
 ### 3.3 Flexibility and Rigidity in Decision-Making
@@ -63,9 +67,9 @@ and diversify economic activity.
 - **Digital transformation**: Development of smart inspection and document tracking systems to 
 enhance efficiency and transparency. |
 
-## 4. Design
+---
 
-### Key Findings
+## 4. Key Findings
 
 - The APBA combines **formal hierarchical control** with **informal collaboration networks** 
 that strengthen communication and innovation. 
@@ -73,6 +77,8 @@ that strengthen communication and innovation.
 **flexible operational responses**, allowing rapid adaptation without compromising governance. 
 - Initiatives in sustainability, digitalization, and international collaboration 
 illustrate a **proactive capacity to adapt** to regulatory, technological, and market changes.
+
+---
 
 ## 5. Observations
 
@@ -82,6 +88,8 @@ future systems aligned with their internal processes.
 **knowledge flow, innovation, and change management**. 
 - The APBA’s adaptability positions it as a resilient and future-oriented organization, 
 capable of responding to emerging challenges in the global maritime and logistics ecosystem.
+
+---
 
 ## 6. References
 
