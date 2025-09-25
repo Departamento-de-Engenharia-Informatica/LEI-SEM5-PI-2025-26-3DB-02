@@ -1,11 +1,9 @@
 @startuml
-title Domain Model
+title Domain Model – APBA Smart Port Management System
 
 class VesselType {
   +name: String
   +TEUcapacity: int
-  +containersSpaceStruct: ContainersSpaceStruct
-  +dimensions: Dimension  
 }
 
 class ContainersSpaceStruct {
@@ -29,7 +27,6 @@ class ShippingAgentOrg {
   +id: String
   +name: String
   +taxNumber: String
-  +associatedVessel: Vessel
 }
 
 class ShippingAgentRepresentative {
@@ -42,12 +39,9 @@ class ShippingAgentRepresentative {
 class VesselVisit {
   +ETA: DateTime
   +ETD: DateTime
-  +cargoManifest: CargoManifest
-  +status: VisitStatus 
+  +specialRequirements: String
   +justification: String (NOT NULL IF VisitStatus is REJECTED)
   +dock: Dock (NOT NULL IF VisitStatus is APPROVED)
-  +basicInformation: BasicInformation
-  +specialRequirements: String
 }
 
 enum VisitStatus {
@@ -64,7 +58,6 @@ class BasicInformation {
 class Dock {
   +code: String
   +name: String
-  +availability: AvailabilityTypes
   +location: String
   +lengthM: float
   +depthM: float
@@ -73,15 +66,11 @@ class Dock {
 
 class ScalingRequest {
   +request: String
-  +representative: ShippingAgentRepresentative
   +active: Boolean    (Accepted | Rejected)
 }
 
 class CargoManifest {
-  +cargoManifestId: int 
-  +cargoType: CargoType
-  +containers: Container
-  +containersSpaceStruct: ContainersSpaceStruct 
+  +cargoManifestId: int
   +description: String
 }
 
@@ -97,44 +86,82 @@ enum CargoType {
 }
 
 
-class Resources {
-  +resourcesId: String
+class Resource {
+  +resourceId: String
   +name: String
-  +type: ResourcesType
-  +period: AvailabilityShift
-  +availability: AvailabilityTypes
-  +requirements: Requirements
   +setupTime: DateTime  
 }
 
-enum ResourcesType {
+enum ResourceType {
   +FIXED
   +MOBILE
 }
 
-enum AvailabilityTypes {
+enum AvailabilityType {
   +ACTIVE
   +INACTIVE
   +OUT_OF_SERVICE
 }
+
+class StorageType{
+  +YARD
+  +WAREHOUSE
+}
+
 class AvailabilityShift {
   +shiftStart: DateTime
   +shiftEnd: DateTime
 }
 
 enum Requirements {
-  +HeavyVehicleLicense
-  +CertifiedCraneOperator
-  + ...
+  +HEAVY_VEHICLE_LICENSE
+  +CERTIFIED_CRANE_OPERATOR
 }
 
 class OperationalStaff {
-  +Id: String
-  +Name: String
-  +period: AvailabilityShift
-  +availability: AvailabilityTypes
-  +certificates: Requirements
+  +id: String
+  +name: String
 }
 
+class StorageArea{
+  +id: String
+  +location: String
+  +maximumCapacity: int (in TEUs)
+  +currentOccupancy: int (in TEUs)
+  +complementaryInformation: String
+}
 
+Resource --> "1" ResourceType : has
+Resource --> "1..*" Requirements : has
+Resource --> "1" AvailabilityType : has
+Resource --> "1" AvailabilityShift : has
+
+OperationalStaff --> "1..*" Requirements : has
+OperationalStaff --> "1" AvailabilityShift : has
+OperationalStaff --> "1" AvailabilityType : has
+
+StorageArea --> "1" StorageType : has
+
+ShippingAgentOrg --> "1" Vessel : has
+ShippingAgentOrg --> "1..*" ShippingAgentRepresentative : has
+ShippingAgentRepresentative --> "1" ScalingRequest : makes
+ShippingAgentRepresentative --> "1..*" VesselVisit : makes
+
+VesselVisit --> "1" VisitStatus : has
+VesselVisit --> "1" CargoManifest : have
+VesselVisit --> "1" BasicInformation : have
+VesselVisit --> "1" Dock : is assigned
+
+Dock "1" <--> "1..*" Resource : uses
+Dock "1" <--> "1..*" StorageArea : uses
+Dock --> "1..*" AvailabilityType : has
+
+CargoManifest --> "1" CargoType : has
+CargoManifest --> "1" ContainersSpaceStruct : has
+CargoManifest --> "1..*" Container : has a number
+
+Vessel --> "1" VesselType : has
+VesselType --> "1" ContainersSpaceStruct : has
+Vessel --> "1" Container : has a number
+VesselType --> "1" Dimension : has
 @enduml
