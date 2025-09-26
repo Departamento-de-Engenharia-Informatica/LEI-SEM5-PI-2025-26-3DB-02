@@ -2,6 +2,7 @@
 title Domain Model – APBA Smart Port Management System
 
 class VesselType {
+  +id: int
   +name: String
   +TEUcapacity: int
 }
@@ -12,7 +13,7 @@ class ContainersSpaceStruct {
   +tiers: int
 }
 
-class Dimension {
+class VesselDimension {
   +length: int
   +width: int
   +height: int
@@ -85,16 +86,22 @@ enum CargoType {
   +OVERSIZE
 }
 
-
 class Resource {
   +resourceId: String
   +name: String
-  +setupTime: DateTime  
+  +setupTime: int
+
+  +containersPerHour: int 'NULLABLE'
+  +containersPerTrip: int 'NULLABLE'
+  +avgSpeedKmPerHour: float 'NULLABLE'
 }
 
 enum ResourceType {
-  +FIXED
-  +MOBILE
+  +STS_CRANE
+  +YARD_CRANE
+  +TRUCK
+  +TERMINAL_TRACTOR
+  +OTHER
 }
 
 enum AvailabilityType {
@@ -103,7 +110,7 @@ enum AvailabilityType {
   +OUT_OF_SERVICE
 }
 
-class StorageType{
+enum StorageType{
   +YARD
   +WAREHOUSE
 }
@@ -111,6 +118,28 @@ class StorageType{
 class AvailabilityShift {
   +shiftStart: DateTime
   +shiftEnd: DateTime
+  +recurrence: Recurrence
+  +until: DateTime 'NULLABLE'  
+}
+
+enum Recurrence {
+  +NONE
+  +WEEKLY
+}
+
+class UnavailabilityWindow {
+  +start: DateTime
+  +end: DateTime
+  +kind: UnavailabilityKind
+  +reason: String
+}
+
+enum UnavailabilityKind {
+  +MAINTENANCE
+  +CONTRACT_LIMIT
+  +LEAVE
+  +TRAINING
+  +OTHER
 }
 
 enum Requirements {
@@ -131,14 +160,20 @@ class StorageArea{
   +complementaryInformation: String
 }
 
+
 Resource --> "1" ResourceType : has
 Resource --> "1..*" Requirements : has
 Resource --> "1" AvailabilityType : has
-Resource --> "1" AvailabilityShift : has
+Resource --> "1..*" AvailabilityShift : has
+Resource --> "0..*" UnavailabilityWindow : can have
 
 OperationalStaff --> "1..*" Requirements : has
-OperationalStaff --> "1" AvailabilityShift : has
+OperationalStaff --> "1.." AvailabilityShift : has
 OperationalStaff --> "1" AvailabilityType : has
+OperationalStaff --> "0..*" UnavailabilityWindow : can have
+
+AvailabilityShift --> "1" Recurrence : has
+UnavailabilityWindow --> "1" UnavailabilityKind : has
 
 StorageArea --> "1" StorageType : has
 
@@ -155,6 +190,7 @@ VesselVisit --> "1" Dock : is assigned
 Dock "1" <--> "1..*" Resource : uses
 Dock "1" <--> "1..*" StorageArea : uses
 Dock --> "1..*" AvailabilityType : has
+Dock --> "1..*" VesselType : has
 
 CargoManifest --> "1" CargoType : has
 CargoManifest --> "1" ContainersSpaceStruct : has
@@ -163,5 +199,5 @@ CargoManifest --> "1..*" Container : has a number
 Vessel --> "1" VesselType : has
 VesselType --> "1" ContainersSpaceStruct : has
 Vessel --> "1" Container : has a number
-VesselType --> "1" Dimension : has
+VesselType --> "1" VesselDimension : has
 @enduml
