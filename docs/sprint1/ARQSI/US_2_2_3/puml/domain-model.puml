@@ -1,0 +1,38 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+@startuml
+class Dock <<AggregateRoot>> {
+  - Id: Guid
+  - Code: string
+  - Name: string
+  - Location: Location
+  - LengthM: float
+  - DepthM: float
+  - MaxDraftM: float
+  - AllowedVesselTypeIds: IReadOnlyCollection<Guid>
+  - IsActive: bool
+  + Update(...)
+  + AllowVesselTypes(...)
+}
+
+class Location <<ValueObject>> {
+  + PortName: string
+  + TerminalName: string
+  + BerthCode: string
+}
+
+class VesselType <<EntityRef>> {
+    + Id: Guid
+    + Name: string
+}
+
+Dock "1" o-- "1" Location
+Dock --> "1..*" VesselType : allows
+@enduml
+
+@enduml

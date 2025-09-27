@@ -1,0 +1,40 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+actor "Port Operations Officer" as POO
+participant "Web API\nDockController" as API
+participant ":DockAppService" as APP
+participant "read-service\n:IVesselTypeReadService" as VT
+participant "repositories\n:IDockRepository" as REPO
+participant "domain\n:Dock" as DOCK
+
+activate POO
+  POO -> API: PUT /api/docks/{id} (UpdateDockCommand)
+  activate API
+    API -> APP: UpdateAsync(cmd)
+    activate APP
+
+      APP -> REPO: GetByIdAsync(cmd.DockId)
+      REPO --> APP: dock or null
+
+      APP -> VT: MissingAsync(cmd.AllowedVesselTypeIds)
+      VT --> APP: missingIds
+
+      APP -> DOCK: Update(name,Location,len,depth,maxDraft,allowedTypes)
+      activate DOCK
+        DOCK --> APP: updated (invariants ok)
+      deactivate DOCK
+
+      APP -> REPO: UpdateAsync(dock)
+      REPO --> APP: saved
+
+      APP --> API: DockDto
+    deactivate APP
+
+    API --> POO: 200 OK (DockDto)
+  deactivate API
+deactivate POO
+@enduml
