@@ -1,203 +1,271 @@
 @startuml
-title Domain Model – APBA Smart Port Management System
+skinparam shadowing true
 
-class VesselType {
-  +id: int
-  +name: String
-  +TEUcapacity: int
+Title Domain Model – APBA Smart Port Management System
+
+Package "Vessel Aggregate" {
+    class VesselType <<entity>> {
+        +id: Float
+        +name: Name
+    }
+
+    class VesselDimension <<Value Object>> {
+         +length: Float
+         +width: Float
+         +height: Float
+    }
+
+    class Vessel <<entity>> {
+          +name: Name
+    }
+
+        class IMO <<value object>> {
+            +id: String
+        }
+
+                class TEUcapacity <<value object>> {
+                   +capacity: Float
+                }
 }
 
-class ContainersSpaceStruct {
-  +rows: int
-  +bays: int
-  +tiers: int
+Package "Shipping Agent Aggregate" {
+    class ShippingAgentOrg <<entity>> {
+        +id: String
+    }
+
+    class ShippingAgentRepresentative <<entity>> {
+        +citizenId: String
+    }
+
+    class Name <<value object>> {
+       firstName : String
+       lastName : String
+    }
+
+    class PhoneNumber <<value object>> {
+       number : String
+    }
+
+    class TaxNumber <<value object>> {
+        number : String
+    }
+
+    class Email <<value object>> {
+       email : String
+    }
+
+    class ScalingRequest <<Value Object>> {
+      +request: String
+      +active: Boolean    (Accepted | Rejected)
+    }
 }
 
-class VesselDimension {
-  +length: int
-  +width: int
-  +height: int
+Package "Vessel Visit Aggregate" {
+    class VesselVisit <<entity>> {
+        +ETA: DateTime
+        +ETD: DateTime
+        +specialRequirements: String
+        +justification: String
+    }
+
+              Note right of VesselVisit
+              has an associated dock if
+              VisitStatus is APPROVED has
+              a justification if VisitStatus
+              is REJECTED
+              end note
+
+    enum VisitStatus <<enum>> {
+        +IN_PROGRESS
+        +APPROVED
+        +REJECTED
+    }
+
+    class BasicInformation <<Value Object>> {
+      +captainName: Name
+      +crewMembersNumber: Float
+      +securityOfficers: String
+    }
+
+          Note right of BasicInformation
+          registered security
+          officers only if
+          the type of cargo is
+          dangerous
+          end note
 }
 
-class Vessel {
-  +imo: String
-  +name: String
+Package "Cargo Manifest Aggregate" {
+    class CargoManifest <<entity>> {
+        +cargoManifestId: Float
+        +description: String
+    }
+
+    enum CargoType <<enum>> {
+      +GENERAL
+      +REEFER
+      +HAZMAT
+      +OVERSIZE
+      +DANGEROUS
+    }
 }
 
-class ShippingAgentOrg {
-  +id: String
-  +name: String
-  +taxNumber: String
+Package "Container Aggregate" {
+    class Container  <<entity>>  {
+      +description: String
+    }
+
+        class ContainerID <<Value Object>>  {
+           +containerId: String   (ISO 6346:2022 válido)
+        }
+
+        class ContainersSpaceStruct <<Value Object>>  {
+            +rows: Float
+            +bays: Float
+            +tiers: Float
+        }
 }
 
-class ShippingAgentRepresentative {
-  +citizenId: String
-  +name: String
-  +email: String
-  +phone: String
+Package "StorageArea Aggregate" {
+        class StorageArea  <<entity>> {
+          +id: String
+          +maximumCapacity: Float (in TEUs)
+          +currentOccupancy: Float (in TEUs)
+          +complementaryInformation: String
+        }
+
+        enum StorageType <<enum>> {
+          +YARD
+          +WAREHOUSE
+        }
 }
 
-class VesselVisit {
-  +ETA: DateTime
-  +ETD: DateTime
-  +specialRequirements: String
-  +justification: String (NOT NULL IF VisitStatus is REJECTED)
-  +dock: Dock (NOT NULL IF VisitStatus is APPROVED)
+Package "Dock Aggregate" {
+    class Dock <<entity>> {
+      +code: String
+      +name: Name
+      +lengthM: Float
+      +depthM: Float
+      +maxDraftM: Float
+    }
 }
 
-enum VisitStatus {
-  +IN_PROGRESS
-  +APPROVED
-  +REJECTED
-} 
+    class Location <<Value Object>> {
+        portName: String
+        terminalName: String
+        berthCode: String
+    }
 
-class BasicInformation {
-  +captainName: String
-  +crewMembersNumber: int
+Package "Resource/Operational Staff Aggregate" {
+    class Resource <<entity>> {
+      +resourceId: String
+      +name: Name
+      +setupTime: Float
+
+      +containersPerHour: Float 'NULLABLE'
+      +containersPerTrip: Float 'NULLABLE'
+      +avgSpeedKmPerHour: Float 'NULLABLE'
+    }
+
+    enum ResourceType <<enum>> {
+      +STS_CRANE
+      +YARD_CRANE
+      +TRUCK
+      +TERMINAL_TRACTOR
+      +OTHER
+    }
+
+    class Shift <<Value Object>> {
+      +shiftStart: DateTime
+      +shiftEnd: DateTime
+      +recurrence: Recurrence
+      +until: DateTime 'NULLABLE'
+    }
+
+    enum Recurrence <<enum>> {
+      +NONE
+      +WEEKLY
+    }
+
+    enum Requirements <<enum>> {
+      +HEAVY_VEHICLE_LICENSE
+      +CERTIFIED_CRANE_OPERATOR
+    }
+
+    class OperationalStaff <<entity>> {
+      +id: String
+      +name: Name
+    }
 }
 
-class Dock {
-  +code: String
-  +name: String
-  +location: String
-  +lengthM: float
-  +depthM: float
-  +maxDraftM: float
+Package "Availability Aggregate" {
+    enum AvailabilityType <<enum>> {
+      +ACTIVE
+      +INACTIVE
+      +OUT_OF_SERVICE
+    }
+
+        class UnavailabilityWindow <<Value Object>> {
+          +start: DateTime
+          +end: DateTime
+          +reason: String
+        }
+
+        enum UnavailabilityKind <<enum>> {
+          +MAINTENANCE
+          +CONTRACT_LIMIT
+          +LEAVE
+          +TRAINING
+          +OTHER
+        }
 }
-
-class ScalingRequest {
-  +request: String
-  +active: Boolean    (Accepted | Rejected)
-}
-
-class CargoManifest {
-  +cargoManifestId: int
-  +description: String
-}
-
-class Container {
-  +containerId: String   (ISO 6346:2022 válido)
-}
-
-enum CargoType {
-  +GENERAL
-  +REEFER
-  +HAZMAT
-  +OVERSIZE
-}
-
-class Resource {
-  +resourceId: String
-  +name: String
-  +setupTime: int
-
-  +containersPerHour: int 'NULLABLE'
-  +containersPerTrip: int 'NULLABLE'
-  +avgSpeedKmPerHour: float 'NULLABLE'
-}
-
-enum ResourceType {
-  +STS_CRANE
-  +YARD_CRANE
-  +TRUCK
-  +TERMINAL_TRACTOR
-  +OTHER
-}
-
-enum AvailabilityType {
-  +ACTIVE
-  +INACTIVE
-  +OUT_OF_SERVICE
-}
-
-enum StorageType{
-  +YARD
-  +WAREHOUSE
-}
-
-class AvailabilityShift {
-  +shiftStart: DateTime
-  +shiftEnd: DateTime
-  +recurrence: Recurrence
-  +until: DateTime 'NULLABLE'  
-}
-
-enum Recurrence {
-  +NONE
-  +WEEKLY
-}
-
-class UnavailabilityWindow {
-  +start: DateTime
-  +end: DateTime
-  +kind: UnavailabilityKind
-  +reason: String
-}
-
-enum UnavailabilityKind {
-  +MAINTENANCE
-  +CONTRACT_LIMIT
-  +LEAVE
-  +TRAINING
-  +OTHER
-}
-
-enum Requirements {
-  +HEAVY_VEHICLE_LICENSE
-  +CERTIFIED_CRANE_OPERATOR
-}
-
-class OperationalStaff {
-  +id: String
-  +name: String
-}
-
-class StorageArea{
-  +id: String
-  +location: String
-  +maximumCapacity: int (in TEUs)
-  +currentOccupancy: int (in TEUs)
-  +complementaryInformation: String
-}
-
 
 Resource --> "1" ResourceType : has
 Resource --> "1..*" Requirements : has
 Resource --> "1" AvailabilityType : has
-Resource --> "1..*" AvailabilityShift : has
-Resource --> "0..*" UnavailabilityWindow : can have
+Resource --> "1..*" Shift : has
+AvailabilityType --> "0..*" UnavailabilityWindow : if inactive can have
 
 OperationalStaff --> "1..*" Requirements : has
-OperationalStaff --> "1.." AvailabilityShift : has
+OperationalStaff --> "1.." Shift : has
 OperationalStaff --> "1" AvailabilityType : has
-OperationalStaff --> "0..*" UnavailabilityWindow : can have
 
-AvailabilityShift --> "1" Recurrence : has
+Shift --> "1" Recurrence : has
 UnavailabilityWindow --> "1" UnavailabilityKind : has
 
 StorageArea --> "1" StorageType : has
+StorageArea --> "1" Location : has
 
 ShippingAgentOrg --> "1" Vessel : has
 ShippingAgentOrg --> "1..*" ShippingAgentRepresentative : has
 ShippingAgentRepresentative --> "1" ScalingRequest : makes
 ShippingAgentRepresentative --> "1..*" VesselVisit : makes
+ShippingAgentRepresentative --> "1" PhoneNumber : have
+ShippingAgentRepresentative --> "1" Email : have
+ShippingAgentRepresentative --> "1" Name : have
+ShippingAgentOrg --> "1" Name : have
+ShippingAgentOrg --> "1" TaxNumber : have
 
 VesselVisit --> "1" VisitStatus : has
 VesselVisit --> "1" CargoManifest : have
 VesselVisit --> "1" BasicInformation : have
 VesselVisit --> "1" Dock : is assigned
+VesselVisit --> "1" Vessel : to an authorized
 
 Dock "1" <--> "1..*" Resource : uses
-Dock "1" <--> "1..*" StorageArea : uses
+Dock --> "1..*" StorageArea : uses
 Dock --> "1..*" AvailabilityType : has
-Dock --> "1..*" VesselType : has
+Dock --> "1" Location : has
 
+CargoManifest --> "1" StorageArea : can have (in a shipping manifest)
 CargoManifest --> "1" CargoType : has
-CargoManifest --> "1" ContainersSpaceStruct : has
 CargoManifest --> "1..*" Container : has a number
 
 Vessel --> "1" VesselType : has
-VesselType --> "1" ContainersSpaceStruct : has
-Vessel --> "1" Container : has a number
+Container --> "1" ContainersSpaceStruct : has
+Container --> "1" ContainerID : has
+Vessel --> "1..*" Container : has a number
+Vessel --> "1" IMO : has
 VesselType --> "1" VesselDimension : has
+VesselType --> "1" TEUcapacity : has
 @enduml
