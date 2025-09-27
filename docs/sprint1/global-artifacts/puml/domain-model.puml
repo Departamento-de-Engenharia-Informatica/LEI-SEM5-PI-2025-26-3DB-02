@@ -248,7 +248,7 @@ ShippingAgentOrg --> "1" TaxNumber : have
 
 VesselVisit --> "1" VisitStatus : has
 VesselVisit --> "1" CargoManifest : have
-VesselVisit --> "1" BasicInformation : have
+VesselVisit --> "0..*" BasicInformation : have
 VesselVisit --> "1" Dock : is assigned
 VesselVisit --> "1" Vessel : to an authorized
 

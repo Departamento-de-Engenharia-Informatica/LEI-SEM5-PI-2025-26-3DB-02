@@ -1,0 +1,75 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+' ===========================================================
+' Domain Model – US 2.2.8: Create Vessel Visit Notification
+' Only the essential domain classes involved
+' ===========================================================
+
+@startuml
+class VesselVisit <<AggregateRoot>> {
+  - Id: Guid
+  - AgentOrgId: string
+  - VesselImo: string
+  - ETA: DateTime
+  - ETD: DateTime
+  - Status: VisitStatus
+  - CrewRequired: bool
+  - Manifest: CargoManifest
+  - Crew: IReadOnlyCollection<CrewMember>
+  + AddOrReplaceManifest(...)
+  + ReplaceCrew(...)
+  + Submit(...)
+}
+
+class CargoManifest <<Entity>> {
+  - Id: Guid
+  - Direction: string
+  - Description: string
+  - Containers: IReadOnlyCollection<Container>
+  + ReplaceContainers(...)
+}
+
+class Container <<Entity>> {
+  - Id: Guid
+  - ContainerId: ContainerId
+  - Description: string
+}
+
+class ContainerId <<ValueObject>> {
+  + Value: string
+}
+
+enum VisitStatus {
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+    class BasicInformation <<Value Object>> {
+      +captainName: Name
+      +crewMembersNumber: Float
+      +securityOfficers: String
+    }
+
+class Vessel <<EntityRef>> {
+  + IMO: string
+}
+
+' ---------------- Associations ----------------
+
+VesselVisit --> "1" CargoManifest : includes
+VesselVisit --> "0..*" BasicInformation : has
+VesselVisit --> "1" Vessel : references
+VesselVisit --> "1" VisitStatus : has status
+
+CargoManifest --> "1..*" Container : contains
+Container --> "1" ContainerId : identified by
+
+@enduml

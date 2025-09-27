@@ -34,5 +34,3 @@ class VesselType <<EntityRef>> {
 Dock "1" o-- "1" Location
 Dock --> "1..*" VesselType : allows
 @enduml
-
-@enduml

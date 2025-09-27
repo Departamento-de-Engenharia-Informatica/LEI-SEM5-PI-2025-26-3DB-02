@@ -1,0 +1,90 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Create Vessel Visit Notification (US 2.2.8)
+
+actor "Shipping Agent Representative" as SAR
+participant "Web API\nVesselVisitController" as API
+participant ":VesselVisitAppService" as APP
+participant "repositories\n:IVesselVisitRepository" as REPO
+participant "domain\n:VesselVisit" as VISIT
+participant "domain\n:CargoManifest" as MANIFEST
+
+== Create Draft Visit ==
+activate SAR
+  SAR -> API: POST /api/visits (CreateVisitCommand)
+  activate API
+    API -> APP: CreateDraftAsync(cmd)
+    activate APP
+
+      APP -> VISIT: CreateDraft(agentId, imo, eta, etd, crewRequired)
+      activate VISIT
+        VISIT --> APP: visit (draft, IN_PROGRESS)
+      deactivate VISIT
+
+      APP -> REPO: AddAsync(visit)
+      REPO --> APP: persisted
+
+      APP --> API: VisitDto
+    deactivate APP
+
+    API --> SAR: 201 Created (VisitDto)
+  deactivate API
+deactivate SAR
+
+== Attach Cargo Manifest ==
+  SAR -> API: PUT /api/visits/{id}/manifest (UpsertManifestCommand)
+  activate API
+    API -> APP: PutManifestAsync(id, cmd)
+    activate APP
+
+      APP -> REPO: GetByIdAsync(id)
+      REPO --> APP: visit
+
+      APP -> MANIFEST: Create(direction, description)
+      activate MANIFEST
+        MANIFEST --> APP: manifest
+
+      APP -> MANIFEST: ReplaceContainers(containers)
+      MANIFEST --> APP: containers replaced
+        deactivate MANIFEST
+
+      APP -> VISIT: AddOrReplaceManifest(manifest)
+      VISIT --> APP: manifest added
+
+      APP -> REPO: UpdateAsync(visit)
+      REPO --> APP: persisted
+
+      APP --> API: 204 No Content
+    deactivate APP
+    API --> SAR: 204 No Content
+  deactivate API
+deactivate SAR
+
+== Submit Visit ==
+  SAR -> API: POST /api/visits/{id}/submit
+  activate API
+    API -> APP: SubmitAsync(id)
+    activate APP
+
+      APP -> REPO: GetByIdAsync(id)
+      REPO --> APP: visit
+
+      APP -> VISIT: Submit()
+      activate VISIT
+      VISIT --> APP: status changed to SUBMITTED
+        deactivate VISIT
+
+      APP -> REPO: UpdateAsync(visit)
+      REPO --> APP: persisted
+
+      APP --> API: 200 OK (VisitDto)
+    deactivate APP
+    API --> SAR: 200 OK (VisitDto)
+  deactivate API
+deactivate SAR
+
+@enduml

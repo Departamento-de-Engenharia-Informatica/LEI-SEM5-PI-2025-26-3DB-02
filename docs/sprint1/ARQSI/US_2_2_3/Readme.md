@@ -134,7 +134,7 @@ public void EnsureDockRequiresAtLeastOneAllowedVesselType()
 }
 ````
 
-**Test 3:** Ensure dock can be updated with new valid data
+**Test 3:** *Ensure dock can be updated with new valid data*
 
 **Refers to US 2.2.3.1 and US 2.2.3.2** - Docks must support updates while enforcing invariants.
 
