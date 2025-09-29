@@ -19,7 +19,8 @@ was carried out as described in the GitHub project board, as you can access in t
 # 3. Technical Documentation #
 
 Throughout the development of the project,
-the **technical documentation** was organized and maintained within the `docs/` folder of each User Story (US),
+the **technical documentation** was organized and maintained within the `docs/` folder of each course unit 
+for each User Story (US) defined for the respective subject,
 under the corresponding sprint directory.
 You can find all the detailed specifications, models, diagrams,
 and rationale associated with each feature in those folders.
