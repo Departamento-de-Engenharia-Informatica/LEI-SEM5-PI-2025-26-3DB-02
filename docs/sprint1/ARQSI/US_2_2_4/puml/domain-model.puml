@@ -5,32 +5,32 @@ skinparam shadowing false
 skinparam classAttributeIconSize 0
 hide circle
 hide methods
+
 @startuml
-class Dock <<AggregateRoot>> {
+class StorageArea <<AggregateRoot>> {
   - Id: Guid
   - Code: string
-  - Name: string
+  - Type: StorageType
   - Location: Location
-  - LengthM: float
-  - DepthM: float
-  - MaxDraftM: float
-  - AllowedVesselTypeIds: IReadOnlyCollection<Guid>
-  - IsActive: bool
+  - Capacity: float
+  - Occupancy: float
+  - AssociatedDocks: IReadOnlyCollection<Guid>
   + Update(...)
-  + AllowVesselTypes(...)
+  + AssignDocks(...)
+  + UpdateOccupancy(...)
+}
+
+enum StorageType <<ValueObject>> {
+  + Name: string
 }
 
 class Location <<ValueObject>> {
   + PortName: string
-  + TerminalName: string
-  + BerthCode: string
+  + Zone: string
+  + Description: string
 }
 
-class VesselType <<EntityRef>> {
-    + Id: Guid
-    + Name: string
-}
+StorageArea "1" o-- "1" StorageType
+StorageArea "1" o-- "1" Location
 
-Dock "1" o-- "1" Location
-Dock --> "1..*" VesselType : allows
 @enduml

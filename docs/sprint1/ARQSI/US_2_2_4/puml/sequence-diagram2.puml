@@ -4,37 +4,35 @@ skinparam packageStyle rectangle
 skinparam shadowing false
 autonumber
 
+title SSD – Update Storage Area (US 2.2.4)
+
 actor "Port Operations Officer" as POO
-participant "Web API\nDockController" as API
-participant ":DockAppService" as APP
-participant "read-service\n:IVesselTypeReadService" as VT
-participant "repositories\n:IDockRepository" as REPO
-participant "domain\n:Dock" as DOCK
+participant "Web API\nStorageAreasController" as API
+participant ":StorageAreaAppService" as APP
+participant "repositories\n:IStorageAreaRepository" as REPO
+participant "domain\n:StorageArea" as SA
 
 activate POO
-  POO -> API: PUT /api/docks/{id} (UpdateDockCommand)
+  POO -> API: PUT /api/storage-areas/{id} (UpdateStorageAreaCommand)
   activate API
     API -> APP: UpdateAsync(cmd)
     activate APP
 
-      APP -> REPO: GetByIdAsync(cmd.DockId)
-      REPO --> APP: dock or null
+      APP -> REPO: GetByIdAsync(cmd.StorageAreaId)
+      REPO --> APP: storageArea or null
 
-      APP -> VT: MissingAsync(cmd.AllowedVesselTypeIds)
-      VT --> APP: missingIds
+      APP -> SA: Update(type, location, Capacity(TEU), Occupancy(TEU), associatedDocks)
+      activate SA
+        SA --> APP: updated (invariants ok)
+      deactivate SA
 
-      APP -> DOCK: Update(name,Location,len,depth,maxDraft,allowedTypes)
-      activate DOCK
-        DOCK --> APP: updated (invariants ok)
-      deactivate DOCK
-
-      APP -> REPO: UpdateAsync(dock)
+      APP -> REPO: UpdateAsync(storageArea)
       REPO --> APP: saved
 
-      APP --> API: DockDto
+      APP --> API: StorageAreaDto
     deactivate APP
 
-    API --> POO: 200 OK (DockDto)
+    API --> POO: 200 OK (StorageAreaDto)
   deactivate API
 deactivate POO
 @enduml

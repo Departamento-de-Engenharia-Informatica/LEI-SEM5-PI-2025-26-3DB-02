@@ -6,28 +6,28 @@ skinparam shadowing false
 
 actor "Port Operations Officer" as POO
 
-rectangle "Backoffice – Dock Management (US 2.2.3)" {
-  (Register Dock) as UC_Register
-  (Update Dock) as UC_Update
-  (Search/Filter Docks) as UC_Search
+rectangle "Backoffice – Storage Area Management (US 2.2.4)" {
 
-  ' Passos internos reutilizáveis (incluídos)
-  (Validate physical characteristics) as UC_ValidateDims
-  (Validate allowed vessel types) as UC_ValidateVT
-  (Filter by name/code/location/vessel type) as UC_Filters
+  (Register Storage Area) as UC_Register
+  (Update Storage Area) as UC_Update
+  (Assign Docks to Storage Area) as UC_AssignDocks
+  (Update Occupancy) as UC_UpdateOcc
+  (Search/Filter Storage Areas) as UC_Search
+  (Validate type & location) as UC_ValidateMeta
+  (Validate capacity & occupancy) as UC_ValidateCapOcc
+  (Record dock distances) as UC_RecordDistances
+  (Filter by type/location/name) as UC_Filters
 }
 
 POO --> UC_Register
 POO --> UC_Update
+POO --> UC_AssignDocks
+POO --> UC_UpdateOcc
 POO --> UC_Search
 
-' includes para reforçar critérios de aceitação
-UC_Register .> UC_ValidateDims : <<include>>
-UC_Register .> UC_ValidateVT   : <<include>>
-
-UC_Update  .> UC_ValidateDims : <<include>>
-UC_Update  .> UC_ValidateVT   : <<include>>
-
-UC_Search  .> UC_Filters : <<include>>
+UC_Register .> UC_ValidateMeta : <<include>>
+UC_Register .> UC_ValidateCapOcc : <<include>>
+UC_Register .> UC_RecordDistances : <<include>>
+UC_Search .> UC_Filters : <<include>>
 
 @enduml

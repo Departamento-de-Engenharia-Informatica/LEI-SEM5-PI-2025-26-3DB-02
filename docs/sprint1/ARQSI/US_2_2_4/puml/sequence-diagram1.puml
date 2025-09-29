@@ -4,15 +4,16 @@ skinparam packageStyle rectangle
 skinparam shadowing false
 autonumber
 
+title SSD – Register Storage Area (US 2.2.4)
+
 actor "Port Operations Officer" as POO
-participant "Web API\nDockController" as API
-participant ":DockAppService" as APP
-participant "read-service\n:IVesselTypeReadService" as VT
-participant "repositories\n:IDockRepository" as REPO
-participant "domain\n:Dock" as DOCK
+participant "Web API\nStorageAreasController" as API
+participant ":StorageAreaAppService" as APP
+participant "repositories\n:IStorageAreaRepository" as REPO
+participant "domain\n:StorageArea" as SA
 
 activate POO
-  POO -> API: POST /api/docks (RegisterDockCommand)
+  POO -> API: POST /api/storage-areas (RegisterStorageAreaCommand)
   activate API
     API -> APP: RegisterAsync(cmd)
     activate APP
@@ -20,21 +21,18 @@ activate POO
       APP -> REPO: ExistsCodeAsync(cmd.Code)
       REPO --> APP: exists? (true/false)
 
-      APP -> VT: MissingAsync(cmd.AllowedVesselTypeIds)
-      VT --> APP: missingIds (empty or list)
+      APP -> SA: Create(code, type, location, Capacity(TEU), Occupancy(TEU))
+      activate SA
+        SA --> APP: storageArea (invariants ok)
+      deactivate SA
 
-      APP -> DOCK: Create(code,name,Location,len,depth,maxDraft,allowedTypes)
-      activate DOCK
-        DOCK --> APP: dock (invariants ok)
-      deactivate DOCK
-
-      APP -> REPO: AddAsync(dock)
+      APP -> REPO: AddAsync(storageArea)
       REPO --> APP: persisted
 
-      APP --> API: DockDto
+      APP --> API: StorageAreaDto
     deactivate APP
 
-    API --> POO: 201 Created (DockDto)
+    API --> POO: 201 Created (StorageAreaDto)
   deactivate API
 deactivate POO
 @enduml
