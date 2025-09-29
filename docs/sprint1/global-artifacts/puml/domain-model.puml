@@ -7,6 +7,7 @@ Package "Vessel Aggregate" {
     class VesselType <<entity>> {
         +id: Float
         +name: Name
+        +description: String
     }
 
     class VesselDimension <<Value Object>> {

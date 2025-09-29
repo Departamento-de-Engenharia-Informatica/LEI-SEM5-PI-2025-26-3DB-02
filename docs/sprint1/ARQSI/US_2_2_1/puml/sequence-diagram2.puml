@@ -1,0 +1,54 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Update / Search with Filter Vessel Types (US 2.2.1)
+
+actor "Port Operations Officer" as POO
+participant "Web API\nVesselTypesController" as API
+participant ":VesselTypeAppService" as APP
+participant "repositories\n:IVesselTypeRepository" as REPO
+participant "query-service\n:IVesselTypeCatalogService" as CATALOG
+participant "domain\n:VesselType" as VT
+
+activate POO
+  POO -> API: PUT /api/vessel-types/{id} (UpdateVesselTypeCommand)
+  activate API
+    API -> APP: UpdateAsync(cmd)
+    activate APP
+
+      APP -> REPO: GetByIdAsync(cmd.Id)
+      REPO --> APP: vesselType or null
+
+      APP -> VT: Update(name, description, Capacity(TEU), Constraints(rows,bays,tiers))
+      activate VT
+        VT --> APP: updated (invariants ok)
+      deactivate VT
+
+      APP -> REPO: UpdateAsync(vesselType)
+      REPO --> APP: saved
+
+      APP --> API: VesselTypeDto
+    deactivate APP
+
+    API --> POO: 200 OK (VesselTypeDto)
+  deactivate API
+
+  POO -> API: GET /api/vessel-types?name=&description=
+  activate API
+    API -> APP: SearchAsync(filter)
+    activate APP
+
+      APP -> CATALOG: SearchAsync(filter)
+      CATALOG --> APP: VesselTypeDto[]
+
+      APP --> API: VesselTypeDto[]
+    deactivate APP
+
+    API --> POO: 200 OK (VesselTypeDto[])
+  deactivate API
+deactivate POO
+
+@enduml

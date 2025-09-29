@@ -38,14 +38,14 @@ ensuring they can be efficiently managed and queried.
 
 **US 2.2.8** – As Shipping Agent Representative, I want to submit vessel visit notifications with cargo manifest and crew data to schedule berthing and operations.
 
-**Acceptance Criteria**
-- **AC1 – Cargo Manifest present**: Cargo manifest data for unloading and/or loading is included.
-- **AC2 – ISO 6346**: All referenced container identifiers comply with **ISO 6346:2022**.
-- **AC3 – Crew info when required**: Crew info (name, citizen id, nationality) may be requested for security compliance (e.g., certain cargo types or flags).
-- **AC4 – Draft state**: Visit notifications may be **IN_PROGRESS** when incomplete, to be updated later.
-- **AC5 – Submission**: When complete and ready for approval, the agent changes the state to **SUBMITTED** (immutable past edits except via amendments rules).
+**Acceptance Criteria:**
+- **AC1** - Cargo manifest data for unloading and/or loading is included.
+- **AC2** - All referenced container identifiers comply with **ISO 6346:2022**.
+- **AC3** - Crew info (name, citizen id, nationality) may be requested for security compliance (e.g., certain cargo types or flags).
+- **AC4** - Visit notifications may be **IN_PROGRESS** when incomplete, to be updated later.
+- **AC5** - When complete and ready for approval, the agent changes the state to **SUBMITTED** (immutable past edits except via amendments rules).
 
-**Dependencies/References**
+**Dependencies/References:**
 - **Vessel Aggregate** (Vessel, VesselType, IMO).
 - **Cargo Manifest Aggregate** (CargoManifest, Container, CargoType).
 - **Availability/Dock** (future assignment after submission/approval).
@@ -54,32 +54,25 @@ ensuring they can be efficiently managed and queried.
 ## 3. Analysis
 
 ### Use Case Diagram (UCD)
-- Primary actor: **Shipping Agent Representative (SAR)**.
-- Use cases:
-    - **Create Vessel Visit (draft)**
-    - **Attach/Update Cargo Manifest**
-    - **Attach Crew Information (when required)**
-    - **Submit Vessel Visit**
 
 ![Use Case Diagram](svg/use-case-diagram.svg)
 
 ### Conceptual Class List
 
-**Entities / Aggregates**
-- **VesselVisit (Aggregate Root)**: ETA/ETD, status, agent, references to cargo manifest and crew list.
-- **CargoManifest (Entity)**: description, direction (Load/Unload/Both), containers.
-- **Container (Entity)**: description, `ContainerID` (VO).
-- **CrewMember (Entity)**: name, citizenId, nationality, role.
+**Entities:**
+- **`VesselVisit` (Aggregate Root)**: ETA/ETD, status, agent, references to cargo manifest and crew list.
+- **`CargoManifest` (Entity)**: description, direction (Load/Unload/Both), containers.
+- **`Container` (Entity)**: description, `ContainerID` (VO).
 
-**Value Objects**
+**Value Objects:**
 - **ContainerID**: `value: string` (must satisfy **ISO 6346:2022**).
-- **Name, Email, PhoneNumber** (reusáveis do teu domínio).
-- **IMO** (VO), **Location** (VO) – referenciados de outros agregados.
+- **`Name`, `Email`, `PhoneNumber`**.
+- **BasicInformation**: information from the captain and other members of the ship.
+- **IMO** (VO), **Location** (VO) – provided by other aggregates.
 
-**Relationships**
+**Relationships:**
 - A `VesselVisit` **has one** `CargoManifest`.
 - A `CargoManifest` **has many** `Container`.
-- A `VesselVisit` **has many** `CrewMember` (optional, conditionally required).
 - A `VesselVisit` references a `Vessel` (por IMO).                                                                                                                                     |
 
 ## 4. Design
@@ -102,22 +95,24 @@ The Dock Aggregate is responsible for managing all dock-related data and behavio
 
 ![SSD - Register Vessel Visit](svg/sequence-diagram1.svg)
 
+![SSD - Attach and Submit Vessel Visit](svg/sequence-diagram2.png)
+
 ### 4.3. Applied Patterns
 
 To maintain a modular, scalable and testable design, we apply the following design patterns:
-- **Aggregate Root** (`VesselVisit`) controls state transitions and invariants. 
-- **Value Object** (`ContainerId`) encapsulates ISO 6346 validation. 
-- **Repository** (`IVesselVisitRepository`) abstracts persistence (EF Core). 
-- **Application Service** (`VesselVisitAppService`) coordinates create/update/submit and cross-aggregate checks. 
-- **Policy/Domain Service** (optional): determines `CrewRequired` based on cargo/security rules.
+- **Aggregate Root**: controls state transitions and invariants. 
+- **Value Object**: encapsulates ISO 6346 validation. 
+- **Repository**: abstracts persistence (EF Core). 
+- **Application Service**: coordinates create/update/submit and cross-aggregate checks. 
+- **Policy/Domain Service**: determines `CrewRequired` based on cargo/security rules.
 
 ### 4.4. Acceptance Tests
 
 **Test 1:** *Reject invalid container ID*
 
-**Refers to US 2.2.8.2** - All referenced container identifiers comply with **ISO 6346:2022**.
+**Refers to AC2** - All referenced container identifiers comply with **ISO 6346:2022**.
 
-```
+```csharp
 [Fact]
 public void Rejects_Invalid_Iso6346_ContainerId()
 {
@@ -127,9 +122,9 @@ public void Rejects_Invalid_Iso6346_ContainerId()
 
 **Test 2:** *Draft allows incomplete data*
 
-**Refers to US 2.2.8.4** - Visit notifications may be **IN_PROGRESS** when incomplete, to be updated later.
+**Refers to AC4** - Visit notifications may be **IN_PROGRESS** when incomplete, to be updated later.
 
-```
+```csharp
 [Fact]
 public void Can_Create_Draft_Visit_Without_Manifest_Or_Crew()
 {
@@ -142,9 +137,9 @@ public void Can_Create_Draft_Visit_Without_Manifest_Or_Crew()
 
 **Test 3:** *Submit requires manifest with containers*
 
-**Refers to US 2.2.8.1 and US 2.2.8.5** - Cargo manifest data for unloading and/or loading is included.
+**Refers to AC1 and AC5** - Cargo manifest data for unloading and/or loading is included.
 
-```
+```csharp
 [Fact]
 public void EnsureDockCanBeUpdatedCorrectly()
 {
@@ -173,7 +168,7 @@ public void EnsureDockCanBeUpdatedCorrectly()
 
 ### 5.1 Implementation Evidence
 
-```c#
+```csharp
 public sealed class VesselVisitConfig : IEntityTypeConfiguration<VesselVisit>
 {
 public void Configure(EntityTypeBuilder<VesselVisit> b)
@@ -235,7 +230,7 @@ The Dock domain was designed to integrate seamlessly with the rest of the system
 - The **Application Layer** orchestrates the domain logic by calling domain services such as `VesselVisitAppService`, ensuring that business rules remain encapsulated within the domain. 
 - The **Web Layer (ASP.NET Controllers)** interacts with the application services to expose endpoints for creating, updating, and querying Vessel Visits, ensuring a clear separation between HTTP handling and business logic.
 
-```C#
+```csharp
 [Controller] --> [Application Service] --> [Domain Entity / Service] --> [Repository] --> [Database]
 ```
 
@@ -260,4 +255,4 @@ These use cases validate that the implemented domain model supports the system�
 - Draft-first workflow allows agents to incrementally populate data **(IN_PROGRESS)**. 
 - Submission gate consolidates completeness checks (manifest present, containers valid by **ISO 6346**, crew present when required). 
 - **CrewRequired** can be decided by a policy (e.g., HAZMAT cargo, port authority rules). 
-- The model aligns with existing aggregates (Vessel, Cargo Manifest, Container, VisitStatus) and is ready to integrate with Dock allocation and Operations planning once approved.
+- The model aligns with existing aggregates (`Vessel`, `Cargo Manifest`, `Container`, `VisitStatus`) and is ready to integrate with `Dock` allocation and Operations planning once approved.

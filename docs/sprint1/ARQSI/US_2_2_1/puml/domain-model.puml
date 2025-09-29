@@ -1,0 +1,31 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+@startuml
+
+class VesselType <<AggregateRoot>> {
+  - Id: Guid
+  - Name: string
+  - Description: string
+  - TEUCapacity: TEUCapacity
+  - Constraints: VesselDimension
+  + Update(...)
+}
+
+class VesselDimension <<ValueObject>> {
+  + MaxRows: int
+  + MaxBays: int
+  + MaxTiers: int
+}
+
+class TEUCapacity <<ValueObject>> {
+  + TEU: int
+}
+
+VesselType "1" o-- "1" TEUCapacity
+VesselType "1" o-- "1" VesselDimension
+@enduml

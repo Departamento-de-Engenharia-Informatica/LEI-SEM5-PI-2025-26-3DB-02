@@ -6,11 +6,6 @@ skinparam classAttributeIconSize 0
 hide circle
 hide methods
 
-' ===========================================================
-' Domain Model – US 2.2.8: Create Vessel Visit Notification
-' Only the essential domain classes involved
-' ===========================================================
-
 @startuml
 class VesselVisit <<AggregateRoot>> {
   - Id: Guid
@@ -62,13 +57,11 @@ class Vessel <<EntityRef>> {
   + IMO: string
 }
 
-' ---------------- Associations ----------------
 
 VesselVisit --> "1" CargoManifest : includes
 VesselVisit --> "0..*" BasicInformation : has
 VesselVisit --> "1" Vessel : references
 VesselVisit --> "1" VisitStatus : has status
-
 CargoManifest --> "1..*" Container : contains
 Container --> "1" ContainerId : identified by
 

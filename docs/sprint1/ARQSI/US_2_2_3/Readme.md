@@ -1,4 +1,4 @@
-# US 2.2.3 – As Port Operations Officer, I want to register and update docks with identifiers, location, and characteristics to reflect and manage the port’s docking capacity
+# US 2.2.3 – As Port Operations Officer, I want to register and update docks with identifiers, location, and characteristics to reflect and manage the port’s docking capacity.
 
 ## 1. Context
 
@@ -13,9 +13,9 @@ planning.
 ### 1.1 List of issues
  
 #### Analysis:
-- Identify the key domain concepts: Dock, Location, VesselType, and Dock characteristics. 
+- Identify the key domain concepts: **Dock**, **Location**, **VesselType**, and **Dock characteristics**. 
 - Define entities, value objects, aggregates, and domain services relevant to dock management. 
-- Ensure that the solution supports filtering and searching by name, vessel type, and location.
+- Ensure that the solution supports filtering and searching by **name**, **vessel type**, and **location**.
 
 ### Design:
 
@@ -40,13 +40,11 @@ ensuring they can be efficiently managed and queried.
 **US 2.2.3** – As Port Operations Officer, I want to register and update docks with identifiers, location, and characteristics to reflect and manage the port’s docking capacity
 
 **Acceptance Criteria:**
-
-- US 2.2.3.1 – A dock record must include a **unique identifier**, name/number, location within the port, and physical characteristics (length, depth, max draft). 
-- US 2.2.3.2 – The officer must specify the **vessel types allowed** to berth at the dock. 
-- US 2.2.3.3 – Docks must be **searchable** and **filterable** by name, vessel type, and location.
+- **AC1** – A dock record must include a **unique identifier**, name/number, location within the port, and physical characteristics (length, depth, max draft). 
+- **AC2** – The officer must specify the **vessel types allowed** to berth at the dock. 
+- **AC3** – Docks must be **searchable** and **filterable** by name, vessel type, and location.
 
 **Dependencies/References:**
-
 - Related to **Vessel Aggregate**: vessel types must exist before assigning them to docks. 
 - Depends on **Port Operations Module**: future vessel visit scheduling will use dock information. 
 - Related to **Availability Aggregate**: future maintenance or availability states may affect dock usage.
@@ -60,15 +58,15 @@ ensuring they can be efficiently managed and queried.
 ### Conceptual Class List
 
 **Entities:**
-- Dock – Aggregate Root representing a berth within the port. 
-- VesselType – Defines compatible vessel categories.
+- `Dock` – Aggregate Root representing a berth within the port. 
+- `VesselType` – Defines compatible vessel categories.
 
 **Value Objects:**
-- Location – Defines where the dock is physically located (port, terminal, berth).
+- `Location` – Defines where the dock is physically located (port, terminal, berth).
 
 **Relationships:**
-- A Dock has one Location. 
-- A Dock allows one or more VesselTypes.                                                                                                                                     |
+- A `Dock` has one Location. 
+- A `Dock` allows one or more VesselTypes.                                                                                                                                     |
 
 ## 4. Design
 
@@ -104,9 +102,9 @@ To maintain a modular, scalable and testable design, we apply the following desi
 
 **Test 1:** *Prevent creation of a dock with invalid dimensions*
 
-**Refers to US 2.2.3.1** - Docks must always have valid physical characteristics.
+**Refers to AC1** - Docks must always have valid physical characteristics.
 
-```
+```csharp
 [Fact]
 public void EnsureDockCannotBeCreatedWithNegativeDepth()
 {
@@ -120,9 +118,9 @@ public void EnsureDockCannotBeCreatedWithNegativeDepth()
 
 **Test 2:** *Ensure a dock must have at least one allowed vessel type*
 
-**Refers to US 2.2.3.2** - Officers must specify vessel types that can berth at the dock.
+**Refers to AC2** - Officers must specify vessel types that can berth at the dock.
 
-```
+```csharp
 [Fact]
 public void EnsureDockRequiresAtLeastOneAllowedVesselType()
 {
@@ -136,9 +134,9 @@ public void EnsureDockRequiresAtLeastOneAllowedVesselType()
 
 **Test 3:** *Ensure dock can be updated with new valid data*
 
-**Refers to US 2.2.3.1 and US 2.2.3.2** - Docks must support updates while enforcing invariants.
+**Refers to AC1 and AC2** - Docks must support updates while enforcing invariants.
 
-```
+```csharp
 [Fact]
 public void EnsureDockCanBeUpdatedCorrectly()
 {
@@ -188,7 +186,7 @@ The Dock domain was designed to integrate seamlessly with the rest of the system
 - The **Application Layer** orchestrates the domain logic by calling domain services such as `DockAppService`, ensuring that business rules remain encapsulated within the domain. 
 - The **Web Layer (ASP.NET Controllers)** interacts with the application services to expose endpoints for creating, updating, and querying docks, ensuring a clear separation between HTTP handling and business logic.
 
-```C#
+```csharp
 [Controller] --> [Application Service] --> [Domain Entity / Service] --> [Repository] --> [Database]
 ```
 
