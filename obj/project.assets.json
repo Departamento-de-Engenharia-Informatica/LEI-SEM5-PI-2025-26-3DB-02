@@ -8174,24 +8174,19 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\paulo\\.nuget\\packages\\": {},
-    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
+    "C:\\Users\\diogo\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\paulo\\OneDrive\\Ambiente de Trabalho\\School ISEP\\LAPR5\\TodoApi\\TodoApi.csproj",
-      "projectName": "TodoApi",
-      "projectPath": "C:\\Users\\paulo\\OneDrive\\Ambiente de Trabalho\\School ISEP\\LAPR5\\TodoApi\\TodoApi.csproj",
-      "packagesPath": "C:\\Users\\paulo\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\paulo\\OneDrive\\Ambiente de Trabalho\\School ISEP\\LAPR5\\TodoApi\\obj\\",
+      "projectUniqueName": "C:\\Users\\diogo\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+      "projectName": "APBA_PortManagementAPI",
+      "projectPath": "C:\\Users\\diogo\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+      "packagesPath": "C:\\Users\\diogo\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\diogo\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
       "projectStyle": "PackageReference",
-      "fallbackFolders": [
-        "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
-      ],
       "configFilePaths": [
-        "C:\\Users\\paulo\\AppData\\Roaming\\NuGet\\NuGet.Config",
-        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config"
+        "C:\\Users\\diogo\\AppData\\Roaming\\NuGet\\NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net9.0"
