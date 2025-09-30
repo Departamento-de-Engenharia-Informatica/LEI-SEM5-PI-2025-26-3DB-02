@@ -31,6 +31,21 @@ class Location <<ValueObject>> {
   + Description: String
 }
 
+class Dock <<entity>> {
+  -code: String
+  +name: Name
+  +lengthM: Float
+  +depthM: Float
+  +maxDraftM: Float
+}
+
+class CargoManifest <<entity>> {
+  -id: String
+  +description: String
+}
+
+Dock --> "1..*" StorageArea : uses
+CargoManifest --> "1" StorageArea : can have (in a shipping manifest)
 StorageArea "1" o-- "1" StorageType
 StorageArea "1" o-- "1" Location
 

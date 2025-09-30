@@ -12,9 +12,9 @@ package "Vessel Aggregate" {
     }
 
     class VesselDimension <<value object>> {
-         +length: Float
-         +width: Float
-         +height: Float
+        +length: Float
+        +width: Float
+        +height: Float
     }
 
     class Vessel <<entity>> {
@@ -35,10 +35,9 @@ package "Vessel Aggregate" {
         Normal
         Low
     }
-
 }
 
-Package "Shipping Agent Aggregate" {
+package "Shipping Agent Aggregate" {
 
     class Address <<value object>> {
         +street : String
@@ -58,16 +57,16 @@ Package "Shipping Agent Aggregate" {
     }
 
     class CitizenId <<value object>> {
-       number : String
+        number : String
     }
-    
+
     class Name <<value object>> {
-       firstName : String
-       lastName : String
+        firstName : String
+        lastName : String
     }
 
     class PhoneNumber <<value object>> {
-       number : String
+        number : String
     }
 
     class TaxNumber <<value object>> {
@@ -75,22 +74,22 @@ Package "Shipping Agent Aggregate" {
     }
 
     class Email <<value object>> {
-       email : String
+        email : String
     }
 
     class ScalingRequest <<entity>> {
-      -id: String
-      +description: String
+        -id: String
+        +description: String
     }
 }
 
-    enum Status <<enum>> {
-        +IN_PROGRESS
-        +APPROVED
-        +REJECTED
-    }
+enum Status <<enum>> {
+    +IN_PROGRESS
+    +APPROVED
+    +REJECTED
+}
 
-Package "Vessel Visit Aggregate" {
+package "Vessel Visit Aggregate" {
     class VesselVisit <<entity>> {
         -id: String
         +ETA: DateTime
@@ -99,178 +98,177 @@ Package "Vessel Visit Aggregate" {
         +justification: String
     }
 
-              Note right of VesselVisit
-              has an associated dock if
-              Status is APPROVED and has
-              a justification if Status
-              is REJECTED
-              end note
+    note right of VesselVisit
+        has an associated dock if
+        Status is APPROVED and has
+        a justification if Status
+        is REJECTED
+    end note
 
     class CrewInformation <<value object>> {
-      +captainName: Name
-      +crewMembersNumber: Float
-      +securityOfficers: List<Name>
+        +captainName: Name
+        +crewMembersNumber: Float
+        +securityOfficers: List<Name>
     }
-    
-    class CrewMember <<entity>>{                           
-      -citizenId: CitizenId
-      +name: Name
-      +nationality: String                                
+
+    class CrewMember <<entity>> {
+        -citizenId: CitizenId
+        +name: Name
+        +nationality: String
     }
-    
-          Note right of CrewInformation
-          registered security
-          officers only if
-          the type of cargo is
-          dangerous
-          end note
+
+    note right of CrewInformation
+        registered security
+        officers only if
+        the type of cargo is
+        dangerous
+    end note
 }
 
-Package "Cargo Manifest Aggregate" {
+package "Cargo Manifest Aggregate" {
     class CargoManifest <<entity>> {
         -id: String
         +description: String
     }
 
     enum CargoType <<enum>> {
-      +GENERAL
-      +REEFER
-      +HAZMAT
-      +OVERSIZE
-      +DANGEROUS
+        +GENERAL
+        +REEFER
+        +HAZMAT
+        +OVERSIZE
+        +DANGEROUS
     }
-}
-
-Package "Container Aggregate" {
-    class Container  <<entity>>  {
-      -id: ContainerID
-      +description: String
-    }
-
-        class ContainerID <<value object>>  {
-           +number: String
+    
+    package "Container Aggregate" {
+        class Container <<entity>> {
+            -id: ContainerID
+            +description: String
         }
-
-        class ContainerSpaceStruct <<value object>>  {
+    
+        class ContainerID <<value object>> {
+            +number: String
+        }
+    
+        class ContainerSpaceStruct <<value object>> {
             +rows: Float
             +bays: Float
             +tiers: Float
         }
-}
-
-Package "StorageArea Aggregate" {
-        class StorageArea  <<entity>> {
-          -id: String
-          +maximumCapacity: Float (in TEUs)
-          +currentOccupancy: Float (in TEUs)
-          +complementaryInformation: String
-        }
-
-        enum StorageType <<enum>> {
-          +YARD
-          +WAREHOUSE
-        }
-}
-
-Package "Dock Aggregate" {
-    class Dock <<entity>> {
-      -code: String
-      +name: Name
-      +lengthM: Float
-      +depthM: Float
-      +maxDraftM: Float
     }
 }
 
+package "StorageArea Aggregate" {
+    class StorageArea <<entity>> {
+        -id: String
+        +maximumCapacity: Float (in TEUs)
+        +currentOccupancy: Float (in TEUs)
+        +complementaryInformation: String
+        +location: Location
+    }
+
+    enum StorageType <<enum>> {
+        +YARD
+        +WAREHOUSE
+    }
+}
+
+package "Dock Aggregate" {
+    class Dock <<entity>> {
+        -code: String
+        +name: Name
+        +lengthM: Float
+        +depthM: Float
+        +maxDraftM: Float
+    }
+
     class Location <<value object>> {
-        portName: String
         terminalName: String
         berthCode: String
     }
+}
 
-Package "Resource Aggregate" {
+package "Resource Aggregate" {
     class Resource <<entity>> {
-      -id: String
-      +name: Name
+        -id: String
+        +name: Name
     }
-    
-    class SetupTime  <<value object>>{
-       +setupTime: Float
-       +description: String
+
+    class SetupTime <<value object>> {
+        +setupTime: Float
+        +description: String
     }
-    
-    class OperationalCapacity <<value object>>{
-      +containersPerHour: Float 'NULLABLE'
-      +containersPerTrip: Float 'NULLABLE'
-      +avgSpeedKmPerHour: Float 'NULLABLE'
+
+    class OperationalCapacity <<value object>> {
+        +containersPerHour: Float 'NULLABLE'
+        +containersPerTrip: Float 'NULLABLE'
+        +avgSpeedKmPerHour: Float 'NULLABLE'
     }
 
     enum ResourceType <<enum>> {
-      +STS_CRANE
-      +YARD_CRANE
-      +TRUCK
-      +TERMINAL_TRACTOR
-      +OTHER
+        +STS_CRANE
+        +YARD_CRANE
+        +TRUCK
+        +TERMINAL_TRACTOR
+        +OTHER
     }
 }
 
-Package "Operational Staff Aggregate" {
+package "Operational Staff Aggregate" {
     class OperationalStaff <<entity>> {
-      -id: MecanographicNumber
-      +name: Name
-      +phoneNumber: PhoneNumber
-      +email: Email
+        -id: MecanographicNumber
+        +name: Name
+        +phoneNumber: PhoneNumber
+        +email: Email
     }
 
-            class MecanographicNumber <<value object>> {
-                Number : String
-            }
-
+    class MecanographicNumber <<value object>> {
+        Number : String
+    }
 }
 
-Package "Availability Aggregate" {
+package "Availability Aggregate" {
     enum AvailabilityType <<enum>> {
-      +ACTIVE
-      +INACTIVE
-      +OUT_OF_SERVICE
+        +ACTIVE
+        +INACTIVE
+        +OUT_OF_SERVICE
     }
 
-        class UnavailabilityWindow <<value object>> {
-          +start: DateTime
-          +end: DateTime
-          +reason: String
-        }
+    class UnavailabilityWindow <<value object>> {
+        +start: DateTime
+        +end: DateTime
+        +reason: String
+    }
 
-        enum UnavailabilityKind <<enum>> {
-          +MAINTENANCE
-          +CONTRACT_LIMIT
-          +LEAVE
-          +TRAINING
-          +OTHER
-        }
+    enum UnavailabilityKind <<enum>> {
+        +MAINTENANCE
+        +CONTRACT_LIMIT
+        +LEAVE
+        +TRAINING
+        +OTHER
+    }
 }
 
-Package "Shift Aggregate" {
+package "Shift Aggregate" {
     class Shift <<value object>> {
-      +shiftStart: DateTime
-      +shiftEnd: DateTime
-      +until: DateTime 'NULLABLE'
+        +shiftStart: DateTime
+        +shiftEnd: DateTime
+        +until: DateTime 'NULLABLE'
     }
 
     enum Recurrence <<enum>> {
-      +NONE
-      +WEEKLY
+        +NONE
+        +WEEKLY
     }
 }
 
-    class Qualifications <<value object>> {
-      +id: String
-      +description: String
-    }
-    
+class Qualifications <<entity>> {
+    -id: String
+    +description: String
+}
+
 Resource --> "1" ResourceType : has
 ResourceType --> "1" OperationalCapacity : has
-Resource --> "1..*" Qualifications : has
+Resource --> "1..*" Qualifications : requires
 Resource --> "1" AvailabilityType : has
 Resource --> "0..*" Shift : has
 Resource --> "0..*" SetupTime : has
@@ -285,7 +283,6 @@ Shift --> "0..*" Recurrence : has
 UnavailabilityWindow --> "1" UnavailabilityKind : has
 
 StorageArea --> "1" StorageType : has
-StorageArea --> "1" Location : has
 
 ShippingAgentOrg --> "1" Vessel : has
 ShippingAgentOrg --> "1..*" ShippingAgentRepresentative : has
@@ -322,7 +319,7 @@ VesselType --> "1" TEUcapacity : has
 
 ScalingRequest --> "1" Status : has
 ShippingAgentOrg --> "1" Address : has
-Vessel --> "1" PriorityType: has
-CrewInformation --> "1..*" CrewMember: have
-ShippingAgentRepresentative --> "1" CitizenId: has
+Vessel --> "1" PriorityType : has
+CrewInformation --> "1..*" CrewMember : have
+ShippingAgentRepresentative --> "1" CitizenId : has
 @enduml
