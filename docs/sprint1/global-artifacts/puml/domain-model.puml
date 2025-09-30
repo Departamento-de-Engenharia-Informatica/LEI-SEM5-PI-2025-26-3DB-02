@@ -5,8 +5,8 @@ Title Domain Model – APBA Smart Port Management System
 
 Package "Vessel Aggregate" {
     class VesselType <<entity>> {
-        +id: Float
-        +name: Name
+        -name: Name
+        +id: String
         +description: String
     }
 
@@ -17,11 +17,12 @@ Package "Vessel Aggregate" {
     }
 
     class Vessel <<entity>> {
+          - IMO: IMO
           +name: Name
     }
 
         class IMO <<value object>> {
-            +id: String
+            +IMO: String
         }
 
                 class TEUcapacity <<value object>> {
@@ -30,12 +31,23 @@ Package "Vessel Aggregate" {
 }
 
 Package "Shipping Agent Aggregate" {
+
+    class Address <<value object>> {
+        +street : String
+        +city : String
+        +postalCode : String
+        +country : String
+    }
+
     class ShippingAgentOrg <<entity>> {
-        +id: String
+        -id: TaxNumber
+        +name : Name
+        +address : Address
     }
 
     class ShippingAgentRepresentative <<entity>> {
-        +citizenId: String
+        -citizenId: String
+        +active: boolean (Active | Inactive)
     }
 
     class Name <<value object>> {
@@ -57,12 +69,18 @@ Package "Shipping Agent Aggregate" {
 
     class ScalingRequest <<Value Object>> {
       +request: String
-      +active: Boolean    (Accepted | Rejected)
     }
 }
 
+    enum Status <<enum>> {
+        +IN_PROGRESS
+        +APPROVED
+        +REJECTED
+    }
+
 Package "Vessel Visit Aggregate" {
     class VesselVisit <<entity>> {
+        -id: String
         +ETA: DateTime
         +ETD: DateTime
         +specialRequirements: String
@@ -71,21 +89,15 @@ Package "Vessel Visit Aggregate" {
 
               Note right of VesselVisit
               has an associated dock if
-              VisitStatus is APPROVED has
-              a justification if VisitStatus
+              Status is APPROVED has
+              a justification if Status
               is REJECTED
               end note
-
-    enum VisitStatus <<enum>> {
-        +IN_PROGRESS
-        +APPROVED
-        +REJECTED
-    }
 
     class BasicInformation <<Value Object>> {
       +captainName: Name
       +crewMembersNumber: Float
-      +securityOfficers: String
+      +securityOfficers: List<Name>
     }
 
           Note right of BasicInformation
@@ -98,7 +110,7 @@ Package "Vessel Visit Aggregate" {
 
 Package "Cargo Manifest Aggregate" {
     class CargoManifest <<entity>> {
-        +cargoManifestId: Float
+        -cargoManifestId: Float
         +description: String
     }
 
@@ -113,11 +125,12 @@ Package "Cargo Manifest Aggregate" {
 
 Package "Container Aggregate" {
     class Container  <<entity>>  {
+      -id: ContainerID
       +description: String
     }
 
         class ContainerID <<Value Object>>  {
-           +containerId: String   (ISO 6346:2022 válido)
+           -containerId: String   (ISO 6346:2022 válido)
         }
 
         class ContainersSpaceStruct <<Value Object>>  {
@@ -129,7 +142,7 @@ Package "Container Aggregate" {
 
 Package "StorageArea Aggregate" {
         class StorageArea  <<entity>> {
-          +id: String
+          -id: String
           +maximumCapacity: Float (in TEUs)
           +currentOccupancy: Float (in TEUs)
           +complementaryInformation: String
@@ -143,7 +156,7 @@ Package "StorageArea Aggregate" {
 
 Package "Dock Aggregate" {
     class Dock <<entity>> {
-      +code: String
+      -code: String
       +name: Name
       +lengthM: Float
       +depthM: Float
@@ -157,9 +170,9 @@ Package "Dock Aggregate" {
         berthCode: String
     }
 
-Package "Resource/Operational Staff Aggregate" {
+Package "Resource Aggregate" {
     class Resource <<entity>> {
-      +resourceId: String
+      -resourceId: String
       +name: Name
       +setupTime: Float
 
@@ -175,28 +188,18 @@ Package "Resource/Operational Staff Aggregate" {
       +TERMINAL_TRACTOR
       +OTHER
     }
+}
 
-    class Shift <<Value Object>> {
-      +shiftStart: DateTime
-      +shiftEnd: DateTime
-      +recurrence: Recurrence
-      +until: DateTime 'NULLABLE'
-    }
-
-    enum Recurrence <<enum>> {
-      +NONE
-      +WEEKLY
-    }
-
-    enum Requirements <<enum>> {
-      +HEAVY_VEHICLE_LICENSE
-      +CERTIFIED_CRANE_OPERATOR
-    }
-
+Package "Operational Staff Aggregate" {
     class OperationalStaff <<entity>> {
-      +id: String
+      -id: VATNumber
       +name: Name
     }
+
+            class VATNumber <<value object>> {
+                Number : String
+            }
+
 }
 
 Package "Availability Aggregate" {
@@ -221,6 +224,23 @@ Package "Availability Aggregate" {
         }
 }
 
+    class Shift <<Value Object>> {
+      +shiftStart: DateTime
+      +shiftEnd: DateTime
+      +recurrence: Recurrence
+      +until: DateTime 'NULLABLE'
+    }
+
+    enum Recurrence <<enum>> {
+      +NONE
+      +WEEKLY
+    }
+
+    enum Requirements <<enum>> {
+      +HEAVY_VEHICLE_LICENSE
+      +CERTIFIED_CRANE_OPERATOR
+    }
+
 Resource --> "1" ResourceType : has
 Resource --> "1..*" Requirements : has
 Resource --> "1" AvailabilityType : has
@@ -230,6 +250,7 @@ AvailabilityType --> "0..*" UnavailabilityWindow : if inactive can have
 OperationalStaff --> "1..*" Requirements : has
 OperationalStaff --> "1.." Shift : has
 OperationalStaff --> "1" AvailabilityType : has
+OperationalStaff --> "1" VATNumber : has
 
 Shift --> "1" Recurrence : has
 UnavailabilityWindow --> "1" UnavailabilityKind : has
@@ -247,13 +268,14 @@ ShippingAgentRepresentative --> "1" Name : have
 ShippingAgentOrg --> "1" Name : have
 ShippingAgentOrg --> "1" TaxNumber : have
 
-VesselVisit --> "1" VisitStatus : has
-VesselVisit --> "1" CargoManifest : have
+VesselVisit --> "1" Status : has
+VesselVisit --> "1..*" CargoManifest : have
 VesselVisit --> "0..*" BasicInformation : have
 VesselVisit --> "1" Dock : is assigned
 VesselVisit --> "1" Vessel : to an authorized
 
 Dock "1" <--> "1..*" Resource : uses
+Dock "1" <--> "1..*" OperationalStaff : have
 Dock --> "1..*" StorageArea : uses
 Dock --> "1..*" AvailabilityType : has
 Dock --> "1" Location : has
@@ -265,8 +287,10 @@ CargoManifest --> "1..*" Container : has a number
 Vessel --> "1" VesselType : has
 Container --> "1" ContainersSpaceStruct : has
 Container --> "1" ContainerID : has
-Vessel --> "1..*" Container : has a number
 Vessel --> "1" IMO : has
 VesselType --> "1" VesselDimension : has
 VesselType --> "1" TEUcapacity : has
+
+ScalingRequest --> "1" Status : has
+ShippingAgentOrg --> "1" Address : has
 @enduml
