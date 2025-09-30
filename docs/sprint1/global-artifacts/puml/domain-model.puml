@@ -3,31 +3,39 @@ skinparam shadowing true
 
 Title Domain Model – APBA Smart Port Management System
 
-Package "Vessel Aggregate" {
+package "Vessel Aggregate" {
+
     class VesselType <<entity>> {
         -name: Name
         +id: String
         +description: String
     }
 
-    class VesselDimension <<Value Object>> {
+    class VesselDimension <<value object>> {
          +length: Float
          +width: Float
          +height: Float
     }
 
     class Vessel <<entity>> {
-          - IMO: IMO
-          +name: Name
+        -IMO: IMO
+        +name: Name
     }
 
-        class IMO <<value object>> {
-            +IMO: String
-        }
+    class IMO <<value object>> {
+        +IMO: String
+    }
 
-                class TEUcapacity <<value object>> {
-                   +capacity: Float
-                }
+    class TEUcapacity <<value object>> {
+        +maxCapacity: Float
+    }
+
+    enum PriorityType <<enum>> {
+        High
+        Normal
+        Low
+    }
+
 }
 
 Package "Shipping Agent Aggregate" {
@@ -41,15 +49,18 @@ Package "Shipping Agent Aggregate" {
 
     class ShippingAgentOrg <<entity>> {
         -id: TaxNumber
-        +name : Name
-        +address : Address
     }
 
     class ShippingAgentRepresentative <<entity>> {
-        -citizenId: String
-        +active: boolean (Active | Inactive)
+        -citizenId: CitizenId
+        +nationality: String
+        +active: Boolean (Active | Inactive)
     }
 
+    class CitizenId <<value object>> {
+       number : String
+    }
+    
     class Name <<value object>> {
        firstName : String
        lastName : String
@@ -67,8 +78,9 @@ Package "Shipping Agent Aggregate" {
        email : String
     }
 
-    class ScalingRequest <<Value Object>> {
-      +request: String
+    class ScalingRequest <<entity>> {
+      -id: String
+      +description: String
     }
 }
 
@@ -89,18 +101,24 @@ Package "Vessel Visit Aggregate" {
 
               Note right of VesselVisit
               has an associated dock if
-              Status is APPROVED has
+              Status is APPROVED and has
               a justification if Status
               is REJECTED
               end note
 
-    class BasicInformation <<Value Object>> {
+    class CrewInformation <<value object>> {
       +captainName: Name
       +crewMembersNumber: Float
       +securityOfficers: List<Name>
     }
-
-          Note right of BasicInformation
+    
+    class CrewMember <<entity>>{                           
+      -citizenId: CitizenId
+      +name: Name
+      +nationality: String                                
+    }
+    
+          Note right of CrewInformation
           registered security
           officers only if
           the type of cargo is
@@ -110,7 +128,7 @@ Package "Vessel Visit Aggregate" {
 
 Package "Cargo Manifest Aggregate" {
     class CargoManifest <<entity>> {
-        -cargoManifestId: Float
+        -id: String
         +description: String
     }
 
@@ -129,11 +147,11 @@ Package "Container Aggregate" {
       +description: String
     }
 
-        class ContainerID <<Value Object>>  {
-           -containerId: String   (ISO 6346:2022 válido)
+        class ContainerID <<value object>>  {
+           +number: String
         }
 
-        class ContainersSpaceStruct <<Value Object>>  {
+        class ContainerSpaceStruct <<value object>>  {
             +rows: Float
             +bays: Float
             +tiers: Float
@@ -164,7 +182,7 @@ Package "Dock Aggregate" {
     }
 }
 
-    class Location <<Value Object>> {
+    class Location <<value object>> {
         portName: String
         terminalName: String
         berthCode: String
@@ -172,10 +190,16 @@ Package "Dock Aggregate" {
 
 Package "Resource Aggregate" {
     class Resource <<entity>> {
-      -resourceId: String
+      -id: String
       +name: Name
-      +setupTime: Float
-
+    }
+    
+    class SetupTime  <<value object>>{
+       +setupTime: Float
+       +description: String
+    }
+    
+    class OperationalCapacity <<value object>>{
       +containersPerHour: Float 'NULLABLE'
       +containersPerTrip: Float 'NULLABLE'
       +avgSpeedKmPerHour: Float 'NULLABLE'
@@ -192,11 +216,13 @@ Package "Resource Aggregate" {
 
 Package "Operational Staff Aggregate" {
     class OperationalStaff <<entity>> {
-      -id: VATNumber
+      -id: MecanographicNumber
       +name: Name
+      +phoneNumber: PhoneNumber
+      +email: Email
     }
 
-            class VATNumber <<value object>> {
+            class MecanographicNumber <<value object>> {
                 Number : String
             }
 
@@ -209,7 +235,7 @@ Package "Availability Aggregate" {
       +OUT_OF_SERVICE
     }
 
-        class UnavailabilityWindow <<Value Object>> {
+        class UnavailabilityWindow <<value object>> {
           +start: DateTime
           +end: DateTime
           +reason: String
@@ -224,10 +250,10 @@ Package "Availability Aggregate" {
         }
 }
 
-    class Shift <<Value Object>> {
+Package "Shift Aggregate" {
+    class Shift <<value object>> {
       +shiftStart: DateTime
       +shiftEnd: DateTime
-      +recurrence: Recurrence
       +until: DateTime 'NULLABLE'
     }
 
@@ -235,24 +261,27 @@ Package "Availability Aggregate" {
       +NONE
       +WEEKLY
     }
+}
 
-    enum Requirements <<enum>> {
-      +HEAVY_VEHICLE_LICENSE
-      +CERTIFIED_CRANE_OPERATOR
+    class Qualifications <<value object>> {
+      +id: String
+      +description: String
     }
-
+    
 Resource --> "1" ResourceType : has
-Resource --> "1..*" Requirements : has
+ResourceType --> "1" OperationalCapacity : has
+Resource --> "1..*" Qualifications : has
 Resource --> "1" AvailabilityType : has
-Resource --> "1..*" Shift : has
-AvailabilityType --> "0..*" UnavailabilityWindow : if inactive can have
+Resource --> "0..*" Shift : has
+Resource --> "0..*" SetupTime : has
+AvailabilityType --> "0..*" UnavailabilityWindow : if inactive/out of service can have
 
-OperationalStaff --> "1..*" Requirements : has
-OperationalStaff --> "1.." Shift : has
+OperationalStaff --> "1..*" Qualifications : has
+OperationalStaff --> "0.." Shift : has
 OperationalStaff --> "1" AvailabilityType : has
-OperationalStaff --> "1" VATNumber : has
+OperationalStaff --> "1" MecanographicNumber : has
 
-Shift --> "1" Recurrence : has
+Shift --> "0..*" Recurrence : has
 UnavailabilityWindow --> "1" UnavailabilityKind : has
 
 StorageArea --> "1" StorageType : has
@@ -260,8 +289,8 @@ StorageArea --> "1" Location : has
 
 ShippingAgentOrg --> "1" Vessel : has
 ShippingAgentOrg --> "1..*" ShippingAgentRepresentative : has
-ShippingAgentRepresentative --> "1" ScalingRequest : makes
-ShippingAgentRepresentative --> "1..*" VesselVisit : makes
+ShippingAgentRepresentative --> "0..*" ScalingRequest : makes
+ShippingAgentRepresentative --> "0..*" VesselVisit : makes
 ShippingAgentRepresentative --> "1" PhoneNumber : have
 ShippingAgentRepresentative --> "1" Email : have
 ShippingAgentRepresentative --> "1" Name : have
@@ -270,7 +299,7 @@ ShippingAgentOrg --> "1" TaxNumber : have
 
 VesselVisit --> "1" Status : has
 VesselVisit --> "1..*" CargoManifest : have
-VesselVisit --> "0..*" BasicInformation : have
+VesselVisit --> "0..*" CrewInformation : have
 VesselVisit --> "1" Dock : is assigned
 VesselVisit --> "1" Vessel : to an authorized
 
@@ -279,13 +308,14 @@ Dock "1" <--> "1..*" OperationalStaff : have
 Dock --> "1..*" StorageArea : uses
 Dock --> "1..*" AvailabilityType : has
 Dock --> "1" Location : has
+Dock --> "1..*" VesselType : is associated
 
 CargoManifest --> "1" StorageArea : can have (in a shipping manifest)
 CargoManifest --> "1" CargoType : has
 CargoManifest --> "1..*" Container : has a number
 
 Vessel --> "1" VesselType : has
-Container --> "1" ContainersSpaceStruct : has
+Container --> "1" ContainerSpaceStruct : has
 Container --> "1" ContainerID : has
 Vessel --> "1" IMO : has
 VesselType --> "1" VesselDimension : has
@@ -293,4 +323,7 @@ VesselType --> "1" TEUcapacity : has
 
 ScalingRequest --> "1" Status : has
 ShippingAgentOrg --> "1" Address : has
+Vessel --> "1" PriorityType: has
+CrewInformation --> "1..*" CrewMember: have
+ShippingAgentRepresentative --> "1" CitizenId: has
 @enduml
