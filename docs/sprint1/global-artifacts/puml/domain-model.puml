@@ -304,7 +304,6 @@ VesselVisit --> "1" Dock : is assigned
 VesselVisit --> "1" Vessel : to an authorized
 
 Dock "1" <--> "1..*" Resource : uses
-Dock "1" <--> "1..*" OperationalStaff : have
 Dock --> "1..*" StorageArea : uses
 Dock --> "1..*" AvailabilityType : has
 Dock --> "1" Location : has

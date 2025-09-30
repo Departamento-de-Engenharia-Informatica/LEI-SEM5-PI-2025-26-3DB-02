@@ -79,7 +79,7 @@ The system must allow port officers to **register, update, and manage storage ar
 The **StorageArea Aggregate** is responsible for managing storage data, occupancy rules, and dock associations.
 
 - **Aggregate Root:** `StorageArea`
-- **Value Objects:** `StorageLocation`, `Capacity`, `Occupancy`
+- **Value Objects:** `Location`
 - **Repository:** `IStorageAreaRepository`
 - **Query Service:** `StorageAreaCatalogService`
 - **Application Service:** `StorageAreaAppService`

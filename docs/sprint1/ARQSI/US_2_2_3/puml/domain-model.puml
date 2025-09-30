@@ -5,32 +5,56 @@ skinparam shadowing false
 skinparam classAttributeIconSize 0
 hide circle
 hide methods
+
 @startuml
-class Dock <<AggregateRoot>> {
-  - Id: Guid
-  - Code: string
-  - Name: string
+class Dock <<Entity>> {
+  - Code: String
+  - Name: String
   - Location: Location
-  - LengthM: float
-  - DepthM: float
-  - MaxDraftM: float
-  - AllowedVesselTypeIds: IReadOnlyCollection<Guid>
-  - IsActive: bool
+  - LengthM: Float
+  - DepthM: Float
+  - MaxDraftM: Float
+  - AllowedVesselTypeIds: List<VesselTypeIds>
+  - AvailabilityType
   + Update(...)
   + AllowVesselTypes(...)
 }
 
 class Location <<ValueObject>> {
-  + PortName: string
-  + TerminalName: string
-  + BerthCode: string
+  + PortName: String
+  + TerminalName: String
+  + BerthCode: String
 }
 
-class VesselType <<EntityRef>> {
-    + Id: Guid
-    + Name: string
+class VesselType <<Entity>> {
+  + Id: String
+  + Name: Name
+  + Description: String
+  + TEUCapacity: TEUCapacity
+  + Constraints: VesselDimension
 }
 
-Dock "1" o-- "1" Location
+class StorageArea <<Entity>> {
+  - Id: String
+  + MaximumCapacity: Float (in TEUs)
+  + CurrentOccupancy: Float (in TEUs)
+  + ComplementaryInformation: String
+}
+
+enum StorageType <<enum>> {
+  + YARD
+  + WAREHOUSE
+}
+
+class Resource <<Entity>> {
+  - Id: String
+  + Name: Name
+}
+
+Dock  --> "1" Location : has
 Dock --> "1..*" VesselType : allows
+Dock --> "1" StorageArea : uses
+StorageArea --> "1" StorageType : has
+Dock --> "1..*" Resource : uses
+StorageArea --> "1" Location : has
 @enduml

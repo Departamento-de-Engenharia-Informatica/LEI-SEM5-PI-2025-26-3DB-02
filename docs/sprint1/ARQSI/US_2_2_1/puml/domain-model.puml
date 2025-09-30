@@ -7,23 +7,23 @@ hide circle
 hide methods
 @startuml
 
-class VesselType <<AggregateRoot>> {
-  - Id: Guid
-  - Name: string
-  - Description: string
+class VesselType <<Entity>> {
+  - Id: String
+  - Name: Name
+  - Description: String
   - TEUCapacity: TEUCapacity
   - Constraints: VesselDimension
   + Update(...)
 }
 
 class VesselDimension <<ValueObject>> {
-  + MaxRows: int
-  + MaxBays: int
-  + MaxTiers: int
+         +Length: Float
+         +Width: Float
+         +Height: Float
 }
 
 class TEUCapacity <<ValueObject>> {
-  + TEU: int
+  + MaxCapacity: Float
 }
 
 VesselType "1" o-- "1" TEUCapacity

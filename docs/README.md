@@ -4,12 +4,13 @@
 
 The teams consist of four students identified in the following table.
 
-| Student Number | Name                         |
-|----------------|------------------------------|
-| **1230777**    | Diogo Miguel Silva Gonçalves |
-| **1230785**    | Rui Rafael Pinheiro Cordeiro |
-| **1231498**    | Paulo Ricardo Almeida Mendes |
-| **1231699**    | Daniel Filipe Flores Novo    |
+| Student Number | Name                                |
+|----------------|-------------------------------------|
+| **1230777**    | Diogo Miguel Silva Gonçalves        |
+| **1230785**    | Rui Rafael Pinheiro Cordeiro        |
+| **1231498**    | Paulo Ricardo Almeida Mendes        |
+| **1231699**    | Daniel Filipe Flores Novo           |
+| **1231729**    | Tomás Ferreira Queirós Gil Coutinho |
 
 # 2. Task Distribution #
 

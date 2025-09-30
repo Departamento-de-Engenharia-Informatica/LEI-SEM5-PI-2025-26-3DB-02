@@ -7,27 +7,28 @@ hide circle
 hide methods
 
 @startuml
-class StorageArea <<AggregateRoot>> {
-  - Id: Guid
-  - Code: string
+class StorageArea <<Entity>> {
+  - Id: String
+  - MaximumCapacity: Float (in TEUs)
+  - CurrentOccupancy: Float (in TEUs)
+  - ComplementaryInformation: String
   - Type: StorageType
   - Location: Location
-  - Capacity: float
-  - Occupancy: float
-  - AssociatedDocks: IReadOnlyCollection<Guid>
+  - AssociatedDocks: List<Dock>
   + Update(...)
   + AssignDocks(...)
   + UpdateOccupancy(...)
 }
 
-enum StorageType <<ValueObject>> {
-  + Name: string
+enum StorageType <<enum>> {
+  + YARD
+  + WAREHOUSE
 }
 
 class Location <<ValueObject>> {
-  + PortName: string
-  + Zone: string
-  + Description: string
+  + PortName: String
+  + Zone: String
+  + Description: String
 }
 
 StorageArea "1" o-- "1" StorageType

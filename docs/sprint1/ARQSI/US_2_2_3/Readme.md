@@ -60,6 +60,7 @@ ensuring they can be efficiently managed and queried.
 **Entities:**
 - `Dock` – Aggregate Root representing a berth within the port. 
 - `VesselType` – Defines compatible vessel categories.
+- `StorageArea` – The area to store the merchandise that berths in the dock.
 
 **Value Objects:**
 - `Location` – Defines where the dock is physically located (port, terminal, berth).

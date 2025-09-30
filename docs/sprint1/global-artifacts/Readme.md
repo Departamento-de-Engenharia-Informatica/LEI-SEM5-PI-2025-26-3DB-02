@@ -60,54 +60,87 @@ Main Use Cases:
 
 ### _Conceptual Class Categories_
 
-**Business Transactions**
+#### **Business Transactions**
 
-* VesselVisitNotification 
-* CargoOperation 
-* ResourceAllocation
+* **VesselVisitNotification**  
+  Notification related to the visit of a vessel, potentially involving authorization actions and communication with the port terminal.
 
- ---
+* **CargoOperation**  
+  Transaction dealing with the loading and unloading operations of containers and cargo at the port.
 
-**Transaction Records**
+* **ResourceAllocation**  
+  Transaction related to the allocation of physical resources (such as cranes and tractors) and human resources (such as operational staff) to various operations at the port terminal.
 
-* Vessel 
-* VesselType 
-* Dock 
-* StorageArea 
-* ShippingAgent 
-* Representative
+#### **Transaction Records**
 
- ---  
+* **Vessel**  
+  Record detailing information about a vessel, such as type, IMO, and name.
 
-**Roles of People or Organizations**
+* **VesselType**  
+  Record of vessel types and their characteristics, such as TEU capacity and dimensions.
 
-* PortAuthorityOfficer 
-* ShippingAgentRepresentative 
-* OperatingStaff
-* Logistics Operator
+* **Dock**  
+  Record detailing dock information, such as code, name, length, and depth.
 
- ---
+* **StorageArea**  
+  Record of storage areas within the terminal, including maximum capacity and current occupancy.
 
-**Noteworthy Events**
+* **ShippingAgent**  
+  Record of the shipping agent’s details, such as tax number and associated representatives.
 
-* NotificationSubmitted 
-* NotificationReviewed 
-* VesselDocked 
-* CargoUnloaded
+* **Representative**  
+  Record of the shipping agent representative’s details, such as name, citizen number, and contact information.
 
- ---
+#### **Roles of People or Organizations**
+
+* **PortAuthorityOfficer**  
+  Officer of the port authority responsible for managing port operations, supervision, and authorizations.
+
+* **ShippingAgentRepresentative**  
+  Representative of the shipping agent responsible for communication with the port and managing the vessel visits.
+
+* **OperationalStaff**  
+  Operational staff members responsible for the practical operations of cargo handling, container movement, etc.
+
+* **LogisticsOperator**  
+  Logistics operator managing cargo handling operations, resource allocation, and storage management.
+
+
+
+#### **Noteworthy Events**
+
+* **NotificationSubmitted**  
+  Event triggered when a vessel visit notification is submitted to the system.
+
+* **NotificationReviewed**  
+  Event triggered when the submitted notification is reviewed by the port authority, potentially resulting in approval or revision of details.
+
+* **VesselDocked**  
+  Event triggered when a vessel arrives at the port and is officially docked at a berth.
+
+* **CargoUnloaded**  
+  Event triggered when cargo is unloaded from a vessel or container, completing a cargo operation.
 
 ## 4. Design
 
 ### 4.1. Realization
 
-The domain model is divided into **Bounded Contexts**:
+The domain model is divided into **Bounded Contexts** to reflect different functional areas of the system:
 
-- **Vessel Management** → Vessel, VesselType, VisitNotification. 
-- **Agent Management** → ShippingAgent, Representative. 
-- **Resource Management** → Staff, Qualifications, PhysicalResources. 
-- **Operations Management** → Docks, StorageAreas, CargoOperations. 
-- **Access & Identity** → Users, Roles, Authentication.
+- **Vessel Aggregate** → Manages vessel information, vessel types, and visits.
+    - **Classes**: **Vessel**, **VesselType**, **VesselVisit**.
+
+- **Shipping Agent Aggregate** → Manages shipping agents and their representatives.
+    - **Classes**: **ShippingAgent**, **ShippingAgentRepresentative**.
+
+- **Resource Aggregate** → Manages physical resources (such as cranes and tractors) and human resources (operational staff).
+    - **Classes**: **Resource**, **OperationalStaff**, **Qualifications**.
+
+- **Operations Aggregate** → Manages operations within the port, such as docks, storage areas, and container movements.
+    - **Classes**: **Dock**, **StorageArea**, **CargoManifest**.
+
+- **Access & Identity Aggregate** → Manages users and their roles, as well as authentication and authorization processes.
+    - **Classes**: **User**, **Role**, **Authentication** (this part can be defined or adjusted as needed).
 
 ![Domain Model](svg/domain-model.svg)
 
