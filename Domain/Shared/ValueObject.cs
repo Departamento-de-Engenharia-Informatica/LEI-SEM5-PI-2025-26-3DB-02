@@ -1,4 +1,4 @@
-﻿namespace TodoApi.Domain.Shared
+﻿namespace APBA_PortManagementAPI.Domain.Shared
 {
     /// <summary>
     /// Base class for Value Objects in DDD.

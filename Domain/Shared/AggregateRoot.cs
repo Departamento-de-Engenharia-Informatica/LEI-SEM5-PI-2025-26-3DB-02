@@ -1,4 +1,4 @@
-﻿namespace TodoApi.Domain.Shared
+﻿namespace APBA_PortManagementAPI.Domain.Shared
 {
     /// <summary>
     /// Base class for Aggregate Roots in DDD.
@@ -24,7 +24,6 @@
         protected AggregateRoot(TId id) : base(id)
         {
         }
-
 
         /// <summary>
         /// Domain events raised by this aggregate.

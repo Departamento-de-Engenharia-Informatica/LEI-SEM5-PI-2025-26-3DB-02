@@ -1,7 +1,7 @@
-﻿using TodoApi.Domain.Shared;
+﻿using APBA_PortManagementAPI.Domain.Shared;
 using System.Text.RegularExpressions;
 
-namespace TodoApi.Domain.ValueObjects
+namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
     /// <summary>
     /// Represents a person's full name as a Value Object in DDD.

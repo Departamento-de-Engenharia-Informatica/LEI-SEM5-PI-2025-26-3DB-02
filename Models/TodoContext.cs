@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace TodoApi.Models;
+namespace APBA_PortManagementAPI.Models;
 
 public class TodoContext : DbContext
 {

@@ -1,7 +1,7 @@
 ﻿using System.Text.RegularExpressions;
-using TodoApi.Domain.Shared;
+using APBA_PortManagementAPI.Domain.Shared;
 
-namespace TodoApi.Domain.ValueObjects
+namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
     /// <summary>
     /// Represents an Email as a Value Object in DDD.
