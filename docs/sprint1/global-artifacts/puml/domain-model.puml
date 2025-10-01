@@ -1,5 +1,6 @@
 @startuml
 skinparam shadowing true
+skinparam left to right
 
 Title Domain Model – APBA Smart Port Management System
 
@@ -31,9 +32,9 @@ package "Vessel Aggregate" {
     }
 
     enum PriorityType <<enum>> {
-        High
-        Normal
-        Low
+        +High
+        +Normal
+        +Low
     }
 }
 
@@ -57,24 +58,24 @@ package "Shipping Agent Aggregate" {
     }
 
     class CitizenId <<value object>> {
-        number : String
+        +number : String
     }
 
     class Name <<value object>> {
-        firstName : String
-        lastName : String
+        +firstName : String
+        +lastName : String
     }
 
     class PhoneNumber <<value object>> {
-        number : String
+        +number : String
     }
 
     class TaxNumber <<value object>> {
-        number : String
+        +number : String
     }
 
     class Email <<value object>> {
-        email : String
+        +email : String
     }
 
     class ScalingRequest <<entity>> {
@@ -182,8 +183,8 @@ package "Dock Aggregate" {
     }
 
     class Location <<value object>> {
-        terminalName: String
-        berthCode: String
+        -terminalName: String
+        +berthCode: String
     }
 }
 
@@ -222,7 +223,7 @@ package "Operational Staff Aggregate" {
     }
 
     class MecanographicNumber <<value object>> {
-        Number : String
+        +Number : String
     }
 }
 
@@ -272,6 +273,7 @@ Resource --> "1..*" Qualifications : requires
 Resource --> "1" AvailabilityType : has
 Resource --> "0..*" Shift : has
 Resource --> "0..*" SetupTime : has
+Resource --> "0..1" OperationalStaff : has
 AvailabilityType --> "0..*" UnavailabilityWindow : if inactive/out of service can have
 
 OperationalStaff --> "1..*" Qualifications : has
