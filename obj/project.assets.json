@@ -8174,19 +8174,19 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\diogo\\.nuget\\packages\\": {}
+    "/Users/tomascoutinho/.nuget/packages/": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\diogo\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+      "projectUniqueName": "/Users/tomascoutinho/RiderProjects/LEI-SEM5-PI-2025-26-3DB-02/APBA_PortManagementAPI.csproj",
       "projectName": "APBA_PortManagementAPI",
-      "projectPath": "C:\\Users\\diogo\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
-      "packagesPath": "C:\\Users\\diogo\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\diogo\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
+      "projectPath": "/Users/tomascoutinho/RiderProjects/LEI-SEM5-PI-2025-26-3DB-02/APBA_PortManagementAPI.csproj",
+      "packagesPath": "/Users/tomascoutinho/.nuget/packages/",
+      "outputPath": "/Users/tomascoutinho/RiderProjects/LEI-SEM5-PI-2025-26-3DB-02/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\diogo\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "/Users/tomascoutinho/.nuget/NuGet/NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net9.0"
@@ -8268,7 +8268,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.305/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/9.0.305/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

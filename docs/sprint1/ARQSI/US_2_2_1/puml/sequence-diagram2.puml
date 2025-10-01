@@ -6,7 +6,7 @@ autonumber
 
 title SSD – Update / Search with Filter Vessel Types (US 2.2.1)
 
-actor "Port Operations Officer" as POO
+actor "Port Authority Officer" as POO
 participant "Web API\nVesselTypesController" as API
 participant ":VesselTypeAppService" as APP
 participant "repositories\n:IVesselTypeRepository" as REPO

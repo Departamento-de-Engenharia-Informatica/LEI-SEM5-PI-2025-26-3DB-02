@@ -6,7 +6,7 @@ autonumber
 
 title SSD – Create / Register Docks (US 2.2.3)
 
-actor "Port Operations Officer" as POO
+actor "Port Authority Officer" as POO
 participant "Web API\nDockController" as API
 participant ":DockAppService" as APP
 participant "read-service\n:IVesselTypeReadService" as VT
