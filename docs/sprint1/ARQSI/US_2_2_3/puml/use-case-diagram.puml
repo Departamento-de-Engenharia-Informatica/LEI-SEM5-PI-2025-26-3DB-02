@@ -4,7 +4,7 @@ skinparam monochrome true
 skinparam packageStyle rectangle
 skinparam shadowing false
 
-actor "Port Operations Officer" as POO
+actor "Port Authority Officer" as POO
 
 rectangle "Backoffice – Dock Management (US 2.2.3)" {
   (Register Dock) as UC_Register
