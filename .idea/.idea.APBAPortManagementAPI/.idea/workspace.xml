@@ -9,44 +9,39 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="571cee40-16c6-4347-af3b-a431865a8e22" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.gitignore" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/encodings.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.TodoApi/.idea/workspace.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/LEI-SEM5-PI-2025-26-3DB-02.iml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/modules.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/APBA_PortManagementAPI.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/APBA_PortManagementAPI.csproj" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Controllers/TodoItemsController.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Controllers/TodoItemsController.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Controllers/WeatherForecastController.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Controllers/WeatherForecastController.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Domain/Shared/AggregateRoot.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Domain/Shared/AggregateRoot.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Domain/Shared/Entity.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Domain/Shared/Entity.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Domain/Shared/EntityId.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Domain/Shared/EntityId.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Domain/Shared/ValueObject.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Domain/Shared/ValueObject.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Domain/ValueObjects/Email.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Domain/ValueObjects/Email.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Domain/ValueObjects/Name.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Domain/ValueObjects/Name.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Models/TodoContext.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Models/TodoContext.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Models/TodoItem.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Models/TodoItem.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Program.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Program.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/WeatherForecast.cs" beforeDir="false" afterPath="$PROJECT_DIR$/WeatherForecast.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.dll" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.dll" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.exe" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.exe" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.pdb" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.pdb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfoInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfoInputs.cache" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.GeneratedMSBuildEditorConfig.editorconfig" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.GeneratedMSBuildEditorConfig.editorconfig" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.csproj.CoreCompileInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.csproj.CoreCompileInputs.cache" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.dll" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.pdb" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.pdb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.sourcelink.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.sourcelink.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.AssemblyInfo.cs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.AssemblyInfoInputs.cache" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.GeneratedMSBuildEditorConfig.editorconfig" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.GlobalUsings.g.cs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.MvcApplicationPartsAssemblyInfo.cache" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.MvcApplicationPartsAssemblyInfo.cs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.assets.cache" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.csproj.AssemblyReference.cache" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.csproj.CoreCompileInputs.cache" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.csproj.FileListAbsolute.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.csproj.Up2Date" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.dll" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.genruntimeconfig.cache" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/TodoApi.pdb" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/apphost.exe" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/apphost.exe" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/ref/APBA_PortManagementAPI.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/ref/APBA_PortManagementAPI.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/ref/TodoApi.dll" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/refint/APBA_PortManagementAPI.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/refint/APBA_PortManagementAPI.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/refint/TodoApi.dll" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/rjsmcshtml.dswa.cache.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/rjsmcshtml.dswa.cache.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/rjsmrazor.dswa.cache.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/rjsmrazor.dswa.cache.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/obj/rider.project.model.nuget.info" beforeDir="false" afterPath="$PROJECT_DIR$/obj/rider.project.model.nuget.info" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/TodoApi.csproj.nuget.dgspec.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/TodoApi.csproj.nuget.g.props" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/TodoApi.csproj.nuget.g.targets" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -174,6 +169,8 @@
       <workItem from="1759359358563" duration="376000" />
       <workItem from="1759359749535" duration="38000" />
       <workItem from="1759359801344" duration="403000" />
+      <workItem from="1759360291141" duration="263000" />
+      <workItem from="1759360644023" duration="73000" />
     </task>
     <task id="LOCAL-00001" summary="File for the Project description updated">
       <option name="closed" value="true" />
@@ -223,7 +220,15 @@
       <option name="project" value="LOCAL" />
       <updated>1759337806013</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="Change namespace of the project to APBA_PortManagementAPI">
+      <option name="closed" value="true" />
+      <created>1759360540070</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1759360540070</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -250,7 +255,8 @@
     <MESSAGE value="#24 More changes to the documentation due to alterations in the domain model" />
     <MESSAGE value="Updates in the documentation due to the recent alterations in the domain model, related to #2, #4, #5, #9" />
     <MESSAGE value="Created some domain classes specifically the shared classes for practising DDD" />
-    <option name="LAST_COMMIT_MESSAGE" value="Created some domain classes specifically the shared classes for practising DDD" />
+    <MESSAGE value="Change namespace of the project to APBA_PortManagementAPI" />
+    <option name="LAST_COMMIT_MESSAGE" value="Change namespace of the project to APBA_PortManagementAPI" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
