@@ -9,10 +9,10 @@ hide methods
 
 class VesselType <<Entity>> {
   - Id: String
-  - Name: Name
-  - Description: String
-  - TEUCapacity: TEUCapacity
-  - Constraints: VesselDimension
+  + Name: Name
+  + Description: String
+  + TEUCapacity: TEUCapacity
+  + Constraints: VesselDimension
   + Update(...)
 }
 
@@ -26,6 +26,21 @@ class TEUCapacity <<ValueObject>> {
   + MaxCapacity: Float
 }
 
+class Vessel <<entity>> {
+  -IMO: IMO
+  +name: Name
+}
+
+class Dock <<Entity>> {
+    -Code: String
+    +Name: Name
+    +LengthM: Float
+    +DepthM: Float
+    +MaxDraftM: Float
+}
+
+VesselType --> "1" Vessel : is associated to
+VesselType --> "1" Dock : is assigned to a certain
 VesselType "1" o-- "1" TEUCapacity
 VesselType "1" o-- "1" VesselDimension
 @enduml

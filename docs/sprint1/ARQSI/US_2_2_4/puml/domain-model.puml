@@ -9,12 +9,12 @@ hide methods
 @startuml
 class StorageArea <<Entity>> {
   - Id: String
-  - MaximumCapacity: Float (in TEUs)
-  - CurrentOccupancy: Float (in TEUs)
-  - ComplementaryInformation: String
-  - Type: StorageType
-  - Location: Location
-  - AssociatedDocks: List<Dock>
+  + MaximumCapacity: Float (in TEUs)
+  + CurrentOccupancy: Float (in TEUs)
+  + ComplementaryInformation: String
+  + Type: StorageType
+  + Location: Location
+  + AssociatedDocks: List<Dock>
   + Update(...)
   + AssignDocks(...)
   + UpdateOccupancy(...)

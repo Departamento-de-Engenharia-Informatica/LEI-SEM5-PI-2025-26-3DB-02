@@ -273,7 +273,7 @@ Resource --> "1..*" Qualifications : requires
 Resource --> "1" AvailabilityType : has
 Resource --> "0..*" Shift : has
 Resource --> "0..*" SetupTime : has
-Resource --> "0..1" OperationalStaff : has
+Resource --> "0..1" OperationalStaff : is managed by
 AvailabilityType --> "0..*" UnavailabilityWindow : if inactive/out of service can have
 
 OperationalStaff --> "1..*" Qualifications : has

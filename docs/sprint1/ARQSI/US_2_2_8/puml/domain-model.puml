@@ -10,15 +10,15 @@ hide methods
 
 class VesselVisit <<Entity>> {
   - Id: String
-  - AgentOrgId: Name
-  - VesselImo: String
-  - ETA: DateTime
-  - ETD: DateTime
-  - Status: VisitStatus
-  - Manifest: List<CargoManifest>
-  - Crew: List<CrewMember>
-  - SpecialRequirements: String
-  - Justification: String
+  + AgentOrgId: Name
+  + VesselImo: String
+  + ETA: DateTime
+  + ETD: DateTime
+  + Status: VisitStatus
+  + Manifest: List<CargoManifest>
+  + Crew: List<CrewMember>
+  + SpecialRequirements: String
+  + Justification: String
   + AddOrReplaceManifest(...)
   + ReplaceCrew(...)
   + Submit(...)
@@ -52,38 +52,41 @@ class VesselVisit <<Entity>> {
           
 class CargoManifest <<Entity>> {
   - Id: String
-  - Description: String
-  - Containers: List<Container>
-  + ReplaceContainers(...)
+  +Description: String
+  +Containers: List<Container>
+  +ReplaceContainers(...)
 }
 
 class Container <<Entity>> {
   - Id: String
-  - ContainerId: ContainerId
-  - Description: String
+  +ContainerId: ContainerId
+  +Description: String
 }
 
-class ContainerId <<ValueObject>> {
-  + Number: String
-}
-
-enum VisitStatus {
+enum Status {
   IN_PROGRESS
-  SUBMITTED
   APPROVED
   REJECTED
 }
 
 class Vessel <<Entity>> {
-  + IMO: String
+  - IMO: String
   + Name: Name
 }
 
+class Dock <<Entity>> {
+    -Code: String
+    +Name: Name
+    +LengthM: Float
+    +DepthM: Float
+    +MaxDraftM: Float
+}
+
+VesselVisit --> "1" Dock : is assigned to
 VesselVisit --> "1" CargoManifest : includes
 VesselVisit --> "1" Vessel : references
-VesselVisit --> "1" VisitStatus : has status
+VesselVisit --> "1" Status : has status
 CargoManifest --> "1..*" Container : contains
-Container --> "1" ContainerId : identified by
 CrewInformation --> "1..*" CrewMember: have
 VesselVisit --> "0..*" CrewInformation : have
 @enduml
