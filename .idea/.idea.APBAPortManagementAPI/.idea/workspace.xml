@@ -9,7 +9,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="571cee40-16c6-4347-af3b-a431865a8e22" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/Domain/ValueObjects/Address.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.g.props" beforeDir="false" afterPath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.g.props" afterDir="false" />
@@ -44,7 +43,7 @@
   <component name="GithubPullRequestsUISettings">{
   &quot;selectedUrlAndAccountId&quot;: {
     &quot;url&quot;: &quot;https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DB-02.git&quot;,
-    &quot;accountId&quot;: &quot;e1be8aba-3390-4117-8746-a182cfc0c6f2&quot;
+    &quot;accountId&quot;: &quot;9d92f14a-2204-4abc-9664-91844a14472c&quot;
   }
 }</component>
   <component name="HighlightingSettingsPerFile">
@@ -86,7 +85,7 @@
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
     &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;org.jetbrains.plugins.github.ui.GithubSettingsConfigurable&quot;,
     &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
@@ -153,6 +152,7 @@
       <workItem from="1759359801344" duration="403000" />
       <workItem from="1759395130099" duration="33000" />
       <workItem from="1759395179793" duration="1531000" />
+      <workItem from="1759416294527" duration="24000" />
     </task>
     <task id="LOCAL-00001" summary="File for the Project description updated">
       <option name="closed" value="true" />
