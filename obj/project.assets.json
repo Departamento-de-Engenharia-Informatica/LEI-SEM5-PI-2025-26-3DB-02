@@ -8174,19 +8174,19 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\Acer\\.nuget\\packages\\": {}
+    "C:\\Users\\Rui\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+      "projectUniqueName": "C:\\Users\\Rui\\OneDrive - Instituto Superior de Engenharia do Porto\\Documents\\! !! 3º ano\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
       "projectName": "APBA_PortManagementAPI",
-      "projectPath": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
-      "packagesPath": "C:\\Users\\Acer\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
+      "projectPath": "C:\\Users\\Rui\\OneDrive - Instituto Superior de Engenharia do Porto\\Documents\\! !! 3º ano\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+      "packagesPath": "C:\\Users\\Rui\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\Rui\\OneDrive - Instituto Superior de Engenharia do Porto\\Documents\\! !! 3º ano\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\Acer\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "C:\\Users\\Rui\\AppData\\Roaming\\NuGet\\NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net9.0"
