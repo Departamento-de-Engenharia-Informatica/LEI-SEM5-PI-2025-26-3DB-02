@@ -1,0 +1,75 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Register and Update Vessel Records (US 2.2.2)
+
+actor "Port Authority Officer" as POO
+participant "Web API\nVesselsController" as API
+participant ":VesselAppService" as APP
+participant "repositories\n:IVesselRepository" as REPO
+participant "domain\n:Vessel" as VESSEL
+
+== Register Vessel ==
+activate POO
+  POO -> API: POST /api/vessels (RegisterVesselCommand)
+  activate API
+    API -> APP: RegisterAsync(cmd)
+    activate APP
+
+      APP -> REPO: ExistsByIMOAsync(cmd.IMO)
+      REPO --> APP: exists? (true/false)
+
+      alt not exists
+        APP -> VESSEL: Create(IMO, name, type, dimension, capacity, priority)
+        activate VESSEL
+          VESSEL --> APP: vessel (invariants ok)
+        deactivate VESSEL
+
+        APP -> REPO: AddAsync(vessel)
+        REPO --> APP: persisted
+      else exists
+        APP --> API: Error (409 Conflict – Vessel already registered)
+        deactivate APP
+        deactivate API
+        return
+      end
+
+      APP --> API: VesselDto
+    deactivate APP
+
+    API --> POO: 201 Created (VesselDto)
+  deactivate API
+
+== Update Vessel ==
+
+  POO -> API: PUT /api/vessels/{IMO} (UpdateVesselCommand)
+  activate API
+  
+    API -> APP: UpdateAsync(cmd)
+    activate APP
+
+      APP -> REPO: GetByIMOAsync(cmd.IMO)
+      REPO --> APP: vessel? (null if not exists)
+
+      alt vessel found
+        APP -> VESSEL: Update(name, type, dimension, capacity, priority)
+        VESSEL --> APP: updated vessel (invariants ok)
+
+        APP -> REPO: UpdateAsync(vessel)
+        REPO --> APP: persisted
+
+        APP --> API: VesselDto
+        API --> POO: 200 OK (VesselDto)
+      else not found
+        APP --> API: Error (404 Not Found)
+        API --> POO: 404 Not Found
+      end
+
+    deactivate APP
+  deactivate API
+deactivate POO
+
+@enduml
