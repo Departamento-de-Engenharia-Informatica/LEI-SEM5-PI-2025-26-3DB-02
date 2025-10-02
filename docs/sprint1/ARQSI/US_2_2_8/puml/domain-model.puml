@@ -80,6 +80,7 @@ class Dock <<Entity>> {
     +LengthM: Float
     +DepthM: Float
     +MaxDraftM: Float
+    +AssociatedStorageAreas: List<StorageArea>
 }
 
 VesselVisit --> "1" Dock : is assigned to

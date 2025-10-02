@@ -16,7 +16,7 @@ class StorageArea <<Entity>> {
   + Location: Location
   + AssociatedDocks: List<Dock>
   + Update(...)
-  + AssignDocks(...)
+  + AssignDock(...)
   + UpdateOccupancy(...)
 }
 
@@ -32,11 +32,12 @@ class Location <<ValueObject>> {
 }
 
 class Dock <<entity>> {
-  -code: String
-  +name: Name
-  +lengthM: Float
-  +depthM: Float
-  +maxDraftM: Float
+  - Code: String
+  + Name: Name
+  + LengthM: Float
+  + DepthM: Float
+  + MaxDraftM: Float
+  + AssociatedStorageAreas: List<StorageArea>
 }
 
 class CargoManifest <<entity>> {
