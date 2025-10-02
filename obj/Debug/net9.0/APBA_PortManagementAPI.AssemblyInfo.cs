@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("APBA_PortManagementAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c4e0bf9dd7ea1c7900235d81a98464dfec7797aa")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+69e71c34315792d4d72f0182c89224aa8c607e92")]
 [assembly: System.Reflection.AssemblyProductAttribute("APBA_PortManagementAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("APBA_PortManagementAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
