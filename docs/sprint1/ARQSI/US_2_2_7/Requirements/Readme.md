@@ -51,11 +51,36 @@ The system must allow:
 * **AC5**: Notifications with invalid IMO numbers are rejected automatically.
 * **AC6**: Vessel records are searchable by IMO number, name, or operator.
 
-### 1.4 Found Out Dependencies
+### 1.4 Updated Dependencies
 
-* **US2.2.2**: Vessel registration and update must be in place to provide valid vessel data.
-* **US2.2.3**: Dock management and availability for assigning temporary berthing locations.
-* **US2.2.5**: Notification and scheduling subsystem to handle vessel visit requests.
+* **US2.2.2 – Vessel Registration and Update**
+    * Approved or rejected vessel visit notifications reference existing vessels.
+    * IMO, vessel type, and operator data must exist and be validated.
+    * Ensures only registered vessels are scheduled for visits.
+
+* **US2.2.3 – Dock Management**
+    * Temporary docks must exist and be available for assignment during approval.
+    * Supports operational constraints and berthing capacity checks.
+
+* **US2.2.5 – Shipping Agent Organizations**
+    * Operators/owners of vessels must be registered shipping agent organizations.
+    * Ensures that visit notifications are associated with valid organizations.
+
+* **US2.2.1 – Vessel Type Management** *(indirect dependency)*
+    * Vessel type data is needed for display and validation within the notification.
+    * Ensures that vessel types referenced in notifications are consistent with the system’s definitions.
+
+* **US2.2.4 – Storage Area Context (optional context)**
+    * Dock assignment may indirectly reference storage areas for cargo operations.
+    * Not mandatory for approval but relevant for operational planning.
+
+* **US2.2.8 / US2.2.9 – Vessel Visit Notification Submission and Updates**
+    * Notifications must exist and be submitted by shipping agent representatives.
+    * Supports resubmission in case of rejection and ensures workflow consistency.
+
+* **US2.2.6 – Representatives of Shipping Agents** *(contextual dependency)*
+    * Officer decisions (approve/reject) impact representatives’ notifications and their ability to update them.
+    * Ensures correct linkage between notifications and submitting individuals.
 
 ### 1.5 Input and Output Data
 
