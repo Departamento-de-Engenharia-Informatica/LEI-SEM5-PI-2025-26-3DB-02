@@ -8165,6 +8165,7 @@
   "projectFileDependencyGroups": {
     "net9.0": [
       "Microsoft.AspNetCore.OpenApi >= 9.0.9",
+      "Microsoft.EntityFrameworkCore >= 9.0.9",
       "Microsoft.EntityFrameworkCore.Design >= 9.0.9",
       "Microsoft.EntityFrameworkCore.InMemory >= 9.0.9",
       "Microsoft.EntityFrameworkCore.SqlServer >= 9.0.9",
@@ -8179,11 +8180,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+      "projectUniqueName": "C:\\Users\\Acer\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
       "projectName": "APBA_PortManagementAPI",
-      "projectPath": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+      "projectPath": "C:\\Users\\Acer\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
       "packagesPath": "C:\\Users\\Acer\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
+      "outputPath": "C:\\Users\\Acer\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\Acer\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -8217,6 +8218,10 @@
         "targetAlias": "net9.0",
         "dependencies": {
           "Microsoft.AspNetCore.OpenApi": {
+            "target": "Package",
+            "version": "[9.0.9, )"
+          },
+          "Microsoft.EntityFrameworkCore": {
             "target": "Package",
             "version": "[9.0.9, )"
           },

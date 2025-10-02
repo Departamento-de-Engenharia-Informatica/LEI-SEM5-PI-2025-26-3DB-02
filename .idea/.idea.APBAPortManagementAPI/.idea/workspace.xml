@@ -9,15 +9,34 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="571cee40-16c6-4347-af3b-a431865a8e22" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Domain/ValueObjects/Address.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/APBA_PortManagementAPI.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/APBA_PortManagementAPI.csproj" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.deps.json" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.deps.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.dll" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.exe" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.exe" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.pdb" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Debug/net9.0/APBA_PortManagementAPI.pdb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_4/puml/domain-model.puml" beforeDir="false" afterPath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_4/puml/domain-model.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_4/svg/domain-model.svg" beforeDir="false" afterPath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_4/svg/domain-model.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_8/puml/domain-model.puml" beforeDir="false" afterPath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_8/puml/domain-model.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_8/svg/domain-model.svg" beforeDir="false" afterPath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_8/svg/domain-model.svg" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.g.props" beforeDir="false" afterPath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.g.props" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfoInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfoInputs.cache" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.GeneratedMSBuildEditorConfig.editorconfig" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.GeneratedMSBuildEditorConfig.editorconfig" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.assets.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.assets.cache" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.csproj.AssemblyReference.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.csproj.AssemblyReference.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.csproj.CoreCompileInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.csproj.CoreCompileInputs.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.csproj.FileListAbsolute.txt" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.csproj.FileListAbsolute.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.genruntimeconfig.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.genruntimeconfig.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.pdb" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.pdb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.sourcelink.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.sourcelink.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/apphost.exe" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/apphost.exe" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/ref/APBA_PortManagementAPI.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/ref/APBA_PortManagementAPI.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/refint/APBA_PortManagementAPI.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/refint/APBA_PortManagementAPI.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/rjsmcshtml.dswa.cache.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/rjsmcshtml.dswa.cache.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/rjsmrazor.dswa.cache.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/rjsmrazor.dswa.cache.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/rpswa.dswa.cache.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/rpswa.dswa.cache.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/project.assets.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/project.assets.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/project.nuget.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/project.nuget.cache" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/project.packagespec.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/project.packagespec.json" afterDir="false" />
@@ -48,14 +67,23 @@
   }
 }</component>
   <component name="HighlightingSettingsPerFile">
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/SourcesCache/9bae921d5e577286a62bc9714760c02b298d2a69edd5d83915e882f63f71b9/SwaggerBuilderExtensions.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/Domain/ValueObjects/Address.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/Domain/ValueObjects/Email.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/Domain/ValueObjects/Name.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" root0="FORCE_HIGHLIGHTING" />
-    <setting file="mock://C:/Users/Acer/Desktop/Projeto/LEI-SEM5-PI-2025-26-3DB-02/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://C:/Users/Acer/RiderProjects/LEI-SEM5-PI-2025-26-3DB-02/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://C:/Users/Acer/RiderProjects/LEI-SEM5-PI-2025-26-3DB-02/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://C:/Users/Acer/RiderProjects/LEI-SEM5-PI-2025-26-3DB-02/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://C:/Users/Acer/RiderProjects/LEI-SEM5-PI-2025-26-3DB-02/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.sourcelink.json" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/obj/Debug/net9.0/rpswa.dswa.cache.json" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/obj/project.assets.json" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/obj/project.packagespec.json" root0="FORCE_HIGHLIGHTING" />
     <setting file="mock://diff.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://diff.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://diff.json" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock://diff.json" root0="FORCE_HIGHLIGHTING" />
   </component>
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="ProblemsViewState">

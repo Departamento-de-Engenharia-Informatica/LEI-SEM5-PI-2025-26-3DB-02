@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "SS/2zevMU5A=",
+  "dgSpecHash": "mWS+76ibZIg=",
   "success": true,
-  "projectFilePath": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+  "projectFilePath": "C:\\Users\\Acer\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Acer\\.nuget\\packages\\azure.core\\1.38.0\\azure.core.1.38.0.nupkg.sha512",
     "C:\\Users\\Acer\\.nuget\\packages\\azure.identity\\1.11.4\\azure.identity.1.11.4.nupkg.sha512",
