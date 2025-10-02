@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj": {}
+    "C:\\Users\\danie\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj": {
+    "C:\\Users\\danie\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+        "projectUniqueName": "C:\\Users\\danie\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
         "projectName": "APBA_PortManagementAPI",
-        "projectPath": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
-        "packagesPath": "C:\\Users\\Acer\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Acer\\Desktop\\Projeto\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
+        "projectPath": "C:\\Users\\danie\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+        "packagesPath": "C:\\Users\\danie\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\danie\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Acer\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\danie\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net9.0"
@@ -96,7 +96,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.305/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Users\\danie\\.dotnet\\sdk\\9.0.305/PortableRuntimeIdentifierGraph.json"
         }
       }
     }
