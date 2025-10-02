@@ -1,0 +1,48 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Update Vessel (US 2.2.2) – Design
+
+actor "Port Authority Officer" as POO
+participant "Web API\nVesselsController" as API
+participant ":VesselAppService" as APP
+participant "repositories\n:IVesselRepository" as REPO
+participant "domain\n:Vessel" as VESSEL
+
+activate POO
+  POO -> API: PUT /api/vessels/{IMO} (UpdateVesselCommand)
+  activate API
+    API -> APP: UpdateAsync(cmd)
+    activate APP
+        
+      APP -> REPO: GetByIMOAsync(cmd.IMO)
+      activate REPO
+      REPO --> APP: vessel or null
+    
+      deactivate REPO
+      alt vessel found
+        APP -> VESSEL: Update(name, type, dimensions, capacity, priority)
+        activate VESSEL
+          VESSEL --> APP: updated vessel (invariants ok)
+        deactivate VESSEL
+
+        APP -> REPO: UpdateAsync(vessel)
+        activate REPO
+        REPO --> APP: persisted
+
+        deactivate REPO
+        APP --> API: VesselDto
+        API --> POO: 200 OK (VesselDto)
+      else vessel not found
+        APP --> API: Error (404 Not Found)
+        API --> POO: 404 Not Found
+      end
+
+    deactivate APP
+  deactivate API
+deactivate POO
+
+@enduml
