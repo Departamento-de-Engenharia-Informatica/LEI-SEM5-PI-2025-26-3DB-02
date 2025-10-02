@@ -53,16 +53,23 @@ The presentation must include:
 ### 1.3 Acceptance Criteria
 
 * **AC1**: Presentation includes all mandatory fields (organization, ownership, activities, markets, indicators).
-* **AC2**: Slides are structured, clear, and professional.
-* **AC3**: Data is up-to-date and sourced from official APBA documents.
-* **AC4**: Maximum of 10 slides.
-* **AC5**: Accessible to any team member without additional explanation.
+* **AC2**: Data is up-to-date and sourced from official APBA documents.
+* **AC3**: he presentation must be clear, concise, and professional. Accessible to any team member without additional explanation.
+* **AC4**: Select a real European company in the field of port management.
+* **AC5**: The summary must include type of organization, ownership structure, activities and scope of
+  operations, main products and markets, countries of presence.
+* **AC6**: Include key indicators (e.g., number of employees, sales volume, or another relevant business
+  activity indicator).
 
-### 1.4 Found out Dependencies
+### 1.4 Dependencies
 
-* **US210**: Access to APBA official statistics and annual reports.
-* **US220**: Design guidelines for slide presentation format.
-* **US225**: Data validation to ensure KPIs are accurate and current.
+* **US2.3.1**: Access to official company information, statistics, and annual reports to prepare a complete organizational summary.
+* **US2.3.2**: Organizational charts and related documentation for analyzing structure, hierarchy, and flexibility.
+* **US2.3.3**: Expert input or internal insights to suggest realistic and actionable improvements to internal structure or rules.
+* **US2.3.4**: Documentation on company values, vision, and mission to provide a management-oriented commentary.
+* **US2.3.5**: Understanding of strategic, tactical, and operational goals to propose SMART objectives and assess alignment.
+* **Design Guidelines**: Templates, formatting standards, and professional layout recommendations for the Word document.
+* **Data Validation**: Verification of KPIs, indicators, and other statistics to ensure accuracy and reliability.
 
 ### 1.5 Input and Output Data
 
@@ -72,16 +79,14 @@ The presentation must include:
 
     * Organization name, location, legal type, ownership details.
     * Main activities, markets, scope, and key indicators.
-* Selected data:
-
     * Visuals (optional images or charts), layout template.
 
 **Output Data:**
 
-* PowerPoint presentation (.pptx) containing all required sections and KPIs.
-* Confirmation that slides meet professional and clarity standards.
+* Word document containing all required sections.
+* Justification statements for each objective.
 
-### 1.6 System Sequence Diagram (SSD)
+## 1.6 System Sequence Diagram (SSD)
 
 <!-- Optional: Add diagram for slide creation workflow -->
 
