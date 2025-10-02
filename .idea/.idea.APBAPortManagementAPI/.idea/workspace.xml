@@ -10,6 +10,8 @@
   <component name="ChangeListManager">
     <list default="true" id="571cee40-16c6-4347-af3b-a431865a8e22" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_10/puml/domain-model.puml" beforeDir="false" afterPath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_10/puml/domain-model.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_10/svg/domain-model.svg" beforeDir="false" afterPath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_10/svg/domain-model.svg" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.g.props" beforeDir="false" afterPath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.g.props" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" afterDir="false" />
@@ -43,16 +45,15 @@
   <component name="GithubPullRequestsUISettings">{
   &quot;selectedUrlAndAccountId&quot;: {
     &quot;url&quot;: &quot;https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DB-02.git&quot;,
-    &quot;accountId&quot;: &quot;56eb8081-b8a5-457c-9217-2ac08b9a8723&quot;
+    &quot;accountId&quot;: &quot;e1be8aba-3390-4117-8746-a182cfc0c6f2&quot;
   }
 }</component>
   <component name="HighlightingSettingsPerFile">
     <setting file="file://$PROJECT_DIR$/Domain/ValueObjects/Email.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/Domain/ValueObjects/Name.cs" root0="FORCE_HIGHLIGHTING" />
-    <setting file="file://$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" root0="FORCE_HIGHLIGHTING" />
-    <setting file="mock://C:/Users/danie/RiderProjects/LEI-SEM5-PI-2025-26-3DB-02/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" root0="SKIP_HIGHLIGHTING" />
-    <setting file="file://$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.sourcelink.json" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/obj/project.packagespec.json" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock://diff.json" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock://diff.json" root0="FORCE_HIGHLIGHTING" />
   </component>
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="ProblemsViewState">
@@ -86,7 +87,7 @@
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
     &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;configurable.group.tools&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
     &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
@@ -151,8 +152,8 @@
       <workItem from="1759359358563" duration="376000" />
       <workItem from="1759359749535" duration="38000" />
       <workItem from="1759359801344" duration="403000" />
-      <workItem from="1759396288093" duration="219000" />
-      <workItem from="1759396542431" duration="1235000" />
+      <workItem from="1759395130099" duration="33000" />
+      <workItem from="1759395179793" duration="1531000" />
     </task>
     <task id="LOCAL-00001" summary="File for the Project description updated">
       <option name="closed" value="true" />
@@ -202,15 +203,7 @@
       <option name="project" value="LOCAL" />
       <updated>1759337806013</updated>
     </task>
-    <task id="LOCAL-00007" summary="Updated .gitignore:&#10;    -removed duplicated">
-      <option name="closed" value="true" />
-      <created>1759394297262</created>
-      <option name="number" value="00007" />
-      <option name="presentableId" value="LOCAL-00007" />
-      <option name="project" value="LOCAL" />
-      <updated>1759394297262</updated>
-    </task>
-    <option name="localTasksCounter" value="8" />
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -237,8 +230,7 @@
     <MESSAGE value="#24 More changes to the documentation due to alterations in the domain model" />
     <MESSAGE value="Updates in the documentation due to the recent alterations in the domain model, related to #2, #4, #5, #9" />
     <MESSAGE value="Created some domain classes specifically the shared classes for practising DDD" />
-    <MESSAGE value="Updated .gitignore:&#10;    -removed duplicated" />
-    <option name="LAST_COMMIT_MESSAGE" value="Updated .gitignore:&#10;    -removed duplicated" />
+    <option name="LAST_COMMIT_MESSAGE" value="Created some domain classes specifically the shared classes for practising DDD" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
