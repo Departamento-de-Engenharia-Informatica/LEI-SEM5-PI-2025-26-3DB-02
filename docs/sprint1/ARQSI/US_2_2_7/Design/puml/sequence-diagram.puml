@@ -1,0 +1,78 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Review and Approve/Reject Vessel Visit Notifications (US 2.2.7) – Design
+
+actor "Port Authority Officer" as POO
+participant "Web API\nVesselVisitsController" as API
+participant ":VesselVisitAppService" as APP
+participant "repositories\n:IVesselVisitRepository" as REPO
+participant "domain\n:VesselVisit" as VVISIT
+participant "domain\n:DecisionLog" as LOG
+
+== Review Pending Notifications ==
+activate POO
+POO -> API: GET /api/vesselvisits/pending
+activate API
+    API -> APP: GetPendingAsync()
+    activate APP
+        APP -> REPO: GetPendingAsync()
+        activate REPO
+            REPO --> APP: List<VesselVisit>
+        deactivate REPO
+        APP --> API: List<VesselVisitDto>
+    deactivate APP
+    API --> POO: 200 OK (List<VesselVisitDto>)
+deactivate API
+
+== Approve or Reject a Vessel Visit ==
+POO -> API: PUT /api/vesselvisits/{id}/decision (DecisionCommand)
+activate API
+    API -> APP: DecideAsync(cmd)
+    activate APP
+        APP -> REPO: GetByIdAsync(cmd.id)
+        activate REPO
+            REPO --> APP: vesselVisit? (null if not exists)
+        deactivate REPO
+
+        alt vesselVisit found
+            alt approve
+                APP -> VVISIT: Approve()
+                activate VVISIT
+                    VVISIT --> APP: status=APPROVED
+                    APP -> VVISIT: AssignDock(cmd.dockId)
+                    activate VVISIT
+                        VVISIT --> APP: dock assigned
+                    deactivate VVISIT
+                deactivate VVISIT
+            else reject
+                APP -> VVISIT: Reject(cmd.justification)
+                activate VVISIT
+                    VVISIT --> APP: status=REJECTED
+                deactivate VVISIT
+            end
+
+            APP -> LOG: LogDecision(officerId, decision, timestamp)
+            activate LOG
+                LOG --> APP: decision logged
+            deactivate LOG
+
+            APP -> REPO: UpdateAsync(vesselVisit)
+            activate REPO
+                REPO --> APP: persisted
+            deactivate REPO
+
+            APP --> API: VesselVisitDto
+            API --> POO: 200 OK (VesselVisitDto)
+        else not found
+            APP --> API: Error (404 Not Found)
+            API --> POO: 404 Not Found
+        end
+    deactivate APP
+deactivate API
+deactivate POO
+
+@enduml
