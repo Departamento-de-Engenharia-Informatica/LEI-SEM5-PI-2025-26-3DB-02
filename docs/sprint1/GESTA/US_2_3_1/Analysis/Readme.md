@@ -17,14 +17,11 @@ The goal of this user story is to create a clear, concise, and professional summ
 * Scope of operations (managed ports, intermodal networks, regional and international reach)
 * Main products/markets and countries of presence (Europe, Africa, intercontinental trade)
 * Key indicators (employees, volumes, TEUs, investments)
-* Presentation clarity and professionalism (concise, structured, max 10 slides)
+* Presentation clarity and professionalism (concise, structured)
 
 **Out of Scope:**
 
-* Confidential data
-* Detailed financial accounts beyond publicly available indicators
 * Operational process workflows
-* Real-time monitoring or system integration
 
 ### 2.3 Strengths / Advantages
 
@@ -44,15 +41,13 @@ The goal of this user story is to create a clear, concise, and professional summ
 ### 2.5 Impacts
 
 * **Positive:** Provides a standardized understanding of APBA for team members and stakeholders
-* **Negative:** Overloading slides with too many details could reduce clarity and accessibility
+* **Negative:** Overpassing words with too many details could reduce clarity and accessibility
 
 ### 2.6 Recommendations / Mitigation Strategies
 
 * Use only official APBA sources for all data
-* Limit presentation to 5–8 slides for clarity
 * Include visuals (charts, maps) only if they simplify understanding
-* Validate KPIs and indicators with latest official reports
-* Review slide readability with a sample audience to ensure comprehension
+* Validate indicators with latest official reports
 
 ### 2.7 Key Indicators / Metrics
 
