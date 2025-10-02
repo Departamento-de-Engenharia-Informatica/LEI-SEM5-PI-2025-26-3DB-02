@@ -4,72 +4,36 @@ skinparam packageStyle rectangle
 skinparam shadowing false
 autonumber
 
-title SSD – Register and Update Vessel Records (US 2.2.2)
+title SSD – Register and Update Vessel Records (US 2.2.2) – Requirements
 
 actor "Port Authority Officer" as POO
-participant "Web API\nVesselsController" as API
-participant ":VesselAppService" as APP
-participant "repositories\n:IVesselRepository" as REPO
-participant "domain\n:Vessel" as VESSEL
+participant "System" as SYS
 
 == Register Vessel ==
 activate POO
-  POO -> API: POST /api/vessels (RegisterVesselCommand)
-  activate API
-    API -> APP: RegisterAsync(cmd)
-    activate APP
-
-      APP -> REPO: ExistsByIMOAsync(cmd.IMO)
-      REPO --> APP: exists? (true/false)
-
-      alt not exists
-        APP -> VESSEL: Create(IMO, name, type, dimension, capacity, priority)
-        activate VESSEL
-          VESSEL --> APP: vessel (invariants ok)
-        deactivate VESSEL
-
-        APP -> REPO: AddAsync(vessel)
-        REPO --> APP: persisted
-      else exists
-        APP --> API: Error (409 Conflict – Vessel already registered)
-        deactivate APP
-        deactivate API
-        return
-      end
-
-      APP --> API: VesselDto
-    deactivate APP
-
-    API --> POO: 201 Created (VesselDto)
-  deactivate API
+POO -> SYS: Register new Vessel {IMO, name, type, dimensions, capacity, priority}
+activate SYS
+    SYS -> SYS: Check if IMO is unique
+    alt IMO is unique
+        SYS -> SYS: Validate vessel type, dimensions, and capacity
+        SYS -> SYS: Create Vessel record
+        SYS --> POO: Confirmation (201 Created, VesselDto)
+    else IMO already exists
+        SYS --> POO: Error (409 Conflict – Vessel already registered)
+    end
+deactivate SYS
 
 == Update Vessel ==
-
-  POO -> API: PUT /api/vessels/{IMO} (UpdateVesselCommand)
-  activate API
-  
-    API -> APP: UpdateAsync(cmd)
-    activate APP
-
-      APP -> REPO: GetByIMOAsync(cmd.IMO)
-      REPO --> APP: vessel? (null if not exists)
-
-      alt vessel found
-        APP -> VESSEL: Update(name, type, dimension, capacity, priority)
-        VESSEL --> APP: updated vessel (invariants ok)
-
-        APP -> REPO: UpdateAsync(vessel)
-        REPO --> APP: persisted
-
-        APP --> API: VesselDto
-        API --> POO: 200 OK (VesselDto)
-      else not found
-        APP --> API: Error (404 Not Found)
-        API --> POO: 404 Not Found
-      end
-
-    deactivate APP
-  deactivate API
-deactivate POO
+POO -> SYS: Update Vessel {IMO, name, type, dimensions, capacity, priority}
+activate SYS
+    SYS -> SYS: Check if Vessel exists
+    alt Vessel exists
+        SYS -> SYS: Validate vessel type, dimensions, and capacity
+        SYS -> SYS: Update Vessel record
+        SYS --> POO: Confirmation (200 OK, VesselDto)
+    else Vessel not found
+        SYS --> POO: Error (404 Not Found)
+    end
+deactivate SYS
 
 @enduml
