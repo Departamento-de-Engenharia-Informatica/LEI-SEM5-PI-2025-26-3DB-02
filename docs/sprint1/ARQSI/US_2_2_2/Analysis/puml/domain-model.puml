@@ -1,64 +1,50 @@
-# US2.2.2 - Register and Update Vessel Records
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
 
-## 2. Analysis
+title Analysis Domain Model – Vessel Management (US 2.2.2)
+@startuml
 
-### 2.1 Objective / Purpose
+class Vessel <<Entity>> {
+  - IMO: String
+  + Name: String
+  + Type: VesselType
+  + Dimensions: VesselDimension
+  + Capacity: TEUcapacity
+  + Priority: PriorityType
+  + Update(...)
+}
 
-The goal of this user story is to enable the Port Authority Officer to register and update vessel records in a structured, reliable, and consistent way, so that valid vessels can be referenced in vessel visit notifications and all domain invariants are preserved.
+class VesselType <<Entity>> {
+  + Id: String
+  + Name: String
+  + Description: String
+}
 
-### 2.2 Scope Analysis
+class VesselDimension <<ValueObject>> {
+  + Length: Float
+  + Width: Float
+  + Height: Float
+}
 
-**In Scope:**
+class TEUcapacity <<ValueObject>> {
+  + MaxCapacity: Float
+}
 
-* Registering new vessels with required data: IMO, name, type, dimensions, TEU capacity, priority.  
-* Updating existing vessel records while preserving domain invariants.  
-* Validating uniqueness of IMO before registration.  
-* Returning appropriate API responses (201 Created, 200 OK, 404 Not Found, 409 Conflict).  
-* Persisting vessels through the IVesselRepository.  
-* Integration with domain model entities: Vessel, VesselType, VesselDimension, TEUcapacity, PriorityType.
+enum PriorityType <<enum>> {
+  + High
+  + Normal
+  + Low
+}
 
-**Out of Scope:**
+' Relationships
+Vessel "1" o-- "1" VesselType
+Vessel "1" o-- "1" VesselDimension
+Vessel "1" o-- "1" TEUcapacity
+Vessel "1" o-- "1" PriorityType
 
-* Vessel visit assignment or notifications (these rely on registered vessels but are handled in separate user stories).  
-* Real-time vessel tracking or operational monitoring.  
-* Detailed financial or ownership information about vessels.  
-* System-wide reporting or analytics beyond vessel registration/update.
-
-### 2.3 Strengths / Advantages
-
-* Ensures domain invariants are enforced for all vessel records.  
-* Prevents duplicate entries via IMO validation.  
-* Clear separation of responsibilities between API, AppService, Repository, and Domain.  
-* Supports both registration and update operations in a single coherent workflow.  
-* Provides clear feedback to the user through HTTP status codes and DTO responses.
-
-### 2.4 Risks / Challenges
-
-* IMO uniqueness enforcement must be reliable to avoid conflicts.  
-* Partial updates must not violate domain invariants.  
-* Errors in repository persistence could lead to inconsistent vessel records.  
-* User input validation must ensure correct data types and allowable ranges for TEU capacity and dimensions.
-
-### 2.5 Impacts
-
-* **Positive:** Improves data integrity and consistency of vessel records across the system.  
-* **Negative:** Incorrect handling of updates or registration conflicts could lead to blocked operations or incorrect notifications.
-
-### 2.6 Recommendations / Mitigation Strategies
-
-* Always check IMO uniqueness before registration.  
-* Implement robust validation and invariant checks in the Vessel entity.  
-* Ensure repository operations are atomic to prevent partial updates.  
-* Return precise API responses to inform the officer of success or failure.  
-* Include automated tests for all registration and update scenarios.
-
-### 2.7 Key Indicators / Metrics
-
-* Number of vessels successfully registered per month.  
-* Number of update operations preserving domain invariants.  
-* Frequency of 409 Conflict or 404 Not Found responses (should be minimal if data is consistent).  
-* Data integrity validation results in repository (no duplicate IMO entries).  
-
-### 2.8 Conclusion
-
-The analysis confirms that the US 2.2.2 requirements are fully achievable. The proposed system design leverages a clear separation of responsibilities between API, application service, repository, and domain entities, ensuring reliable vessel registration and updates. By enforcing domain invariants and IMO uniqueness, the system supports accurate vessel references in visit notifications and maintains high data integrity.
+@enduml
