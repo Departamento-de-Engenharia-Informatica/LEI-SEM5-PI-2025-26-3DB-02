@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Rui\\OneDrive - Instituto Superior de Engenharia do Porto\\Documents\\! !! 3º ano\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj": {}
+    "C:\\Users\\Acer\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Rui\\OneDrive - Instituto Superior de Engenharia do Porto\\Documents\\! !! 3º ano\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj": {
+    "C:\\Users\\Acer\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Rui\\OneDrive - Instituto Superior de Engenharia do Porto\\Documents\\! !! 3º ano\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+        "projectUniqueName": "C:\\Users\\Acer\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
         "projectName": "APBA_PortManagementAPI",
-        "projectPath": "C:\\Users\\Rui\\OneDrive - Instituto Superior de Engenharia do Porto\\Documents\\! !! 3º ano\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
-        "packagesPath": "C:\\Users\\Rui\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Rui\\OneDrive - Instituto Superior de Engenharia do Porto\\Documents\\! !! 3º ano\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
+        "projectPath": "C:\\Users\\Acer\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\APBA_PortManagementAPI.csproj",
+        "packagesPath": "C:\\Users\\Acer\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\Acer\\RiderProjects\\LEI-SEM5-PI-2025-26-3DB-02\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Rui\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\Acer\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net9.0"
@@ -45,6 +45,10 @@
           "targetAlias": "net9.0",
           "dependencies": {
             "Microsoft.AspNetCore.OpenApi": {
+              "target": "Package",
+              "version": "[9.0.9, )"
+            },
+            "Microsoft.EntityFrameworkCore": {
               "target": "Package",
               "version": "[9.0.9, )"
             },
