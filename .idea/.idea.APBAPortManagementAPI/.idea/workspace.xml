@@ -9,9 +9,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="571cee40-16c6-4347-af3b-a431865a8e22" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/Domain/ValueObjects/Address.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.APBAPortManagementAPI/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_10/puml/domain-model.puml" beforeDir="false" afterPath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_10/puml/domain-model.puml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_10/svg/domain-model.svg" beforeDir="false" afterPath="$PROJECT_DIR$/docs/sprint1/ARQSI/US_2_2_10/svg/domain-model.svg" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.dgspec.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.g.props" beforeDir="false" afterPath="$PROJECT_DIR$/obj/APBA_PortManagementAPI.csproj.nuget.g.props" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net9.0/APBA_PortManagementAPI.AssemblyInfo.cs" afterDir="false" />
