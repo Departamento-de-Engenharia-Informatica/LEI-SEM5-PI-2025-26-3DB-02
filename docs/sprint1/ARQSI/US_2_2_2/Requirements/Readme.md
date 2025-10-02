@@ -44,11 +44,31 @@ The system must allow:
 * **AC4**: Attempting to update a non-existent vessel returns 404 Not Found.
 * **AC5**: API responses include relevant DTOs with updated vessel information.
 
-### 1.4 Found Out Dependencies
+### 1.4 Updated Dependencies
 
-* **US210**: Vessel type definitions and allowed TEU capacities.
-* **US220**: Access to existing vessel records for validation.
-* **US225**: Repository layer and domain entity operations for persistence.
+* **US210 – Vessel Type Management**
+    * The vessel type definitions (name, description, capacity, operational constraints) must be available to reference when registering or updating vessel records.
+    * Ensures consistency between vessel type and operational constraints for valid vessel classification.
+
+* **US220 – Vessel Repository Access**
+    * Access to existing vessel records for validation of IMO uniqueness, search, and retrieval.
+    * Necessary to prevent duplicate entries and validate updates.
+
+* **US225 – Persistence Layer / Domain Entity Operations**
+    * Repository layer operations to persist new vessels and update existing ones while maintaining domain invariants.
+
+* **US2.2.1 – Vessel Type Creation and Update** *(added dependency)*
+    * Vessel types must exist and be maintained before they can be referenced in vessel records.
+    * Supports validation and classification consistency.
+
+* **US2.2.5 – Shipping Agent Organizations** *(optional dependency for operator/owner validation)*
+    * Vessels reference operators/owners that must exist in the system, ensuring that vessel records are tied to valid shipping organizations.
+
+* **US2.2.3 / US2.2.4 – Dock and Storage Area Context (contextual dependency)**
+    * While not mandatory for registering vessels, updated vessel dimensions, TEU capacity, and type may affect assignment to docks or storage areas in other modules.
+
+* **US2.2.7 – Vessel Visit Notifications (indirect dependency)**
+    * Registered vessels are referenced in visit notifications, so consistent vessel registration ensures notifications can be processed correctly.
 
 ### 1.5 Input and Output Data
 
