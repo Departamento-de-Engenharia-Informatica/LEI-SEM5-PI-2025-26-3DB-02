@@ -1,0 +1,51 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+hide circle
+hide methods
+
+@startuml
+class OperationalStaff <<AggregateRoot>> {
+    - Id: MecanographicNumber
+    - Name: Name
+    - PhoneNumber: PhoneNumber
+    - Email: Email
+    - Availability: AvailabilityType
+    +UpdateDetails(...)
+    +Deactivate()
+    +Reactivate()
+}
+
+class Qualifications <<Entity>> {
+    - Id: String
+    - Description: String
+}
+
+class Shift <<ValueObject>> {
+    +ShiftStart: DateTime
+    +ShiftEnd: DateTime
+    +Recurrence: Recurrence
+}
+
+enum AvailabilityType {
+    ACTIVE
+    INACTIVE
+    OUT_OF_SERVICE
+}
+
+class UnavailabilityWindow <<ValueObject>> {
+    +Start: DateTime
+    +End: DateTime
+    +Reason: String
+}
+
+class MecanographicNumber <<ValueObject>> {
+    +Number: String
+}
+
+OperationalStaff --> "1..*" Qualifications
+OperationalStaff --> "0..*" Shift
+OperationalStaff --> "1" AvailabilityType
+AvailabilityType --> "0..*" UnavailabilityWindow
+
+@enduml

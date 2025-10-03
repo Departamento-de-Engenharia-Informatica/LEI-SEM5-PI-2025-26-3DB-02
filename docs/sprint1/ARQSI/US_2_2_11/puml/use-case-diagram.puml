@@ -1,0 +1,34 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Logistics Operator" as LO
+
+rectangle "Backoffice – Operational Staff Management (US 2.2.11)" {
+  (Register Staff Member) as UC_Register
+  (Update Staff Member) as UC_Update
+  (Deactivate / Reactivate Staff Member) as UC_Deactivate
+  (Search / Filter Staff) as UC_Search
+
+  ' Internal steps included
+  (Validate Mecanographic Number) as UC_ValidateID
+  (Validate Qualifications) as UC_ValidateQuals
+  (Filter by ID/Name/Status/Qualifications) as UC_Filters
+}
+
+LO --> UC_Register
+LO --> UC_Update
+LO --> UC_Deactivate
+LO --> UC_Search
+
+UC_Register .> UC_ValidateID : <<include>>
+UC_Register .> UC_ValidateQuals : <<include>>
+
+UC_Update .> UC_ValidateID : <<include>>
+UC_Update .> UC_ValidateQuals : <<include>>
+
+UC_Search .> UC_Filters : <<include>>
+
+@enduml

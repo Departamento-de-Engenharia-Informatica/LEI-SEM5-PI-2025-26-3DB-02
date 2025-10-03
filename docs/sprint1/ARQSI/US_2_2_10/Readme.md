@@ -237,7 +237,7 @@ This separation enables:
 
 To demonstrate the functionality of the VVN Status & Tracking feature:
 
-- The domain diagram (`dock-domain-model.puml`) can be rendered using **PlantUML** to visualize entities, value objects, and relationships. 
+- The domain diagram (`vesselvisit-domain-model.puml`) can be rendered using **PlantUML** to visualize entities, value objects, and relationships. 
 - Sequence diagrams illustrate key workflows, such as **listing VVNs**, **applying filters**, and **retrieving dock assignments** or **rejection reasons**.
 - Functional demonstrations are provided via API endpoints such as:
   - `POST /api/vvns` – List and filter VVNs by vessel, status, representative, or time interval.
