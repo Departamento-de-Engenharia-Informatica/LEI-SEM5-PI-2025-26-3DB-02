@@ -30,7 +30,7 @@ class VesselType <<Entity>> {
   - Id: String
   + Name: Name
   + Description: String
-  + TEUCapacity: TEUCapacity
+  + MaxCapacity: TEUCapacity
   + Constraints: VesselDimension
 }
 

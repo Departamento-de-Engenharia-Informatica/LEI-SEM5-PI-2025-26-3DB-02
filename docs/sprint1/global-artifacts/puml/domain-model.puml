@@ -28,7 +28,7 @@ package "Vessel Aggregate" {
     }
 
     class TEUcapacity <<value object>> {
-        +maxCapacity: Float
+        +capacity: Float
     }
 
     enum PriorityType <<enum>> {
@@ -161,8 +161,8 @@ package "Cargo Manifest Aggregate" {
 package "StorageArea Aggregate" {
     class StorageArea <<entity>> {
         -id: String
-        +maximumCapacity: Float (in TEUs)
-        +currentOccupancy: Float (in TEUs)
+        +maximumCapacity: TEUcapacity
+        +currentOccupancy: TEUcapacity
         +complementaryInformation: String
         +location: Location
     }
@@ -183,7 +183,7 @@ package "Dock Aggregate" {
     }
 
     class Location <<value object>> {
-        -terminalName: String
+        +terminalName: String
         +berthCode: String
     }
 }

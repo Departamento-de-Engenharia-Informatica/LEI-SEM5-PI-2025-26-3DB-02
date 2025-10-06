@@ -1,91 +1,135 @@
-﻿using APBA_PortManagementAPI.Domain.Shared;
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
+using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
     /// <summary>
-    /// Represents a person's full name as a Value Object in DDD.
-    /// - Has **no identity** (equality is based on its values)
-    /// - Is **immutable** (values are set once at construction)
-    /// - Provides **validation** to ensure correct name format
+    /// Represents a person's full name as an EntityId in DDD.
+    /// - Immutable and validated.
+    /// - Equality based on canonical "firstname lastname" format (lowercase, single space).
     /// </summary>
-    public sealed class Name : ValueObject
+    public sealed class Name : EntityId
     {
         /// <summary>
-        /// Regular expression used to validate first and last names.
-        /// Explanation:
-        /// ^[\p{L}\p{M}\p{Nl}]      → must start with a letter (any language)
-        /// [\p{L}\p{M}\p{Nl} ',.\-]* → may contain letters, spaces, apostrophes, commas, periods, or dashes
-        /// $                        → must match the entire string
-        /// 
-        /// This ensures the name contains only valid human characters and common punctuation.
+        /// Regex to validate first and last names.
+        /// - Must start with a letter.
+        /// - Can include letters, spaces, apostrophes, commas, periods, or dashes.
         /// </summary>
         private static readonly Regex VALID_NAME_REGEX =
             new(@"^[\p{L}\p{M}\p{Nl}][\p{L}\p{M}\p{Nl} ',.\-]*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         /// <summary>
-        /// First name of the person. Immutable after creation.
+        /// Protected constructor for ORM / serialization.
         /// </summary>
-        public string FirstName { get; }
+        protected Name() : base("first last") { }
 
         /// <summary>
-        /// Last name of the person. Immutable after creation.
+        /// Creates a new Name from first and last name.
         /// </summary>
-        public string LastName { get; }
-
-        /// <summary>
-        /// Protected parameterless constructor.
-        /// </summary>
-        protected Name()
-        {
-            FirstName = string.Empty;
-            LastName = string.Empty;
-        }
-
-        /// <summary>
-        /// Public constructor used to create a new Name value object.
-        /// Performs validation to ensure the name is not empty and contains only valid characters.
-        /// </summary>
-        /// <param name="firstName">The first name (non-empty, valid format).</param>
-        /// <param name="lastName">The last name (non-empty, valid format).</param>
-        /// <exception cref="ArgumentException">Thrown if the provided names are invalid.</exception>
         public Name(string firstName, string lastName)
+            : base($"{firstName} {lastName}") { }
+
+        /// <summary>
+        /// Creates a new Name from a full name string.
+        /// </summary>
+        public Name(string fullName) : base(fullName) { }
+
+        /// <summary>
+        /// Validates and normalizes the name.
+        /// </summary>
+        protected override object CreateFromString(string text)
         {
-            if (string.IsNullOrWhiteSpace(firstName))
-                throw new ArgumentException("First name is required.", nameof(firstName));
+            if (string.IsNullOrWhiteSpace(text))
+                throw new ArgumentException("Name is required.", nameof(text));
 
-            if (string.IsNullOrWhiteSpace(lastName))
-                throw new ArgumentException("Last name is required.", nameof(lastName));
+            var normalized = NormalizeSpaces(text.Trim());
+            var parts = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            if (!VALID_NAME_REGEX.IsMatch(firstName))
-                throw new ArgumentException($"Invalid first name: {firstName}", nameof(firstName));
+            if (parts.Length < 2)
+                throw new ArgumentException("Full name must include at least first and last names.", nameof(text));
 
-            if (!VALID_NAME_REGEX.IsMatch(lastName))
-                throw new ArgumentException($"Invalid last name: {lastName}", nameof(lastName));
+            var first = parts[0];
+            var last = parts[^1];
 
-            FirstName = firstName.Trim();
-            LastName = lastName.Trim();
+            if (!VALID_NAME_REGEX.IsMatch(first))
+                throw new ArgumentException($"Invalid first name: {first}", nameof(text));
+
+            if (!VALID_NAME_REGEX.IsMatch(last))
+                throw new ArgumentException($"Invalid last name: {last}", nameof(text));
+
+            // Canonical value: lowercase, single space
+            return $"{first.ToLowerInvariant()} {last.ToLowerInvariant()}";
         }
 
         /// <summary>
-        /// Factory method for creating a Name in a more expressive way.
-        /// Useful for readability and consistency when creating value objects.
+        /// Returns the first name with capitalized first letter.
         /// </summary>
-        public static Name Create(string firstName, string lastName) => new(firstName, lastName);
-
-        /// <summary>
-        /// Defines which properties should be compared when checking for equality.
-        /// In this case, equality depends on the first and last name (case-insensitive).
-        /// </summary>
-        protected override IEnumerable<object?> GetEqualityComponents()
+        public string FirstName
         {
-            yield return FirstName.ToLowerInvariant();
-            yield return LastName.ToLowerInvariant();
+            get
+            {
+                var (first, _) = SplitCanonical((string)ObjValue);
+                return ToTitle(first);
+            }
         }
 
         /// <summary>
-        /// Returns the full name as a string (e.g., "John Smith").
+        /// Returns the last name with capitalized first letter.
+        /// </summary>
+        public string LastName
+        {
+            get
+            {
+                var (_, last) = SplitCanonical((string)ObjValue);
+                return ToTitle(last);
+            }
+        }
+
+        /// <summary>
+        /// Returns the canonical string value (lowercase, single space).
+        /// </summary>
+        public override string AsString() => (string)ObjValue;
+
+        /// <summary>
+        /// Returns the full name with capitalized first and last names.
         /// </summary>
         public override string ToString() => $"{FirstName} {LastName}";
+
+        /// <summary>
+        /// Normalizes multiple spaces into a single space.
+        /// </summary>
+        private static string NormalizeSpaces(string s)
+        {
+            var sb = new System.Text.StringBuilder(s.Length);
+            bool prevSpace = false;
+            foreach (var ch in s)
+            {
+                if (char.IsWhiteSpace(ch))
+                {
+                    if (!prevSpace) { sb.Append(' '); prevSpace = true; }
+                }
+                else { sb.Append(ch); prevSpace = false; }
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Splits the canonical value into first and last name.
+        /// </summary>
+        private static (string first, string last) SplitCanonical(string canonical)
+        {
+            var idx = canonical.LastIndexOf(' ');
+            if (idx <= 0 || idx >= canonical.Length - 1) return (canonical, "");
+            return (canonical[..idx], canonical[(idx + 1)..]);
+        }
+
+        /// <summary>
+        /// Capitalizes the first letter of the string.
+        /// </summary>
+        private static string ToTitle(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            return char.ToUpperInvariant(s[0]) + (s.Length > 1 ? s[1..] : "");
+        }
     }
-}  
+}
