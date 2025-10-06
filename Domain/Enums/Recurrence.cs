@@ -1,6 +1,19 @@
-namespace APBA_PortManagementAPI.Domain.Shift;
-
-public enum Recurrence
+namespace APBA_PortManagementAPI.Domain.Enums
 {
-    
+    /// <summary>
+    /// Defines how a shift or schedule recurs over time.
+    /// </summary>
+    public enum Recurrence
+    {
+        /// <summary>
+        /// The shift does not repeat.
+        /// </summary>
+        NONE,
+
+        /// <summary>
+        /// The shift repeats weekly.
+        /// </summary>
+        WEEKLY
+    }
+
 }

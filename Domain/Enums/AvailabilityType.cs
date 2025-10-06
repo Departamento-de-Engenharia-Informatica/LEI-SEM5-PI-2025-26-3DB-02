@@ -1,6 +1,5 @@
-using APBA_PortManagementAPI.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.OperatingStaff
+namespace APBA_PortManagementAPI.Domain.Enums
 {
 
     /// <summary>
