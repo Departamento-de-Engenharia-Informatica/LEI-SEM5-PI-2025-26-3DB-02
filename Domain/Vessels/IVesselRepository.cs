@@ -3,7 +3,7 @@ using APBA_PortManagementAPI.Domain.Vessels;
 
 namespace APBA_PortManagementAPI.Domain.Vessels
 {
-    public interface IVesselsRepository: IRepository<Vessel, IMO>
+    public interface IVesselsRepository: Repository<Vessel, IMO>
     {
     }
 }

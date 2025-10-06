@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 namespace APBA_PortManagementAPI.Domain.Shared
 {
-    public interface IRepository<TEntity, TEntityId>
+    public interface Repository<TEntity, TEntityId>
     {
         Task<List<TEntity>> GetAllAsync();
         Task<TEntity> GetByIdAsync(TEntityId id);

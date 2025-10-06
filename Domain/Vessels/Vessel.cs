@@ -3,7 +3,7 @@ using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.Vessels
 {
-    public class Vessel : Entity<IMO>, IAggregateRoot
+    public class Vessel : AggregateRoot<IMO>
     {
         public IMO Imo { get; set; }
         public string Description { get;  private set; }
