@@ -10,6 +10,7 @@ actor "Port Authority Officer" as POO
 participant "Web API\nStorageAreasController" as API
 participant ":StorageAreaAppService" as APP
 participant "repositories\n:IStorageAreaRepository" as REPO
+participant "infrastructure\n:IUnitOfWork" as UOW
 participant "domain\n:StorageArea" as SA
 
 activate POO
@@ -21,18 +22,31 @@ activate POO
       APP -> REPO: ExistsCodeAsync(cmd.Code)
       REPO --> APP: exists? (true/false)
 
-      APP -> SA: Create(code, type, location, Capacity(TEU), Occupancy(TEU))
-      activate SA
-        SA --> APP: storageArea (invariants ok)
-      deactivate SA
+      alt Código já existe
+        APP --> API: DuplicateCodeError (ProblemDetails-ready)
+        API --> POO: 409 Conflict (application/problem+json)
+      else Código disponível
 
-      APP -> REPO: AddAsync(storageArea)
-      REPO --> APP: persisted
+        APP -> SA: Create(code, type, location, Capacity(TEU), Occupancy(TEU))
+        activate SA
+          SA --> APP: storageArea (invariants ok)
+        deactivate SA
 
-      APP --> API: StorageAreaDto
+        APP -> REPO: AddAsync(storageArea)
+        REPO --> APP: added (pending)
+
+        APP -> UOW: CommitAsync()
+        UOW --> APP: committed
+
+        APP --> API: StorageAreaDto { id, code, type, ... }
+
+        API --> POO: 201 Created\nLocation: /api/storage-areas/{id}\nBody: StorageAreaDto
+      else Falha infra/DB (timeout, deadlock, etc.)
+        APP --> API: Exception (mapped)
+        API --> POO: 503 Service Unavailable (ProblemDetails)\nRetry-After (opcional)
+      end
+
     deactivate APP
-
-    API --> POO: 201 Created (StorageAreaDto)
   deactivate API
 deactivate POO
 @enduml

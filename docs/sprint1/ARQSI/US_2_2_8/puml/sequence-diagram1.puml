@@ -10,6 +10,7 @@ actor "Shipping Agent Representative" as SAR
 participant "Web API\nVesselVisitController" as API
 participant ":VesselVisitAppService" as APP
 participant "repositories\n:IVesselVisitRepository" as REPO
+participant "infrastructure\n:IUnitOfWork" as UOW
 participant "domain\n:VesselVisit" as VISIT
 participant "domain\n:CargoManifest" as MANIFEST
 
@@ -19,19 +20,31 @@ activate SAR
     API -> APP: CreateVesselAsync(cmd)
     activate APP
 
-      APP -> VISIT: CreateVessel(agentId, imo, eta, etd, crewRequired)
-      activate VISIT
-        VISIT --> APP: visit (vessel, IN_PROGRESS)
-      deactivate VISIT
+      alt Dados inválidos (IMO, datas, tripulação, etc.)
+        APP --> API: ValidationError (ProblemDetails-ready)
+        API --> SAR: 400 Bad Request (application/problem+json)
+      else Dados válidos
 
-      APP -> REPO: AddAsync(visit)
-      REPO --> APP: persisted
+        APP -> VISIT: CreateVessel(agentId, imo, eta, etd, crewRequired)
+        activate VISIT
+          VISIT --> APP: visit (status = IN_PROGRESS)
+        deactivate VISIT
 
-      APP --> API: VisitDto
+        APP -> REPO: AddAsync(visit)
+        REPO --> APP: added (pending)
+
+        APP -> UOW: CommitAsync()
+        UOW --> APP: committed
+
+        APP --> API: VisitDto { id, imo, eta, etd, status, ... }
+
+        API --> SAR: 201 Created\nLocation: /api/visits/{id}\nBody: VisitDto
+      else Falha infra/DB
+        APP --> API: Exception (mapped)
+        API --> SAR: 503 Service Unavailable (ProblemDetails)\nRetry-After (opcional)
+      end
+
     deactivate APP
-
-    API --> SAR: 201 Created (VisitDto)
   deactivate API
 deactivate SAR
-
 @enduml
