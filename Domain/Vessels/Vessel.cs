@@ -5,7 +5,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 {
     public class Vessel : AggregateRoot<IMO>
     {
-        public IMO Imo { get; set; }
+        public IMO IMO { get; set; }
         public string Description { get;  private set; }
 
         public VesselType VesselType { get;  private set; }
@@ -17,7 +17,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             if (imo == null)
                 throw new Exception("Every product requires a category.");
             
-            Imo = imo;
+            IMO = imo;
             Description = description;
             VesselType = vesselType;
             Active = true;
@@ -29,7 +29,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
                 throw new Exception("It is not possible to change the category of an inactive product.");
             if (imo == null)
                 throw new Exception("Every product requires a category.");
-            Imo = imo;;
+            IMO = imo;;
         }
         
         public void ChangeDescription(string description)

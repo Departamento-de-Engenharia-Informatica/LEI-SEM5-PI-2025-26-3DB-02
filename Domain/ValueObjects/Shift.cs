@@ -4,7 +4,6 @@ using APBA_PortManagementAPI.Domain.Shared;
 namespace APBA_PortManagementAPI.Domain.Shift
 {
 
-
     /// <summary>
     /// Represents a work shift with start and end times, optionally recurring.
     /// - Immutable once created
@@ -76,5 +75,4 @@ namespace APBA_PortManagementAPI.Domain.Shift
             return $"Shift: {ShiftStart:u} - {ShiftEnd:u}, Recurrence: {Recurrence}, Until: {untilStr}";
         }
     }
-
 }

@@ -6,6 +6,24 @@ Title Domain Model – APBA Smart Port Management System
 
 package "Vessel Aggregate" {
 
+    class Vessel <<entity>> {
+        -IMO: IMO
+        +name: Name
+    }
+
+    class IMO <<value object>> {
+        +IMO: String
+    }
+
+    enum PriorityType <<enum>> {
+        +High
+        +Normal
+        +Low
+    }
+}
+
+package "Vessel Type Aggregate" {
+
     class VesselType <<entity>> {
         -name: Name
         +id: String
@@ -18,23 +36,8 @@ package "Vessel Aggregate" {
         +height: Float
     }
 
-    class Vessel <<entity>> {
-        -IMO: IMO
-        +name: Name
-    }
-
-    class IMO <<value object>> {
-        +IMO: String
-    }
-
     class TEUcapacity <<value object>> {
         +capacity: Float
-    }
-
-    enum PriorityType <<enum>> {
-        +High
-        +Normal
-        +Low
     }
 }
 

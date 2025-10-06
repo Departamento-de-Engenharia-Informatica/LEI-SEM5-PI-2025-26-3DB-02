@@ -23,5 +23,4 @@ namespace APBA_PortManagementAPI.Domain.Enums
         /// </summary>
         OUT_OF_SERVICE
     }
-
 }
