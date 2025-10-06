@@ -1,0 +1,78 @@
+```plantuml
+@startuml
+skinparam shadowing true
+skinparam left to right direction
+title Domain Model – US 2.2.9: Update/Cancel Vessel Visit Notification
+
+package "Vessel Visit Aggregate" {
+
+    class VesselVisit <<entity>> {
+        -id: String
+        +ETA: DateTime
+        +ETD: DateTime
+        +specialRequirements: String
+        +justification: String
+        +status: Status
+        +updateDetails(newETA, newETD, newRequirements): void
+        +cancel(reason: String): void
+        +resubmit(): void
+    }
+
+    enum Status <<enum>> {
+        +IN_PROGRESS
+        +SUBMITTED
+        +APPROVED
+        +REJECTED
+        +CANCELLED
+    }
+
+    class CrewInformation <<value object>> {
+        +captainName: Name
+        +crewMembersNumber: Float
+        +securityOfficers: List<Name>
+    }
+
+    class CargoManifest <<entity>> {
+        -id: String
+        +description: String
+    }
+}
+
+package "Shipping Agent Aggregate" {
+
+    class ShippingAgentRepresentative <<entity>> {
+        -citizenId: CitizenId
+        +name: Name
+        +nationality: String
+        +active: Boolean
+        +updateVesselVisit(vv: VesselVisit): void
+        +cancelVesselVisit(vv: VesselVisit): void
+    }
+
+    class CitizenId <<value object>> {
+        +number : String
+    }
+
+    class Name <<value object>> {
+        +firstName : String
+        +lastName : String
+    }
+}
+
+package "Audit Aggregate" {
+    class DecisionLog <<entity>> {
+        -id: String
+        +timestamp: DateTime
+        +officerId: String
+        +decision: String
+        +reason: String
+    }
+}
+
+ShippingAgentRepresentative --> "0..*" VesselVisit : creates/updates >
+VesselVisit --> "1" Status : has
+VesselVisit --> "0..*" CrewInformation : contains
+VesselVisit --> "1..*" CargoManifest : contains
+VesselVisit --> "0..*" DecisionLog : audit trail >
+
+@enduml
