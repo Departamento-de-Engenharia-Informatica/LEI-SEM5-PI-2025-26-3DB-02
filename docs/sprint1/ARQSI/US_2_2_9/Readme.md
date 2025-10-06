@@ -95,7 +95,7 @@ The **VesselVisit Aggregate** is extended to support modification and cancellati
 
 ---
 
-### 4.3. Applied Patterns
+### 4.2. Applied Patterns
 
 - **Aggregate Root:** Controls VVN invariants and state transitions.
 - **Domain Service:** Orchestrates update and cancellation logic.
@@ -104,7 +104,7 @@ The **VesselVisit Aggregate** is extended to support modification and cancellati
 
 ---
 
-### 4.4. Acceptance Tests
+### 4.3. Acceptance Tests
 
 **Test 1:** *Edit any field while IN_PROGRESS*
 

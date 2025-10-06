@@ -102,7 +102,7 @@ assigned dock (if approved), and justification (if rejected).
 
 ![SSD - List VesselVisits](svg/sequence-diagram1.svg)
 
-### 4.3. Applied Patterns
+### 4.2. Applied Patterns
 
 To maintain a modular, scalable and testable designfor the VVN status feature, we apply the following patterns:
 - **Repository / Specification**: `VesselVisitRepository` abstracts data access and supports queries with filters (status, vessel name/IMO, representative, date range).
@@ -110,7 +110,7 @@ To maintain a modular, scalable and testable designfor the VVN status feature, w
 - **Policy-based Authorization**: Ensures that a representative can only view their own VVNs and those of the same organization.
 - **Read-optimized Query Model**: Although the write model is the `VesselVisit` aggregate, queries are optimized to fetch only necessary attributes for listing (status, dock assignment, representative, submission date).
 
-### 4.4. Acceptance Tests
+### 4.3. Acceptance Tests
 
 **Test 1:** *Show assigned dock when approved*
 

@@ -101,7 +101,7 @@ The `OperationalStaff` aggregate is responsible for all staff management operati
 
 ![SSD - Deactivate/Reactivate Staff Member](svg/sequence-diagram3.svg)
 
-### 4.3. Applied Patterns
+### 4.2. Applied Patterns
 
 To maintain a modular, scalable, and testable design for Operational Staff Management, we applied the following design patterns:
 - **Aggregate Root**: `OperationalStaff` is the aggregate root that encapsulates all business rules related to staff identity, qualifications, availability, and operational windows.
@@ -110,7 +110,7 @@ To maintain a modular, scalable, and testable design for Operational Staff Manag
 - **Policy-based Authorization**: Although the write model is the `VesselVisit` aggregate, queries are optimized to fetch only necessary attributes for listing (status, dock assignment, representative, submission date).
 - **Specification / Query Objects**: For filtering and searching staff members by id, name, status, or qualifications.
 
-### 4.4. Acceptance Tests
+### 4.3. Acceptance Tests
 
 **Test 1:** *Register Staff Member*
 
