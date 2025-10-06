@@ -10,59 +10,92 @@ actor "Shipping Agent Representative" as SAR
 participant "Web API\nVesselVisitController" as API
 participant ":VesselVisitAppService" as APP
 participant "repositories\n:IVesselVisitRepository" as REPO
+participant "infrastructure\n:IUnitOfWork" as UOW
 participant "domain\n:VesselVisit" as VISIT
 participant "domain\n:CargoManifest" as MANIFEST
 
 == Attach Cargo Manifest ==
+activate SAR
   SAR -> API: PUT /api/visits/{id}/manifest (UpsertManifestCommand)
   activate API
     API -> APP: PutManifestAsync(id, cmd)
     activate APP
 
       APP -> REPO: GetByIdAsync(id)
-      REPO --> APP: visit
+      REPO --> APP: visit or null
 
-      APP -> MANIFEST: Create(direction, description)
-      activate MANIFEST
-        MANIFEST --> APP: manifest
+      alt Vessel Visit não encontrada
+        APP --> API: NotFound (ProblemDetails-ready)
+        API --> SAR: 404 Not Found (application/problem+json)
+      else Encontrada
 
-      APP -> MANIFEST: ReplaceContainers(containers)
-      MANIFEST --> APP: containers replaced
-        deactivate MANIFEST
+        alt Dados do manifesto inválidos
+          APP --> API: ValidationError (ProblemDetails-ready)
+          API --> SAR: 400 Bad Request (application/problem+json)
+        else Válidos
 
-      APP -> VISIT: AddOrReplaceManifest(manifest)
-      VISIT --> APP: manifest added
+          APP -> MANIFEST: Create(direction, description)
+          activate MANIFEST
+            MANIFEST --> APP: manifest
+          deactivate MANIFEST
 
-      APP -> REPO: UpdateAsync(visit)
-      REPO --> APP: persisted
+          APP -> MANIFEST: ReplaceContainers(containers)
+          MANIFEST --> APP: containers replaced
 
-      APP --> API: 204 No Content
+          APP -> VISIT: AddOrReplaceManifest(manifest)
+          VISIT --> APP: manifest added
+
+          APP -> REPO: UpdateAsync(visit)
+          REPO --> APP: updated (pending)
+
+          APP -> UOW: CommitAsync()
+          UOW --> APP: committed
+
+          APP --> API: 204 No Content
+          API --> SAR: 204 No Content
+        else Falha infra/DB
+          APP --> API: Exception (mapped)
+          API --> SAR: 503 Service Unavailable (ProblemDetails)
+        end
+      end
     deactivate APP
-    API --> SAR: 204 No Content
   deactivate API
 deactivate SAR
 
 == Submit Visit ==
+activate SAR
   SAR -> API: POST /api/visits/{id}/submit
   activate API
     API -> APP: SubmitAsync(id)
     activate APP
 
       APP -> REPO: GetByIdAsync(id)
-      REPO --> APP: visit
+      REPO --> APP: visit or null
 
-      APP -> VISIT: Submit()
-      activate VISIT
-      VISIT --> APP: status changed to SUBMITTED
+      alt Vessel Visit não encontrada
+        APP --> API: NotFound (ProblemDetails-ready)
+        API --> SAR: 404 Not Found (application/problem+json)
+      else Encontrada
+
+        APP -> VISIT: Submit()
+        activate VISIT
+          VISIT --> APP: status changed to SUBMITTED
         deactivate VISIT
 
-      APP -> REPO: UpdateAsync(visit)
-      REPO --> APP: persisted
+        APP -> REPO: UpdateAsync(visit)
+        REPO --> APP: updated (pending)
 
-      APP --> API: 200 OK (VisitDto)
+        APP -> UOW: CommitAsync()
+        UOW --> APP: committed
+
+        APP --> API: VisitDto { id, status=SUBMITTED, ... }
+        API --> SAR: 200 OK (VisitDto)
+      else Falha infra/DB
+        APP --> API: Exception (mapped)
+        API --> SAR: 503 Service Unavailable (ProblemDetails)
+      end
+
     deactivate APP
-    API --> SAR: 200 OK (VisitDto)
   deactivate API
 deactivate SAR
-
 @enduml

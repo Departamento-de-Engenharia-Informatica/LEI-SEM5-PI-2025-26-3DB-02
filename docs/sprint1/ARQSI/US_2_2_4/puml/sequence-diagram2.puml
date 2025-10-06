@@ -10,6 +10,7 @@ actor "Port Authority Officer" as POO
 participant "Web API\nStorageAreasController" as API
 participant ":StorageAreaAppService" as APP
 participant "repositories\n:IStorageAreaRepository" as REPO
+participant "infrastructure\n:IUnitOfWork" as UOW
 participant "domain\n:StorageArea" as SA
 
 activate POO
@@ -21,18 +22,31 @@ activate POO
       APP -> REPO: GetByIdAsync(cmd.StorageAreaId)
       REPO --> APP: storageArea or null
 
-      APP -> SA: Update(type, location, Capacity(TEU), Occupancy(TEU), associatedDocks)
-      activate SA
-        SA --> APP: updated (invariants ok)
-      deactivate SA
+      alt Storage Area não encontrada
+        APP --> API: NotFound (ProblemDetails-ready)
+        API --> POO: 404 Not Found (application/problem+json)
+      else Encontrada
 
-      APP -> REPO: UpdateAsync(storageArea)
-      REPO --> APP: saved
+        APP -> SA: Update(type, location, Capacity(TEU), Occupancy(TEU), associatedDocks)
+        activate SA
+          SA --> APP: updated (invariants ok)
+        deactivate SA
 
-      APP --> API: StorageAreaDto
+        APP -> REPO: UpdateAsync(storageArea)
+        REPO --> APP: updated (pending)
+
+        APP -> UOW: CommitAsync()
+        UOW --> APP: committed
+
+        APP --> API: StorageAreaDto { id, code, type, ... }
+
+        API --> POO: 200 OK (StorageAreaDto)
+      else Falha infra/DB
+        APP --> API: Exception (mapped)
+        API --> POO: 503 Service Unavailable (ProblemDetails)
+      end
+
     deactivate APP
-
-    API --> POO: 200 OK (StorageAreaDto)
   deactivate API
 deactivate POO
 @enduml
