@@ -44,6 +44,9 @@ ensuring they can be efficiently managed and queried.
 - **AC3** - Crew info (name, citizen id, nationality) may be requested for security compliance (e.g., certain cargo types or flags).
 - **AC4** - Visit notifications may be **IN_PROGRESS** when incomplete, to be updated later.
 - **AC5** - When complete and ready for approval, the agent changes the state to **SUBMITTED** (immutable past edits except via amendments rules).
+- **AC6** – The system must reject submission (`409 Conflict`) if required data (manifest, containers, or crew when required) is missing.
+- **AC7** – The system must reject invalid state transitions (e.g., SUBMITTED → IN_PROGRESS) with `400 Bad Request`.
+- **AC8** – The system must return `404 Not Found` if a visit ID does not exist when updating or submitting.
 
 **Dependencies/References:**
 - **Vessel Aggregate** (Vessel, VesselType, IMO).
@@ -87,11 +90,12 @@ The Dock Aggregate is responsible for managing all dock-related data and behavio
 - **Query Service**: `VesselVisitQueryService`
 - **Application Service**: `VesselVisitAppService`
 
-#### 4.1.1. Class Diagram - Domain Model
+### 4.2. Diagrams
+#### 4.2.1. Class Diagram - Domain Model
 
 ![Domain Model](svg/domain-model.svg)
 
-#### 4.1.2. Sequence Diagram
+#### 4.2.2. Sequence Diagram
 
 ![SSD - Register Vessel Visit](svg/sequence-diagram1.svg)
 
@@ -159,10 +163,10 @@ public void EnsureDockCanBeUpdatedCorrectly()
 
 - **Domain Layer**: `VesselVisit`, `CargoManifest`, `Container(ContainerId)`, `CrewMember`, `VisitStatus`, `Iso6346Validator`. 
 - **Application Layer**: `VesselVisitAppService` with methods:
-  - `CreateDraftAsync(CreateVisitCommand)`
-  - `PutManifestAsync(VisitId, UpsertManifestCommand)`
-  - `PutCrewAsync(VisitId, ReplaceCrewCommand)`
-  - `SubmitAsync(VisitId)`
+    - `CreateDraftAsync(CreateVisitCommand)` – Creates a draft visit (`201 Created`).
+    - `PutManifestAsync(VisitId, UpsertManifestCommand)` – Attaches or updates cargo manifest (`200 OK` or `404 Not Found`).
+    - `PutCrewAsync(VisitId, ReplaceCrewCommand)` – Replaces crew data (`200 OK` or `400 Bad Request` if invalid).
+    - `SubmitAsync(VisitId)` – Submits visit for approval (`200 OK`, `409 Conflict` if missing data, `400 Bad Request` for invalid state).
 - **Infrastructure Layer**: EF Core mappings, repositories. 
 - **Web Layer**: Controllers for POST/PUT actions.
 
@@ -239,6 +243,14 @@ This separation enables:
 - Future replacement of infrastructure components without impacting core logic. 
 - Reuse of the domain layer in other contexts (e.g., CLI tools, APIs, background services)
 
+**REST compliance:**
+- `201 Created` with a `Location` header on draft creation.
+- `200 OK` on successful manifest or crew updates.
+- `404 Not Found` if the vessel visit does not exist.
+- `400 Bad Request` for invalid state transitions or malformed data.
+- `409 Conflict` if submission is attempted without mandatory information.
+- All error responses follow the `ProblemDetails` format for consistency.
+
 ### 6.2 Demonstration
 
 To demonstrate the functionality of the Dock Management Domain Model:
@@ -256,3 +268,6 @@ These use cases validate that the implemented domain model supports the system�
 - Submission gate consolidates completeness checks (manifest present, containers valid by **ISO 6346**, crew present when required). 
 - **CrewRequired** can be decided by a policy (e.g., HAZMAT cargo, port authority rules). 
 - The model aligns with existing aggregates (`Vessel`, `Cargo Manifest`, `Container`, `VisitStatus`) and is ready to integrate with `Dock` allocation and Operations planning once approved.
+- The domain model enforces a strict state machine: `IN_PROGRESS → SUBMITTED`. Reverse transitions are not allowed to preserve data integrity.
+- Domain events (e.g., `VesselVisitSubmitted`) can be raised to trigger downstream processes like berth allocation and security checks.
+- This user story establishes the foundation for future workflows such as berth assignment, cargo inspection, and automatic notifications to authorities.

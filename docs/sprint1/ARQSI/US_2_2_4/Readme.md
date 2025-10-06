@@ -45,6 +45,9 @@ The system must allow port officers to **register, update, and manage storage ar
 - **AC3** – By default, a storage area serves the entire port, but it may be **associated with specific docks**.
 - **AC4** – **Distance** between docks and storage areas must be recorded.
 - **AC5** – Updates must not allow **current occupancy > maximum capacity**.
+- **AC6** – The system must validate input and return `400 Bad Request` if required fields are missing or invalid.
+- **AC7** – The system must return `404 Not Found` if an update is attempted on a non-existent storage area.
+- **AC8** – The system must return `409 Conflict` if a storage area with the same identifier already exists.
 
 **Dependencies/References:**
 - Referenced by **Vessel Visit**, **Cargo Assignment**, and **Logistics Planning** modules.
@@ -84,11 +87,12 @@ The **StorageArea Aggregate** is responsible for managing storage data, occupanc
 - **Query Service:** `StorageAreaCatalogService`
 - **Application Service:** `StorageAreaAppService`
 
-#### 4.1.1 Class Diagram – Domain Model
+### 4.2 Diagrams
+#### 4.2.1 Class Diagram – Domain Model
 
 ![Domain Model](svg/domain-model.svg)
 
-#### 4.1.2 Sequence Diagram
+#### 4.2.2 Sequence Diagram
 
 ![SSD - Register StorageArea](svg/sequence-diagram1.svg)  
 ![SSD - Update StorageArea](svg/sequence-diagram2.svg)
@@ -171,11 +175,11 @@ For the **Storage Area Management** context, the main components are structured 
     - `Occupancy ≥ 0` and `Occupancy ≤ Capacity`
 
 - **Application Service – `StorageAreaAppService`**  
-  Handles orchestration of commands and domain logic:
-    - `RegisterAsync` – Creates a new storage area.
-    - `UpdateAsync` – Updates storage attributes and capacity.
-    - `AssignDocksAsync` – Associates specific docks.
-    - `UpdateOccupancyAsync` – Modifies current usage with validation.
+  Handles orchestration of all storage area operations:
+    - `RegisterAsync` – Creates a new storage area. Returns `201 Created` with a reference to the created resource.
+    - `UpdateAsync` – Updates capacity, occupancy, location, or type. Returns `200 OK` or `404 Not Found` if the resource does not exist.
+    - `AssignDocksAsync` – Associates specific docks with the storage area. Returns `200 OK` or `400 Bad Request` if dock IDs are invalid.
+    - `UpdateOccupancyAsync` – Updates current occupancy with validation. Returns `409 Conflict` if the new occupancy exceeds capacity.
 
 - **Repository – `IStorageAreaRepository`**  
   Handles persistence and querying for storage areas and their associations.
@@ -204,6 +208,15 @@ This separation enables:
 - Replacing infrastructure with minimal impact.
 - Reusing domain logic across APIs or services.
 
+**REST compliance:**
+- `201 Created` with `Location` header on successful creation.
+- `200 OK` on successful updates.
+- `204 No Content` if the operation completes with no body.
+- `400 Bad Request` for invalid input or domain violations.
+- `404 Not Found` if the resource does not exist.
+- `409 Conflict` if a storage area already exists or occupancy exceeds capacity.
+- All error responses follow the `ProblemDetails` standard for consistent error handling.
+
 ## 6.2 Demonstration
 
 To validate the functionality of the **Storage Area Management Domain Model**, the following endpoints and visual artifacts are provided:
@@ -225,3 +238,5 @@ To validate the functionality of the **Storage Area Management Domain Model**, t
 - **Dock associations** provide a foundation for **proximity-based optimization algorithms**, improving logistics and planning efficiency.
 - Applying **Clean Architecture** principles improves **testability**, **scalability**, and **maintainability**, ensuring long-term sustainability of the solution.
 - The design is ready for seamless integration with **Vessel Operations**, **Berth Planning**, and **Logistics Optimization** bounded contexts.
+- - The application layer now fully enforces REST semantics and domain invariants, ensuring predictable behavior and improving integration reliability with external systems.
+- By separating occupancy logic, dock associations, and validation into distinct methods, the domain is prepared for future extensions such as real-time cargo tracking or predictive capacity forecasting.

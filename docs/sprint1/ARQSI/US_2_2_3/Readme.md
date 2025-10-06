@@ -43,6 +43,9 @@ ensuring they can be efficiently managed and queried.
 - **AC1** – A dock record must include a **unique identifier**, name/number, location within the port, and physical characteristics (length, depth, max draft). 
 - **AC2** – The officer must specify the **vessel types allowed** to berth at the dock. 
 - **AC3** – Docks must be **searchable** and **filterable** by name, vessel type, and location.
+- **AC4** – The system must validate dock identifiers and return `400 Bad Request` if any required field is invalid.
+- **AC5** – The system must prevent registration of docks with duplicate identifiers and return a `409 Conflict`.
+- **AC6** – The system must return `404 Not Found` if an update is attempted on a dock that does not exist.
 
 **Dependencies/References:**
 - Related to **Vessel Aggregate**: vessel types must exist before assigning them to docks. 
@@ -81,11 +84,12 @@ The Dock Aggregate is responsible for managing all dock-related data and behavio
 - Repository: `IDockRepository`
 - Query Service: `DockCatalogService`
 
-#### 4.1.1. Class Diagram - Domain Model
+### 4.2. Diagrams
+#### 4.2.1. Class Diagram - Domain Model
 
 ![Domain Model](svg/domain-model.svg)
 
-#### 4.1.2. Sequence Diagram
+#### 4.2.2. Sequence Diagram
 
 ![SSD - Register Dock](svg/sequence-diagram1.svg)
 
@@ -172,7 +176,10 @@ For the **Dock Management** context, the main components are structured as follo
 
 - The `Dock` entity was implemented as an `AggregateRoot`, enforcing domain invariants such as required location, physical characteristics, and allowed vessel types. 
 - The `Location` value object ensures that each dock is uniquely identified within a port by its `portName`, `terminalName`, and `berthCode`. 
-- The `DockAppService` coordinates use cases such as registration, update, and search while maintaining domain integrity. 
+- **DockAppService** – Coordinates all application logic for the Dock aggregate:
+    - `RegisterAsync` – Creates a new dock after validating uniqueness (`409 Conflict`) and domain invariants.
+    - `UpdateAsync` – Updates dock details and returns `404 Not Found` if the dock does not exist.
+    - `SearchAsync` – Provides filtering capabilities by name, vessel type, and location.
 - Repository interfaces (e.g., `IDockRepository`) were defined using dependency inversion, allowing integration with persistence frameworks like **Entity Framework Core**. 
 - Comprehensive **unit tests** were written using xUnit to validate entity invariants, repository behaviors, and service operations. 
 - Domain annotations and conventions such as `[AggregateRoot]`, `[ValueObject]`, and `[Entity]` are followed to clearly distinguish responsibilities and support future extensibility.
@@ -195,6 +202,16 @@ This separation enables:
 - Easier testing and mocking of domain behavior. 
 - Future replacement of infrastructure components without impacting core logic. 
 - Reuse of the domain layer in other contexts (e.g., CLI tools, APIs, background services)
+
+**REST compliance:**
+- `201 Created` with `Location` on successful creation.
+- `200 OK` on successful update.
+- `204 No Content` if no changes are required.
+- `400 Bad Request` for invalid input.
+- `404 Not Found` for missing docks.
+- `409 Conflict` for duplicate identifiers.
+- `503 Service Unavailable` for infrastructure errors.
+- All errors follow the `ProblemDetails` specification.
 
 ### 6.2 Demonstration
 

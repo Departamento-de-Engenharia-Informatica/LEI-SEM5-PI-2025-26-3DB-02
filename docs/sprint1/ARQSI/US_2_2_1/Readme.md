@@ -42,6 +42,9 @@ ensuring they can be efficiently managed and queried.
 - **AC1** – Each vessel type includes **name**, **description**, **capacity** (e.g., TEUs), and **operational constraints** (max **rows**, **bays**, **tiers**).
 - **AC2** – Vessel types are **available for reference** when registering vessel records (read-model exposure).
 - **AC3** – Vessel types are **searchable/filterable** by **name** and **description**.
+- **AC4** – The system must prevent the registration of vessel types with duplicate names and return a `409 Conflict`.
+- **AC5** – The system must validate inputs (e.g., positive capacity, non-negative constraints) and return `400 Bad Request` if invalid.
+- **AC6** – The system must return `404 Not Found` if an update is attempted on a non-existent vessel type.
 
 **Dependencies/References:**
 - Referenced by **Vessel Aggregate** and **Dock Management** (compatibility lists).
@@ -77,11 +80,12 @@ The Vessel Aggregate is responsible for managing all vessel-related data and beh
 - **Query Service:** `VesselTypeCatalogService`
 - **Application Service:** `VesselTypeAppService`
 
-#### 4.1.1. Class Diagram - Domain Model
+### 4.2. Diagrams
+#### 4.2.1. Class Diagram - Domain Model
 
 ![Domain Model](svg/domain-model.svg)
 
-#### 4.1.2. Sequence Diagram
+#### 4.2.2. Sequence Diagram
 
 ![SSD - Register Dock](svg/sequence-diagram1.svg)
 
@@ -175,10 +179,10 @@ For the **Vessel Types** context, the main components are structured as follows:
   This value object groups the operational parameters (`MaxRows`, `MaxBays`, `MaxTiers`) and ensures they are consistent. By encapsulating them in a separate object, immutability and validation logic are centralized.
 
 - **Application Service – `VesselTypeAppService`**  
-  This service handles the orchestration of commands and domain logic:
-    - `RegisterAsync` – Creates a new vessel type after validating uniqueness of the name.
-    - `UpdateAsync` – Updates existing vessel type details while ensuring invariants.
-    - `SearchAsync` – Provides filtering and listing capabilities based on name or description.
+  This service orchestrates all use cases and ensures proper validation and REST compliance:
+    - `RegisterAsync` – Creates a new vessel type after validating uniqueness (`409 Conflict`) and domain invariants.
+    - `UpdateAsync` – Updates an existing vessel type and returns `404 Not Found` if the entity does not exist.
+    - `SearchAsync` – Provides filtering capabilities by name and description.
 
 - **Repository – `IVesselTypeRepository`**  
   Encapsulates all data persistence logic.
@@ -208,6 +212,15 @@ This structure allows for:
 - Easier testing and mocking of domain behavior. 
 - Infrastructure replacements (e.g., switching databases) with minimal changes. 
 - Reuse of domain logic across other interfaces (APIs, CLI tools, background services).
+
+**REST compliance:**
+- `201 Created` with `Location` on successful creation.
+- `200 OK` on successful update.
+- `400 Bad Request` for invalid input.
+- `404 Not Found` for missing resources.
+- `409 Conflict` for duplicates.
+- `503 Service Unavailable` for infrastructure errors.
+- All errors follow the `ProblemDetails` specification.
 
 ### 6.2 Demonstration
 
