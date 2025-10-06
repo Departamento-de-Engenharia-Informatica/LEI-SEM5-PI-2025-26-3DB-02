@@ -214,26 +214,26 @@ The **Vessel Visit Update & Cancellation** feature was designed to integrate sea
 ```
 
 This separation enables:
-- Easier testing and mocking of domain behavior. 
-- Future replacement of infrastructure components without impacting core logic. 
+- Easier testing and mocking of domain behavior.
+- Future replacement of infrastructure components without impacting core logic.
 - Reuse of the domain layer in other contexts (e.g., CLI tools, APIs, background services).
 
 ### 6.2 Demonstration
 
 To demonstrate the functionality of the Vessel Visit Update & Cancellation feature:
-- The domain diagram (vessel-visit-update-domain-model.puml) can be rendered using PlantUML to visualize entities, value objects, and relationships. 
-- Sequence diagrams illustrate key workflows, such as updating a vessel visit, resubmitting a previously rejected visit, and cancelling a visit. 
+- The domain diagram (vessel-visit-update-domain-model.puml) can be rendered using PlantUML to visualize entities, value objects, and relationships.
+- Sequence diagrams illustrate key workflows, such as updating a vessel visit, resubmitting a previously rejected visit, and cancelling a visit.
 - Functional demonstrations are provided via API endpoints such as:
-  - PUT /api/vesselVisits/{id} – Update the details of a vessel visit while it is in progress or after rejection. 
-  - DELETE /api/vesselVisits/{id} – Cancel a vessel visit (status changes to CANCELLED). 
-  - POST /api/vesselVisits/{id}/submit – Resubmit a vessel visit for approval after modifications.
+    - PUT /api/vesselVisits/{id} – Update the details of a vessel visit while it is in progress or after rejection.
+    - DELETE /api/vesselVisits/{id} – Cancel a vessel visit (status changes to CANCELLED).
+    - POST /api/vesselVisits/{id}/submit – Resubmit a vessel visit for approval after modifications.
 
 These use cases validate that the implemented domain model supports the system’s business requirements and operational workflows.
 
 ## 7. Observations
 
-- The update and cancellation workflow provides essential flexibility for shipping agent representatives, enabling them to correct errors, update cargo or crew information, or cancel requests when operational changes occur. 
-- Ensuring that only mutable fields (excluding the ID) can be modified after submission maintains data integrity while supporting necessary changes. 
-- The introduction of a CANCELLED status ensures that all lifecycle transitions of a vessel visit are traceable and auditable. 
-- Integration with the approval workflow (US 2.2.7) ensures rejected visits can be resubmitted once corrected, improving communication and operational coordination with the Port Authority. 
+- The update and cancellation workflow provides essential flexibility for shipping agent representatives, enabling them to correct errors, update cargo or crew information, or cancel requests when operational changes occur.
+- Ensuring that only mutable fields (excluding the ID) can be modified after submission maintains data integrity while supporting necessary changes.
+- The introduction of a CANCELLED status ensures that all lifecycle transitions of a vessel visit are traceable and auditable.
+- Integration with the approval workflow (US 2.2.7) ensures rejected visits can be resubmitted once corrected, improving communication and operational coordination with the Port Authority.
 - Applying Clean Architecture and DDD principles improves testability, scalability, and future-proofing, allowing this domain model to evolve alongside other bounded contexts such as Berth Planning, Security Checks, and Resource Allocation.

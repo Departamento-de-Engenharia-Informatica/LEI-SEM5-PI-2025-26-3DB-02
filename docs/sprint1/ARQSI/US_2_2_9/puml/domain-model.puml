@@ -12,7 +12,6 @@ package "Vessel Visit Aggregate" {
         +ETD: DateTime
         +specialRequirements: String
         +justification: String
-        +status: Status
         +updateDetails(newETA, newETD, newRequirements): void
         +cancel(reason: String): void
         +resubmit(): void
@@ -32,17 +31,12 @@ package "Vessel Visit Aggregate" {
         +securityOfficers: List<Name>
     }
 
-    class CargoManifest <<entity>> {
-        -id: String
-        +description: String
-    }
 }
 
 package "Shipping Agent Aggregate" {
 
     class ShippingAgentRepresentative <<entity>> {
         -citizenId: CitizenId
-        +name: Name
         +nationality: String
         +active: Boolean
         +updateVesselVisit(vv: VesselVisit): void
@@ -59,20 +53,19 @@ package "Shipping Agent Aggregate" {
     }
 }
 
-package "Audit Aggregate" {
-    class DecisionLog <<entity>> {
-        -id: String
-        +timestamp: DateTime
-        +officerId: String
-        +decision: String
-        +reason: String
-    }
+package "Cargo Manifest Aggregate" {
+
+        class CargoManifest <<entity>> {
+            -id: String
+            +description: String
+        }
 }
 
 ShippingAgentRepresentative --> "0..*" VesselVisit : creates/updates >
 VesselVisit --> "1" Status : has
 VesselVisit --> "0..*" CrewInformation : contains
 VesselVisit --> "1..*" CargoManifest : contains
-VesselVisit --> "0..*" DecisionLog : audit trail >
+ShippingAgentRepresentative --> "1" Name : have
+ShippingAgentRepresentative --> "1" CitizenId : has
 
 @enduml

@@ -55,7 +55,7 @@ package "Shipping Agent Aggregate" {
     }
 
     class ShippingAgentRepresentative <<entity>> {
-        -citizenId: CitizenId
+        -citizenId: CitizenIdName
         +nationality: String
         +active: Boolean (Active | Inactive)
     }
@@ -89,8 +89,10 @@ package "Shipping Agent Aggregate" {
 
 enum Status <<enum>> {
     +IN_PROGRESS
+    +SUBMITTED
     +APPROVED
     +REJECTED
+    +CANCELLED
 }
 
 package "Vessel Visit Aggregate" {
