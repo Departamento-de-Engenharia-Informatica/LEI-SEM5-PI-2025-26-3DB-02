@@ -24,9 +24,4 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.4" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="docs\sprint1\ARQSI\US_2_2_5\svg\" />
-    <Folder Include="docs\sprint1\ARQSI\US_2_2_6\svg\" />
-  </ItemGroup>
-
 </Project>
