@@ -20,8 +20,7 @@ class Vessel <<Entity>> {
 }
 
 class VesselType <<Entity>> {
-  + Id: String
-  + Name: String
+  - Name: String
   + Description: String
 }
 

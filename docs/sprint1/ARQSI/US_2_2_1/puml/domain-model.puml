@@ -8,8 +8,7 @@ hide methods
 @startuml
 
 class VesselType <<Entity>> {
-  - Id: String
-  + Name: Name
+  - Name: Name
   + Description: String
   + MaxCapacity: TEUCapacity
   + Constraints: VesselDimension

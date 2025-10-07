@@ -23,12 +23,13 @@ class VesselVisit <<Entity>> {
 }
 
 class Vessel <<Entity>> {
-  + IMO: String
+  - IMO: String
   + Name: String
+  + Dimension: VesselDimension
 }
 
 class Dock <<Entity>> {
-  + Id: String
+  - Id: String
   + Name: String
   + Location: String
 }

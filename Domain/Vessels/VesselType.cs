@@ -16,11 +16,6 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         public Name Name { get; protected set; }
 
         /// <summary>
-        /// Short code or reference ID (e.g., "CNT-01").
-        /// </summary>
-        public string Id { get; private set; }
-
-        /// <summary>
         /// Human-readable description of this vessel type.
         /// </summary>
         public string Description { get; private set; }
@@ -43,12 +38,10 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// Creates a new VesselType with validation.
         /// </summary>
-        public VesselType(Name name, string code, string description, VesselDimension dimension, TEUCapacity maxCapacity)
+        public VesselType(Name name, string description, VesselDimension dimension, TEUCapacity maxCapacity)
         {
-            if (string.IsNullOrWhiteSpace(code)) throw new ArgumentException("Code is required.", nameof(code));
-            if (string.IsNullOrWhiteSpace(description)) throw new ArgumentException("Description is required.", nameof(description));
             Name = name;
-            Id = code.Trim();
+            if (string.IsNullOrWhiteSpace(description)) throw new ArgumentException("Description is required.", nameof(description));
             Description = description.Trim();
             Dimension = dimension;
             this.maxCapacity = maxCapacity;
@@ -57,8 +50,8 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// Factory method to create a new VesselType.
         /// </summary>
-        public static VesselType Create(Name name, string code, string description, VesselDimension dimension, TEUCapacity capacity)
-            => new(name, code, description, dimension, capacity);
+        public static VesselType Create(Name name, string description, VesselDimension dimension, TEUCapacity capacity)
+            => new(name, description, dimension, capacity);
 
         /// <summary>
         /// Updates the description if needed.
@@ -75,6 +68,6 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// Returns a string representation for logging/debugging.
         /// </summary>
         public override string ToString()
-            => $"{Name}: {Id} - {Description} | {Dimension} | {maxCapacity}";
+            => $"{Name} - {Description} | {Dimension} | {maxCapacity}";
     }
 }
