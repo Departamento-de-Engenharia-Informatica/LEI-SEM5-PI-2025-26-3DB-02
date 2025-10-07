@@ -45,7 +45,9 @@ namespace APBA_PortManagementAPI.Domain.Entities
         /// <summary>
         /// Protected constructor for ORM / EF Core.
         /// </summary>
-        protected StorageArea() { }
+        protected StorageArea()
+        {
+        }
 
         /// <summary>
         /// Creates a new StorageArea with all required values.
@@ -63,7 +65,9 @@ namespace APBA_PortManagementAPI.Domain.Entities
             MaximumCapacity = maximumCapacity ?? throw new ArgumentNullException(nameof(maximumCapacity));
             CurrentOccupancy = currentOccupancy ?? throw new ArgumentNullException(nameof(currentOccupancy));
             Location = location ?? throw new ArgumentNullException(nameof(location));
-            ComplementaryInformation = string.IsNullOrWhiteSpace(complementaryInformation) ? null : complementaryInformation.Trim();
+            ComplementaryInformation = string.IsNullOrWhiteSpace(complementaryInformation)
+                ? null
+                : complementaryInformation.Trim();
 
             EnsureOccupancyNotExceedingCapacity();
         }
@@ -78,7 +82,8 @@ namespace APBA_PortManagementAPI.Domain.Entities
             TEUCapacity currentOccupancy,
             Location location,
             string? complementaryInformation = null)
-            => new(new StringId<StorageArea>(id), type, maximumCapacity, currentOccupancy, location, complementaryInformation);
+            => new(new StringId<StorageArea>(id), type, maximumCapacity, currentOccupancy, location,
+                complementaryInformation);
 
         /// <summary>
         /// Updates the maximum capacity.

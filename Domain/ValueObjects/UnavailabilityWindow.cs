@@ -3,7 +3,6 @@ using APBA_PortManagementAPI.Domain.Enums;
 
 namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
-
     /// <summary>
     /// Represents a period of unavailability for a resource or staff member.
     /// - Immutable once created
