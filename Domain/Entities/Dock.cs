@@ -1,6 +1,7 @@
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Domain.Vessels;
 
 namespace APBA_PortManagementAPI.Domain.Entities
 {
@@ -59,6 +60,12 @@ namespace APBA_PortManagementAPI.Domain.Entities
         private readonly List<Resource.Resource> _resources = new();
         public IReadOnlyCollection<Resource.Resource> Resources => _resources.AsReadOnly();
 
+        /// <summary>
+        /// List of vessel types allowed to dock here.
+        /// </summary>
+        private readonly List<VesselType> _allowedVesselTypes = new();
+        public IReadOnlyCollection<VesselType> AllowedVesselTypes => _allowedVesselTypes.AsReadOnly();
+        
         /// <summary>
         /// Protected constructor for ORM / EF Core.
         /// </summary>
@@ -150,6 +157,51 @@ namespace APBA_PortManagementAPI.Domain.Entities
             Availability = availability;
         }
 
+        // ----------------- Vessel type management -----------------
+
+        /// <summary>
+        /// Adds a vessel type that is allowed to dock here (ignores duplicates).
+        /// </summary>
+        public void AddAllowedVesselType(VesselType type)
+        {
+            if (type is null) throw new ArgumentNullException(nameof(type));
+            if (_allowedVesselTypes.Any(t => t.Id == type.Id)) return; // avoid duplicates
+            _allowedVesselTypes.Add(type);
+        }
+
+        /// <summary>
+        /// Removes a vessel type from the allowed list.
+        /// </summary>
+        public void RemoveAllowedVesselType(VesselType type)
+        {
+            if (type is null) return;
+            _allowedVesselTypes.RemoveAll(t => t.Id == type.Id);
+        }
+
+        /// <summary>
+        /// Replaces the full list of allowed vessel types.
+        /// </summary>
+        public void SetAllowedVesselTypes(IEnumerable<VesselType> types)
+        {
+            if (types is null) throw new ArgumentNullException(nameof(types));
+
+            var list = types.ToList();
+            if (list.Any(t => t is null))
+                throw new ArgumentException("Allowed vessel type list cannot contain nulls.", nameof(types));
+
+            _allowedVesselTypes.Clear();
+            _allowedVesselTypes.AddRange(list.DistinctBy(t => t.Id));
+        }
+
+        /// <summary>
+        /// Checks if a given vessel type is allowed to dock here.
+        /// </summary>
+        public bool CanAccommodate(VesselType type)
+        {
+            if (type is null) throw new ArgumentNullException(nameof(type));
+            return _allowedVesselTypes.Any(t => t.Id == type.Id);
+        }
+        
         // ----------------- Resource management -----------------
 
         /*
@@ -270,7 +322,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
         private static string NormalizeKey(string type) => type.Trim().ToUpperInvariant();
 
         /// <summary>
-        /// String representation for logging/debugging.
+        /// String representation for a Dock.
         /// </summary>
         public override string ToString()
             =>

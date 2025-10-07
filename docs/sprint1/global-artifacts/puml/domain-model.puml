@@ -302,7 +302,7 @@ ShippingAgentOrg --> "1" TaxNumber : have
 
 VesselVisit --> "1" Status : has
 VesselVisit --> "1..*" CargoManifest : have
-VesselVisit --> "0..*" CrewInformation : have
+VesselVisit --> "0/1" CrewInformation : have
 VesselVisit --> "1" Dock : is assigned
 VesselVisit --> "1" Vessel : to an authorized
 
