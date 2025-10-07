@@ -52,6 +52,8 @@ package "Shipping Agent Aggregate" {
 
     class ShippingAgentOrg <<entity>> {
         -id: TaxNumber
+        +legalName: Name
+        +alternativeName: Name
     }
 
     class ShippingAgentRepresentative <<entity>> {
@@ -319,7 +321,8 @@ Vessel --> "1" VesselType : has
 Container --> "1" ContainerSpaceStruct : has
 Container --> "1" ContainerID : has
 Vessel --> "1" IMO : has
-VesselType --> "1" VesselDimension : has
+Vessel --> "1" VesselDimension : has
+VesselType --> "1" VesselDimension : has a max
 VesselType --> "1" TEUcapacity : has
 
 ScalingRequest --> "1" Status : has

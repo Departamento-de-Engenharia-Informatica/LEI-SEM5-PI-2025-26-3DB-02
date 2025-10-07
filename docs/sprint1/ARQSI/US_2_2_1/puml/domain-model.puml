@@ -42,5 +42,6 @@ class Dock <<Entity>> {
 VesselType --> "1" Vessel : is associated to
 VesselType --> "1" Dock : is assigned to a certain
 VesselType "1" o-- "1" TEUCapacity
-VesselType "1" o-- "1" VesselDimension
+Vessel --> "1" VesselDimension : has a (cannot exceed the max)
+VesselType "1" o-- "1" VesselDimension : has a max
 @enduml
