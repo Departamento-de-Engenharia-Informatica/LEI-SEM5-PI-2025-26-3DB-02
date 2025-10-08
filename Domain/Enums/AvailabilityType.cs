@@ -10,16 +10,16 @@ namespace APBA_PortManagementAPI.Domain.Enums
         /// <summary>
         /// The entity is currently active and available for assignments.
         /// </summary>
-        ACTIVE,
+        Active,
 
         /// <summary>
         /// The entity is temporarily inactive (e.g., on leave, unavailable for scheduling).
         /// </summary>
-        INACTIVE,
+        Inactive,
 
         /// <summary>
         /// The entity is out of service (e.g., under maintenance or permanently unavailable).
         /// </summary>
-        OUT_OF_SERVICE
+        OutOfService
     }
 }

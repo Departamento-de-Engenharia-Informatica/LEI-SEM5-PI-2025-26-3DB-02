@@ -9,27 +9,27 @@ namespace APBA_PortManagementAPI.Domain.Enums
         /// <summary>
         /// General cargo — standard goods with no special handling requirements.
         /// </summary>
-        GENERAL,
+        General,
 
         /// <summary>
         /// Reefer cargo — refrigerated goods that require temperature control.
         /// </summary>
-        REEFER,
+        Reefer,
 
         /// <summary>
         /// Hazardous materials — cargo classified as hazardous but not necessarily explosive.
         /// </summary>
-        HAZMAT,
+        Hazmat,
 
         /// <summary>
         /// Oversize cargo — items exceeding standard container dimensions or weight limits.
         /// </summary>
-        OVERSIZE,
+        Oversize,
 
         /// <summary>
         /// Dangerous cargo — includes explosive, flammable, radioactive, or other high-risk materials.
         /// Requires strict safety procedures and security checks.
         /// </summary>
-        DANGEROUS
+        Dangerous
     }
 }

@@ -12,34 +12,34 @@ namespace APBA_PortManagementAPI.Domain.Enums
         /// - Required details might still be missing.
         /// - Can still be modified by the shipping agent.
         /// </summary>
-        IN_PROGRESS,
+        InProgress,
 
         /// <summary>
         /// The visit has been submitted for review.
         /// - No further edits are allowed by the agent.
         /// - It awaits validation or a decision by the port authority.
         /// </summary>
-        SUBMITTED,
+        Submitted,
 
         /// <summary>
         /// The visit has been approved by the port authority.
         /// - All requirements have been met.
         /// - A dock will usually be assigned.
         /// </summary>
-        APPROVED,
+        Approved,
 
         /// <summary>
         /// The visit has been rejected by the port authority.
         /// - A justification must be provided.
         /// - The agent can review and possibly resubmit a new request.
         /// </summary>
-        REJECTED,
+        Rejected,
 
         /// <summary>
         /// The visit was cancelled after being submitted or approved.
         /// - Cancellation can be initiated by the agent or the authority.
         /// - It is no longer active or valid.
         /// </summary>
-        CANCELLED
+        Cancelled
     }
 }

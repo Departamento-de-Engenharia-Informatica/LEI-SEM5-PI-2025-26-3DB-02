@@ -82,7 +82,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifest
         /// </summary>
         public bool IsDangerousOrHazardous()
         {
-            return CargoType == CargoType.DANGEROUS || CargoType == CargoType.HAZMAT;
+            return CargoType == CargoType.Dangerous || CargoType == CargoType.Hazmat;
         }
 
         /// <summary>

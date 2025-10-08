@@ -40,7 +40,7 @@ namespace APBA_PortManagementAPI.Domain.Shift
         /// <param name="recurrence">Recurrence type (NONE, WEEKLY).</param>
         /// <param name="until">Optional datetime until which the recurrence applies. Can be null.</param>
         /// <exception cref="ArgumentException">Thrown if end <= start.</exception>
-        public Shift(DateTime shiftStart, DateTime shiftEnd, Recurrence recurrence = Recurrence.NONE, DateTime? until = null)
+        public Shift(DateTime shiftStart, DateTime shiftEnd, Recurrence recurrence = Recurrence.None, DateTime? until = null)
         {
             if (shiftEnd <= shiftStart)
                 throw new ArgumentException("Shift end datetime must be after shift start datetime.", nameof(shiftEnd));

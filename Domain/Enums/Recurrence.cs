@@ -8,12 +8,12 @@ namespace APBA_PortManagementAPI.Domain.Enums
         /// <summary>
         /// The shift does not repeat.
         /// </summary>
-        NONE,
+        None,
 
         /// <summary>
         /// The shift repeats weekly.
         /// </summary>
-        WEEKLY
+        Weekly
     }
 
 }

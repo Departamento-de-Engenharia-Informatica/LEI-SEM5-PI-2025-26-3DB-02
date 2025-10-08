@@ -53,10 +53,10 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public VesselVisit(string id, DateTime eta, DateTime etd, string? specialRequirements = null)
         {
-            Id = new StringId<VesselVisit>(id ?? throw new ArgumentNullException(nameof(id)));
+            this.Id = new StringId<VesselVisit>(id ?? throw new ArgumentNullException(nameof(id)));
             SetSchedule(eta, etd);
             SpecialRequirements = string.IsNullOrWhiteSpace(specialRequirements) ? null : specialRequirements.Trim();
-            Status = Status.IN_PROGRESS;
+            Status = Status.InProgress;
         }
 
         // ---------------- Schedule & basic updates ----------------
@@ -166,12 +166,12 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public void Submit()
         {
-            if (Status != Status.IN_PROGRESS)
+            if (Status != Status.InProgress)
                 throw new InvalidOperationException("Only IN_PROGRESS visits can be submitted.");
 
             ValidateBeforeSubmit();
 
-            Status = Status.SUBMITTED;
+            Status = Status.Submitted;
             Justification = null; // clear previous rejection if any
         }
 
@@ -180,10 +180,10 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public void Approve(StringId<Entities.Dock> dockId)
         {
-            if (Status != Status.SUBMITTED)
+            if (Status != Status.Submitted)
                 throw new InvalidOperationException("Only SUBMITTED visits can be approved.");
             AssignedDock = dockId ?? throw new ArgumentNullException(nameof(dockId));
-            Status = Status.APPROVED;
+            Status = Status.Approved;
 
             EnsureStateInvariants();
         }
@@ -193,14 +193,14 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public void Reject(string justification)
         {
-            if (Status != Status.SUBMITTED)
+            if (Status != Status.Submitted)
                 throw new InvalidOperationException("Only SUBMITTED visits can be rejected.");
             if (string.IsNullOrWhiteSpace(justification))
                 throw new ArgumentException("Rejection justification is required.", nameof(justification));
 
             AssignedDock = null;
             Justification = justification.Trim();
-            Status = Status.REJECTED;
+            Status = Status.Rejected;
 
             EnsureStateInvariants();
         }
@@ -210,11 +210,11 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public void Cancel(string? reason = null)
         {
-            if (Status != Status.IN_PROGRESS && Status != Status.SUBMITTED)
+            if (Status != Status.InProgress && Status != Status.Submitted)
                 throw new InvalidOperationException("Only IN_PROGRESS or SUBMITTED visits can be cancelled.");
 
             AssignedDock = null;
-            Status = Status.CANCELLED;
+            Status = Status.Cancelled;
             Justification = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         }
 
@@ -242,9 +242,9 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public void EnsureStateInvariants()
         {
-            if (Status == Status.APPROVED && AssignedDock is null)
+            if (Status == Status.Approved && AssignedDock is null)
                 throw new InvalidOperationException("Approved visit must have an assigned dock.");
-            if (Status == Status.REJECTED && string.IsNullOrWhiteSpace(Justification))
+            if (Status == Status.Rejected && string.IsNullOrWhiteSpace(Justification))
                 throw new InvalidOperationException("Rejected visit must have a justification.");
         }
 

@@ -88,7 +88,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
             Location = location ?? throw new ArgumentNullException(nameof(location));
 
             SetDimensions(lengthM, depthM, maxDraftM);
-            SetAvailability(AvailabilityType.ACTIVE);
+            SetAvailability(AvailabilityType.Active);
         }
 
         /// <summary>
@@ -121,7 +121,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
             float depthM,
             float maxDraftM,
             Location location,
-            AvailabilityType availability = AvailabilityType.ACTIVE,
+            AvailabilityType availability = AvailabilityType.Active,
             IEnumerable<Resource.Resource>? resources = null)
             => new(new StringId<Dock>(code), name, lengthM, depthM, maxDraftM, location, availability, resources);
 

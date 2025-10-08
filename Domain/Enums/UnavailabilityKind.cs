@@ -9,26 +9,26 @@ namespace APBA_PortManagementAPI.Domain.Enums
         /// <summary>
         /// The resource or staff is unavailable due to scheduled maintenance.
         /// </summary>
-        MAINTENANCE,
+        Maintenance,
 
         /// <summary>
         /// The resource or staff is unavailable due to contract limitations.
         /// </summary>
-        CONTRACT_LIMIT,
+        ContractLimit,
 
         /// <summary>
         /// The resource or staff is unavailable due to personal leave or vacation.
         /// </summary>
-        LEAVE,
+        Leave,
 
         /// <summary>
         /// The resource or staff is unavailable due to training sessions.
         /// </summary>
-        TRAINING,
+        Training,
 
         /// <summary>
         /// Other unspecified reasons for unavailability.
         /// </summary>
-        OTHER
+        Other
     }
 }
