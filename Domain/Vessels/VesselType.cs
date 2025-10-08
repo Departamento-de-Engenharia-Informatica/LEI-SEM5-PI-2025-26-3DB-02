@@ -4,17 +4,12 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 namespace APBA_PortManagementAPI.Domain.Vessels
 {
     /// <summary>
-    /// Represents a type of vessel (e.g., Container Ship, Tanker, Ro-Ro, etc.)
+    /// Represents a type of vessel (e.g., Container Ship, Tanker, Ro-Ro, etc.).
     /// - Aggregate Root in the Vessel domain.
-    /// - Identified by a Name (EntityId).
+    /// - Identity is the Name (inherited as ID).
     /// </summary>
     public class VesselType : AggregateRoot<Name>
     {
-        /// <summary>
-        /// Unique identifier of the vessel type (EntityId inherited from Name).
-        /// </summary>
-        public Name Name { get; protected set; }
-
         /// <summary>
         /// Human-readable description of this vessel type.
         /// </summary>
@@ -28,7 +23,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// Maximum container capacity (in TEUs).
         /// </summary>
-        public TEUCapacity maxCapacity { get; private set; }
+        public TEUCapacity MaxCapacity { get; private set; }
 
         /// <summary>
         /// Protected constructor for ORM / EF Core.
@@ -38,23 +33,25 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// Creates a new VesselType with validation.
         /// </summary>
-        public VesselType(Name name, string description, VesselDimension dimension, TEUCapacity maxCapacity)
+        public VesselType(Name id, string description, VesselDimension dimension, TEUCapacity maxCapacity)
+            : base(id)
         {
-            Name = name;
-            if (string.IsNullOrWhiteSpace(description)) throw new ArgumentException("Description is required.", nameof(description));
+            if (string.IsNullOrWhiteSpace(description))
+                throw new ArgumentException("Description is required.", nameof(description));
+
             Description = description.Trim();
-            Dimension = dimension;
-            this.maxCapacity = maxCapacity;
+            Dimension = dimension ?? throw new ArgumentNullException(nameof(dimension));
+            MaxCapacity = maxCapacity ?? throw new ArgumentNullException(nameof(maxCapacity));
         }
 
         /// <summary>
         /// Factory method to create a new VesselType.
         /// </summary>
-        public static VesselType Create(Name name, string description, VesselDimension dimension, TEUCapacity capacity)
-            => new(name, description, dimension, capacity);
+        public static VesselType Create(Name id, string description, VesselDimension dimension, TEUCapacity capacity)
+            => new(id, description, dimension, capacity);
 
         /// <summary>
-        /// Updates the description if needed.
+        /// Updates the vessel type description.
         /// </summary>
         public void UpdateDescription(string newDescription)
         {
@@ -65,9 +62,9 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         }
 
         /// <summary>
-        /// Returns a string representation for logging/debugging.
+        /// Returns a string representation for debugging/logging.
         /// </summary>
         public override string ToString()
-            => $"{Name} - {Description} | {Dimension} | {maxCapacity}";
+            => $"{Id} - {Description} | {Dimension} | {MaxCapacity}";
     }
 }

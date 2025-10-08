@@ -2,30 +2,19 @@ using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.Vessels;
+using APBA_PortManagementAPI.Domain.Resources;
 
 namespace APBA_PortManagementAPI.Domain.Entities
 {
     /// <summary>
-    /// Dock aggregate.
-    /// - Strongly-typed string ID (Code)
-    /// - Name (EntityId), Location (Value Object)
-    /// - Physical constraints: length, depth and max draft (meters)
-    /// - Availability state and a collection of resources (e.g., cranes, trucks)
+    /// Represents a physical dock inside the port.
+    /// - Aggregate Root identified by a strongly-typed string ID.
+    /// - Contains name, location, physical constraints, resources, and allowed vessel types.
     /// </summary>
     public sealed class Dock : AggregateRoot<StringId<Dock>>
     {
         /// <summary>
-        /// Unique identifier of the dock (e.g., "B01", "Q7", "DCK-01").
-        /// </summary>
-        public StringId<Dock> Id { get; protected set; } = null!;
-
-        /// <summary>
-        /// Convenience property to expose the dock code as string.
-        /// </summary>
-        public string Code => Id.AsString();
-
-        /// <summary>
-        /// Human-friendly dock name (EntityId) — e.g., "Main Berth".
+        /// Human-readable dock name (e.g., "Main Berth").
         /// </summary>
         public Name Name { get; private set; }
 
@@ -45,7 +34,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
         public float MaxDraftM { get; private set; }
 
         /// <summary>
-        /// Physical location inside the port (terminal + berth).
+        /// Physical location inside the port (e.g., terminal + berth).
         /// </summary>
         public Location Location { get; private set; }
 
@@ -55,25 +44,29 @@ namespace APBA_PortManagementAPI.Domain.Entities
         public AvailabilityType Availability { get; private set; }
 
         /// <summary>
-        /// Resources available at this dock (no duplicate types).
+        /// A single period during which the dock is unavailable (e.g., maintenance, downtime).
         /// </summary>
-        private readonly List<Resource.Resource> _resources = new();
-        public IReadOnlyCollection<Resource.Resource> Resources => _resources.AsReadOnly();
+        public UnavailabilityWindow? UnavailabilityWindow { get; private set; }
 
         /// <summary>
-        /// List of vessel types allowed to dock here.
+        /// Resources available at this dock (e.g., cranes, trucks).
+        /// </summary>
+        private readonly List<Resource> _resources = new();
+        public IReadOnlyCollection<Resource> Resources => _resources.AsReadOnly();
+
+        /// <summary>
+        /// Vessel types that are allowed to dock here.
         /// </summary>
         private readonly List<VesselType> _allowedVesselTypes = new();
         public IReadOnlyCollection<VesselType> AllowedVesselTypes => _allowedVesselTypes.AsReadOnly();
-        
+
         /// <summary>
         /// Protected constructor for ORM / EF Core.
         /// </summary>
         protected Dock() { }
 
         /// <summary>
-        /// Creates a new Dock with validation (basic constructor).
-        /// Availability defaults to AVAILABLE and resources start empty.
+        /// Creates a new dock with validation (basic constructor).
         /// </summary>
         public Dock(
             StringId<Dock> id,
@@ -82,9 +75,9 @@ namespace APBA_PortManagementAPI.Domain.Entities
             float depthM,
             float maxDraftM,
             Location location)
+            : base(id)
         {
-            Id       = id     ?? throw new ArgumentNullException(nameof(id));
-            Name     = name   ?? throw new ArgumentNullException(nameof(name));
+            Name = name ?? throw new ArgumentNullException(nameof(name));
             Location = location ?? throw new ArgumentNullException(nameof(location));
 
             SetDimensions(lengthM, depthM, maxDraftM);
@@ -92,7 +85,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
         }
 
         /// <summary>
-        /// Creates a new Dock with explicit availability and initial resources.
+        /// Creates a new dock with explicit availability and initial resources.
         /// </summary>
         public Dock(
             StringId<Dock> id,
@@ -102,17 +95,17 @@ namespace APBA_PortManagementAPI.Domain.Entities
             float maxDraftM,
             Location location,
             AvailabilityType availability,
-            IEnumerable<Resource.Resource>? resources)
+            IEnumerable<Resource>? resources)
             : this(id, name, lengthM, depthM, maxDraftM, location)
         {
             SetAvailability(availability);
 
             // if (resources is not null)
-                // ReplaceResources(resources);
+            //     ReplaceResources(resources);
         }
 
         /// <summary>
-        /// Factory when you have a raw string code.
+        /// Factory for quick creation when you only have a string code.
         /// </summary>
         public static Dock Create(
             string code,
@@ -122,10 +115,10 @@ namespace APBA_PortManagementAPI.Domain.Entities
             float maxDraftM,
             Location location,
             AvailabilityType availability = AvailabilityType.Active,
-            IEnumerable<Resource.Resource>? resources = null)
+            IEnumerable<Resource>? resources = null)
             => new(new StringId<Dock>(code), name, lengthM, depthM, maxDraftM, location, availability, resources);
 
-        // ----------------- Mutations (Name / Dimensions / Location / Availability) -----------------
+        // ----------------- Mutations -----------------
 
         /// <summary>
         /// Updates the dock name.
@@ -157,6 +150,14 @@ namespace APBA_PortManagementAPI.Domain.Entities
             Availability = availability;
         }
 
+        /// <summary>
+        /// Sets or updates the dock's unavailability window.
+        /// </summary>
+        public void SetUnavailabilityWindow(UnavailabilityWindow? window)
+        {
+            UnavailabilityWindow = window;
+        }
+        
         // ----------------- Vessel type management -----------------
 
         /// <summary>
@@ -165,7 +166,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
         public void AddAllowedVesselType(VesselType type)
         {
             if (type is null) throw new ArgumentNullException(nameof(type));
-            if (_allowedVesselTypes.Any(t => t.Id == type.Id)) return; // avoid duplicates
+            if (_allowedVesselTypes.Any(t => t.Id.Equals(type.Id))) return;
             _allowedVesselTypes.Add(type);
         }
 
@@ -175,7 +176,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
         public void RemoveAllowedVesselType(VesselType type)
         {
             if (type is null) return;
-            _allowedVesselTypes.RemoveAll(t => t.Id == type.Id);
+            _allowedVesselTypes.RemoveAll(t => t.Id.Equals(type.Id));
         }
 
         /// <summary>
@@ -184,8 +185,8 @@ namespace APBA_PortManagementAPI.Domain.Entities
         public void SetAllowedVesselTypes(IEnumerable<VesselType> types)
         {
             if (types is null) throw new ArgumentNullException(nameof(types));
-
             var list = types.ToList();
+
             if (list.Any(t => t is null))
                 throw new ArgumentException("Allowed vessel type list cannot contain nulls.", nameof(types));
 
@@ -221,12 +222,12 @@ namespace APBA_PortManagementAPI.Domain.Entities
             var existing = _resources.FirstOrDefault(r => r.Type == key);
             if (existing is null)
             {
-                _resources.Add(new Resource.Resource(key, quantity));
+                _resources.Add(new Resource(key, quantity));
             }
             else
             {
                 var newQty = existing.Quantity + quantity;
-                ReplaceResource(new Resource.Resource(key, newQty));
+                ReplaceResource(new Resource(key, newQty));
             }
         }
 
@@ -249,13 +250,13 @@ namespace APBA_PortManagementAPI.Domain.Entities
                 return;
             }
 
-            ReplaceResource(new Resource.Resource(key, quantity));
+            ReplaceResource(new Resource(key, quantity));
         }
 
         /// <summary>
         /// Replaces the entire resource list (no duplicate types allowed).
         /// </summary>
-        public void ReplaceResources(IEnumerable<Resource.Resource> resources)
+        public void ReplaceResources(IEnumerable<Resource> resources)
         {
             if (resources is null)
                 throw new ArgumentNullException(nameof(resources));
@@ -274,7 +275,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
                 throw new ArgumentException("Duplicate resource types are not allowed.", nameof(resources));
 
             _resources.Clear();
-            _resources.AddRange(list.Select(r => new Resource.Resource(NormalizeKey(r.Type), r.Quantity)));
+            _resources.AddRange(list.Select(r => new Resource(NormalizeKey(r.Type), r.Quantity)));
         }
 
         /// <summary>
@@ -290,7 +291,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
         /// <summary>
         /// Replaces or inserts a single resource atomically.
         /// </summary>
-        private void ReplaceResource(Resource.Resource resource)
+        private void ReplaceResource(Resource resource)
         {
             _resources.RemoveAll(r => r.Type == resource.Type);
             _resources.Add(resource);
@@ -317,16 +318,10 @@ namespace APBA_PortManagementAPI.Domain.Entities
         }
 
         /// <summary>
-        /// Normalizes a resource key to a canonical form (trim + upper).
-        /// </summary>
-        private static string NormalizeKey(string type) => type.Trim().ToUpperInvariant();
-
-        /// <summary>
         /// String representation for a Dock.
         /// </summary>
         public override string ToString()
-            =>
-                $"{Code} - {Name} [{Availability}] | {LengthM}m, depth {DepthM}m, max draft {MaxDraftM}m @ {Location} | ";
-        // $"resources: {string.Join(", ", _resources.Select(r => $"{r.Type} x{r.Quantity}"))}";
+        => $"{Id.AsString()} - {Name} [{Availability}] | {LengthM}m x {DepthM}m depth, max draft {MaxDraftM}m @ {Location} " +
+        $"{(UnavailabilityWindow != null ? $"| Unavailable: {UnavailabilityWindow}" : "")}";
     }
 }

@@ -1,54 +1,86 @@
 using System;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.Vessels
 {
-    public class Vessel : AggregateRoot<IMO>
+    /// <summary>
+    /// Represents a specific vessel registered in the port system.
+    /// - Aggregate Root identified by its IMO number (ID).
+    /// - Includes a human-readable name, description and vessel type.
+    /// </summary>
+    public sealed class Vessel : AggregateRoot<IMO>
     {
-        public IMO IMO { get; set; }
-        public string Description { get;  private set; }
+        /// <summary>
+        /// Official vessel name (e.g., "Ever Given", "MSC Zoe").
+        /// </summary>
+        public Name Name { get; private set; }
 
-        public VesselType VesselType { get;  private set; }
-        public bool Active{ get;  private set; }
-        
+        /// <summary>
+        /// Human-readable description (can include details like year, flag, or purpose).
+        /// </summary>
+        public string Description { get; private set; }
 
-        public Vessel(IMO imo, string description, VesselType vesselType)
+        /// <summary>
+        /// The type/class of this vessel (e.g., Container Ship, Tanker, Ro-Ro).
+        /// </summary>
+        public VesselType VesselType { get; private set; }
+
+        /// <summary>
+        /// Protected constructor for EF Core / ORM materialization.
+        /// </summary>
+        protected Vessel() { }
+
+        /// <summary>
+        /// Creates a new vessel with the specified identity, name, description, and type.
+        /// </summary>
+        /// <param name="imo">IMO number (unique vessel identity).</param>
+        /// <param name="name">Official vessel name.</param>
+        /// <param name="description">Optional descriptive text about the vessel.</param>
+        /// <param name="vesselType">The vessel's classification/type.</param>
+        public Vessel(IMO imo, Name name, string description, VesselType vesselType) : base(imo)
         {
-            if (imo == null)
-                throw new Exception("Every product requires a category.");
-            
-            IMO = imo;
-            Description = description;
-            VesselType = vesselType;
-            Active = true;
+            if (imo is null) throw new ArgumentNullException(nameof(imo), "Vessel must have a valid IMO number.");
+            Name = name ?? throw new ArgumentNullException(nameof(name), "Vessel must have a name.");
+
+            if (string.IsNullOrWhiteSpace(description))
+                throw new ArgumentException("Description is required.", nameof(description));
+
+            Description = description.Trim();
+            VesselType = vesselType ?? throw new ArgumentNullException(nameof(vesselType), "Vessel type is required.");
         }
-        
-        public void ChangeCategoryId(IMO imo)
+
+        /// <summary>
+        /// Updates the vessel's name.
+        /// </summary>
+        public void UpdateName(Name newName)
         {
-            if (!this.Active)
-                throw new Exception("It is not possible to change the category of an inactive product.");
-            if (imo == null)
-                throw new Exception("Every product requires a category.");
-            IMO = imo;;
+            Name = newName ?? throw new ArgumentNullException(nameof(newName));
         }
-        
-        public void ChangeDescription(string description)
+
+        /// <summary>
+        /// Updates the vessel's description.
+        /// </summary>
+        public void UpdateDescription(string newDescription)
         {
-            if (!this.Active)
-                throw new Exception("It is not possible to change the description to an inactive product.");
-            this.Description = description;
+            if (string.IsNullOrWhiteSpace(newDescription))
+                throw new ArgumentException("Description cannot be empty.", nameof(newDescription));
+
+            Description = newDescription.Trim();
         }
-        
-        public void ChangeVesselType(VesselType vesselType)
+
+        /// <summary>
+        /// Updates the vessel type.
+        /// </summary>
+        public void UpdateVesselType(VesselType newVesselType)
         {
-            if (!this.Active)
-                throw new Exception("It is not possible to change the vessel type of an inactive product.");
-            this.VesselType = vesselType;
+            VesselType = newVesselType ?? throw new ArgumentNullException(nameof(newVesselType));
         }
-        
-        public void MarkAsInative()
-        {
-            this.Active = false;
-        }
+
+        /// <summary>
+        /// Returns a readable string representation of the vessel.
+        /// </summary>
+        public override string ToString()
+            => $"{Name} ({Id}) - {Description} [{VesselType}]";
     }
 }

@@ -6,17 +6,13 @@ namespace APBA_PortManagementAPI.Domain.Entities
 {
     /// <summary>
     /// Storage Area aggregate (e.g., yard or warehouse).
+    /// - Aggregate Root identified by a strongly-typed string ID.
     /// - Has a strongly-typed string ID.
     /// - Tracks capacity and occupancy in TEUs.
     /// - Includes location and optional complementary info.
     /// </summary>
     public sealed class StorageArea : AggregateRoot<StringId<StorageArea>>
     {
-        /// <summary>
-        /// Unique identifier of the storage area (e.g., "YARD-01").
-        /// </summary>
-        public StringId<StorageArea> Id { get; protected set; } = null!;
-
         /// <summary>
         /// Type of storage area (YARD or WAREHOUSE).
         /// </summary>

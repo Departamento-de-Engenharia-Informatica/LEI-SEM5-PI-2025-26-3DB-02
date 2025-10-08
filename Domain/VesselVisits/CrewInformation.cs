@@ -131,7 +131,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         {
             if (newMember is null) throw new ArgumentNullException(nameof(newMember));
             var list = CrewMembers.ToList();
-            var idx = list.FindIndex(m => m.CitizenId == newMember.CitizenId);
+            var idx = list.FindIndex(m => m.Id == newMember.Id);
             if (idx >= 0) list[idx] = newMember; else list.Add(newMember);
 
             return new(CaptainName, CrewMembersNumber, list, SecurityOfficers);
@@ -143,7 +143,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         public CrewInformation WithRemovedMember(CitizenId memberId)
         {
             if (memberId is null) throw new ArgumentNullException(nameof(memberId));
-            var list = CrewMembers.Where(m => m.CitizenId != memberId).ToList();
+            var list = CrewMembers.Where(m => m.Id != memberId).ToList();
             return new(CaptainName, CrewMembersNumber, list, SecurityOfficers);
         }
 
@@ -169,9 +169,9 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             yield return CaptainName.ToLowerInvariant();
             yield return DeclaredCrewCapacity; // derived from float
 
-            foreach (var m in CrewMembers.OrderBy(m => m.CitizenId.AsString()))
+            foreach (var m in CrewMembers.OrderBy(m => m.Id.AsString()))
             {
-                yield return m.CitizenId;
+                yield return m.Id;
                 yield return m.Name;         // optional: include these to be stricter
                 yield return m.Nationality;
             }

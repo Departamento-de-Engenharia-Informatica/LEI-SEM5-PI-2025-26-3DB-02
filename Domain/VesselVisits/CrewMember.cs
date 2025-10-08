@@ -5,24 +5,18 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
 {
     /// <summary>
     /// Represents an individual crew member associated with a vessel visit.
-    /// - This is an **entity** inside the VesselVisit aggregate.
-    /// - Its **identity** is the CitizenId (tax/personal identifier).
-    /// - It is uniquely identified within the system by that CitizenId.
+    /// - Entity inside the VesselVisit aggregate.
+    /// - Its identity is the CitizenId (inherited as ID).
     /// </summary>
     public sealed class CrewMember : Entity<CitizenId>
     {
-        /// <summary>
-        /// Citizen ID — acts as the unique identity of this CrewMember.
-        /// </summary>
-        public CitizenId CitizenId => Id;
-
         /// <summary>
         /// Full name of the crew member.
         /// </summary>
         public Name Name { get; private set; } = null!;
 
         /// <summary>
-        /// Nationality (ISO text, e.g. "PT", "ES", "BR").
+        /// Nationality (ISO text, e.g., "PT", "ES", "BR").
         /// </summary>
         public string Nationality { get; private set; } = string.Empty;
 
@@ -32,13 +26,13 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         protected CrewMember() { }
 
         /// <summary>
-        /// Creates a new crew member entity with validation.
+        /// Creates a new crew member with validation.
         /// </summary>
-        /// <param name="citizenId">Unique citizen ID (identity of the crew member).</param>
+        /// <param name="id">Unique citizen ID (identity of the crew member).</param>
         /// <param name="name">Full name of the crew member.</param>
         /// <param name="nationality">Nationality in text or ISO code.</param>
-        public CrewMember(CitizenId citizenId, Name name, string nationality)
-            : base(citizenId)
+        public CrewMember(CitizenId id, Name name, string nationality)
+            : base(id)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
 
@@ -49,9 +43,9 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         }
 
         /// <summary>
-        /// Returns a readable string representation for a crew member.
+        /// Returns a readable string representation for the crew member.
         /// </summary>
         public override string ToString()
-            => $"{Name} ({Nationality}) - Citizen ID: {CitizenId}";
+            => $"{Name} ({Nationality}) - Citizen ID: {Id}";
     }
 }

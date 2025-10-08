@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.Resource;
+namespace APBA_PortManagementAPI.Domain.Resources;
 
 public class Resource
 {

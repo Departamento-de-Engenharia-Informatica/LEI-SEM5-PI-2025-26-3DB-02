@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Enums;      
 using APBA_PortManagementAPI.Domain.Shared;              
 using APBA_PortManagementAPI.Domain.ValueObjects;        
@@ -6,6 +7,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
 {
     /// <summary>
     /// Vessel Visit aggregate root.
+    /// - Identified by a strong-typed string ID.
     /// - Tracks ETA/ETD, status, special requirements and optional justification.
     /// - Holds CrewInformation and Crew members.
     /// - Holds a list of CargoManifests (can be > 1).
@@ -13,9 +15,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
     /// </summary>
     public sealed class VesselVisit : AggregateRoot<StringId<VesselVisit>>
     {
-        /// <summary>Strongly-typed string identity.</summary>
-        public StringId<VesselVisit> Id { get; protected set; } = null!;
-
         /// <summary>Estimated Time of Arrival.</summary>
         public DateTime ETA { get; private set; }
 
@@ -42,8 +41,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         public IReadOnlyCollection<CrewMember> Crew => _crew.AsReadOnly();
 
         /// <summary>Cargo manifests attached to this visit (unique by ID).</summary>
-        private readonly List<CargoManifest.CargoManifest> _manifests = new();
-        public IReadOnlyCollection<CargoManifest.CargoManifest> CargoManifests => _manifests.AsReadOnly();
+        private readonly List<CargoManifest> _manifests = new();
+        public IReadOnlyCollection<CargoManifest> CargoManifests => _manifests.AsReadOnly();
 
         /// <summary>Protected constructor for ORM.</summary>
         protected VesselVisit() { }
@@ -96,7 +95,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         public void AddOrReplaceCrewMember(CrewMember member)
         {
             if (member is null) throw new ArgumentNullException(nameof(member));
-            var idx = _crew.FindIndex(m => m.CitizenId == member.CitizenId);
+            var idx = _crew.FindIndex(m => m.Id == member.Id);
             if (idx >= 0) _crew[idx] = member; else _crew.Add(member);
         }
 
@@ -106,7 +105,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         public void RemoveCrewMember(CitizenId citizenId)
         {
             if (citizenId is null) return;
-            _crew.RemoveAll(m => m.CitizenId == citizenId);
+            _crew.RemoveAll(m => m.Id == citizenId);
         }
 
         // ---------------- Cargo manifests ----------------
@@ -114,7 +113,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Adds a manifest or replaces it if one with the same ID already exists.
         /// </summary>
-        public void AddOrReplaceManifest(CargoManifest.CargoManifest manifest)
+        public void AddOrReplaceManifest(CargoManifest manifest)
         {
             if (manifest is null) throw new ArgumentNullException(nameof(manifest));
             var idx = _manifests.FindIndex(m => m.Id == manifest.Id);
@@ -128,7 +127,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Removes a manifest by ID (no-op if not found).
         /// </summary>
-        public void RemoveManifest(StringId<CargoManifest.CargoManifest> manifestId)
+        public void RemoveManifest(StringId<CargoManifest> manifestId)
         {
             _manifests.RemoveAll(m => m.Id == manifestId);
         }
@@ -136,7 +135,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Replaces the entire cargo manifests list (must be unique by ID).
         /// </summary>
-        public void ReplaceManifests(IEnumerable<CargoManifest.CargoManifest> manifests)
+        public void ReplaceManifests(IEnumerable<CargoManifest> manifests)
         {
             if (manifests is null) throw new ArgumentNullException(nameof(manifests));
             var list = manifests.ToList();
