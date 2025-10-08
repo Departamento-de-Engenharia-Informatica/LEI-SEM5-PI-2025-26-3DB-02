@@ -274,14 +274,14 @@ enum Recurrence <<enum>> {
     +WEEKLY
 }
 
-class Qualifications <<entity>> {
+class Qualification <<entity>> {
     -id: String
     +description: String
 }
 
 Resource --> "1" ResourceType : has
 ResourceType --> "1" OperationalCapacity : has
-Resource --> "1..*" Qualifications : requires
+Resource --> "1..*" Qualification : requires
 Resource --> "1" AvailabilityType : has
 Resource --> "0..*" Shift : has
 Resource --> "0..*" SetupTime : has
@@ -291,7 +291,7 @@ OperationalStaff --> "0..*" UnavailabilityWindow : can have
 Resource --> "0..*" UnavailabilityWindow : can have
 Dock --> "0..*" UnavailabilityWindow : can have
 
-OperationalStaff --> "1..*" Qualifications : has
+OperationalStaff --> "1..*" Qualification : has
 OperationalStaff --> "0.." Shift : has
 OperationalStaff --> "1" AvailabilityType : has
 OperationalStaff --> "1" MecanographicNumber : has
