@@ -198,6 +198,7 @@ package "Resource Aggregate" {
     class Resource <<entity>> {
         -id: String
         +name: Name
+        +active: Boolean (Active | Inactive)
     }
 
     class SetupTime <<value object>> {
@@ -233,27 +234,34 @@ package "Operational Staff Aggregate" {
     }
 }
 
-
-enum AvailabilityType <<enum>> {
-    +ACTIVE
-    +INACTIVE
-    +OUT_OF_SERVICE
+package "Availability Relationships" {
+    enum AvailabilityType <<enum>> {
+        +ACTIVE
+        +INACTIVE
+        +OUT_OF_SERVICE
+    }
+    
+    class UnavailabilityWindow <<value object>> {
+        +start: DateTime
+        +end: DateTime
+        +reason: String
+    }
+    
+    note right of UnavailabilityWindow
+            registered unavailability window
+            only if 
+            the AvailabilityType is
+            out of service (optional for inactive) 
+    end note
+    
+    enum UnavailabilityKind <<enum>> {
+        +MAINTENANCE
+        +CONTRACT_LIMIT
+        +LEAVE
+        +TRAINING
+        +OTHER
+    }
 }
-
-class UnavailabilityWindow <<value object>> {
-    +start: DateTime
-    +end: DateTime
-    +reason: String
-}
-
-enum UnavailabilityKind <<enum>> {
-    +MAINTENANCE
-    +CONTRACT_LIMIT
-    +LEAVE
-    +TRAINING
-    +OTHER
-}
-
 
 class Shift <<value object>> {
     +shiftStart: DateTime
@@ -278,7 +286,10 @@ Resource --> "1" AvailabilityType : has
 Resource --> "0..*" Shift : has
 Resource --> "0..*" SetupTime : has
 Resource --> "0..1" OperationalStaff : is managed by
-AvailabilityType --> "0..*" UnavailabilityWindow : if inactive/out of service can have
+
+OperationalStaff --> "0..*" UnavailabilityWindow : can have
+Resource --> "0..*" UnavailabilityWindow : can have
+Dock --> "0..*" UnavailabilityWindow : can have
 
 OperationalStaff --> "1..*" Qualifications : has
 OperationalStaff --> "0.." Shift : has
