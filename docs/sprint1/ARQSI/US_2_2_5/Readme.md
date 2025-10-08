@@ -26,7 +26,7 @@ The key is to make sure this feature is able to be operated within the digital s
 - Implement EF Core mappings and repository logic.
 
 #### Test
-- Unit tests for the different value objects making sure that the model is the one who enforces the creation and registration of Agents to be correct .
+- Unit tests for the different value objects making sure that the model is the one who enforces the creation and registration of Organizations to be correct .
 - Integration tests to make sure that the different entities and value objects of the aggregate are functioning properly.
 - Application service tests, to check if the different services and features are properly functioning.
 
