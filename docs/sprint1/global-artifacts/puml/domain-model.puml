@@ -227,6 +227,7 @@ package "Operational Staff Aggregate" {
         +name: Name
         +phoneNumber: PhoneNumber
         +email: Email
+        +active: Boolean (Active | Inactive)
     }
 
     class MecanographicNumber <<value object>> {
@@ -237,7 +238,7 @@ package "Operational Staff Aggregate" {
 package "Availability Relationships" {
     enum AvailabilityType <<enum>> {
         +ACTIVE
-        +INACTIVE
+        +UNAVAILABLE
         +OUT_OF_SERVICE
     }
     

@@ -104,20 +104,6 @@ namespace APBA_PortManagementAPI.Domain.Entities
             //     ReplaceResources(resources);
         }
 
-        /// <summary>
-        /// Factory for quick creation when you only have a string code.
-        /// </summary>
-        public static Dock Create(
-            string code,
-            Name name,
-            float lengthM,
-            float depthM,
-            float maxDraftM,
-            Location location,
-            AvailabilityType availability = AvailabilityType.Active,
-            IEnumerable<Resource>? resources = null)
-            => new(new StringId<Dock>(code), name, lengthM, depthM, maxDraftM, location, availability, resources);
-
         // ----------------- Mutations -----------------
 
         /// <summary>
@@ -144,17 +130,33 @@ namespace APBA_PortManagementAPI.Domain.Entities
 
         /// <summary>
         /// Sets the current availability state of the dock.
+        /// If set to Active, any existing unavailability window is cleared.
         /// </summary>
         public void SetAvailability(AvailabilityType availability)
         {
             Availability = availability;
+
+            if (availability == AvailabilityType.Active)
+            {
+                UnavailabilityWindow = null;
+            }
         }
 
         /// <summary>
         /// Sets or updates the dock's unavailability window.
+        /// Can only be set if the dock is Unavailable or OutOfService.
         /// </summary>
         public void SetUnavailabilityWindow(UnavailabilityWindow? window)
         {
+            if (window != null)
+            {
+                if (Availability != AvailabilityType.Unavailable && Availability != AvailabilityType.OutOfService)
+                {
+                    throw new InvalidOperationException(
+                        "Cannot set an unavailability window unless the dock availability is Unavailable or OutOfService.");
+                }
+            }
+
             UnavailabilityWindow = window;
         }
         

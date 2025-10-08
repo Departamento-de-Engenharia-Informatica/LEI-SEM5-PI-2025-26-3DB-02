@@ -53,7 +53,7 @@ class Resource <<Entity>> {
 
 enum AvailabilityType <<enum>> {
    +ACTIVE
-   +INACTIVE
+   +UNAVAILABLE
    +OUT_OF_SERVICE
 }
 
@@ -63,13 +63,36 @@ class VesselVisit <<Entity>> {
   + VesselImo: String
   + ETA: DateTime
   + ETD: DateTime
-  + Status: VisitStatus
+  + Status: Status
   + Manifest: List<CargoManifest>
   + Crew: List<CrewMember>
   + SpecialRequirements: String
   + Justification: String
 }
+    
+class UnavailabilityWindow <<value object>> {
+  +start: DateTime
+  +end: DateTime
+  +reason: String
+}
+    
+note right of UnavailabilityWindow
+   registered unavailability window
+   only if 
+   the AvailabilityType is
+   out of service (optional for inactive) 
+end note
+    
+enum UnavailabilityKind <<enum>> {
+   +MAINTENANCE
+   +CONTRACT_LIMIT
+   +LEAVE
+   +TRAINING
+   +OTHER
+}
 
+UnavailabilityWindow --> "1" UnavailabilityKind : has
+Dock "1" -- "0..*" UnavailabilityWindow : has
 Dock  --> "0..*" VesselVisit : is assigned by 
 Dock  --> "1" Location : has
 Dock  --> "1" AvailabilityType : has

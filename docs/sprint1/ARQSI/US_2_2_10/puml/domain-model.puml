@@ -17,11 +17,14 @@ class VesselVisit <<AggregateRoot>> {
   +AssignDock(...)
 }
 
-enum Status <<enum>> {
-  +IN_PROGRESS
-  +APPROVED
-  +REJECTED
+enum Status {
+  IN_PROGRESS
+  APPROVED
+  REJECTED
+  CANCELLED
+  SUBMITTED
 }
+
 package "Dock Aggregate" {
     class Dock <<entity>> {
         -code: String

@@ -67,6 +67,8 @@ enum Status {
   IN_PROGRESS
   APPROVED
   REJECTED
+  CANCELLED
+  SUBMITTED
 }
 
 class Vessel <<Entity>> {

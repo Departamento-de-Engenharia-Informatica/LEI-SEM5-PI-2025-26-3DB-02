@@ -7,10 +7,11 @@ hide methods
 @startuml
 class OperationalStaff <<AggregateRoot>> {
     - Id: MecanographicNumber
-    - Name: Name
-    - PhoneNumber: PhoneNumber
-    - Email: Email
-    - Availability: AvailabilityType
+    + Name: Name
+    + PhoneNumber: PhoneNumber
+    + Email: Email
+    + Availability: AvailabilityType
+    + Active: Boolean
     +UpdateDetails(...)
     +Deactivate()
     +Reactivate()
@@ -18,7 +19,7 @@ class OperationalStaff <<AggregateRoot>> {
 
 class Qualifications <<Entity>> {
     - Id: String
-    - Description: String
+    + Description: String
 }
 
 class Shift <<ValueObject>> {
@@ -29,7 +30,7 @@ class Shift <<ValueObject>> {
 
 enum AvailabilityType {
     ACTIVE
-    INACTIVE
+    UNAVAILABLE
     OUT_OF_SERVICE
 }
 

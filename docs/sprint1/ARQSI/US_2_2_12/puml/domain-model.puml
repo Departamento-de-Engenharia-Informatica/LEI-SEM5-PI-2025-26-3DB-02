@@ -12,7 +12,8 @@ package "Resource Aggregate" {
 
   class Resource <<Entity>> {
     - Id: String
-    + name: Name
+    + Name: Name
+    + Active: Boolean
     + Update(...)
     + Deactivate(...)
     + Reactivate(...)
@@ -87,7 +88,7 @@ package "Storage Area Aggregate" {
 
   enum AvailabilityType <<enum>> {
     ACTIVE
-    INACTIVE
+    UNAVAILABLE
     OUT_OF_SERVICE
   }
   
