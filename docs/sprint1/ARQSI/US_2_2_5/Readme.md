@@ -11,44 +11,40 @@ The key is to make sure this feature is able to be operated within the digital s
 
 #### Analysis
 - Identify domain concepts: `Shipping Agent` (Aggregate Root), `Shipping Agent Organization`, `TaxNumber`, `Address`, `Name`, and `Vessel`.
-- Define aggregates, value objects, repositories, and query services.
+- Define all of the necessary aggregates, objects, repositories, and query services.
 - Ensure that each registration only happens if that organization hasn't been registered before.
 
 #### Design
 - Map the **Shipping Agent Aggregate** and all of its surrounding objects only to the point that these are helpful for understanding.
-- Use value objects for `Capacity` and `Occupancy` to enforce invariants.
-- Model associations between `StorageArea` and `Dock`.
+- Use value objects for `Tax Number`, `Address` to enforce invariants.
+- Model associations between `ShippingAgentOrg` and `Vessel`.
 - Design repository interfaces and query services for search/filter.
 
 #### Implement
-- Implement `StorageArea` aggregate and `Capacity` value object.
-- Implement `StorageAreaAppService` with create/update/search capabilities.
+- Implement `Shipping Agent` aggregate, its representatives and related/necesssary value objects.
+- Implement `ShippingAgentAppService` with registration capabilities.
 - Implement EF Core mappings and repository logic.
 
 #### Test
-- Unit tests for capacity/occupancy invariants.
-- Integration tests for repository operations and dock associations.
+- Unit tests for the different value objects making sure that the model is the one who enforces the creation and registration of Agents to be correct .
+- Integration tests to make sure that the different entities and value objects of the aggregate are functioning properly.
+- Application service tests, to check if the different services and features are properly functioning.
 
 ## 2. Requirements
 
-The system must allow port officers to **register, update, and manage storage areas** with all required attributes, ensuring they can be effectively assigned and queried.
+The system must allow port officers to **register shipping agent organizations** with all required attributes.
 
-**US 2.2.4** – As Port Operations Officer, I want to register and manage storage areas, so that loading and unloading operations can be assigned accurately.
+**US 2.2.5** – As a Port Authority Officer, I want to register new shipping agent organizations, so that they can operate within the port’s digital system.
 
 **Acceptance Criteria:**
-- **AC1** – Each storage area must have a **unique identifier**, **type** (yard or warehouse), and **location** within the port.
-- **AC2** – Storage areas must specify **maximum capacity** (in TEUs) and **current occupancy**.
-- **AC3** – By default, a storage area serves the entire port, but it may be **associated with specific docks**.
-- **AC4** – **Distance** between docks and storage areas must be recorded.
-- **AC5** – Updates must not allow **current occupancy > maximum capacity**.
-- **AC6** – The system must validate input and return `400 Bad Request` if required fields are missing or invalid.
-- **AC7** – The system must return `404 Not Found` if an update is attempted on a non-existent storage area.
-- **AC8** – The system must return `409 Conflict` if a storage area with the same identifier already exists.
+- **AC1** – Each organization must have at least an identifier, legal and alternative names, an address, its tax number.
+- **AC2** – Each organization must include at least one representative at the time of registration.
+- **AC3** – Representatives must be registered with name, citizen ID, nationality, email, and phone number. Email and phone number are used for system notifications, including approval decisions and the authentication process.
+- **AC4** – The system must validate input and return `400 Bad Request` if required fields are missing or invalid.
+- **AC5** – The system must return `409 Conflict` if a Shipping Agent Organization with the same Tax Number already exists.
 
 **Dependencies/References:**
-- Referenced by **Vessel Visit**, **Cargo Assignment**, and **Logistics Planning** modules.
-- Related to `Dock` aggregate for proximity-based operations.
-- Future optimization modules may use capacity and distance data.
+- Related to `Vessel` aggregate.
 
 ## 3. Analysis
 
@@ -59,29 +55,32 @@ The system must allow port officers to **register, update, and manage storage ar
 ### Conceptual Class List
 
 **Entities:**
-- `StorageArea` – Aggregate Root representing a yard or warehouse.
-- `Dock` – Referenced entity representing docks served by the storage area.
+- `ShippingAgentRepresentative` – Entity representing the Representative of the Organization.
+- `Vessel` – Related entity representing vessels owned by the organization.
 
 **Value Objects:**
-- `StorageLocation` – Defines the physical location of a storage area.
-- `Capacity` – Maximum TEU capacity.
-- `Occupancy` – Current number of TEUs stored.
+- `Address` – Defines the physical location of the organization.
+- `TaxNumber` – Defines the number of government tax.
+- `Name` – The name of the organization, one legal and one alternative.
 
 **Relationships:**
-- A `StorageArea` may serve one or more `Dock`s.
-- Each `StorageArea` has one `StorageLocation`.
+- A `ShippingAgentOrg` has two `Name`s.
+- A `ShippingAgentOrg` has one `Address`.
+- A `ShippingAgentOrg` has one or more `ShippingAgentRepresentative`s.
+- A `ShippingAgentOrg` has one `TaxNumber`.
+- A `ShippingAgentOrg` has one or more `Vessel`s.
 
 ## 4. Design
 
 ### 4.1 Realization
 
-The **StorageArea Aggregate** is responsible for managing storage data, occupancy rules, and dock associations.
+The **Shipping Agent Aggregate** is responsible for managing organization, their representatives and all personal information about them and itself.
 
-- **Aggregate Root:** `StorageArea`
-- **Value Objects:** `Location`
-- **Repository:** `IStorageAreaRepository`
-- **Query Service:** `StorageAreaCatalogService`
-- **Application Service:** `StorageAreaAppService`
+- **Aggregate Root:** `Shipping Agent`
+- **Value Objects:** `Address`, `TaxNumber`, `Name`
+- **Repository:** `ShippingAgentRepository`
+- **Query Service:** `ShippingAgentCatalogService`
+- **Application Service:** `ShippingAgentAppService`
 
 ### 4.2 Diagrams
 #### 4.2.1 Class Diagram – Domain Model
@@ -97,17 +96,20 @@ The **StorageArea Aggregate** is responsible for managing storage data, occupanc
 
 To maintain a modular, scalable and testable design, we apply the following design patterns:
 
-- **Aggregate Root** – `StorageArea` enforces domain invariants.
-- **Value Object** – `Capacity`, `Occupancy`, and `StorageLocation` encapsulate validation logic.
-- **Repository Pattern** – `IStorageAreaRepository` abstracts persistence.
-- **Service Layer** – `StorageAreaAppService` orchestrates domain logic.
+- **Aggregate Root** – `Shipping Agent` enforces domain invariants.
+- **Value Object** – `TaxNumber` and `Address` encapsulate validation logic.
+- **Repository Pattern** – `ShippingAgent` abstracts persistence.
+- **Service Layer** – `ShippingAgentAppService` orchestrates domain logic.
 - **Query Service** – Supports search and filtering by type, capacity, or dock association.
 
 ### 4.4 Acceptance Tests
 
-**Test 1:** *Prevent occupancy from exceeding capacity*
+**Test 1:** *Making sure that the identifier `TaxNumber` is in the correct format.*
+**Test 2:** *Making sure that the legal and alternative `Name`s is in the correct format.*
+**Test 3:** *Making sure that the `Address`s is in the correct format.*
 
-**Refers to AC5** - Storage Areas cant exceed occupancy greater than their maximum capacity.
+**Refers to AC1** - Each organization must have at least an identifier, legal and alternative names, an address, its
+tax number.
 
 ```csharp
 [Fact]
@@ -137,25 +139,23 @@ public void Can_Associate_StorageArea_With_Docks()
 
 ## 5. Implementation
 
-The implementation of the **Storage Area Domain Model** follows **Domain-Driven Design (DDD)** principles, ensuring clear separation of concerns and enforcing all business rules.  
-This domain serves as a critical foundation for **cargo assignment**, **vessel visit handling**, and **berth planning** workflows.
+The implementation of the **Shipping Agent Domain Model** follows **Domain-Driven Design (DDD)** principles, ensuring clear separation of concerns and enforcing all business rules.  
+This domain serves as a critical foundation for **Organization registration**, and **management of representatives** workflows.
 
-For the **Storage Area Management** context, the main components are structured as follows:
+For the **SHipping Agent Management (both organizations and representatives)** context, the main components are structured as follows:
 
 - **Entities (`Entities`)**:
-    - `StorageArea` – Aggregate Root representing a physical storage space (yard or warehouse) with capacity and occupancy tracking.
-
+- `ShippingAgentRepresentative` – Entity representing the Representative of the Organization.
+- `Vessel` – Related entity representing vessels owned by the organization.
+- 
 - **Value Objects (`ValueObjects`)**:
-    - `Capacity` – Ensures positive maximum TEU capacity.
-    - `Occupancy` – Tracks current usage and prevents exceeding capacity.
-    - `StorageLocation` – Identifies the physical location of the storage area.
-
+  
 - **Repositories (`Repositories`)**:
     - `IStorageAreaRepository` – Abstraction for data persistence operations (`AddAsync`, `UpdateAsync`, `FindByIdAsync`, etc.).
 
 - **Services (`Services`)**:
-    - `StorageAreaAppService` – Coordinates use cases such as register, update, assign docks, and update occupancy.
-    - `StorageAreaQueryService` – Provides optimized queries for filtering and searching storage areas.
+    - `ShippingAgentAppService` – Coordinates use cases such as register Organizations.
+    - `ShippingAgentQueryService` – Provides optimized queries for filtering and searching storage areas.
 
 ### 5.1 Implementation Evidence
 
@@ -165,29 +165,30 @@ For the **Storage Area Management** context, the main components are structured 
     - Occupancy cannot exceed capacity.
     - Default association with all docks unless explicitly specified.
 
-- **Value Objects – `Capacity` & `Occupancy`**  
+- **Value Objects – `Address`, `TaxNumber` & `Name`**  
   Centralize validation and guarantee domain invariants:
-    - `Capacity > 0`
-    - `Occupancy ≥ 0` and `Occupancy ≤ Capacity`
+- `Address` – Defines the physical location of the organization.
+- `TaxNumber` – Defines the number of government tax.
+- `Name` – The name of the organization, one legal and one alternative.
 
-- **Application Service – `StorageAreaAppService`**  
-  Handles orchestration of all storage area operations:
-    - `RegisterAsync` – Creates a new storage area. Returns `201 Created` with a reference to the created resource.
-    - `UpdateAsync` – Updates capacity, occupancy, location, or type. Returns `200 OK` or `404 Not Found` if the resource does not exist.
-    - `AssignDocksAsync` – Associates specific docks with the storage area. Returns `200 OK` or `400 Bad Request` if dock IDs are invalid.
-    - `UpdateOccupancyAsync` – Updates current occupancy with validation. Returns `409 Conflict` if the new occupancy exceeds capacity.
 
-- **Repository – `IStorageAreaRepository`**  
+- **Application Service – `ShippingAgentAppService`**  
+  Handles orchestration of all Organization operations:
+    - `RegisterAsync` – Creates a new Organization. Returns `201 Created` with a reference to the created resource or `409 Conflict` if the resource already existed.
+    - `UpdateAsync` – Updates Representatives. Returns `200 OK` or `404 Not Found` if the resource does not exist.
+    - `DeactivateAsync` - Deactivates Representatives. Returns `200 OK` or `404 Not Found` if the resource does not exist.
+    
+- **Repository – `IShippingAgentRepository`**  
   Handles persistence and querying for storage areas and their associations.
 
 - **Testing**
-    - **Unit Tests:** Validate capacity/occupancy constraints and dock assignments.
+    - **Unit Tests:** Validate TaxNumber/Address/Name constraints.
     - **Integration Tests:** Ensure correct repository persistence and query results.
 
 ## 6. Integration/Demonstration
 
-The **Storage Area** domain integrates with multiple bounded contexts, especially **Vessel Visit**, **Cargo Planning**, and **Dock Management**.  
-It enables cargo to be efficiently assigned and storage to be monitored and optimized.
+The **Shipping Agent** domain integrates with multiple bounded contexts, especially **Vessel** and **Vessel Visit**.  
+It enables organizations to be properly created, having a wide view of all their different requirements and resources.
 
 ### 6.1 Integration with Other Layers
 
@@ -205,22 +206,20 @@ This separation enables:
 - Reusing domain logic across APIs or services.
 
 **REST compliance:**
-- `201 Created` with `Location` header on successful creation.
+- `201 Created` on successful creation.
 - `200 OK` on successful updates.
 - `204 No Content` if the operation completes with no body.
 - `400 Bad Request` for invalid input or domain violations.
 - `404 Not Found` if the resource does not exist.
-- `409 Conflict` if a storage area already exists or occupancy exceeds capacity.
+- `409 Conflict` if the Organization already exists.
 - All error responses follow the `ProblemDetails` standard for consistent error handling.
 
 ## 6.2 Demonstration
 
-To validate the functionality of the **Storage Area Management Domain Model**, the following endpoints and visual artifacts are provided:
+To validate the functionality of the **Shipping Agent Organization Domain Model**, the following endpoints and visual artifacts are provided:
 
 - **API Endpoints**:
-    - `POST /api/storage-areas` – Register a new storage area
-    - `PUT /api/storage-areas/{id}` – Update capacity, occupancy, or location
-    - `PUT /api/storage-areas/{id}/assign-docks` – Assign docks to a storage area
+    - `POST /api/shipping-org` – Register a new Organization
     - `GET /api/storage-areas` – List or filter storage areas
 
 - **Visualization Tools**:
@@ -230,9 +229,8 @@ To validate the functionality of the **Storage Area Management Domain Model**, t
 ## 7. Observations
 
 - The **Storage Area Management** model is **modular**, **extensible**, and fully aligned with **DDD principles**, enabling future expansion without major refactoring.
-- **Value objects** for `Capacity` and `Occupancy` centralize validation and ensure domain invariants are always maintained.
-- **Dock associations** provide a foundation for **proximity-based optimization algorithms**, improving logistics and planning efficiency.
+- **Value objects** for `TaxNumber` and `Address` centralize validation and ensure domain invariants are always maintained.
 - Applying **Clean Architecture** principles improves **testability**, **scalability**, and **maintainability**, ensuring long-term sustainability of the solution.
-- The design is ready for seamless integration with **Vessel Operations**, **Berth Planning**, and **Logistics Optimization** bounded contexts.
+- The design is ready for seamless integration with **Vessel Operations** bounded contexts.
 - - The application layer now fully enforces REST semantics and domain invariants, ensuring predictable behavior and improving integration reliability with external systems.
 - By separating occupancy logic, dock associations, and validation into distinct methods, the domain is prepared for future extensions such as real-time cargo tracking or predictive capacity forecasting.
