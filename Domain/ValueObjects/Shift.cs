@@ -1,7 +1,7 @@
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.Shift
+namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
 
     /// <summary>
