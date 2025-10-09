@@ -274,11 +274,13 @@ enum Recurrence <<enum>> {
     +NONE
     +WEEKLY
 }
-
-class Qualification <<entity>> {
-    -id: String
-    +description: String
+package "Qualification Aggregate" {
+    class Qualification <<entity>> {
+        -id: String
+        +description: String
+    }
 }
+
 
 Resource --> "1" ResourceType : has
 ResourceType --> "1" OperationalCapacity : has
