@@ -4,25 +4,24 @@ using APBA_PortManagementAPI.Domain.Shared;
 namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
     /// <summary>
-    /// Represents a structured postal address as a Value Object in DDD.
-    /// - Has **no identity** (equality is based on its values)
-    /// - Is **immutable** (values are set once at construction)
-    /// - Can be embedded in Entities or Aggregate Roots (e.g., Customer, Company)
+    /// Represents a postal address.
+    /// - Value Object (immutable, equality by value)
+    /// - Includes basic postal code validation by country
     /// </summary>
-    public sealed class Address : ValueObject
+    public sealed class Address : IValueObject, IEquatable<Address>
     {
         /// <summary>
-        /// Street name and number.
+        /// Street and number (e.g., "Rua das Flores 12").
         /// </summary>
         public string Street { get; }
 
         /// <summary>
-        /// City or locality.
+        /// City or locality name.
         /// </summary>
         public string City { get; }
 
         /// <summary>
-        /// Postal code or ZIP code.
+        /// Postal or ZIP code.
         /// </summary>
         public string PostalCode { get; }
 
@@ -32,26 +31,13 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         public string Country { get; }
 
         /// <summary>
-        /// Protected parameterless constructor.
-        /// Required by ORMs (like EF Core) to materialize objects from the database.
-        /// Should not be used directly in domain logic.
+        /// Creates a new address with validation.
         /// </summary>
-        protected Address()
-        {
-            Street = string.Empty;
-            City = string.Empty;
-            PostalCode = string.Empty;
-            Country = string.Empty;
-        }
-
-        /// <summary>
-        /// Creates a new Address value object with validation.
-        /// </summary>
-        /// <param name="street">The street name and number.</param>
-        /// <param name="city">The city or locality.</param>
-        /// <param name="postalCode">The postal or ZIP code.</param>
-        /// <param name="country">The country name.</param>
-        /// <exception cref="ArgumentException">Thrown if any field is null or blank.</exception>
+        /// <param name="street">Street and number.</param>
+        /// <param name="city">City or locality.</param>
+        /// <param name="postalCode">Postal code.</param>
+        /// <param name="country">Country name.</param>
+        /// <exception cref="ArgumentException">Thrown when any field is invalid.</exception>
         public Address(string street, string city, string postalCode, string country)
         {
             Street = ValidateNonEmpty(street, nameof(Street));
@@ -62,23 +48,15 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         }
 
         /// <summary>
-        /// Factory method for creating an Address in a more expressive way.
+        /// Factory method for easier creation.
         /// </summary>
         public static Address Create(string street, string city, string postalCode, string country)
             => new(street, city, postalCode, country);
 
         /// <summary>
-        /// Returns a human-readable string representation of the address.
-        /// Useful for UI, logs, and debugging.
+        /// Values used for equality comparison.
         /// </summary>
-        public override string ToString()
-            => $"{Street}, {City}, {PostalCode}, {Country}";
-
-        /// <summary>
-        /// Defines which fields are compared when checking for equality.
-        /// Two Address objects are equal if all components match (case-insensitive).
-        /// </summary>
-        protected override IEnumerable<object?> GetEqualityComponents()
+        public IEnumerable<object?> GetEqualityComponents()
         {
             yield return Street.ToLowerInvariant();
             yield return City.ToLowerInvariant();
@@ -87,21 +65,77 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         }
 
         /// <summary>
-        /// Compares this address to another for semantic equality (case-insensitive).
-        /// Useful if you want to check "same address" without being affected by capitalization.
+        /// Checks equality with another value object.
+        /// </summary>
+        public bool Equals(IValueObject? other)
+        {
+            if (other is not Address o) return false;
+            return Equals(o);
+        }
+
+        /// <summary>
+        /// Checks equality with another Address instance.
+        /// </summary>
+        public bool Equals(Address? other)
+        {
+            if (other is null) return false;
+
+            using var thisValues = GetEqualityComponents().GetEnumerator();
+            using var otherValues = other.GetEqualityComponents().GetEnumerator();
+
+            while (thisValues.MoveNext() && otherValues.MoveNext())
+            {
+                var x = thisValues.Current;
+                var y = otherValues.Current;
+
+                if (x is null ^ y is null) return false;
+                if (x is not null && !x.Equals(y)) return false;
+            }
+
+            return !thisValues.MoveNext() && !otherValues.MoveNext();
+        }
+
+        /// <summary>
+        /// Compares this instance with another object.
+        /// </summary>
+        public override bool Equals(object? obj) => Equals(obj as IValueObject);
+
+        /// <summary>
+        /// Returns a hash code based on the equality components.
+        /// </summary>
+        public override int GetHashCode() =>
+            GetEqualityComponents().Aggregate(0, (hash, obj) => HashCode.Combine(hash, obj?.GetHashCode() ?? 0));
+
+        /// <summary>
+        /// Equality operator (==).
+        /// </summary>
+        public static bool operator ==(Address? left, Address? right) => Equals(left, right);
+
+        /// <summary>
+        /// Inequality operator (!=).
+        /// </summary>
+        public static bool operator !=(Address? left, Address? right) => !Equals(left, right);
+
+        /// <summary>
+        /// Checks if two addresses represent the same physical location (case-insensitive).
         /// </summary>
         public bool SameAs(Address other)
         {
             if (other is null) return false;
 
             return Street.Equals(other.Street, StringComparison.OrdinalIgnoreCase)
-                   && City.Equals(other.City, StringComparison.OrdinalIgnoreCase)
-                   && PostalCode.Equals(other.PostalCode, StringComparison.OrdinalIgnoreCase)
-                   && Country.Equals(other.Country, StringComparison.OrdinalIgnoreCase);
+                && City.Equals(other.City, StringComparison.OrdinalIgnoreCase)
+                && PostalCode.Equals(other.PostalCode, StringComparison.OrdinalIgnoreCase)
+                && Country.Equals(other.Country, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
-        /// Utility method to validate that a string is not null, empty, or whitespace.
+        /// Returns the full address as text.
+        /// </summary>
+        public override string ToString() => $"{Street}, {City}, {PostalCode}, {Country}";
+
+        /// <summary>
+        /// Validates that a string field is not empty.
         /// </summary>
         private static string ValidateNonEmpty(string value, string fieldName)
         {
@@ -112,48 +146,32 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         }
 
         /// <summary>
-        /// Validates the postal code format based on the provided country.
-        /// Uses a dictionary of country-specific regex patterns for easy extensibility.
+        /// Validates the postal code format according to the given country.
         /// </summary>
         private static void ValidatePostalCodeForCountry(string postalCode, string country)
         {
             var postalCodePatterns = new Dictionary<string, Regex>(StringComparer.OrdinalIgnoreCase)
             {
-                // 🇵🇹 Portugal: 1234-567
                 { "Portugal", new Regex(@"^\d{4}-\d{3}$") },
-
-                // 🇪🇸 Spain: 5 digits (e.g., 28013)
                 { "Spain", new Regex(@"^\d{5}$") },
-
-                // 🇫🇷 France: 5 digits (e.g., 75001)
                 { "France", new Regex(@"^\d{5}$") },
-
-                // 🇩🇪 Germany: 5 digits (e.g., 10115)
                 { "Germany", new Regex(@"^\d{5}$") },
-
-                // 🇮🇹 Italy: 5 digits (e.g., 00100)
                 { "Italy", new Regex(@"^\d{5}$") }
             };
-            
+
             if (postalCodePatterns.TryGetValue(country, out var regex))
             {
                 if (!regex.IsMatch(postalCode))
-                {
-                    throw new ArgumentException(
-                        $"Invalid postal code format for {country}. " +
-                        $"Expected format: {GetExpectedFormatDescription(country)}");
-                }
+                    throw new ArgumentException($"Invalid postal code format for {country}. Expected {GetExpectedFormatDescription(country)}");
             }
-            // Ignore unknown countries or throw an exception
             else
             {
-                throw new NotSupportedException(
-                    $"Postal code validation not implemented for country: {country}");
+                throw new NotSupportedException($"Postal code validation not implemented for country: {country}");
             }
         }
 
         /// <summary>
-        /// Returns a human-readable description of the expected postal code format.
+        /// Returns a human-readable description of the expected postal code format per country.
         /// </summary>
         private static string GetExpectedFormatDescription(string country) => country switch
         {

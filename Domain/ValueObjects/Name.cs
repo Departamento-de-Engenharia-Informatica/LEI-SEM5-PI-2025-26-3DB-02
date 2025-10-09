@@ -19,11 +19,6 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             new(@"^[\p{L}\p{M}\p{Nl}][\p{L}\p{M}\p{Nl} ',.\-]*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         /// <summary>
-        /// Protected constructor for ORM / serialization.
-        /// </summary>
-        protected Name() : base("first last") { }
-
-        /// <summary>
         /// Creates a new Name from first and last name.
         /// </summary>
         public Name(string firstName, string lastName)
@@ -64,7 +59,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Returns the first name with capitalized first letter.
         /// </summary>
-        public string FirstName
+        private string FirstName
         {
             get
             {
@@ -76,7 +71,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Returns the last name with capitalized first letter.
         /// </summary>
-        public string LastName
+        private string LastName
         {
             get
             {

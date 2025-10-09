@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.CargoManifests;
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;      
 using APBA_PortManagementAPI.Domain.Shared;              
 using APBA_PortManagementAPI.Domain.ValueObjects;        
@@ -16,25 +17,25 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
     public sealed class VesselVisit : AggregateRoot<StringId<VesselVisit>>
     {
         /// <summary>Estimated Time of Arrival.</summary>
-        public DateTime ETA { get; private set; }
+        private DateTime ETA { get; set; }
 
         /// <summary>Estimated Time of Departure.</summary>
-        public DateTime ETD { get; private set; }
+        private DateTime ETD { get; set; }
 
         /// <summary>Free text for special requirements (e.g., reefer points, pilots).</summary>
-        public string? SpecialRequirements { get; private set; }
+        public string? SpecialRequirements { get; set; }
 
         /// <summary>Justification text required when Status == REJECTED.</summary>
-        public string? Justification { get; private set; }
+        private string? Justification { get; set; }
 
         /// <summary>Current status in the lifecycle (IN_PROGRESS, SUBMITTED, APPROVED, REJECTED, CANCELLED).</summary>
-        public Status Status { get; private set; }
+        private Status Status { get; set; }
 
         /// <summary>Associated dock (only when APPROVED).</summary>
-        public StringId<Entities.Dock>? AssignedDock { get; private set; }
+        private StringId<Dock>? AssignedDock { get; set; }
 
         /// <summary>Optional summary information about the crew.</summary>
-        public CrewInformation? CrewInformation { get; private set; }
+        private CrewInformation? CrewInformation { get; set; }
 
         /// <summary>Registered crew members (owned entity list).</summary>
         private readonly List<CrewMember> _crew = new();
@@ -43,9 +44,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>Cargo manifests attached to this visit (unique by ID).</summary>
         private readonly List<CargoManifest> _manifests = new();
         public IReadOnlyCollection<CargoManifest> CargoManifests => _manifests.AsReadOnly();
-
-        /// <summary>Protected constructor for ORM.</summary>
-        protected VesselVisit() { }
 
         /// <summary>
         /// Creates a new draft (IN_PROGRESS) vessel visit.
@@ -63,7 +61,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Updates ETA/ETD with validation (ETD must be >= ETA).
         /// </summary>
-        public void SetSchedule(DateTime eta, DateTime etd)
+        private void SetSchedule(DateTime eta, DateTime etd)
         {
             if (etd < eta) throw new ArgumentException("ETD cannot be earlier than ETA.", nameof(etd));
             ETA = eta;
@@ -154,7 +152,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Returns true if any attached manifest is dangerous or HAZMAT.
         /// </summary>
-        public bool HasDangerousCargo()
+        private bool HasDangerousCargo()
             => _manifests.Any(m => m.IsDangerousOrHazardous());
 
         // ---------------- Workflow: submit / approve / reject ----------------
@@ -177,7 +175,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Approves the visit and associates a dock (from SUBMITTED to APPROVED).
         /// </summary>
-        public void Approve(StringId<Entities.Dock> dockId)
+        public void Approve(StringId<Dock> dockId)
         {
             if (Status != Status.Submitted)
                 throw new InvalidOperationException("Only SUBMITTED visits can be approved.");
@@ -239,7 +237,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// - APPROVED requires AssignedDock
         /// - REJECTED requires Justification
         /// </summary>
-        public void EnsureStateInvariants()
+        private void EnsureStateInvariants()
         {
             if (Status == Status.Approved && AssignedDock is null)
                 throw new InvalidOperationException("Approved visit must have an assigned dock.");

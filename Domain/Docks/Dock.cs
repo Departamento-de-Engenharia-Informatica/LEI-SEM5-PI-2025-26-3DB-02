@@ -1,10 +1,10 @@
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.Vessels;
+using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.Resources;
 
-namespace APBA_PortManagementAPI.Domain.Entities
+namespace APBA_PortManagementAPI.Domain.Docks
 {
     /// <summary>
     /// Represents a physical dock inside the port.
@@ -16,37 +16,37 @@ namespace APBA_PortManagementAPI.Domain.Entities
         /// <summary>
         /// Human-readable dock name (e.g., "Main Berth").
         /// </summary>
-        public Name Name { get; private set; }
+        private Name Name { get; set; }
 
         /// <summary>
         /// Dock length in meters.
         /// </summary>
-        public float LengthM { get; private set; }
+        private float LengthM { get; set; }
 
         /// <summary>
         /// Water depth at the berth (meters).
         /// </summary>
-        public float DepthM { get; private set; }
+        private float DepthM { get; set; }
 
         /// <summary>
         /// Maximum allowed draft for vessels (meters).
         /// </summary>
-        public float MaxDraftM { get; private set; }
+        private float MaxDraftM { get; set; }
 
         /// <summary>
         /// Physical location inside the port (e.g., terminal + berth).
         /// </summary>
-        public Location Location { get; private set; }
+        private Location Location { get; set; }
 
         /// <summary>
         /// Current operational availability of the dock.
         /// </summary>
-        public AvailabilityType Availability { get; private set; }
+        private AvailabilityType Availability { get; set; }
 
         /// <summary>
         /// A single period during which the dock is unavailable (e.g., maintenance, downtime).
         /// </summary>
-        public UnavailabilityWindow? UnavailabilityWindow { get; private set; }
+        private UnavailabilityWindow? UnavailabilityWindow { get; set; }
 
         /// <summary>
         /// Resources available at this dock (e.g., cranes, trucks).
@@ -61,14 +61,9 @@ namespace APBA_PortManagementAPI.Domain.Entities
         public IReadOnlyCollection<VesselType> AllowedVesselTypes => _allowedVesselTypes.AsReadOnly();
 
         /// <summary>
-        /// Protected constructor for ORM / EF Core.
-        /// </summary>
-        protected Dock() { }
-
-        /// <summary>
         /// Creates a new dock with validation (basic constructor).
         /// </summary>
-        public Dock(
+        private Dock(
             StringId<Dock> id,
             Name name,
             float lengthM,
@@ -132,7 +127,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
         /// Sets the current availability state of the dock.
         /// If set to Active, any existing unavailability window is cleared.
         /// </summary>
-        public void SetAvailability(AvailabilityType availability)
+        private void SetAvailability(AvailabilityType availability)
         {
             Availability = availability;
 

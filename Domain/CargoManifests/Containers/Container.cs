@@ -16,22 +16,13 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// Optional description of the container contents or purpose.
         /// This is free text and not required (can be null).
         /// </summary>
-        public string? Description { get; private set; }
+        private string? Description { get; set; }
 
         /// <summary>
         /// Physical **location of the container** in the vessel or yard.
         /// Defined by its row (width), bay (length), and tier (height) coordinates.
         /// </summary>
-        public ContainerSpaceStruct Space { get; private set; }
-
-        /// <summary>
-        /// Protected constructor for ORM / serialization frameworks.
-        /// Initializes the container with a default space at (0,0,0).
-        /// </summary>
-        protected Container()
-        {
-            Space = ContainerSpaceStruct.Create(0, 0, 0);
-        }
+        private ContainerSpaceStruct Space { get; set; }
 
         /// <summary>
         /// Creates a new <see cref="Container"/> entity with validation.
@@ -40,7 +31,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// <param name="description">Optional description text (null or trimmed)</param>
         /// <param name="space">3D location where the container is placed (required)</param>
         /// <exception cref="ArgumentNullException">Thrown if <paramref name="space"/> is null.</exception>
-        public Container(ContainerId id, string? description, ContainerSpaceStruct space) : base(id)
+        private Container(ContainerId id, string? description, ContainerSpaceStruct space) : base(id)
         {
             Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
             Space = space ?? throw new ArgumentNullException(nameof(space));

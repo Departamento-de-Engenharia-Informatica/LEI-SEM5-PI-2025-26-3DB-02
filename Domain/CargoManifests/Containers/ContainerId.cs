@@ -20,11 +20,6 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
             new(@"^[A-Z]{4}\d{7}$", RegexOptions.Compiled);
 
         /// <summary>
-        /// Protected constructor for ORM and serialization purposes.
-        /// </summary>
-        protected ContainerId() : base("XXXX0000000") { }
-
-        /// <summary>
         /// Public constructor. Will validate the format and check digit automatically.
         /// </summary>
         public ContainerId(string value) : base(value) { }
@@ -75,19 +70,19 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         private static bool HasValidCheckDigit(string code)
         {
             // Last digit is the expected check digit
-            int expected = code[^1] - '0';
+            var expected = code[^1] - '0';
 
-            int sum = 0;
+            var sum = 0;
             // Compute value for first 10 characters (4 letters + 6 digits)
-            for (int i = 0; i < 10; i++)
+            for (var i = 0; i < 10; i++)
             {
-                int v = CharToIso6346Value(code[i]);
-                int weight = 1 << i; // 2^i
+                var v = CharToIso6346Value(code[i]);
+                var weight = 1 << i; // 2^i
                 sum += v * weight;
             }
 
-            int remainder = sum % 11;
-            int actual = remainder % 10;
+            var remainder = sum % 11;
+            var actual = remainder % 10;
 
             return actual == expected;
         }

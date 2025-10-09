@@ -1,13 +1,10 @@
-using System;
 using APBA_PortManagementAPI.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.Vessels
+namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
     public sealed class IMO : EntityId
     {
-        protected int imo { get; }
-
-
+        private int imo { get; }
 
         public IMO(int imo) : base(imo)
         {
@@ -18,8 +15,6 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         public IMO(string numberString) : base(numberString)
         {
         }
-        
-        
         
         protected override object CreateFromString(string text)
         {

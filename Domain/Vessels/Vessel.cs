@@ -1,6 +1,6 @@
-using System;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Domain.VesselTypes;
 
 namespace APBA_PortManagementAPI.Domain.Vessels
 {
@@ -14,22 +14,17 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// Official vessel name (e.g., "Ever Given", "MSC Zoe").
         /// </summary>
-        public Name Name { get; private set; }
+        private Name Name { get; set; }
 
         /// <summary>
         /// Human-readable description (can include details like year, flag, or purpose).
         /// </summary>
-        public string Description { get; private set; }
+        private string Description { get; set; }
 
         /// <summary>
         /// The type/class of this vessel (e.g., Container Ship, Tanker, Ro-Ro).
         /// </summary>
-        public VesselType VesselType { get; private set; }
-
-        /// <summary>
-        /// Protected constructor for EF Core / ORM materialization.
-        /// </summary>
-        protected Vessel() { }
+        private VesselType VesselType { get; set; }
 
         /// <summary>
         /// Creates a new vessel with the specified identity, name, description, and type.

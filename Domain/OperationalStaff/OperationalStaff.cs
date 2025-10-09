@@ -60,11 +60,6 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
         /// </summary>
         private readonly List<Qualification> _qualifications = new();
         public IReadOnlyCollection<Qualification> Qualifications => _qualifications.AsReadOnly();
-    
-        /// <summary>
-        /// Protected constructor for ORM / EF Core.
-        /// </summary>
-        protected OperationalStaff() {}
         
         /// <summary>
         /// Constructor to create a new operational staff member.
@@ -78,9 +73,6 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             Active = active;
             Availability = availability;
         }
-        
-        
-        
         
         /// <summary>
         /// Update the availability type and handle unavailability windows.
@@ -108,7 +100,6 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
 
             Availability = newAvailability;
         }
-
         
         /// <summary>
         /// Marks the staff member as inactive (not deleted, just unavailable for scheduling).
@@ -162,6 +153,5 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             if (qualification == null) throw new ArgumentNullException(nameof(qualification));
             _qualifications.Remove(qualification);
         }
-        
     }
 }

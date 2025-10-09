@@ -13,7 +13,7 @@
         /// <summary>
         /// Returns the ID value as a string.
         /// </summary>
-        public string Value
+        private string Value
         {
             get
             {

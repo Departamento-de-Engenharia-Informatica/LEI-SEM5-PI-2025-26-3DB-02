@@ -21,11 +21,6 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             new(@"^\d{10}$", RegexOptions.Compiled);
 
         /// <summary>
-        /// Protected constructor for ORM / serialization.
-        /// </summary>
-        protected MecanographicNumber() : base("0000000000") { }
-
-        /// <summary>
         /// Creates a new MecanographicNumber with validation.
         /// </summary>
         /// <param name="number">The mecanographic number (must be 10 digits).</param>

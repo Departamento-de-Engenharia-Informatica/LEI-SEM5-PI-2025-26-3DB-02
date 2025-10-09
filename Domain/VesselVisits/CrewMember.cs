@@ -13,17 +13,12 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Full name of the crew member.
         /// </summary>
-        public Name Name { get; private set; } = null!;
+        public Name Name { get; private set; }
 
         /// <summary>
         /// Nationality (ISO text, e.g., "PT", "ES", "BR").
         /// </summary>
-        public string Nationality { get; private set; } = string.Empty;
-
-        /// <summary>
-        /// Protected constructor required for EF Core / ORM materialization.
-        /// </summary>
-        protected CrewMember() { }
+        public string Nationality { get; private set; }
 
         /// <summary>
         /// Creates a new crew member with validation.

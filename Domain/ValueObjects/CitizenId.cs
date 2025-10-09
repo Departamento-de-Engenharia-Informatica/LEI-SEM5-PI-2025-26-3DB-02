@@ -19,16 +19,11 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             new(@"^\d{9}$", RegexOptions.Compiled);
 
         /// <summary>
-        /// Protected constructor for EF Core / serialization.
-        /// </summary>
-        protected CitizenId() : base("000000000") { }
-
-        /// <summary>
         /// Creates a new CitizenId instance.
         /// </summary>
         /// <param name="number">The citizen number string (must be 9 digits).</param>
         /// <exception cref="ArgumentException">Thrown if the number is invalid.</exception>
-        public CitizenId(string number) : base(number) { }
+        private CitizenId(string number) : base(number) { }
 
         /// <summary>
         /// Factory method for readability.

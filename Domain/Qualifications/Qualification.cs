@@ -13,12 +13,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         /// <summary>
         /// Human-readable description of the qualification (e.g., "STS Crane Operator").
         /// </summary>
-        public string Description { get; private set; } =  string.Empty;
-        
-        /// <summary>
-        /// Protected constructor for ORM / EF Core.
-        /// </summary>
-        protected Qualification() {}
+        private string Description { get; set; }
 
         /// <summary>
         /// Creates a new qualification with a given ID and description.
@@ -27,7 +22,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         /// <param name="description">Descriptive name of the qualification.</param>
         /// <exception cref="ArgumentNullException">If id is null.</exception>
         /// <exception cref="ArgumentException">If description is null, empty, or whitespace.</exception>
-        public Qualification(StringId<Qualification> id, string description)
+        private Qualification(StringId<Qualification> id, string description)
         {
             Id = id ??  throw new ArgumentNullException(nameof(id));
             

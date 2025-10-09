@@ -1,7 +1,7 @@
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.Vessels
+namespace APBA_PortManagementAPI.Domain.VesselTypes
 {
     /// <summary>
     /// Represents a type of vessel (e.g., Container Ship, Tanker, Ro-Ro, etc.).
@@ -23,17 +23,12 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// Maximum container capacity (in TEUs).
         /// </summary>
-        public TEUCapacity MaxCapacity { get; private set; }
-
-        /// <summary>
-        /// Protected constructor for ORM / EF Core.
-        /// </summary>
-        protected VesselType() { }
+        private TeuCapacity MaxCapacity { get; set; }
 
         /// <summary>
         /// Creates a new VesselType with validation.
         /// </summary>
-        public VesselType(Name id, string description, VesselDimension dimension, TEUCapacity maxCapacity)
+        private VesselType(Name id, string description, VesselDimension dimension, TeuCapacity maxCapacity)
             : base(id)
         {
             if (string.IsNullOrWhiteSpace(description))
@@ -47,7 +42,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// Factory method to create a new VesselType.
         /// </summary>
-        public static VesselType Create(Name id, string description, VesselDimension dimension, TEUCapacity capacity)
+        public static VesselType Create(Name id, string description, VesselDimension dimension, TeuCapacity capacity)
             => new(id, description, dimension, capacity);
 
         /// <summary>

@@ -3,48 +3,39 @@ using APBA_PortManagementAPI.Domain.Shared;
 namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
 {
     /// <summary>
-    /// Represents the **physical position of a container** within a vessel or yard.
+    /// Represents the 3D position of a container within a vessel or yard.
     /// - Value Object (immutable, equality by value)
-    /// - Defined by three coordinates: Row, Bay, and Tier.
-    /// - Each container has exactly one location in the 3D grid.
+    /// - Defined by three coordinates: Row, Bay, and Tier
     /// </summary>
-    public sealed class ContainerSpaceStruct : ValueObject
+    public sealed class ContainerSpaceStruct : IValueObject, IEquatable<ContainerSpaceStruct>
     {
         /// <summary>
-        /// The **row** (horizontal position from port to starboard).
-        /// Identifies the transversal location across the width of the vessel or yard.
+        /// Row position (horizontal, port to starboard).
         /// </summary>
-        public float Row { get; }
+        private float Row { get; }
 
         /// <summary>
-        /// The **bay** (longitudinal position from bow to stern).
-        /// Identifies the position along the length of the vessel.
+        /// Bay position (longitudinal, bow to stern).
         /// </summary>
-        public float Bay { get; }
+        private float Bay { get; }
 
         /// <summary>
-        /// The **tier** (vertical position).
-        /// Identifies the stacking level (deck height) where the container is placed.
+        /// Tier position (vertical stack level).
         /// </summary>
-        public float Tier { get; }
+        private float Tier { get; }
 
         /// <summary>
-        /// Protected constructor for ORM / serialization.
+        /// Creates a new container position with validation.
         /// </summary>
-        protected ContainerSpaceStruct() { }
-
-        /// <summary>
-        /// Creates a new value object representing a container's 3D location.
-        /// </summary>
-        /// <param name="row">Row coordinate (>= 0)</param>
-        /// <param name="bay">Bay coordinate (>= 0)</param>
-        /// <param name="tier">Tier coordinate (>= 0)</param>
+        /// <param name="row">Row coordinate (must be >= 0).</param>
+        /// <param name="bay">Bay coordinate (must be >= 0).</param>
+        /// <param name="tier">Tier coordinate (must be >= 0).</param>
         /// <exception cref="ArgumentException">Thrown if any coordinate is negative.</exception>
-        public ContainerSpaceStruct(float row, float bay, float tier)
+        private ContainerSpaceStruct(float row, float bay, float tier)
         {
-            if (row < 0) throw new ArgumentException("Row position must be >= 0.", nameof(row));
-            if (bay < 0) throw new ArgumentException("Bay position must be >= 0.", nameof(bay));
-            if (tier < 0) throw new ArgumentException("Tier position must be >= 0.", nameof(tier));
+            if (row < 0) throw new ArgumentException("Row must be >= 0.", nameof(row));
+            if (bay < 0) throw new ArgumentException("Bay must be >= 0.", nameof(bay));
+            if (tier < 0) throw new ArgumentException("Tier must be >= 0.", nameof(tier));
 
             Row = row;
             Bay = bay;
@@ -52,15 +43,15 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         }
 
         /// <summary>
-        /// Factory method for more readable construction.
+        /// Factory method for creating a container position.
         /// </summary>
         public static ContainerSpaceStruct Create(float row, float bay, float tier)
             => new(row, bay, tier);
 
         /// <summary>
-        /// Value object equality is based on row, bay, and tier.
+        /// Defines the values used for equality.
         /// </summary>
-        protected override IEnumerable<object?> GetEqualityComponents()
+        public IEnumerable<object?> GetEqualityComponents()
         {
             yield return Row;
             yield return Bay;
@@ -68,7 +59,59 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         }
 
         /// <summary>
-        /// Human-readable representation of the container position.
+        /// Checks equality with another value object.
+        /// </summary>
+        public bool Equals(IValueObject? other)
+        {
+            if (other is not ContainerSpaceStruct o) return false;
+            return Equals(o);
+        }
+
+        /// <summary>
+        /// Checks equality with another ContainerSpaceStruct.
+        /// </summary>
+        public bool Equals(ContainerSpaceStruct? other)
+        {
+            if (other is null) return false;
+
+            using var thisValues = GetEqualityComponents().GetEnumerator();
+            using var otherValues = other.GetEqualityComponents().GetEnumerator();
+
+            while (thisValues.MoveNext() && otherValues.MoveNext())
+            {
+                var x = thisValues.Current;
+                var y = otherValues.Current;
+
+                if (x is null ^ y is null) return false;
+                if (x is not null && !x.Equals(y)) return false;
+            }
+
+            return !thisValues.MoveNext() && !otherValues.MoveNext();
+        }
+
+        /// <summary>
+        /// Compares this instance with another object.
+        /// </summary>
+        public override bool Equals(object? obj) => Equals(obj as IValueObject);
+
+        /// <summary>
+        /// Gets a hash code based on equality components.
+        /// </summary>
+        public override int GetHashCode() =>
+            GetEqualityComponents().Aggregate(0, (hash, obj) => HashCode.Combine(hash, obj?.GetHashCode() ?? 0));
+
+        /// <summary>
+        /// Equality operator.
+        /// </summary>
+        public static bool operator ==(ContainerSpaceStruct? left, ContainerSpaceStruct? right) => Equals(left, right);
+
+        /// <summary>
+        /// Inequality operator.
+        /// </summary>
+        public static bool operator !=(ContainerSpaceStruct? left, ContainerSpaceStruct? right) => !Equals(left, right);
+
+        /// <summary>
+        /// Returns a readable string with the container position.
         /// </summary>
         public override string ToString() => $"Row={Row}, Bay={Bay}, Tier={Tier}";
     }

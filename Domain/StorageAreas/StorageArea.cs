@@ -2,7 +2,7 @@ using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.Entities
+namespace APBA_PortManagementAPI.Domain.StorageAreas
 {
     /// <summary>
     /// Storage Area aggregate (e.g., yard or warehouse).
@@ -21,12 +21,12 @@ namespace APBA_PortManagementAPI.Domain.Entities
         /// <summary>
         /// Maximum TEU capacity this storage area can hold.
         /// </summary>
-        public TEUCapacity MaximumCapacity { get; private set; }
+        public TeuCapacity MaximumCapacity { get; private set; }
 
         /// <summary>
         /// Current TEU occupancy.
         /// </summary>
-        public TEUCapacity CurrentOccupancy { get; private set; }
+        public TeuCapacity CurrentOccupancy { get; private set; }
 
         /// <summary>
         /// Optional complementary info or notes.
@@ -39,20 +39,13 @@ namespace APBA_PortManagementAPI.Domain.Entities
         public Location Location { get; private set; }
 
         /// <summary>
-        /// Protected constructor for ORM / EF Core.
-        /// </summary>
-        protected StorageArea()
-        {
-        }
-
-        /// <summary>
         /// Creates a new StorageArea with all required values.
         /// </summary>
         public StorageArea(
             StringId<StorageArea> id,
             StorageType type,
-            TEUCapacity maximumCapacity,
-            TEUCapacity currentOccupancy,
+            TeuCapacity maximumCapacity,
+            TeuCapacity currentOccupancy,
             Location location,
             string? complementaryInformation = null)
         {
@@ -74,8 +67,8 @@ namespace APBA_PortManagementAPI.Domain.Entities
         public static StorageArea Create(
             string id,
             StorageType type,
-            TEUCapacity maximumCapacity,
-            TEUCapacity currentOccupancy,
+            TeuCapacity maximumCapacity,
+            TeuCapacity currentOccupancy,
             Location location,
             string? complementaryInformation = null)
             => new(new StringId<StorageArea>(id), type, maximumCapacity, currentOccupancy, location,
@@ -84,7 +77,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
         /// <summary>
         /// Updates the maximum capacity.
         /// </summary>
-        public void UpdateMaximumCapacity(TEUCapacity newMax)
+        public void UpdateMaximumCapacity(TeuCapacity newMax)
         {
             MaximumCapacity = newMax ?? throw new ArgumentNullException(nameof(newMax));
             EnsureOccupancyNotExceedingCapacity();
@@ -93,7 +86,7 @@ namespace APBA_PortManagementAPI.Domain.Entities
         /// <summary>
         /// Updates the current occupancy.
         /// </summary>
-        public void UpdateOccupancy(TEUCapacity newOcc)
+        public void UpdateOccupancy(TeuCapacity newOcc)
         {
             CurrentOccupancy = newOcc ?? throw new ArgumentNullException(nameof(newOcc));
             EnsureOccupancyNotExceedingCapacity();

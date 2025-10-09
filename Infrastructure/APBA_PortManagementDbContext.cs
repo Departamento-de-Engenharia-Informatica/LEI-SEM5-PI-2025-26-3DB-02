@@ -1,6 +1,6 @@
+using APBA_PortManagementAPI.Domain.StorageAreas;
 using Microsoft.EntityFrameworkCore;
-using APBA_PortManagementAPI.Domain.Entities;
-using APBA_PortManagementAPI.Domain.Vessels;
+using APBA_PortManagementAPI.Domain.VesselTypes;
 
 namespace APBA_PortManagementAPI.Infrastructure
 {
@@ -10,7 +10,7 @@ namespace APBA_PortManagementAPI.Infrastructure
     /// </summary>
     public class APBA_PortManagementDbContext : DbContext
     {
-        // --- DbSets (add more as you implement aggregates) ---
+        // --- DbSets ---
         public DbSet<StorageArea> StorageAreas { get; set; } = null!;
         public DbSet<VesselType>  VesselTypes  { get; set; } = null!;
 

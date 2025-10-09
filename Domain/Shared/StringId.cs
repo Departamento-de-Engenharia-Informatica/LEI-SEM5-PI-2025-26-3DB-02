@@ -10,11 +10,6 @@ namespace APBA_PortManagementAPI.Domain.Shared
     public sealed class StringId<T> : EntityId
     {
         /// <summary>
-        /// Protected parameterless constructor for ORM / EF Core.
-        /// </summary>
-        protected StringId() : base("UNKNOWN") { }
-
-        /// <summary>
         /// Creates a new strongly-typed ID from a string value.
         /// </summary>
         /// <param name="value">The string identifier (must not be empty).</param>

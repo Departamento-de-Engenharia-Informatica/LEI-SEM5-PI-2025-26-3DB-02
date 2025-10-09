@@ -15,32 +15,23 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
         /// <summary>
         /// Human-readable description of the cargo manifest.
         /// </summary>
-        public string Description { get; private set; } = string.Empty;
+        private string Description { get; set; }
 
         /// <summary>
         /// Type of cargo (used for safety, handling and policy decisions).
         /// </summary>
-        public CargoType CargoType { get; private set; }
+        private CargoType CargoType { get; set; }
 
         /// <summary>
         /// Internal list of containers in this manifest.
         /// </summary>
         private readonly List<Container> _containers = new();
-
-        /// <summary>
-        /// Read-only access to containers.
-        /// </summary>
         public IReadOnlyCollection<Container> Containers => _containers.AsReadOnly();
-
-        /// <summary>
-        /// Protected constructor for EF Core / ORM.
-        /// </summary>
-        protected CargoManifest() { }
 
         /// <summary>
         /// Creates a new CargoManifest with validation.
         /// </summary>
-        public CargoManifest(StringId<CargoManifest> id, string description, CargoType cargoType)
+        private CargoManifest(StringId<CargoManifest> id, string description, CargoType cargoType)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
 
