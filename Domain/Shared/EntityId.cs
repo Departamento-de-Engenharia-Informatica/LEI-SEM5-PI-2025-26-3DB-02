@@ -22,21 +22,16 @@
                 return AsString();
             }
         }
-        
-        protected EntityId() { }
 
         /// <summary>
         /// Constructor that accepts either a raw value (Guid, int, etc.) or a string.
         /// </summary>
         protected EntityId(object value)
         {
-            if (value == null) throw new ArgumentNullException(nameof(value));
+            ArgumentNullException.ThrowIfNull(value);
 
             // If the provided value is a string, convert it using the subclass implementation.
-            if (value.GetType() == typeof(string))
-                ObjValue = CreateFromString((string)value);
-            else
-                ObjValue = value;
+            ObjValue = value.GetType() == typeof(string) ? CreateFromString((string)value) : value;
         }
 
         /// <summary>
@@ -52,7 +47,7 @@
         /// <summary>
         /// Standard equality override (compares two IDs by their type and value).
         /// </summary>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (ReferenceEquals(null, obj)) return false;
             return obj is EntityId other && Equals(other);
@@ -61,7 +56,7 @@
         /// <summary>
         /// Equality comparison for two EntityId instances.
         /// </summary>
-        public bool Equals(EntityId other)
+        public bool Equals(EntityId? other)
         {
             if (other == null) return false;
             if (GetType() != other.GetType()) return false;
@@ -71,10 +66,10 @@
         /// <summary>
         /// Comparison method (alphabetical / numeric depending on value type).
         /// </summary>
-        public int CompareTo(EntityId other)
+        public int CompareTo(EntityId? other)
         {
             if (other == null) return -1;
-            return Value.CompareTo(other.Value);
+            return string.Compare(Value, other.Value, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -88,16 +83,9 @@
         /// <summary>
         /// Equality operator (==) overload.
         /// </summary>
-        public static bool operator ==(EntityId obj1, EntityId obj2)
+        public static bool operator ==(EntityId? obj1, EntityId? obj2)
         {
-            if (Equals(obj1, null))
-            {
-                if (Equals(obj2, null))
-                    return true;
-                return false;
-            }
-
-            return obj1.Equals(obj2);
+            return obj1?.Equals(obj2) ?? Equals(obj2, null);
         }
 
         /// <summary>

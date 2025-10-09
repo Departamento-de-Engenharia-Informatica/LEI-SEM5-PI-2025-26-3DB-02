@@ -2,10 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Services;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Collections.Generic;
 
 namespace APBA_PortManagementAPI.Controllers
 {
@@ -50,7 +46,7 @@ namespace APBA_PortManagementAPI.Controllers
 
             // Call service to create vessel
             var vessel = await _vesselService.CreateVesselAsync(
-                new IMO(request.Imo),
+                new Imo(request.Imo),
                 new Name(request.FirstName,request.LastName),
                 request.Description,
                 vesselTypeDto
@@ -70,7 +66,7 @@ namespace APBA_PortManagementAPI.Controllers
         [HttpGet("{imoCode}")]
         public async Task<IActionResult> GetVessel(int imoCode)
         {
-            var imo = new IMO(imoCode);
+            var imo = new Imo(imoCode);
             var vessel = await _vesselService.GetVesselByIdAsync(imo);
 
             if (vessel == null)

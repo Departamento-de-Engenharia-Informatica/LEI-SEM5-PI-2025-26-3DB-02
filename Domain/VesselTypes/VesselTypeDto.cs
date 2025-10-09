@@ -2,17 +2,54 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.VesselTypes
 {
+    /// <summary>
+    /// Data Transfer Object (DTO) representing a vessel type.
+    /// </summary>
+    /// <remarks>
+    /// Used to transfer vessel type data between the domain and application layers.
+    /// It includes descriptive, dimensional, and capacity-related information.
+    /// </remarks>
     public class VesselTypeDto
     {
-        public string FirstName { get; set; }  // for Name value object
-        public string LastName { get; set; }   // for Name value object
-        public string Id { get; set; }         // string representation of Name Id
+        /// <summary>
+        /// The first part of the vessel type’s name (e.g., "Container").
+        /// </summary>
+        public string FirstName { get; set; }
+
+        /// <summary>
+        /// The second part of the vessel type’s name (e.g., "Ship").
+        /// </summary>
+        public string LastName { get; set; }
+
+        /// <summary>
+        /// The string representation of the vessel type’s unique identifier (<see cref="Name"/>).
+        /// </summary>
+        public string Id { get; set; }
+
+        /// <summary>
+        /// A brief description of the vessel type (e.g., “Used for transporting containers.”).
+        /// </summary>
         public string Description { get; set; }
+
+        /// <summary>
+        /// The physical dimensions of the vessel type (length, width, height).
+        /// </summary>
         public VesselDimension Dimension { get; set; }
-        public float MaxCapacity { get; set; } // raw float, maps to TeuCapacity in domain
 
-        public VesselTypeDto() { }
+        /// <summary>
+        /// The maximum container capacity (in TEUs — Twenty-foot Equivalent Units).
+        /// </summary>
+        public float MaxCapacity { get; set; }
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="VesselTypeDto"/> class.
+        /// </summary>
+        /// <param name="firstName">The first part of the vessel type name.</param>
+        /// <param name="lastName">The second part of the vessel type name.</param>
+        /// <param name="id">The string representation of the vessel type’s identifier.</param>
+        /// <param name="description">The textual description of the vessel type.</param>
+        /// <param name="dimension">The physical dimensions of the vessel type.</param>
+        /// <param name="maxCapacity">The maximum container capacity in TEUs.</param>
         public VesselTypeDto(string firstName, string lastName, string id, string description, VesselDimension dimension, float maxCapacity)
         {
             FirstName = firstName;

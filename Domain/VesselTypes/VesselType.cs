@@ -6,36 +6,29 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
     /// <summary>
     /// Represents a type of vessel (e.g., Container Ship, Tanker, Ro-Ro, etc.).
     /// - Aggregate Root in the Vessel domain.
-    /// - Identity is the Name (inherited as ID).
+    /// - Identity is the Name.
     /// </summary>
-    public class VesselType : AggregateRoot<Name>
+    public sealed class VesselType : IAggregateRoot<Name>
     {
-        /// <summary>
-        /// Human-readable description of this vessel type.
-        /// </summary>
+        /// <summary>Aggregate identifier (vessel type name).</summary>
+        public Name Id { get; private set; }
+
+        /// <summary>Human-readable description of this vessel type.</summary>
         public string Description { get; private set; }
 
-        /// <summary>
-        /// Physical dimensions of this vessel type.
-        /// </summary>
+        /// <summary>Physical dimensions of this vessel type.</summary>
         public VesselDimension Dimension { get; private set; }
 
-        /// <summary>
-        /// Maximum container capacity (in TEUs) – EF Core owned type.
-        /// </summary>
-        public TeuCapacity MaxCapacity { get; set; }
-
-        /// <summary>
-        /// Protected constructor for EF Core / serialization.
-        /// </summary>
-        protected VesselType() { }
+        /// <summary>Maximum container capacity (in TEUs).</summary>
+        public TeuCapacity MaxCapacity { get; private set; }
 
         /// <summary>
         /// Creates a new VesselType with validation.
         /// </summary>
         private VesselType(Name id, string description, VesselDimension dimension, TeuCapacity maxCapacity)
-            : base(id)
         {
+            Id = id ?? throw new ArgumentNullException(nameof(id));
+
             if (string.IsNullOrWhiteSpace(description))
                 throw new ArgumentException("Description is required.", nameof(description));
 

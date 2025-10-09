@@ -22,10 +22,8 @@ namespace APBA_PortManagementAPI.Domain.Shared
         /// <returns>The normalized ID string.</returns>
         protected override object CreateFromString(string text)
         {
-            if (string.IsNullOrWhiteSpace(text))
-                throw new ArgumentException($"{typeof(T).Name} ID is required.", nameof(text));
-
-            return text.Trim();
+            return string.IsNullOrWhiteSpace(text) ? throw new ArgumentException($"{typeof(T).Name} ID is required.",
+                nameof(text)) : text.Trim();
         }
 
         /// <summary>

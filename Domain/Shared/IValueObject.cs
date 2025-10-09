@@ -18,7 +18,7 @@ namespace APBA_PortManagementAPI.Domain.Shared
         /// Compares this Value Object with another Value Object of the same type.
         /// Equality is based on comparing all the components returned by GetEqualityComponents().
         /// </summary>
-        bool Equals(IValueObject? other);
+        new bool Equals(IValueObject? other);
 
         /// <summary>
         /// Computes a hash code based on the same components used for equality.

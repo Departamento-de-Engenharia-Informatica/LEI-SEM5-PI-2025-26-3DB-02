@@ -1,6 +1,5 @@
 namespace APBA_PortManagementAPI.Domain.Enums
 {
-
     /// <summary>
     /// Represents the availability status of an entity, such as Operational Staff or Resource.
     /// Indicates whether the entity is currently available, inactive, or out of service.

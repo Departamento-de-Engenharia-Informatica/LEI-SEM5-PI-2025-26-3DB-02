@@ -19,8 +19,6 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         private string BerthCode { get; }
         
-        private Location() { } // For ORM/serialization
-        
         /// <summary>
         /// Creates a new location instance with validation.
         /// </summary>
@@ -53,8 +51,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(IValueObject? other)
         {
-            if (other is not Location o) return false;
-            return Equals(o);
+            return other is Location o && Equals(o);
         }
 
         /// <summary>

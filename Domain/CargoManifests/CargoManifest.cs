@@ -10,21 +10,18 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
     /// - Identified by a strong-typed string ID.
     /// - Includes cargo type and a list of containers.
     /// </summary>
-    public sealed class CargoManifest : AggregateRoot<StringId<CargoManifest>>
+    public sealed class CargoManifest : IAggregateRoot<StringId<CargoManifest>>
     {
-        /// <summary>
-        /// Human-readable description of the cargo manifest.
-        /// </summary>
+        /// <summary>Aggregate identifier.</summary>
+        public StringId<CargoManifest> Id { get; private set; }
+
+        /// <summary>Human-readable description of the cargo manifest.</summary>
         private string Description { get; set; }
 
-        /// <summary>
-        /// Type of cargo (used for safety, handling and policy decisions).
-        /// </summary>
+        /// <summary>Type of cargo (used for safety, handling and policy decisions).</summary>
         private CargoType CargoType { get; set; }
 
-        /// <summary>
-        /// Internal list of containers in this manifest.
-        /// </summary>
+        /// <summary>Internal list of containers in this manifest.</summary>
         private readonly List<Container> _containers = new();
         public IReadOnlyCollection<Container> Containers => _containers.AsReadOnly();
 
@@ -50,29 +47,23 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
 
         // ------------------- Containers -------------------
 
-        /// <summary>
-        /// Adds a container to this manifest.
-        /// </summary>
+        /// <summary>Adds a container to this manifest.</summary>
         public void AddContainer(Container container)
         {
-            if (container is null) throw new ArgumentNullException(nameof(container));
+            ArgumentNullException.ThrowIfNull(container);
             if (_containers.Any(c => c.Id.Equals(container.Id)))
                 throw new InvalidOperationException($"Container '{container.Id.AsString()}' already exists.");
             _containers.Add(container);
         }
 
-        /// <summary>
-        /// Removes a container by its ID.
-        /// </summary>
+        /// <summary>Removes a container by its ID.</summary>
         public void RemoveContainer(ContainerId containerId)
             => _containers.RemoveAll(c => c.Id.Equals(containerId));
 
-        /// <summary>
-        /// Replaces the entire container list with a new collection.
-        /// </summary>
+        /// <summary>Replaces the entire container list with a new collection.</summary>
         public void ReplaceContainers(IEnumerable<Container> containers)
         {
-            if (containers is null) throw new ArgumentNullException(nameof(containers));
+            ArgumentNullException.ThrowIfNull(containers);
             var list = containers.ToList();
 
             if (list.Any(c => c is null))
@@ -87,9 +78,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
 
         // ------------------- Metadata -------------------
 
-        /// <summary>
-        /// Updates the cargo manifest description.
-        /// </summary>
+        /// <summary>Updates the cargo manifest description.</summary>
         public void UpdateDescription(string newDescription)
         {
             if (string.IsNullOrWhiteSpace(newDescription))
@@ -97,22 +86,17 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
             Description = newDescription.Trim();
         }
 
-        /// <summary>
-        /// Updates the cargo type (e.g., after reclassification).
-        /// </summary>
-        public void UpdateCargoType(CargoType newCargoType) => CargoType = newCargoType;
+        /// <summary>Updates the cargo type (e.g., after reclassification).</summary>
+        public void UpdateCargoType(CargoType newCargoType)
+            => CargoType = newCargoType;
 
         // ------------------- Business Rules -------------------
 
-        /// <summary>
-        /// Checks if the manifest contains dangerous or hazardous cargo.
-        /// </summary>
+        /// <summary>Checks if the manifest contains dangerous or hazardous cargo.</summary>
         public bool IsDangerousOrHazardous()
-            => CargoType == CargoType.Dangerous || CargoType == CargoType.Hazmat;
+            => CargoType is CargoType.Dangerous or CargoType.Hazmat;
 
-        /// <summary>
-        /// Returns a string representation for logging/debugging.
-        /// </summary>
+        /// <summary>Returns a string representation for logging/debugging.</summary>
         public override string ToString()
             => $"{Id.AsString()} - {Description} [{CargoType}] | Containers: {_containers.Count}";
     }

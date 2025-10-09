@@ -19,7 +19,7 @@ namespace APBA_PortManagementAPI.Domain.Shared
         /// </summary>
         /// <param name="id">The unique identifier of the entity.</param>
         /// <returns>The entity if found; otherwise, null.</returns>
-        Task<TEntity> GetByIdAsync(TEntityId id);
+        Task<TEntity?> GetByIdAsync(TEntityId id);
 
         /// <summary>
         /// Gets multiple entities by a list of identifiers.

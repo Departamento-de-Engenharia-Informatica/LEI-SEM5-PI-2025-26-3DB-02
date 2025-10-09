@@ -68,8 +68,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(IValueObject? other)
         {
-            if (other is not Shift o) return false;
-            return Equals(o);
+            return other is Shift o && Equals(o);
         }
 
         /// <summary>

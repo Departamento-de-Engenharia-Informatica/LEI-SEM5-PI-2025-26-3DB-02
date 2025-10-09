@@ -9,14 +9,14 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
     /// - Immutable and validated.
     /// - Canonical format: 9 digits (e.g., "123456789").
     /// </summary>
-    public sealed class CitizenId : EntityId
+    public sealed partial class CitizenId : EntityId
     {
         /// <summary>
         /// Regex validation for a valid citizen number.
         /// - Must be exactly 9 numeric digits.
         /// </summary>
-        private static readonly Regex VALID_CITIZEN_REGEX =
-            new(@"^\d{9}$", RegexOptions.Compiled);
+        private static readonly Regex ValidCitizenRegex =
+            MyRegex();
 
         /// <summary>
         /// Creates a new CitizenId instance.
@@ -43,10 +43,8 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
 
             var normalized = text.Trim();
 
-            if (!VALID_CITIZEN_REGEX.IsMatch(normalized))
-                throw new ArgumentException("Citizen number must have exactly 9 digits.", nameof(text));
-
-            return normalized;
+            return !ValidCitizenRegex.IsMatch(normalized) ? 
+                throw new ArgumentException("Citizen number must have exactly 9 digits.", nameof(text)) : normalized;
         }
 
         /// <summary>
@@ -78,5 +76,20 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// Returns the raw 9-digit number as a string (same as <see cref="AsString"/>).
         /// </summary>
         public override string ToString() => AsString();
+        
+        /// <summary>
+        /// Compiled regular expression used to validate a numeric identifier consisting of exactly 9 digits.
+        /// </summary>
+        /// <remarks>
+        /// Pattern explanation:
+        /// - <c>^</c> → start of string  
+        /// - <c>\d{9}</c> → exactly 9 digits (0–9)  
+        /// - <c>$</c> → end of string  
+        ///
+        /// Example of a valid value: <c>123456789</c>
+        /// </remarks>
+        /// <returns>A compiled regular expression for validating 9-digit numeric identifiers.</returns>
+        [GeneratedRegex(@"^\d{9}$", RegexOptions.Compiled)]
+        private static partial Regex MyRegex();
     }
 }

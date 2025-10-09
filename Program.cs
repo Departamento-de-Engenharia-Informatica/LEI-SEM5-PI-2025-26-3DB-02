@@ -4,15 +4,13 @@ using APBA_PortManagementAPI.Infrastructure;
 using APBA_PortManagementAPI.Infrastructure.Vessels;
 using APBA_PortManagementAPI.Infrastructure.VesselTypes;
 using Microsoft.EntityFrameworkCore;
-using APBA_PortManagementAPI.Models;
-using APBA_PortManagementAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 🔹 Add services to the container.
+// 🔹 Add services to the container
 builder.Services.AddControllers();
 
-// 🔹 Configura o DbContext
+// 🔹 Configure DbContext
 builder.Services.AddDbContext<APBA_PortManagementDbContext>(opt =>
     opt.UseInMemoryDatabase("APBA_PortManagementDB"));
 
@@ -23,7 +21,7 @@ builder.Services.AddScoped<IVesselTypeRepository, VesselTypeRepository>();
 // 🔹 Register services
 builder.Services.AddScoped<VesselService>();
 
-// 🔹 Configura Swagger
+// 🔹 Configure Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

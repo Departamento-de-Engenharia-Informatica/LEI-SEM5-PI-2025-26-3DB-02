@@ -12,14 +12,7 @@
         /// <summary>
         /// Unique identifier of the entity.
         /// </summary>
-        public TId Id { get; protected set; }
-
-        /// Protected parameterless constructor.
-        ///  Used mainly by ORMs (like EF Core) when materializing entities from the database.
-        ///  It allows the framework to create an entity without explicitly providing an ID.
-        protected Entity()
-        {
-        }
+        public TId Id { get; }
 
         ///  Protected constructor that requires an ID.
         ///  Ensures that every entity has a valid identifier when created manually in the domain code.
@@ -32,18 +25,18 @@
         /// <summary>
         /// Returns true if the entity does not have an ID assigned yet.
         /// </summary>
-        public bool IsTransient()
+        private bool IsTransient()
             => Id == null;
 
         /// <summary>
         /// Standard equality override (compares entities by ID and type).
         /// </summary>
-        public override bool Equals(object obj) => Equals(obj as Entity<TId>);
+        public override bool Equals(object? obj) => Equals(obj as Entity<TId>);
 
         /// <summary>
         /// Equality logic for entities.
         /// </summary>
-        public bool Equals(Entity<TId> other)
+        public bool Equals(Entity<TId>? other)
         {
             if (other is null) return false;
             if (ReferenceEquals(this, other)) return true;

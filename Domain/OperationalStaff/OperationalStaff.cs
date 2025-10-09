@@ -5,7 +5,6 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.OperationalStaff
 {
-    
     /// <summary>
     /// Represents an operational staff member within the port management system.
     /// - Aggregate Root identified by a strongly-typed mecanographic number.
@@ -14,57 +13,52 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
     ///   * OutOfService requires an unavailability window
     ///   * Unavailable may optionally have an unavailability window
     /// </summary>
-    public sealed class OperationalStaff : AggregateRoot<MecanographicNumber>
+    public sealed class OperationalStaff : IAggregateRoot<MecanographicNumber>
     {
-        /// <summary>
-        /// Full name of the operational staff member.
-        /// </summary>
-        public Name Name { get; private set; }
-        
-        /// <summary>
-        /// Staff member's phone number.
-        /// </summary>
+        /// <summary>Aggregate identifier (mecanographic number).</summary>
+        public MecanographicNumber Id { get; private set; }
+
+        /// <summary>Full name of the operational staff member.</summary>
+        private Name Name { get; set; }
+
+        /// <summary>Staff member's phone number.</summary>
         public PhoneNumber PhoneNumber { get; private set; }
-        
-        /// <summary>
-        /// Staff member's email.
-        /// </summary>
+
+        /// <summary>Staff member's email address.</summary>
         public Email Email { get; private set; }
-        
-        /// <summary>
-        /// Active status (true = active, false = inactive).
-        /// </summary>
-        public bool Active { get; private set; }
-        
-        /// <summary>
-        /// Current availability type (Active, Unavailable, OutOfService).
-        /// </summary>
-        public AvailabilityType Availability { get; private set; }
-        
+
+        /// <summary>Active status (true = active, false = inactive).</summary>
+        private bool Active { get; set; }
+
+        /// <summary>Current availability type (Active, Unavailable, OutOfService).</summary>
+        private AvailabilityType Availability { get; set; }
+
         /// <summary>
         /// Collection of unavailability windows.
         /// - Mandatory if Availability is OutOfService.
         /// - Optional if Availability is Unavailable.
         /// </summary>
-        private readonly List<UnavailabilityWindow> _unavailabilityWindows = new(); 
+        private readonly List<UnavailabilityWindow> _unavailabilityWindows = new();
         public IReadOnlyCollection<UnavailabilityWindow> UnavailabilityWindows => _unavailabilityWindows.AsReadOnly();
-    
-        /// <summary>
-        /// Collection of shifts assigned to the staff member.
-        /// </summary>
+
+        /// <summary>Collection of shifts assigned to the staff member.</summary>
         private readonly List<Shift> _shifts = new();
         public IReadOnlyCollection<Shift> Shifts => _shifts.AsReadOnly();
 
-        /// <summary>
-        /// Collection of qualifications assigned to the staff member.
-        /// </summary>
+        /// <summary>Collection of qualifications assigned to the staff member.</summary>
         private readonly List<Qualification> _qualifications = new();
         public IReadOnlyCollection<Qualification> Qualifications => _qualifications.AsReadOnly();
-        
+
         /// <summary>
-        /// Constructor to create a new operational staff member.
+        /// Creates a new operational staff member.
         /// </summary>
-        public OperationalStaff(MecanographicNumber id, Name name, PhoneNumber phone, Email email, bool active, AvailabilityType availability)
+        public OperationalStaff(
+            MecanographicNumber id,
+            Name name,
+            PhoneNumber phone,
+            Email email,
+            bool active,
+            AvailabilityType availability)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
             Name = name ?? throw new ArgumentNullException(nameof(name));
@@ -73,9 +67,11 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             Active = active;
             Availability = availability;
         }
-        
+
+        // ---------------- Availability ----------------
+
         /// <summary>
-        /// Update the availability type and handle unavailability windows.
+        /// Updates the availability type and handles unavailability windows.
         /// </summary>
         public void UpdateAvailability(AvailabilityType newAvailability, UnavailabilityWindow? window = null)
         {
@@ -96,30 +92,23 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
                     _unavailabilityWindows.Clear();
                     _unavailabilityWindows.Add(window);
                     break;
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(newAvailability), "Invalid availability type.");
             }
 
             Availability = newAvailability;
         }
-        
-        /// <summary>
-        /// Marks the staff member as inactive (not deleted, just unavailable for scheduling).
-        /// </summary>
-        public void Deactivate()
-        {
-            Active = false;
-        }
-        
-        /// <summary>
-        /// Reactivates the staff member.
-        /// </summary>
-        public void Activate()
-        {
-            Active = true;
-        }
 
-        /// <summary>
-        /// Update contact information.
-        /// </summary>
+        // ---------------- Activation / Contact ----------------
+
+        /// <summary>Marks the staff member as inactive (not deleted, just unavailable for scheduling).</summary>
+        public void Deactivate() => Active = false;
+
+        /// <summary>Reactivates the staff member.</summary>
+        public void Activate() => Active = true;
+
+        /// <summary>Updates contact information.</summary>
         public void UpdateContactInfo(Name name, PhoneNumber phone, Email email)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
@@ -127,31 +116,33 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             Email = email ?? throw new ArgumentNullException(nameof(email));
         }
 
-        /// <summary>
-        /// Add a shift to the staff member.
-        /// </summary>
+        // ---------------- Shifts & Qualifications ----------------
+
+        /// <summary>Adds a shift to the staff member.</summary>
         public void AddShift(Shift shift)
         {
-            if (shift == null) throw new ArgumentNullException(nameof(shift));
+            ArgumentNullException.ThrowIfNull(shift);
             _shifts.Add(shift);
         }
 
-        /// <summary>
-        /// Add a qualification to the staff member.
-        /// </summary>
+        /// <summary>Adds a qualification to the staff member.</summary>
         public void AddQualification(Qualification qualification)
         {
-            if (qualification == null) throw new ArgumentNullException(nameof(qualification));
+            ArgumentNullException.ThrowIfNull(qualification);
+            if (_qualifications.Any(q => q.Id.Equals(qualification.Id)))
+                throw new InvalidOperationException("Qualification already assigned to this staff member.");
             _qualifications.Add(qualification);
         }
 
-        /// <summary>
-        /// Remove a qualification from the staff member.
-        /// </summary>
+        /// <summary>Removes a qualification from the staff member.</summary>
         public void RemoveQualification(Qualification qualification)
         {
-            if (qualification == null) throw new ArgumentNullException(nameof(qualification));
-            _qualifications.Remove(qualification);
+            ArgumentNullException.ThrowIfNull(qualification);
+            _qualifications.RemoveAll(q => q.Id.Equals(qualification.Id));
         }
+
+        /// <summary>Returns a string representation of the staff member.</summary>
+        public override string ToString()
+            => $"{Id.AsString()} - {Name} ({Availability}) | Active={Active}";
     }
 }

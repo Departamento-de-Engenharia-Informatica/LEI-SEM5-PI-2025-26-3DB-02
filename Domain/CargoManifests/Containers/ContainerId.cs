@@ -9,7 +9,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
     /// - Follows the format: 4 letters (owner) + 6 digits (serial) + 1 digit (check digit)
     /// - This class is a strongly-typed EntityId with built-in validation
     /// </summary>
-    public sealed class ContainerId : EntityId
+    public sealed partial class ContainerId : EntityId
     {
         /// <summary>
         /// Regular expression to validate the basic ISO 6346 format:
@@ -17,7 +17,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// - 7 digits (6 serial + 1 check digit)
         /// </summary>
         private static readonly Regex Iso6346Regex =
-            new(@"^[A-Z]{4}\d{7}$", RegexOptions.Compiled);
+            MyRegex();
 
         /// <summary>
         /// Public constructor. Will validate the format and check digit automatically.
@@ -48,10 +48,8 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
                 throw new ArgumentException("ContainerId must match ISO 6346: 4 letters + 7 digits.", nameof(text));
 
             // Validate check digit according to ISO 6346 algorithm
-            if (!HasValidCheckDigit(normalized))
-                throw new ArgumentException("ContainerId has invalid ISO 6346 check digit.", nameof(text));
-
-            return normalized;
+            return !HasValidCheckDigit(normalized) ? throw new ArgumentException("ContainerId has invalid ISO 6346 check digit.",
+                nameof(text)) : normalized;
         }
 
         /// <summary>
@@ -109,5 +107,19 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
                 _ => throw new ArgumentException($"Invalid ISO 6346 character: '{c}'")
             };
         }
+
+        /// <summary>
+        /// Compiled regular expression used to validate an IMO number.
+        /// </summary>
+        /// <remarks>
+        /// Pattern explanation:
+        /// - <c>^[A-Z]{4}</c> → exactly 4 uppercase letters (e.g., "ABCD")  
+        /// - <c>\d{7}$</c> → followed by exactly 7 digits (e.g., "1234567")  
+        /// 
+        /// Example of a valid IMO code: <c>ABCD1234567</c>
+        /// </remarks>
+        /// <returns>A compiled regular expression for IMO validation.</returns>
+        [GeneratedRegex(@"^[A-Z]{4}\d{7}$", RegexOptions.Compiled)]
+        private static partial Regex MyRegex();
     }
 }

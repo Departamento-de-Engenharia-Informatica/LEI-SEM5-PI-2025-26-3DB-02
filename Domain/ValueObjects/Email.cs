@@ -9,14 +9,14 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
     /// - Validated using a simple and practical regex
     /// - Equality is case-insensitive
     /// </summary>
-    public sealed class Email : IValueObject, IEquatable<Email>
+    public sealed partial class Email : IValueObject, IEquatable<Email>
     {
         /// <summary>
         /// Regular expression used for validating email addresses.
         /// Matches typical formats like "user@example.com".
         /// </summary>
-        private static readonly Regex VALID_EMAIL_REGEX =
-            new(@"^[^\s@]+@[^\s@]+\.[^\s@]+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex ValidEmailRegex =
+            MyRegex();
 
         /// <summary>
         /// Email address value.
@@ -33,7 +33,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             if (string.IsNullOrWhiteSpace(address))
                 throw new ArgumentException("Email is required.", nameof(address));
 
-            if (!VALID_EMAIL_REGEX.IsMatch(address))
+            if (!ValidEmailRegex.IsMatch(address))
                 throw new ArgumentException($"Invalid email format: {address}", nameof(address));
 
             Address = address.Trim();
@@ -57,8 +57,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(IValueObject? other)
         {
-            if (other is not Email o) return false;
-            return Equals(o);
+            return other is Email o && Equals(o);
         }
 
         /// <summary>
@@ -67,8 +66,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(Email? other)
         {
-            if (other is null) return false;
-            return string.Equals(Address, other.Address, StringComparison.OrdinalIgnoreCase);
+            return other is not null && string.Equals(Address, other.Address, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -95,5 +93,23 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// Returns the email address as a string.
         /// </summary>
         public override string ToString() => Address;
+        
+        /// <summary>
+        /// Compiled regular expression used to validate an email address.
+        /// </summary>
+        /// <remarks>
+        /// Pattern explanation:
+        /// - <c>^[^\s@]+</c> → one or more characters that are not whitespace or '@' (local part)  
+        /// - <c>@</c> → literal '@' symbol  
+        /// - <c>[^\s@]+</c> → one or more valid domain characters (no spaces or '@')  
+        /// - <c>\.</c> → literal dot separating domain and TLD  
+        /// - <c>[^\s@]+$</c> → one or more valid characters for the top-level domain  
+        ///
+        /// This regex is compiled and case-insensitive (<see cref="RegexOptions.IgnoreCase"/>),
+        /// and uses the <c>"pt-PT"</c> culture for processing.
+        /// </remarks>
+        /// <returns>A compiled, case-insensitive regex for validating email addresses.</returns>
+        [GeneratedRegex(@"^[^\s@]+@[^\s@]+\.[^\s@]+$", RegexOptions.IgnoreCase | RegexOptions.Compiled, "pt-PT")]
+        private static partial Regex MyRegex();
     }
 }

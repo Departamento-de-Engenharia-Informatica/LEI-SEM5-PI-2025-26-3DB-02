@@ -1,21 +1,22 @@
 using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;      
-using APBA_PortManagementAPI.Domain.Shared;              
-using APBA_PortManagementAPI.Domain.ValueObjects;        
-                                                        
+using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
+
 namespace APBA_PortManagementAPI.Domain.VesselVisits
 {
     /// <summary>
     /// Vessel Visit aggregate root.
     /// - Identified by a strong-typed string ID.
-    /// - Tracks ETA/ETD, status, special requirements and optional justification.
-    /// - Holds CrewInformation and Crew members.
-    /// - Holds a list of CargoManifests (can be > 1).
-    /// - May reference an associated Dock when APPROVED.
+    /// - Tracks ETA/ETD, status, requirements, crew and manifests.
+    /// - May reference a Dock when APPROVED.
     /// </summary>
-    public sealed class VesselVisit : AggregateRoot<StringId<VesselVisit>>
+    public sealed class VesselVisit : IAggregateRoot<StringId<VesselVisit>>
     {
+        /// <summary>Aggregate identifier.</summary>
+        public StringId<VesselVisit> Id { get; private set; }
+
         /// <summary>Estimated Time of Arrival.</summary>
         private DateTime ETA { get; set; }
 
@@ -23,12 +24,12 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         private DateTime ETD { get; set; }
 
         /// <summary>Free text for special requirements (e.g., reefer points, pilots).</summary>
-        public string? SpecialRequirements { get; set; }
+        public string? SpecialRequirements { get; private set; }
 
         /// <summary>Justification text required when Status == REJECTED.</summary>
         private string? Justification { get; set; }
 
-        /// <summary>Current status in the lifecycle (IN_PROGRESS, SUBMITTED, APPROVED, REJECTED, CANCELLED).</summary>
+        /// <summary>Current status in the lifecycle.</summary>
         private Status Status { get; set; }
 
         /// <summary>Associated dock (only when APPROVED).</summary>
@@ -50,7 +51,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public VesselVisit(string id, DateTime eta, DateTime etd, string? specialRequirements = null)
         {
-            this.Id = new StringId<VesselVisit>(id ?? throw new ArgumentNullException(nameof(id)));
+            Id = new StringId<VesselVisit>(id ?? throw new ArgumentNullException(nameof(id)));
             SetSchedule(eta, etd);
             SpecialRequirements = string.IsNullOrWhiteSpace(specialRequirements) ? null : specialRequirements.Trim();
             Status = Status.InProgress;
@@ -58,9 +59,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
 
         // ---------------- Schedule & basic updates ----------------
 
-        /// <summary>
-        /// Updates ETA/ETD with validation (ETD must be >= ETA).
-        /// </summary>
+        /// <summary>Updates ETA/ETD with validation (ETD must be >= ETA).</summary>
         private void SetSchedule(DateTime eta, DateTime etd)
         {
             if (etd < eta) throw new ArgumentException("ETD cannot be earlier than ETA.", nameof(etd));
@@ -68,38 +67,29 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             ETD = etd;
         }
 
-        /// <summary>
-        /// Replaces special requirements text.
-        /// </summary>
+        /// <summary>Replaces special requirements text.</summary>
         public void PutSpecialRequirements(string? text)
             => SpecialRequirements = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
         // ---------------- Crew ----------------
 
-        /// <summary>
-        /// Sets/replace the crew information and validates security policy if cargo is dangerous.
-        /// </summary>
+        /// <summary>Sets/replaces crew information and enforces security policy if needed.</summary>
         public void PutCrewInformation(CrewInformation info)
         {
             CrewInformation = info ?? throw new ArgumentNullException(nameof(info));
-            // if any manifest is dangerous/hazmat, enforce crew security policy
             if (HasDangerousCargo())
-                CrewInformation.EnsureSecurityPolicy(cargoIsDangerous: HasDangerousCargo());
+                CrewInformation.EnsureSecurityPolicy(cargoIsDangerous: true);
         }
 
-        /// <summary>
-        /// Adds or replaces a crew member by identity (CitizenId).
-        /// </summary>
+        /// <summary>Adds or replaces a crew member by identity.</summary>
         public void AddOrReplaceCrewMember(CrewMember member)
         {
-            if (member is null) throw new ArgumentNullException(nameof(member));
+            ArgumentNullException.ThrowIfNull(member);
             var idx = _crew.FindIndex(m => m.Id == member.Id);
             if (idx >= 0) _crew[idx] = member; else _crew.Add(member);
         }
 
-        /// <summary>
-        /// Removes a crew member by CitizenId (no-op if not found).
-        /// </summary>
+        /// <summary>Removes a crew member by CitizenId (no-op if not found).</summary>
         public void RemoveCrewMember(CitizenId citizenId)
         {
             if (citizenId is null) return;
@@ -108,34 +98,27 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
 
         // ---------------- Cargo manifests ----------------
 
-        /// <summary>
-        /// Adds a manifest or replaces it if one with the same ID already exists.
-        /// </summary>
+        /// <summary>Adds a manifest or replaces it if one with the same ID already exists.</summary>
         public void AddOrReplaceManifest(CargoManifest manifest)
         {
-            if (manifest is null) throw new ArgumentNullException(nameof(manifest));
+            ArgumentNullException.ThrowIfNull(manifest);
             var idx = _manifests.FindIndex(m => m.Id == manifest.Id);
             if (idx >= 0) _manifests[idx] = manifest; else _manifests.Add(manifest);
 
-            // If cargo becomes dangerous, ensure crew security policy (if crew info exists).
             if (CrewInformation is not null && HasDangerousCargo())
                 CrewInformation.EnsureSecurityPolicy(cargoIsDangerous: true);
         }
 
-        /// <summary>
-        /// Removes a manifest by ID (no-op if not found).
-        /// </summary>
+        /// <summary>Removes a manifest by ID (no-op if not found).</summary>
         public void RemoveManifest(StringId<CargoManifest> manifestId)
         {
             _manifests.RemoveAll(m => m.Id == manifestId);
         }
 
-        /// <summary>
-        /// Replaces the entire cargo manifests list (must be unique by ID).
-        /// </summary>
+        /// <summary>Replaces the entire cargo manifests list (IDs must be unique).</summary>
         public void ReplaceManifests(IEnumerable<CargoManifest> manifests)
         {
-            if (manifests is null) throw new ArgumentNullException(nameof(manifests));
+            ArgumentNullException.ThrowIfNull(manifests);
             var list = manifests.ToList();
             if (list.Any(m => m is null))
                 throw new ArgumentException("CargoManifests cannot contain nulls.", nameof(manifests));
@@ -149,18 +132,13 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 CrewInformation.EnsureSecurityPolicy(cargoIsDangerous: true);
         }
 
-        /// <summary>
-        /// Returns true if any attached manifest is dangerous or HAZMAT.
-        /// </summary>
+        /// <summary>Returns true if any attached manifest is dangerous/HAZMAT.</summary>
         private bool HasDangerousCargo()
             => _manifests.Any(m => m.IsDangerousOrHazardous());
 
         // ---------------- Workflow: submit / approve / reject ----------------
 
-        /// <summary>
-        /// Submits the visit for review (from IN_PROGRESS to SUBMITTED).
-        /// Requires at least one cargo manifest.
-        /// </summary>
+        /// <summary>Submits the visit for review (IN_PROGRESS → SUBMITTED).</summary>
         public void Submit()
         {
             if (Status != Status.InProgress)
@@ -169,25 +147,22 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             ValidateBeforeSubmit();
 
             Status = Status.Submitted;
-            Justification = null; // clear previous rejection if any
+            Justification = null;
         }
 
-        /// <summary>
-        /// Approves the visit and associates a dock (from SUBMITTED to APPROVED).
-        /// </summary>
+        /// <summary>Approves the visit and associates a dock (SUBMITTED → APPROVED).</summary>
         public void Approve(StringId<Dock> dockId)
         {
             if (Status != Status.Submitted)
                 throw new InvalidOperationException("Only SUBMITTED visits can be approved.");
+
             AssignedDock = dockId ?? throw new ArgumentNullException(nameof(dockId));
             Status = Status.Approved;
 
             EnsureStateInvariants();
         }
 
-        /// <summary>
-        /// Rejects the visit with justification (from SUBMITTED to REJECTED).
-        /// </summary>
+        /// <summary>Rejects the visit with justification (SUBMITTED → REJECTED).</summary>
         public void Reject(string justification)
         {
             if (Status != Status.Submitted)
@@ -202,9 +177,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             EnsureStateInvariants();
         }
 
-        /// <summary>
-        /// Cancels the visit (allowed from IN_PROGRESS or SUBMITTED).
-        /// </summary>
+        /// <summary>Cancels the visit (allowed from IN_PROGRESS or SUBMITTED).</summary>
         public void Cancel(string? reason = null)
         {
             if (Status != Status.InProgress && Status != Status.Submitted)
@@ -218,10 +191,10 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         // ---------------- Validation helpers ----------------
 
         /// <summary>
-        /// Validations to run before submitting:
-        /// - Must have at least one manifest.
-        /// - If any manifest is dangerous/hazmat and crew info exists, security officers are required.
-        /// - ETD must be >= ETA (already enforced by SetSchedule).
+        /// Validations before submit:
+        /// - Must have at least one manifest
+        /// - If any manifest is dangerous and crew info exists, officers are required
+        /// - ETD ≥ ETA (enforced in SetSchedule)
         /// </summary>
         private void ValidateBeforeSubmit()
         {
@@ -233,22 +206,30 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         }
 
         /// <summary>
-        /// Ensures state-dependent invariants:
+        /// Ensures state-dependent invariants.
         /// - APPROVED requires AssignedDock
         /// - REJECTED requires Justification
         /// </summary>
         private void EnsureStateInvariants()
         {
-            if (Status == Status.Approved && AssignedDock is null)
-                throw new InvalidOperationException("Approved visit must have an assigned dock.");
-            if (Status == Status.Rejected && string.IsNullOrWhiteSpace(Justification))
-                throw new InvalidOperationException("Rejected visit must have a justification.");
+            switch (Status)
+            {
+                case Status.Approved when AssignedDock is null:
+                    throw new InvalidOperationException("Approved visit must have an assigned dock.");
+                case Status.Rejected when string.IsNullOrWhiteSpace(Justification):
+                    throw new InvalidOperationException("Rejected visit must have a justification.");
+                case Status.InProgress:
+                case Status.Submitted:
+                case Status.Cancelled:
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException();
+            }
         }
 
-        /// <summary>
-        /// String representation for a vessel visit notification.
-        /// </summary>
+        /// <summary>Readable string for notifications/logging.</summary>
         public override string ToString()
-            => $"{Id.AsString()} [{Status}] ETA {ETA:yyyy-MM-dd HH:mm} ETD {ETD:yyyy-MM-dd HH:mm} Dock={AssignedDock?.AsString() ?? "-"} Manifests={_manifests.Count}";
+            => $"{Id.AsString()} [{Status}] ETA {ETA:yyyy-MM-dd HH:mm} ETD {ETD:yyyy-MM-dd HH:mm} " +
+               $"Dock={(AssignedDock?.AsString() ?? "-")} Manifests={_manifests.Count}";
     }
 }

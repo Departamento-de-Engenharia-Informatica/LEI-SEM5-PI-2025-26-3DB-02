@@ -63,8 +63,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(IValueObject? other)
         {
-            if (other is not VesselDimension o) return false;
-            return Equals(o);
+            return other is VesselDimension o && Equals(o);
         }
 
         /// <summary>

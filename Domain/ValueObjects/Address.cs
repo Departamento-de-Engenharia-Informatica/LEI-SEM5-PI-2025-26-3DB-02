@@ -69,8 +69,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(IValueObject? other)
         {
-            if (other is not Address o) return false;
-            return Equals(o);
+            return other is Address o && Equals(o);
         }
 
         /// <summary>
@@ -139,10 +138,8 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         private static string ValidateNonEmpty(string value, string fieldName)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                throw new ArgumentException($"{fieldName} cannot be null or blank.", fieldName);
-
-            return value.Trim();
+            return string.IsNullOrWhiteSpace(value) ? throw new ArgumentException($"{fieldName} cannot be null or blank.",
+                fieldName) : value.Trim();
         }
 
         /// <summary>
@@ -162,7 +159,8 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             if (postalCodePatterns.TryGetValue(country, out var regex))
             {
                 if (!regex.IsMatch(postalCode))
-                    throw new ArgumentException($"Invalid postal code format for {country}. Expected {GetExpectedFormatDescription(country)}");
+                    throw new ArgumentException($"Invalid postal code format for {country}. " +
+                                                $"Expected {GetExpectedFormatDescription(country)}");
             }
             else
             {

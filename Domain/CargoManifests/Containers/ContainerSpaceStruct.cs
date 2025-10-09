@@ -45,8 +45,8 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// <summary>
         /// Factory method for creating a container position.
         /// </summary>
-        public static ContainerSpaceStruct Create(float row, float bay, float tier)
-            => new(row, bay, tier);
+        public static ContainerSpaceStruct Create(float row, float bay, float tier) =>
+            new(row, bay, tier);
 
         /// <summary>
         /// Defines the values used for equality.
@@ -63,8 +63,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// </summary>
         public bool Equals(IValueObject? other)
         {
-            if (other is not ContainerSpaceStruct o) return false;
-            return Equals(o);
+            return other is ContainerSpaceStruct o && Equals(o);
         }
 
         /// <summary>

@@ -55,8 +55,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(IValueObject? other)
         {
-            if (other is not TeuCapacity o) return false;
-            return Equals(o);
+            return other is TeuCapacity o && Equals(o);
         }
 
         /// <summary>
@@ -64,8 +63,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(TeuCapacity? other)
         {
-            if (other is null) return false;
-            return Capacity.Equals(other.Capacity);
+            return other is not null && Capacity.Equals(other.Capacity);
         }
 
         /// <summary>

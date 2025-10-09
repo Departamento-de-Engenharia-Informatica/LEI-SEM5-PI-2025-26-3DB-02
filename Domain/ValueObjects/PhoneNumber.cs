@@ -8,13 +8,13 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
     /// - Immutable after creation
     /// - Validated using a simple international phone number pattern
     /// </summary>
-    public sealed class PhoneNumber : IValueObject, IEquatable<PhoneNumber>
+    public sealed partial class PhoneNumber : IValueObject, IEquatable<PhoneNumber>
     {
         /// <summary>
         /// Regular expression for validating phone numbers.
         /// Allows optional '+' and 9–15 digits.
         /// </summary>
-        private static readonly Regex VALID_PHONE_REGEX = new(@"^\+?\d{9,15}$", RegexOptions.Compiled);
+        private static readonly Regex ValidPhoneRegex = MyRegex();
 
         /// <summary>
         /// Phone number string value.
@@ -26,14 +26,14 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         /// <param name="number">Phone number in international format (e.g., "+351912345678").</param>
         /// <exception cref="ArgumentException">Thrown if the number is null, empty, or invalid.</exception>
-        public PhoneNumber(string number)
+        private PhoneNumber(string number)
         {
             if (string.IsNullOrWhiteSpace(number))
                 throw new ArgumentException("Phone number is required.", nameof(number));
 
             number = number.Trim();
 
-            if (!VALID_PHONE_REGEX.IsMatch(number))
+            if (!ValidPhoneRegex.IsMatch(number))
                 throw new ArgumentException($"Invalid phone number format: {number}", nameof(number));
 
             Number = number;
@@ -57,8 +57,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(IValueObject? other)
         {
-            if (other is not PhoneNumber o) return false;
-            return Equals(o);
+            return other is PhoneNumber o && Equals(o);
         }
 
         /// <summary>
@@ -66,8 +65,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public bool Equals(PhoneNumber? other)
         {
-            if (other is null) return false;
-            return string.Equals(Number, other.Number, StringComparison.Ordinal);
+            return other is not null && string.Equals(Number, other.Number, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -94,5 +92,26 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// Returns the phone number as a string.
         /// </summary>
         public override string ToString() => Number;
+        
+        /// <summary>
+        /// Compiled regular expression used to validate international phone numbers.
+        /// </summary>
+        /// <remarks>
+        /// Pattern explanation:
+        /// - <c>^\+?</c> → optional leading '+' for international format  
+        /// - <c>\d{9,15}</c> → 9 to 15 digits (no spaces or separators allowed)  
+        /// - <c>$</c> → end of string  
+        ///
+        /// This pattern matches plain numeric phone numbers such as:
+        /// <list type="bullet">
+        ///   <item><description><c>912345678</c> (national)</description></item>
+        ///   <item><description><c>+351912345678</c> (international)</description></item>
+        /// </list>
+        ///
+        /// The regex is compiled for performance using <see cref="RegexOptions.Compiled"/>.
+        /// </remarks>
+        /// <returns>A compiled regex for validating international numeric phone numbers.</returns>
+        [GeneratedRegex(@"^\+?\d{9,15}$", RegexOptions.Compiled)]
+        private static partial Regex MyRegex();
     }
 }

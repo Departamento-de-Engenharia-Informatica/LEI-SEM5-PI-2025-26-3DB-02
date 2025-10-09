@@ -8,23 +8,21 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
     /// - Immutable and validated.
     /// - Equality based on canonical "firstname lastname" format (lowercase, single space).
     /// </summary>
-    public sealed class Name : EntityId
+    public sealed partial class Name : EntityId
     {
         /// <summary>
         /// Regex to validate first and last names.
         /// - Must start with a letter.
         /// - Can include letters, spaces, apostrophes, commas, periods, or dashes.
         /// </summary>
-        private static readonly Regex VALID_NAME_REGEX =
-            new(@"^[\p{L}\p{M}\p{Nl}][\p{L}\p{M}\p{Nl} ',.\-]*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex ValidNameRegex =
+            MyRegex();
         
         /// <summary>
         /// Creates a new Name from first and last name.
         /// </summary>
         public Name(string firstName, string lastName)
             : base($"{firstName} {lastName}") { }
-        
-        private Name() : base() { }
         
         /// <summary>
         /// Creates a new Name from a full name string.
@@ -48,14 +46,12 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             var first = parts[0];
             var last = parts[^1];
 
-            if (!VALID_NAME_REGEX.IsMatch(first))
+            if (!ValidNameRegex.IsMatch(first))
                 throw new ArgumentException($"Invalid first name: {first}", nameof(text));
 
-            if (!VALID_NAME_REGEX.IsMatch(last))
-                throw new ArgumentException($"Invalid last name: {last}", nameof(text));
-
-            // Canonical value: lowercase, single space
-            return $"{first.ToLowerInvariant()} {last.ToLowerInvariant()}";
+            return !ValidNameRegex.IsMatch(last) ? throw new ArgumentException($"Invalid last name: {last}", nameof(text)) :
+                // Canonical value: lowercase, single space
+                $"{first.ToLowerInvariant()} {last.ToLowerInvariant()}";
         }
 
         /// <summary>
@@ -98,12 +94,13 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         private static string NormalizeSpaces(string s)
         {
             var sb = new System.Text.StringBuilder(s.Length);
-            bool prevSpace = false;
+            var prevSpace = false;
             foreach (var ch in s)
             {
                 if (char.IsWhiteSpace(ch))
                 {
-                    if (!prevSpace) { sb.Append(' '); prevSpace = true; }
+                    if (prevSpace) continue;
+                    sb.Append(' '); prevSpace = true;
                 }
                 else { sb.Append(ch); prevSpace = false; }
             }
@@ -128,5 +125,22 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             if (string.IsNullOrEmpty(s)) return s;
             return char.ToUpperInvariant(s[0]) + (s.Length > 1 ? s[1..] : "");
         }
+
+        /// <summary>
+        /// Compiled, case-insensitive regular expression used to validate personal or entity names.
+        /// </summary>
+        /// <remarks>
+        /// Pattern explanation:
+        /// - <c>^[\p{L}\p{M}\p{Nl}]</c> → the name must start with a letter, a combining mark, or a letter number  
+        /// - <c>[\p{L}\p{M}\p{Nl} ',.\-]*</c> → may contain additional letters, accents, spaces, apostrophes, commas, periods, or hyphens  
+        /// - <c>$</c> → end of string  
+        ///
+        /// This pattern allows accented characters (Unicode letters) and common punctuation used in names.  
+        /// It is compiled and case-insensitive (<see cref="RegexOptions.IgnoreCase"/>),  
+        /// using the <c>"pt-PT"</c> culture for locale-aware behavior.
+        /// </remarks>
+        /// <returns>A compiled regex that validates typical Portuguese or international personal names.</returns>
+        [GeneratedRegex(@"^[\p{L}\p{M}\p{Nl}][\p{L}\p{M}\p{Nl} ',.\-]*$", RegexOptions.IgnoreCase | RegexOptions.Compiled, "pt-PT")]
+        private static partial Regex MyRegex();
     }
 }

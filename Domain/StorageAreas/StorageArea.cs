@@ -5,41 +5,31 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 namespace APBA_PortManagementAPI.Domain.StorageAreas
 {
     /// <summary>
-    /// Storage Area aggregate (e.g., yard or warehouse).
-    /// - Aggregate Root identified by a strongly-typed string ID.
-    /// - Has a strongly-typed string ID.
+    /// Storage Area aggregate root (e.g., yard or warehouse).
+    /// - Identified by a strongly-typed string ID.
     /// - Tracks capacity and occupancy in TEUs.
     /// - Includes location and optional complementary info.
     /// </summary>
-    public sealed class StorageArea : AggregateRoot<StringId<StorageArea>>
+    public sealed class StorageArea : IAggregateRoot<StringId<StorageArea>>
     {
-        /// <summary>
-        /// Type of storage area (YARD or WAREHOUSE).
-        /// </summary>
+        /// <summary>Aggregate identifier.</summary>
+        public StringId<StorageArea> Id { get; private set; }
+
+        /// <summary>Type of storage area (YARD or WAREHOUSE).</summary>
         public StorageType Type { get; private set; }
 
-        /// <summary>
-        /// Maximum TEU capacity this storage area can hold.
-        /// </summary>
+        /// <summary>Maximum TEU capacity this storage area can hold.</summary>
         public TeuCapacity MaximumCapacity { get; private set; }
 
-        /// <summary>
-        /// Current TEU occupancy.
-        /// </summary>
+        /// <summary>Current TEU occupancy.</summary>
         public TeuCapacity CurrentOccupancy { get; private set; }
 
-        /// <summary>
-        /// Optional complementary info or notes.
-        /// </summary>
+        /// <summary>Optional complementary info or notes.</summary>
         public string? ComplementaryInformation { get; private set; }
 
-        /// <summary>
-        /// Physical location of the storage area (terminal + berth).
-        /// </summary>
+        /// <summary>Physical location of the storage area (terminal + berth).</summary>
         public Location Location { get; private set; }
-        
-        private StorageArea() : base() { } // For EF Core
-        
+
         /// <summary>
         /// Creates a new StorageArea with all required values.
         /// </summary>
@@ -73,38 +63,40 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
             TeuCapacity currentOccupancy,
             Location location,
             string? complementaryInformation = null)
-            => new(new StringId<StorageArea>(id), type, maximumCapacity, currentOccupancy, location,
-                complementaryInformation);
+            => new(
+                new StringId<StorageArea>(id),
+                type,
+                maximumCapacity,
+                currentOccupancy,
+                location,
+                complementaryInformation
+            );
 
-        /// <summary>
-        /// Updates the maximum capacity.
-        /// </summary>
+        // ---------------- Updates ----------------
+
+        /// <summary>Updates the maximum capacity.</summary>
         public void UpdateMaximumCapacity(TeuCapacity newMax)
         {
             MaximumCapacity = newMax ?? throw new ArgumentNullException(nameof(newMax));
             EnsureOccupancyNotExceedingCapacity();
         }
 
-        /// <summary>
-        /// Updates the current occupancy.
-        /// </summary>
+        /// <summary>Updates the current occupancy.</summary>
         public void UpdateOccupancy(TeuCapacity newOcc)
         {
             CurrentOccupancy = newOcc ?? throw new ArgumentNullException(nameof(newOcc));
             EnsureOccupancyNotExceedingCapacity();
         }
 
-        /// <summary>
-        /// Updates the location.
-        /// </summary>
+        /// <summary>Updates the location.</summary>
         public void UpdateLocation(Location newLocation)
             => Location = newLocation ?? throw new ArgumentNullException(nameof(newLocation));
 
-        /// <summary>
-        /// Updates complementary information.
-        /// </summary>
+        /// <summary>Updates complementary information.</summary>
         public void UpdateComplementaryInformation(string? info)
             => ComplementaryInformation = string.IsNullOrWhiteSpace(info) ? null : info.Trim();
+
+        // ---------------- Validation ----------------
 
         /// <summary>
         /// Ensures that occupancy is within valid bounds.
