@@ -16,7 +16,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Shared
     /// are automatically converted to <see cref="string"/> when stored in the database,
     /// and back into their strongly-typed equivalents when retrieved.
     /// </remarks>
-    public class StronglyEntityIdValueConverterSelector : ValueConverterSelector
+    public abstract class StronglyEntityIdValueConverterSelector : ValueConverterSelector
     {
         /// <summary>
         /// Cache of created converters, to avoid repeated reflection-based construction.
@@ -28,7 +28,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Shared
         /// Initializes a new instance of the <see cref="StronglyEntityIdValueConverterSelector"/> class.
         /// </summary>
         /// <param name="dependencies">Dependencies required by the EF Core <see cref="ValueConverterSelector"/>.</param>
-        public StronglyEntityIdValueConverterSelector(ValueConverterSelectorDependencies dependencies)
+        protected StronglyEntityIdValueConverterSelector(ValueConverterSelectorDependencies dependencies)
             : base(dependencies)
         {
         }

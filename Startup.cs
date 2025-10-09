@@ -1,0 +1,199 @@
+using APBA_PortManagementAPI.Domain.Shared;
+using Microsoft.EntityFrameworkCore;
+using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Domain.Vessels;
+using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Infrastructure.Shared;
+using APBA_PortManagementAPI.Infrastructure.Vessels;
+using APBA_PortManagementAPI.Infrastructure.VesselTypes;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace APBA_PortManagementAPI
+{
+    /// <summary>
+    /// Handles the configuration and initialization of the APBA Port Management API.
+    /// </summary>
+    public class Startup
+    {
+        // Configuration Constants
+
+        /// <summary>
+        /// The name of the in-memory database used by EF Core.
+        /// </summary>
+        private const string InMemoryDatabaseName = "APBA_PortManagementDB";
+
+        /// <summary>
+        /// The OpenAPI version used for Swagger documentation.
+        /// </summary>
+        private const string SwaggerVersion = "v1";
+
+        /// <summary>
+        /// The title displayed on Swagger and ReDoc documentation UIs.
+        /// </summary>
+        private const string ApiTitle = "APBA Port Management API";
+
+        /// <summary>
+        /// Short description displayed in Swagger and ReDoc.
+        /// </summary>
+        private const string ApiDescription =
+            "API for managing operations at Autoridad Portuaria de la Bahía de Algeciras Port.";
+
+        /// <summary>
+        /// The base URL for the Swagger JSON file.
+        /// </summary>
+        private const string SwaggerJsonUrl = "/swagger/v1/swagger.json";
+
+        /// <summary>
+        /// The URL path for Swagger UI (e.g., /swagger).
+        /// </summary>
+        private const string SwaggerRoutePrefix = "swagger";
+
+        /// <summary>
+        /// The URL path for ReDoc UI (e.g., /docs).
+        /// </summary>
+        private const string ReDocRoutePrefix = "docs";
+
+        // Class Configuration
+
+        /// <summary>
+        /// Provides access to application configuration settings.
+        /// </summary>
+        private IConfiguration Configuration { get; }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Startup"/> class with the provided configuration.
+        /// </summary>
+        /// <param name="configuration">Application configuration settings provided by the host environment.</param>
+        public Startup(IConfiguration configuration)
+        {
+            Configuration = configuration;
+        }
+
+        /// <summary>
+        /// Configures all services, dependencies, and documentation tools for the API.
+        /// </summary>
+        /// <param name="services">The dependency injection container where services are registered.</param>
+        public void ConfigureServices(IServiceCollection services)
+        {
+            // Configure EF Core (using In-Memory Database)
+            services.AddDbContext<APBA_PortManagementDbContext>(opt =>
+                opt.UseInMemoryDatabase(InMemoryDatabaseName)
+                    .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+
+            // Register domain services and repositories
+            ConfigureMyServices(services);
+
+            // Register controllers (MVC endpoints)
+            services.AddControllers();
+
+            // Configure Swagger (OpenAPI specification)
+            services.AddEndpointsApiExplorer();
+            services.AddSwaggerGen(options =>
+            {
+                options.SwaggerDoc(SwaggerVersion, new Microsoft.OpenApi.Models.OpenApiInfo
+                {
+                    Title = ApiTitle,
+                    Version = SwaggerVersion,
+                    Description = ApiDescription
+                });
+            });
+        }
+
+        /// <summary>
+        /// Configures the HTTP request pipeline and enables Swagger and ReDoc UIs.
+        /// </summary>
+        /// <param name="app">Application builder that defines middleware and routing.</param>
+        /// <param name="env">Hosting environment (Development or Production).</param>
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+        {
+            // Environment-specific configuration
+            if (env.IsDevelopment())
+            {
+                app.UseDeveloperExceptionPage();
+            }
+            else
+            {
+                app.UseHsts();
+            }
+
+            // Core middleware configuration
+            app.UseHttpsRedirection();
+            app.UseRouting();
+
+            // Enables the built-in authorization middleware
+            app.UseAuthorization();
+            
+            // Generates the Swagger JSON specification dynamically at runtime
+            app.UseSwagger();
+            app.UseSwaggerUI(options =>
+            {
+                // Defines where the Swagger JSON is located
+                options.SwaggerEndpoint(SwaggerJsonUrl, $"{ApiTitle} {SwaggerVersion}");
+
+                // Defines the URL path where the Swagger UI is served (e.g., /swagger)
+                options.RoutePrefix = SwaggerRoutePrefix;
+
+                // Sets the title shown in the browser tab
+                options.DocumentTitle = $"Swagger UI - {ApiTitle}";
+            });
+
+            // ReDoc setup (static-style API documentation for end users)
+            app.UseReDoc(options =>
+            {
+                // Points ReDoc to the same OpenAPI/Swagger JSON file
+                options.SpecUrl(SwaggerJsonUrl);
+
+                // Defines the URL path where ReDoc is served (e.g., /docs)
+                options.RoutePrefix = ReDocRoutePrefix;
+
+                // Sets the title shown in the browser tab
+                options.DocumentTitle = $"ReDoc - {ApiTitle}";
+
+                // Expands HTTP 200 and 201 responses by default for readability
+                options.ExpandResponses("200,201");
+
+                // Hides the hostname from the documentation header
+                options.HideHostname();
+            });
+
+            // Reads the preferred default UI from appsettings.json or environment variables
+            var defaultUi = Configuration["ApiDocs:DefaultUi"] ?? "swagger";
+
+            // Determines which endpoint (Swagger or ReDoc) to redirect the root ("/") to
+            var rootTarget = defaultUi.Equals("docs", StringComparison.OrdinalIgnoreCase)
+                ? $"/{ReDocRoutePrefix}"
+                : $"/{SwaggerRoutePrefix}";
+            
+            // Endpoint configuration
+            app.UseEndpoints(endpoints =>
+            {
+                // Maps controller endpoints (standard API routes)
+                endpoints.MapControllers();
+
+                // Redirects the root URL ("/") automatically to the selected documentation UI
+                endpoints.MapGet("/", ctx =>
+                {
+                    ctx.Response.Redirect(rootTarget);
+                    return Task.CompletedTask;
+                });
+            });
+        }
+
+        /// <summary>
+        /// Registers domain-specific repositories and services in the dependency injection container.
+        /// </summary>
+        /// <param name="services">The dependency injection container used to register types.</param>
+        private static void ConfigureMyServices(IServiceCollection services)
+        {
+            // Unit of Work
+            services.AddTransient<IUnitOfWork, UnitOfWork>();
+
+            // Vessel services
+            services.AddTransient<IVesselRepository, VesselRepository>();
+            services.AddTransient<VesselService>();
+
+            // Vessel Type services
+            services.AddTransient<IVesselTypeRepository, VesselTypeRepository>();
+        }
+    }
+}
