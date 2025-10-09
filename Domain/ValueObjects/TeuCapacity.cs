@@ -19,7 +19,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         /// <param name="capacity">Total capacity in TEUs (must be &gt; 0).</param>
         /// <exception cref="ArgumentException">Thrown if capacity is not positive.</exception>
-        private TeuCapacity(float capacity)
+        public TeuCapacity(float capacity)
         {
             if (capacity <= 0)
                 throw new ArgumentException("Capacity must be positive.", nameof(capacity));

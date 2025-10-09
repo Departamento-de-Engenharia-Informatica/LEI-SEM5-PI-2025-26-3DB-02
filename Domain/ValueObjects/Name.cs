@@ -17,18 +17,20 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         private static readonly Regex VALID_NAME_REGEX =
             new(@"^[\p{L}\p{M}\p{Nl}][\p{L}\p{M}\p{Nl} ',.\-]*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
+        
         /// <summary>
         /// Creates a new Name from first and last name.
         /// </summary>
         public Name(string firstName, string lastName)
             : base($"{firstName} {lastName}") { }
-
+        
+        private Name() : base() { }
+        
         /// <summary>
         /// Creates a new Name from a full name string.
         /// </summary>
         public Name(string fullName) : base(fullName) { }
-
+        
         /// <summary>
         /// Validates and normalizes the name.
         /// </summary>

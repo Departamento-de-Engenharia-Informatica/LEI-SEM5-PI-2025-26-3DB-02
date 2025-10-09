@@ -18,7 +18,9 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// Code of the berth within the terminal (e.g., "B01", "Q7").
         /// </summary>
         private string BerthCode { get; }
-
+        
+        private Location() { } // For ORM/serialization
+        
         /// <summary>
         /// Creates a new location instance with validation.
         /// </summary>

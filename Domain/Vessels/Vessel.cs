@@ -14,18 +14,20 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// Official vessel name (e.g., "Ever Given", "MSC Zoe").
         /// </summary>
-        private Name Name { get; set; }
+        public Name Name { get; set; }
 
         /// <summary>
         /// Human-readable description (can include details like year, flag, or purpose).
         /// </summary>
-        private string Description { get; set; }
+        public string Description { get; set; }
 
         /// <summary>
         /// The type/class of this vessel (e.g., Container Ship, Tanker, Ro-Ro).
         /// </summary>
-        private VesselType VesselType { get; set; }
-
+        public VesselType VesselType { get; set; }
+        
+        private Vessel() { } // For ORM/serialization
+        
         /// <summary>
         /// Creates a new vessel with the specified identity, name, description, and type.
         /// </summary>

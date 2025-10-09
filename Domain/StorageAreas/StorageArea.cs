@@ -37,7 +37,9 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// Physical location of the storage area (terminal + berth).
         /// </summary>
         public Location Location { get; private set; }
-
+        
+        private StorageArea() : base() { } // For EF Core
+        
         /// <summary>
         /// Creates a new StorageArea with all required values.
         /// </summary>

@@ -13,7 +13,7 @@
         /// <summary>
         /// Returns the ID value as a string.
         /// </summary>
-        private string Value
+        public string Value
         {
             get
             {
@@ -22,6 +22,8 @@
                 return AsString();
             }
         }
+        
+        protected EntityId() { }
 
         /// <summary>
         /// Constructor that accepts either a raw value (Guid, int, etc.) or a string.

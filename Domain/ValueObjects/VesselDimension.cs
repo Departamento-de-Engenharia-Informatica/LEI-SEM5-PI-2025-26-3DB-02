@@ -12,17 +12,17 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Vessel length in meters.
         /// </summary>
-        private float Length { get; }
+        public float Length { get; }
 
         /// <summary>
         /// Vessel width (beam) in meters.
         /// </summary>
-        private float Width { get; }
+        public float Width { get; }
 
         /// <summary>
         /// Vessel height (draft) in meters.
         /// </summary>
-        private float Height { get; }
+        public float Height { get; }
 
         /// <summary>
         /// Creates a new VesselDimension with validation.
@@ -31,7 +31,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <param name="width">Vessel width in meters (must be &gt; 0).</param>
         /// <param name="height">Vessel height in meters (must be &gt; 0).</param>
         /// <exception cref="ArgumentException">Thrown if any value is non-positive.</exception>
-        private VesselDimension(float length, float width, float height)
+        public VesselDimension(float length, float width, float height)
         {
             if (length <= 0) throw new ArgumentException("Length must be positive.", nameof(length));
             if (width <= 0) throw new ArgumentException("Width must be positive.", nameof(width));

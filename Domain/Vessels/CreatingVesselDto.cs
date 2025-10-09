@@ -5,17 +5,17 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 {
     public class CreatingVesselDto
     {
-        public IMO Imo { get; set; }
-        public string Description { get;  private set; }
+        public int Imo { get; }
+        public string FirstName { get; }
+        public string LastName { get; }
+        public string Description { get; }
+        public CreatingVesselTypeDto VesselType { get; }
 
-        public VesselType VesselType { get;  private set; }
-        public bool Active{ get;  private set; }
-
-        public CreatingVesselDto() { }
-        
-        public CreatingVesselDto(IMO imo, string description, VesselType vesselType)
+        public CreatingVesselDto(int imo, string firstName, string lastName, string description, CreatingVesselTypeDto vesselType)
         {
-            Imo = imo;
+            Imo = imo ;
+            FirstName = firstName;
+            LastName = lastName;
             Description = description;
             VesselType = vesselType;
         }

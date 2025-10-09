@@ -21,9 +21,14 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         public VesselDimension Dimension { get; private set; }
 
         /// <summary>
-        /// Maximum container capacity (in TEUs).
+        /// Maximum container capacity (in TEUs) – EF Core owned type.
         /// </summary>
-        private TeuCapacity MaxCapacity { get; set; }
+        public TeuCapacity MaxCapacity { get; set; }
+
+        /// <summary>
+        /// Protected constructor for EF Core / serialization.
+        /// </summary>
+        protected VesselType() { }
 
         /// <summary>
         /// Creates a new VesselType with validation.
