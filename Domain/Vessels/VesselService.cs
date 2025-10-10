@@ -1,5 +1,8 @@
+using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Infrastructure.Vessels;
+using Microsoft.EntityFrameworkCore;
 
 namespace APBA_PortManagementAPI.Domain.Vessels
 {
@@ -14,90 +17,114 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     {
         private readonly IVesselRepository _vesselRepository;
         private readonly IVesselTypeRepository _vesselTypeRepository;
-
+        private readonly IUnitOfWork _unitOfWork;
+        
         /// <summary>
         /// Initializes a new instance of the <see cref="VesselService"/> class.
         /// </summary>
         /// <param name="vesselRepository">Repository for managing <see cref="Vessel"/> entities.</param>
         /// <param name="vesselTypeRepository">Repository for managing <see cref="VesselType"/> entities.</param>
-        public VesselService(IVesselRepository vesselRepository, IVesselTypeRepository vesselTypeRepository)
+        public VesselService(IUnitOfWork unitOfWork, IVesselRepository vesselRepository, IVesselTypeRepository vesselTypeRepository)
         {
+            _unitOfWork = unitOfWork;
             _vesselRepository = vesselRepository;
             _vesselTypeRepository = vesselTypeRepository;
         }
 
-        /// <summary>
-        /// Creates a new vessel and, if necessary, creates its vessel type as well.
-        /// </summary>
-        /// <param name="imo">The IMO number uniquely identifying the vessel.</param>
-        /// <param name="vesselName">The vessel’s name.</param>
-        /// <param name="description">A brief description of the vessel.</param>
-        /// <param name="vesselTypeDto">The vessel type data used to create or retrieve the type.</param>
-        /// <returns>
-        /// A task that represents the asynchronous operation.  
-        /// The task result contains the newly created <see cref="Vessel"/>.
-        /// </returns>
-        /// <remarks>
-        /// If the vessel type already exists (matched by its <see cref="Name"/>), it is reused;  
-        /// otherwise, a new type is created and stored before creating the vessel.
-        /// </remarks>
-        public async Task<Vessel> CreateVesselAsync(
-            Imo imo,
-            Name vesselName,
-            string description,
-            CreatingVesselTypeDto vesselTypeDto)
+        public async Task<List<VesselDto>> GetAllAsync()
         {
-            // Resolve VesselType by Name
-            var vesselTypeId = new Name(vesselTypeDto.FirstName, vesselTypeDto.LastName);
-            var existingType = await _vesselTypeRepository.GetByIdAsync(vesselTypeId);
+            var list = await _vesselRepository.GetAllAsync();
+            
+            return list.ConvertAll(v => new VesselDto(
+                int.Parse(v.Id.Value),
+                v.Name.FirstName,
+                v.Name.LastName,
+                v.Description,
+                v.VesselType
+            ));
+        }
 
-            VesselType vesselType;
-            if (existingType != null)
+        public async Task<VesselDto?> GetByIdAsync(Imo imo)
+        {
+            var vessel = await _vesselRepository.GetByIdWithTypeAsync(imo);
+            if (vessel == null) return null;
+
+            return new VesselDto(
+                int.Parse(vessel.Id.Value),
+                vessel.Name.FirstName,
+                vessel.Name.LastName,
+                vessel.Description,
+                vessel.VesselType
+            );
+        }
+
+        public async Task<VesselDto> AddAsync(CreatingVesselDto dto)
+        {
+            // Check or create VesselType
+            var vesselTypeId = new Name(dto.VesselType.FirstName, dto.VesselType.LastName);
+            var vesselType = await _vesselTypeRepository.GetByIdAsync(vesselTypeId);
+            if (vesselType == null)
             {
-                vesselType = existingType; // use tracked entity
-            }
-            else
-            {
-                var maxCapacity = new TeuCapacity(vesselTypeDto.MaxCapacity);
                 vesselType = VesselType.Create(
                     vesselTypeId,
-                    vesselTypeDto.Description,
-                    new VesselDimension(vesselTypeDto.Length, vesselTypeDto.Width, vesselTypeDto.Height),
-                    maxCapacity
+                    dto.VesselType.Description,
+                    new VesselDimension(dto.VesselType.Length, dto.VesselType.Width, dto.VesselType.Height),
+                    new TeuCapacity(dto.VesselType.MaxCapacity)
                 );
+                await _vesselTypeRepository.AddAsync(vesselType);
+            }
+            
+            Console.WriteLine("VesselType created/found:");
+            Console.WriteLine($"ID: {vesselType.Id.FirstName} {vesselType.Id.LastName}");
+            Console.WriteLine($"Description: {vesselType.Description}");
+            Console.WriteLine($"Dimensions: L={vesselType.Dimension.Length}, W={vesselType.Dimension.Width}, H={vesselType.Dimension.Height}");
+            Console.WriteLine($"MaxCapacity: {vesselType.MaxCapacity.Capacity}");
 
-                await _vesselTypeRepository.AddAsync(vesselType); // persist new type
+            var vessel = new Vessel(new Imo(dto.Imo), new Name(dto.FirstName, dto.LastName), dto.Description, vesselType);
+            await _vesselRepository.AddAsync(vessel);
+            await _unitOfWork.CommitAsync();
+
+            return new VesselDto(
+                int.Parse(vessel.Id.Value),
+                vessel.Name.FirstName,
+                vessel.Name.LastName,
+                vessel.Description,
+                vessel.VesselType
+            );
+        }
+
+        public async Task<VesselDto?> UpdateAsync(VesselDto dto)
+        {
+            var vessel = await _vesselRepository.GetByIdAsync(dto.Imo.ToString());
+            if (vessel == null) return null;
+
+            // Check or create VesselType
+            var vesselTypeId = new Name(dto.VesselType.Id.FirstName, dto.VesselType.Id.LastName);
+            var vesselType = await _vesselTypeRepository.GetByIdAsync(vesselTypeId);
+            if (vesselType == null)
+            {
+                vesselType = VesselType.Create(
+                    vesselTypeId,
+                    dto.VesselType.Description,
+                    new VesselDimension(dto.VesselType.Dimension.Length, dto.VesselType.Dimension.Width, dto.VesselType.Dimension.Height),
+                    new TeuCapacity(dto.VesselType.MaxCapacity.Capacity)
+                );
+                await _vesselTypeRepository.AddAsync(vesselType);
             }
 
-            // Create Vessel with resolved VesselType
-            var vessel = new Vessel(imo, vesselName, description, vesselType);
+            vessel.ChangeName(new Name(dto.FirstName, dto.LastName));
+            vessel.ChangeDescription(dto.Description);
+            vessel.ChangeVesselType(vesselType);
 
-            // Persist Vessel
-            return await _vesselRepository.AddAsync(vessel);
-        }
+            await _unitOfWork.CommitAsync();
 
-        /// <summary>
-        /// Retrieves a specific vessel by its IMO number.
-        /// </summary>
-        /// <param name="imo">The vessel’s IMO identifier.</param>
-        /// <returns>
-        /// A task representing the asynchronous operation, containing the <see cref="Vessel"/> if found; otherwise, <c>null</c>.
-        /// </returns>
-        public async Task<Vessel?> GetVesselByIdAsync(Imo imo)
-        {
-            return await _vesselRepository.GetByIdAsync(imo);
-        }
-
-        /// <summary>
-        /// Retrieves all registered vessels.
-        /// </summary>
-        /// <returns>
-        /// A task that represents the asynchronous operation.  
-        /// The task result contains a list of all <see cref="Vessel"/> entities.
-        /// </returns>
-        public async Task<List<Vessel>> GetAllVesselsAsync()
-        {
-            return await _vesselRepository.GetAllAsync();
+            return new VesselDto(
+                int.Parse(vessel.Id.Value),
+                vessel.Name.FirstName,
+                vessel.Name.LastName,
+                vessel.Description,
+                vessel.VesselType
+            );
         }
     }
 }

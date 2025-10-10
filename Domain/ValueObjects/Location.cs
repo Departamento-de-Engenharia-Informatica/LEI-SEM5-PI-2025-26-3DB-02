@@ -12,12 +12,14 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Name of the terminal (e.g., "T1", "North", "Main").
         /// </summary>
-        private string TerminalName { get; }
+        public string TerminalName { get; }
 
         /// <summary>
         /// Code of the berth within the terminal (e.g., "B01", "Q7").
         /// </summary>
-        private string BerthCode { get; }
+        public string BerthCode { get; }
+        
+        private Location(){}
         
         /// <summary>
         /// Creates a new location instance with validation.

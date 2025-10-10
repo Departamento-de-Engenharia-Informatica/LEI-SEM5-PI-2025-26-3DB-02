@@ -54,6 +54,39 @@ namespace APBA_PortManagementAPI.Infrastructure
         {
             // Apply all entity type configurations found in this assembly
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(APBA_PortManagementDbContext).Assembly);
+            
+            var storageArea = modelBuilder.Entity<StorageArea>();
+
+            // Primary key
+            storageArea.HasKey(sa => sa.Id);
+
+            // Map owned TEU capacities
+            storageArea.OwnsOne(sa => sa.MaximumCapacity, cb =>
+            {
+                cb.Property(c => c.Capacity)
+                    .HasColumnName("MaximumCapacity")
+                    .IsRequired();
+            });
+
+            storageArea.OwnsOne(sa => sa.CurrentOccupancy, cb =>
+            {
+                cb.Property(c => c.Capacity)
+                    .HasColumnName("CurrentOccupancy")
+                    .IsRequired();
+            });
+
+            // Map owned Location value object
+            storageArea.OwnsOne(sa => sa.Location, loc =>
+            {
+                loc.Property(l => l.TerminalName).HasColumnName("Terminal").IsRequired();
+                loc.Property(l => l.BerthCode).HasColumnName("Berth").IsRequired();
+            });
+
+
+            // Optional complementary info
+            storageArea.Property(sa => sa.ComplementaryInformation)
+                .HasMaxLength(250);
+
         }
     }
 }

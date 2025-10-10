@@ -21,11 +21,13 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
 
         /// <summary>Maximum container capacity (in TEUs).</summary>
         public TeuCapacity MaxCapacity { get; private set; }
-
+        
+        private VesselType() { } // For ORM
+        
         /// <summary>
         /// Creates a new VesselType with validation.
         /// </summary>
-        private VesselType(Name id, string description, VesselDimension dimension, TeuCapacity maxCapacity)
+        public VesselType(Name id, string description, VesselDimension dimension, TeuCapacity maxCapacity)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
 

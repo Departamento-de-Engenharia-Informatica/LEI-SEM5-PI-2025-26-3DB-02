@@ -18,7 +18,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <returns>
         /// A <see cref="Vessel"/> instance if found; otherwise, <c>null</c>.
         /// </returns>
-        Task<Vessel?> GetByIdAsync(Imo id);
+        Task<Vessel?> GetByIdAsync(string id);
 
         /// <summary>
         /// Retrieves all registered vessels from the repository.
@@ -36,5 +36,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// The newly added <see cref="Vessel"/> entity, including any database-generated values.
         /// </returns>
         Task<Vessel> AddAsync(Vessel vessel);
+
+        Task<Vessel> GetByIdWithTypeAsync(Imo imo);
     }
 }

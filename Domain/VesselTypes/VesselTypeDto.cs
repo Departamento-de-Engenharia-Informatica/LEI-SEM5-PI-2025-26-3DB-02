@@ -32,9 +32,19 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         public string Description { get; set; }
 
         /// <summary>
-        /// The physical dimensions of the vessel type (length, width, height).
+        /// The vessel type’s length in meters.
         /// </summary>
-        public VesselDimension Dimension { get; set; }
+        public float Length { get; }
+
+        /// <summary>
+        /// The vessel type’s width in meters.
+        /// </summary>
+        public float Width { get; }
+
+        /// <summary>
+        /// The vessel type’s height in meters.
+        /// </summary>
+        public float Height { get; }
 
         /// <summary>
         /// The maximum container capacity (in TEUs — Twenty-foot Equivalent Units).
@@ -50,13 +60,15 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <param name="description">The textual description of the vessel type.</param>
         /// <param name="dimension">The physical dimensions of the vessel type.</param>
         /// <param name="maxCapacity">The maximum container capacity in TEUs.</param>
-        public VesselTypeDto(string firstName, string lastName, string id, string description, VesselDimension dimension, float maxCapacity)
+        public VesselTypeDto(string firstName, string lastName, string id, string description, float length, float width, float height, float maxCapacity)
         {
             FirstName = firstName;
             LastName = lastName;
             Id = id;
             Description = description;
-            Dimension = dimension;
+            Length = length;
+            Width = width;
+            Height = height;
             MaxCapacity = maxCapacity;
         }
     }

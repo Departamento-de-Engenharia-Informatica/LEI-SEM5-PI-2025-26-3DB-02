@@ -194,6 +194,7 @@ namespace APBA_PortManagementAPI
 
             // Vessel Type services
             services.AddTransient<IVesselTypeRepository, VesselTypeRepository>();
+            services.AddTransient<VesselTypeService>();
         }
     }
 }

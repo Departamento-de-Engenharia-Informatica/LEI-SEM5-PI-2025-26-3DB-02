@@ -57,7 +57,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Returns the first name with capitalized first letter.
         /// </summary>
-        private string FirstName
+        public string FirstName
         {
             get
             {
@@ -69,7 +69,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Returns the last name with capitalized first letter.
         /// </summary>
-        private string LastName
+        public string LastName
         {
             get
             {

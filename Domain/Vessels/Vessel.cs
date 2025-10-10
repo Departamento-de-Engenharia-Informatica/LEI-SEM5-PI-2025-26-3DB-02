@@ -23,6 +23,8 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>Vessel classification/type (e.g., Container Ship).</summary>
         public VesselType VesselType { get; private set; }
 
+        private Vessel() { } // For ORM
+        
         /// <summary>
         /// Creates a new vessel with the specified identity, name, description, and type.
         /// </summary>
@@ -43,13 +45,13 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         }
 
         /// <summary>Updates the vessel's name.</summary>
-        public void UpdateName(Name newName)
+        public void ChangeName(Name newName)
         {
             Name = newName ?? throw new ArgumentNullException(nameof(newName));
         }
 
         /// <summary>Updates the vessel's description.</summary>
-        public void UpdateDescription(string newDescription)
+        public void ChangeDescription(string newDescription)
         {
             if (string.IsNullOrWhiteSpace(newDescription))
                 throw new ArgumentException("Description cannot be empty.", nameof(newDescription));
@@ -57,7 +59,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         }
 
         /// <summary>Updates the vessel type.</summary>
-        public void UpdateVesselType(VesselType newVesselType)
+        public void ChangeVesselType(VesselType newVesselType)
         {
             VesselType = newVesselType ?? throw new ArgumentNullException(nameof(newVesselType));
         }

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using APBA_PortManagementAPI.Domain.Shared;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace APBA_PortManagementAPI.Infrastructure.Shared
 {
@@ -21,6 +22,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Shared
         /// The underlying Entity Framework <see cref="DbSet{TEntity}"/> used for data access.
         /// </summary>
         private readonly DbSet<TEntity> _objs;
+        
+        private readonly DbContext _context;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="BaseRepository{TEntity, TEntityId}"/> class.
@@ -29,6 +32,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Shared
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="objs"/> is null.</exception>
         protected BaseRepository(DbSet<TEntity> objs)
         {
+            _context = objs.GetService<ICurrentDbContext>().Context;
             _objs = objs ?? throw new ArgumentNullException(nameof(objs));
         }
 
@@ -85,6 +89,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Shared
         public async Task<TEntity> AddAsync(TEntity obj)
         {
             var ret = await _objs.AddAsync(obj);
+            await _context.SaveChangesAsync();
             return ret.Entity;
         }
 
