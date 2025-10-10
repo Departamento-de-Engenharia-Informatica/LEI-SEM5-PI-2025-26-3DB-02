@@ -1,9 +1,11 @@
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.StorageAreas;
 using Microsoft.EntityFrameworkCore;
 using APBA_PortManagementAPI.Infrastructure;
 using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Infrastructure.Docks;
 using APBA_PortManagementAPI.Infrastructure.Shared;
 using APBA_PortManagementAPI.Infrastructure.StorageAreas;
 using APBA_PortManagementAPI.Infrastructure.Vessels;
@@ -201,6 +203,10 @@ namespace APBA_PortManagementAPI
             // Storage Area services
             services.AddTransient<IStorageAreaRepository, StorageAreaRepository>();
             services.AddTransient<StorageAreaService>();
+            
+            // Dock services
+            services.AddTransient<IDockRepository, DockRepository>();
+            services.AddTransient<DockService>();
         }
     }
 }

@@ -23,7 +23,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         /// <param name="number">The citizen number string (must be 9 digits).</param>
         /// <exception cref="ArgumentException">Thrown if the number is invalid.</exception>
-        private CitizenId(string number) : base(number) { }
+        public CitizenId(string number) : base(number) { }
 
         /// <summary>
         /// Factory method for readability.

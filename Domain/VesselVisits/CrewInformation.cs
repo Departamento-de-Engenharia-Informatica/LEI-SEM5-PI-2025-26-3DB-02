@@ -14,22 +14,22 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Captain’s full name.
         /// </summary>
-        private string CaptainName { get; }
+        public string CaptainName { get; }
 
         /// <summary>
         /// Declared crew size (as float, per specification).
         /// </summary>
-        private float CrewMembersNumber { get; }
+        public float CrewMembersNumber { get; }
 
         /// <summary>
         /// Registered crew members.
         /// </summary>
-        private ReadOnlyCollection<CrewMember> CrewMembers { get; }
+        public ReadOnlyCollection<CrewMember> CrewMembers { get; }
 
         /// <summary>
         /// Optional list of security officers.
         /// </summary>
-        private ReadOnlyCollection<Name> SecurityOfficers { get; }
+        public ReadOnlyCollection<Name> SecurityOfficers { get; }
 
         /// <summary>
         /// Integer capacity derived from the declared crew number.
@@ -56,8 +56,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             if (crewMembersNumber < 0f)
                 throw new ArgumentException("Crew members number must be >= 0.", nameof(crewMembersNumber));
 
-            if (crewMembers is null)
-                throw new ArgumentNullException(nameof(crewMembers));
+            ArgumentNullException.ThrowIfNull(crewMembers);
 
             var members = crewMembers.ToList();
             if (members.Any(m => m is null))
@@ -113,13 +112,13 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public CrewInformation WithAddedMember(CrewMember newMember)
         {
-            if (newMember is null) throw new ArgumentNullException(nameof(newMember));
+            ArgumentNullException.ThrowIfNull(newMember);
 
             var list = CrewMembers.ToList();
             var idx = list.FindIndex(m => m.Id == newMember.Id);
             if (idx >= 0) list[idx] = newMember; else list.Add(newMember);
 
-            return new(CaptainName, CrewMembersNumber, list, SecurityOfficers);
+            return new CrewInformation(CaptainName, CrewMembersNumber, list, SecurityOfficers);
         }
 
         /// <summary>
@@ -127,10 +126,10 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public CrewInformation WithRemovedMember(CitizenId memberId)
         {
-            if (memberId is null) throw new ArgumentNullException(nameof(memberId));
+            ArgumentNullException.ThrowIfNull(memberId);
 
             var list = CrewMembers.Where(m => m.Id != memberId).ToList();
-            return new(CaptainName, CrewMembersNumber, list, SecurityOfficers);
+            return new CrewInformation(CaptainName, CrewMembersNumber, list, SecurityOfficers);
         }
 
         /// <summary>
@@ -169,8 +168,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public bool Equals(IValueObject? other)
         {
-            if (other is not CrewInformation o) return false;
-            return Equals(o);
+            return other is CrewInformation o && Equals(o);
         }
 
         /// <summary>

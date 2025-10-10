@@ -22,7 +22,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// Physical **location of the container** in the vessel or yard.
         /// Defined by its row (width), bay (length), and tier (height) coordinates.
         /// </summary>
-        private ContainerSpaceStruct Space { get; set; }
+        public ContainerSpaceStruct Space { get; private set; }
 
         /// <summary>
         /// Creates a new <see cref="Container"/> entity with validation.

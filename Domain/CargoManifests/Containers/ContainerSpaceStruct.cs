@@ -12,17 +12,17 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// <summary>
         /// Row position (horizontal, port to starboard).
         /// </summary>
-        private float Row { get; }
+        public float Row { get; }
 
         /// <summary>
         /// Bay position (longitudinal, bow to stern).
         /// </summary>
-        private float Bay { get; }
+        public float Bay { get; }
 
         /// <summary>
         /// Tier position (vertical stack level).
         /// </summary>
-        private float Tier { get; }
+        public float Tier { get; }
 
         /// <summary>
         /// Creates a new container position with validation.

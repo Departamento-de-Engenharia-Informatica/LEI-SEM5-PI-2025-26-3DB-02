@@ -18,25 +18,25 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         public StringId<VesselVisit> Id { get; private set; }
 
         /// <summary>Estimated Time of Arrival.</summary>
-        private DateTime ETA { get; set; }
+        public DateTime ETA { get; private set; }
 
         /// <summary>Estimated Time of Departure.</summary>
-        private DateTime ETD { get; set; }
+        public DateTime ETD { get; private set; }
 
         /// <summary>Free text for special requirements (e.g., reefer points, pilots).</summary>
         public string? SpecialRequirements { get; private set; }
 
         /// <summary>Justification text required when Status == REJECTED.</summary>
-        private string? Justification { get; set; }
+        public string? Justification { get; private set; }
 
         /// <summary>Current status in the lifecycle.</summary>
-        private Status Status { get; set; }
+        public Status Status { get; private set; }
 
         /// <summary>Associated dock (only when APPROVED).</summary>
-        private StringId<Dock>? AssignedDock { get; set; }
+        public StringId<Dock>? AssignedDock { get; private set; }
 
         /// <summary>Optional summary information about the crew.</summary>
-        private CrewInformation? CrewInformation { get; set; }
+        public CrewInformation? CrewInformation { get; set; }
 
         /// <summary>Registered crew members (owned entity list).</summary>
         private readonly List<CrewMember> _crew = new();
