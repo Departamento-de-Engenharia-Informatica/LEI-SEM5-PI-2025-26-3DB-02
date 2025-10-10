@@ -30,10 +30,6 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// <summary>Physical location of the storage area (terminal + berth).</summary>
         public Location Location { get; private set; }
         
-        
-        
-        private StorageArea(){}
-        
         /// <summary>
         /// Creates a new StorageArea with all required values.
         /// </summary>
