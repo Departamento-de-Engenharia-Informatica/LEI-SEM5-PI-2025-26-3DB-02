@@ -32,7 +32,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
             var list = await _repo.GetAllAsync();
 
             return list.ConvertAll(q => new QualificationDto(
-                Guid.Parse(q.Id.Value),
+                q.Id.Value,
                 q.Description
             ));
         }
@@ -48,7 +48,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
             if (qualification == null) return null;
 
             return new QualificationDto(
-                Guid.Parse(qualification.Id.Value),
+                qualification.Id.Value,
                 qualification.Description
             );
         }
@@ -69,7 +69,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
             await _repo.AddAsync(qualification);
             await _unitOfWork.CommitAsync();
 
-            return new QualificationDto(Guid.Parse(id), qualification.Description);
+            return new QualificationDto(qualification.Id.Value, qualification.Description);
         }
         
         /// <summary>
@@ -81,13 +81,13 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
-            var qualification = await _repo.GetByIdAsync(new StringId<Qualification>(dto.Id.ToString()));
+            var qualification = await _repo.GetByIdAsync(new StringId<Qualification>(dto.Id));
             if (qualification == null) return null;
 
             qualification.UpdateDescription(dto.Description);
             await _unitOfWork.CommitAsync();
 
-            return new QualificationDto(Guid.Parse(qualification.Id.Value), qualification.Description);
+            return new QualificationDto(qualification.Id.Value, qualification.Description);
         }
     }
 

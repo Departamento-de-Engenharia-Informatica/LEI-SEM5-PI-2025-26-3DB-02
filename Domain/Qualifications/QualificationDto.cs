@@ -7,10 +7,9 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
     public class QualificationDto
     {
         /// <summary>
-        /// Globally unique identifier for the qualification.
-        /// Used to uniquely identify the qualification across systems and layers.
+        /// Unique identifier for the qualification.
         /// </summary>
-        public Guid Id { get; set; }
+        public string Id { get; set; }
         
         /// <summary>
         /// Human-readable description of the qualification.
@@ -21,7 +20,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         /// <summary>
         /// Constructs a new DTO instance.
         /// </summary>
-        public QualificationDto(Guid id, string description)
+        public QualificationDto(string id, string description)
         { 
             Id = id;
             Description = description;
