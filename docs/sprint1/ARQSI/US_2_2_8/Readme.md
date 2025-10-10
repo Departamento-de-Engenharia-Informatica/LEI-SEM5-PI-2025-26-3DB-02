@@ -24,7 +24,7 @@ and security screening.
 
 #### Implement
 - Implement aggregate(s) and VOs in **C#**.
-- Implement `VesselVisitAppService` for orchestration (create, update, attach manifest, attach crew, submit).
+- Implement `VesselVisitService` for orchestration (create, update, attach manifest, attach crew, submit).
 - Implement query service for listing/searching visits by status, vessel, ETA, agent.
 
 #### Test
@@ -87,8 +87,8 @@ The Dock Aggregate is responsible for managing all dock-related data and behavio
 - **Aggregate Root**: `VesselVisit`
 - **Entities/VOs**: `CargoManifest`, `Container(ContainerID)`, `CrewMember`
 - **Repository**: `IVesselVisitRepository`
-- **Query Service**: `VesselVisitQueryService`
-- **Application Service**: `VesselVisitAppService`
+- **Query Service**: `VesselVisitService`
+- **Application Service**: `VesselVisitService`
 
 ### 4.2. Diagrams
 #### 4.2.1. Class Diagram - Domain Model
@@ -162,7 +162,7 @@ public void EnsureDockCanBeUpdatedCorrectly()
 ## 5. Implementation
 
 - **Domain Layer**: `VesselVisit`, `CargoManifest`, `Container(ContainerId)`, `CrewMember`, `VisitStatus`, `Iso6346Validator`. 
-- **Application Layer**: `VesselVisitAppService` with methods:
+- **Application Layer**: `VesselVisitService` with methods:
     - `CreateDraftAsync(CreateVisitCommand)` – Creates a draft visit (`201 Created`).
     - `PutManifestAsync(VisitId, UpsertManifestCommand)` – Attaches or updates cargo manifest (`200 OK` or `404 Not Found`).
     - `PutCrewAsync(VisitId, ReplaceCrewCommand)` – Replaces crew data (`200 OK` or `400 Bad Request` if invalid).
@@ -231,7 +231,7 @@ The Dock domain was designed to integrate seamlessly with the rest of the system
 ### 6.1 Integration with Other Layers
 
 - The Domain Layer is **decoupled** from infrastructure and presentation concerns. All communication with the database is handled through repository interfaces (`IDVesselVisitRepository`), which are implemented in the Infrastructure Layer using **Entity Framework Core**. 
-- The **Application Layer** orchestrates the domain logic by calling domain services such as `VesselVisitAppService`, ensuring that business rules remain encapsulated within the domain. 
+- The **Application Layer** orchestrates the domain logic by calling domain services such as `VesselVisitService`, ensuring that business rules remain encapsulated within the domain. 
 - The **Web Layer (ASP.NET Controllers)** interacts with the application services to expose endpoints for creating, updating, and querying Vessel Visits, ensuring a clear separation between HTTP handling and business logic.
 
 ```csharp

@@ -8,7 +8,7 @@ title SSD – Create Vessel Visit Notification (US 2.2.8)
 
 actor "Shipping Agent Representative" as SAR
 participant "Web API\nVesselVisitController" as API
-participant ":VesselVisitAppService" as APP
+participant ":VesselVisitService" as APP
 participant "repositories\n:IVesselVisitRepository" as REPO
 participant "infrastructure\n:IUnitOfWork" as UOW
 participant "domain\n:VesselVisit" as VISIT

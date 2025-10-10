@@ -82,7 +82,7 @@ The Dock Aggregate is responsible for managing all dock-related data and behavio
 - Value Object: `Location`
 - References: `VesselType`
 - Repository: `IDockRepository`
-- Query Service: `DockCatalogService`
+- Query Service: `DockService`
 
 ### 4.2. Diagrams
 #### 4.2.1. Class Diagram - Domain Model
@@ -100,7 +100,7 @@ The Dock Aggregate is responsible for managing all dock-related data and behavio
 To maintain a modular, scalable and testable design, we apply the following design patterns:
 - **Factory Method**: Used in the static `Dock.Create(...)` constructor to guarantee consistency and enforce validation rules when initializing a Dock. 
 - **Repository**: `IDockRepository` abstracts persistence, ensuring separation between the domain layer and the database (e.g., EF Core). 
-- **Service Layer**: `DockAppService` encapsulates application logic (register/update/search) without polluting domain entities. 
+- **Service Layer**: `DockService` encapsulates application logic (register/update/search) without polluting domain entities. 
 - **Aggregate Root**: `Dock` acts as the aggregate root, ensuring that only it can manage its invariants (location, vessel types, physical characteristics).
 
 ### 4.4. Acceptance Tests
@@ -168,9 +168,9 @@ of concerns and high maintainability.
 For the **Dock Management** context, the main components are structured as follows:
 
 - Entities (`Entities`): Domain objects with identity and lifecycle, such as `Dock`, `VesselType`, and `StorageArea`. 
-- Value Objects (`ValueObjects`): Immutable objects without identity, used to represent concepts like `Location` and `DockCharacteristics`. 
+- Value Objects (`ValueObjects`): Immutable objects without identity, used to represent concepts like `Location` and `Dock Characteristics`. 
 - Repositories (`Repositories`): Abstractions for data access, such as `IDockRepository`, enabling persistence without coupling to the database layer. 
-- Services (`Services`): Classes that implement business logic which does not naturally belong to a single entity, such as `DockAppService` for registering, updating, and querying docks.
+- Services (`Services`): Classes that implement business logic which does not naturally belong to a single entity, such as `DockService` for registering, updating, and querying docks.
 
 ### 5.1 Implementation Evidence
 
@@ -191,7 +191,7 @@ The Dock domain was designed to integrate seamlessly with the rest of the system
 ### 6.1 Integration with Other Layers
 
 - The Domain Layer is **decoupled** from infrastructure and presentation concerns. All communication with the database is handled through repository interfaces (`IDockRepository`), which are implemented in the Infrastructure Layer using **Entity Framework Core**. 
-- The **Application Layer** orchestrates the domain logic by calling domain services such as `DockAppService`, ensuring that business rules remain encapsulated within the domain. 
+- The **Application Layer** orchestrates the domain logic by calling domain services such as `DockService`, ensuring that business rules remain encapsulated within the domain. 
 - The **Web Layer (ASP.NET Controllers)** interacts with the application services to expose endpoints for creating, updating, and querying docks, ensuring a clear separation between HTTP handling and business logic.
 
 ```csharp

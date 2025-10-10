@@ -8,8 +8,8 @@ title SSD – Update Vessel Type (US 2.2.1)
 
 actor "Port Authority Officer" as POO
 participant "Web API\nVesselTypesController" as API
-participant ":VesselTypeAppService" as APP
-participant "query-service\n:IVesselTypeCatalogService" as CATALOG
+participant ":VesselTypeService" as APP
+participant "query-service\n:VesselTypeService" as CATALOG
 participant "repositories\n:IVesselTypeRepository" as REPO
 participant "infrastructure\n:IUnitOfWork" as UOW
 participant "domain\n:VesselType" as VT

@@ -8,8 +8,8 @@ title SSD – Create Vessel Types (US 2.2.1)
 
 actor "Port Authority Officer" as POO
 participant "Web API\nVesselTypesController" as API
-participant ":VesselTypeAppService" as APP
-participant "query-service\n:IVesselTypeCatalogService" as CATALOG
+participant ":VesselTypeService" as APP
+participant "query-service\n:VesselTypeService" as SERVICE
 participant "repositories\n:IVesselTypeRepository" as REPO
 participant "infrastructure\n:IUnitOfWork" as UOW
 participant "domain\n:VesselType" as VT
@@ -20,8 +20,8 @@ activate POO
     API -> APP: CreateAsync(cmd)
     activate APP
 
-      APP -> CATALOG: ExistsByNameAsync(cmd.Name)
-      CATALOG --> APP: exists? (true/false)
+      APP -> SERVICE: ExistsByNameAsync(cmd.Name)
+      SERVICE --> APP: exists? (true/false)
 
       alt Vessel type já existe
         APP --> API: DuplicateNameError (ProblemDetails-ready)

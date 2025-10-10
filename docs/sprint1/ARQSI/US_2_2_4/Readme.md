@@ -26,7 +26,7 @@ before loading or after unloading.
 
 #### Implement
 - Implement `StorageArea` aggregate and `Capacity` value object.
-- Implement `StorageAreaAppService` with create/update/search capabilities.
+- Implement `StorageAreaService` with create/update/search capabilities.
 - Implement EF Core mappings and repository logic.
 
 #### Test
@@ -85,8 +85,8 @@ The **StorageArea Aggregate** is responsible for managing storage data, occupanc
 - **Aggregate Root:** `StorageArea`
 - **Value Objects:** `Location`
 - **Repository:** `IStorageAreaRepository`
-- **Query Service:** `StorageAreaCatalogService`
-- **Application Service:** `StorageAreaAppService`
+- **Query Service:** `StorageAreaService`
+- **Application Service:** `StorageAreaService`
 
 ### 4.2 Diagrams
 #### 4.2.1 Class Diagram – Domain Model
@@ -105,7 +105,7 @@ To maintain a modular, scalable and testable design, we apply the following desi
 - **Aggregate Root** – `StorageArea` enforces domain invariants.
 - **Value Object** – `Capacity`, `Occupancy`, and `StorageLocation` encapsulate validation logic.
 - **Repository Pattern** – `IStorageAreaRepository` abstracts persistence.
-- **Service Layer** – `StorageAreaAppService` orchestrates domain logic.
+- **Service Layer** – `StorageAreaService` orchestrates domain logic.
 - **Query Service** – Supports search and filtering by type, capacity, or dock association.
 
 ### 4.4 Acceptance Tests
@@ -159,8 +159,10 @@ For the **Storage Area Management** context, the main components are structured 
     - `IStorageAreaRepository` – Abstraction for data persistence operations (`AddAsync`, `UpdateAsync`, `FindByIdAsync`, etc.).
 
 - **Services (`Services`)**:
-    - `StorageAreaAppService` – Coordinates use cases such as register, update, assign docks, and update occupancy.
-    - `StorageAreaQueryService` – Provides optimized queries for filtering and searching storage areas.
+    - `StorageAreaService`:
+        – Coordinates use cases such as register, update, assign docks, and update occupancy. 
+
+        – Provides optimized queries for filtering and searching storage areas.
 
 ### 5.1 Implementation Evidence
 

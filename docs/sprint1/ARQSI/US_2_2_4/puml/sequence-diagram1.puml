@@ -8,7 +8,7 @@ title SSD – Register Storage Area (US 2.2.4)
 
 actor "Port Authority Officer" as POO
 participant "Web API\nStorageAreasController" as API
-participant ":StorageAreaAppService" as APP
+participant ":StorageAreaService" as APP
 participant "repositories\n:IStorageAreaRepository" as REPO
 participant "infrastructure\n:IUnitOfWork" as UOW
 participant "domain\n:StorageArea" as SA

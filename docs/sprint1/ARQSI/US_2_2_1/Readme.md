@@ -24,7 +24,7 @@ that other features (e.g., Dock Management, Vessel Registry, Berth Planning) wil
 
 #### Implement
 - Implement `VesselType` aggregate (create/update).
-- Implement `VesselTypeAppService` (create/update/search).
+- Implement `VesselTypeService` (create/update/search).
 - Implement EF Core mappings.
 
 #### Test
@@ -77,8 +77,8 @@ The Vessel Aggregate is responsible for managing all vessel-related data and beh
 - **Aggregate Root:** `VesselType`
 - **Value Objects:** `TEUCapacity`, `SpaceConstraints`
 - **Repository:** `IVesselTypeRepository`
-- **Query Service:** `VesselTypeCatalogService`
-- **Application Service:** `VesselTypeAppService`
+- **Query Service:** `VesselTypeService`
+- **Application Service:** `VesselTypeService`
 
 ### 4.2. Diagrams
 #### 4.2.1. Class Diagram - Domain Model
@@ -161,8 +161,10 @@ For the **Vessel Types** context, the main components are structured as follows:
     - `IVesselTypeRepository` – Abstraction for data persistence operations (`AddAsync`, `UpdateAsync`, `FindByNameAsync`, `SearchAsync`, etc.), ensuring the domain is decoupled from infrastructure details.
 
 - **Services (`Services`)**:
-    - `VesselTypeAppService` – Coordinates use cases such as creation, update, and search.
-    - `VesselTypeQueryService` – Provides optimized read-model queries for filtering and listing vessel types by name and description.
+    - `VesselTypeService`:
+        – Coordinates use cases such as creation, update, and search.
+
+        – Provides optimized read-model queries for filtering and listing vessel types by name and description.
 
 ### 5.1 Implementation Evidence
 
@@ -201,7 +203,7 @@ The Vessel Types domain integrates seamlessly with other parts of the system —
 ### 6.1 Integration with Other Layers
 
 - The **Domain Layer** is entirely **decoupled** from infrastructure and presentation layers. All database operations are handled through the `IVesselTypeRepository`.
-- The **Application Layer** orchestrates domain operations via `VesselTypeAppService`, ensuring that application logic (like validation and duplication checks) does not leak into the domain or web layers.
+- The **Application Layer** orchestrates domain operations via `VesselTypeService`, ensuring that application logic (like validation and duplication checks) does not leak into the domain or web layers.
 - The **Web Layer (ASP.NET Controllers)** exposes endpoints for creating, updating, and querying vessel types.
 
 ```csharp
@@ -231,7 +233,7 @@ To demonstrate the functionality of the **Vessel Types Domain Model**, several i
     - `PUT /api/vessel-types/{id}` – Update existing vessel type details. 
     - `GET /api/vessel-types` – Search and filter vessel types by name or description.
 - **Visualization Tools**:
-  - Domain model diagram (`vessel-types-domain-model.puml`) shows `VesselType`, `VesselConstraints`, and relationships. 
+  - Domain model diagram (`vessel-types-domain-model.puml`) shows `VesselType`, `Vessel Constraints`, and relationships. 
   - Sequence diagrams illustrate workflows for registering and updating vessel types.
 
 These components validate that the system meets the US 2.2.1 acceptance criteria and is ready to support dependent operations like vessel registration and berth scheduling.

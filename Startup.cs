@@ -5,11 +5,13 @@ using Microsoft.EntityFrameworkCore;
 using APBA_PortManagementAPI.Infrastructure;
 using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Infrastructure.Docks;
 using APBA_PortManagementAPI.Infrastructure.Shared;
 using APBA_PortManagementAPI.Infrastructure.StorageAreas;
 using APBA_PortManagementAPI.Infrastructure.Vessels;
 using APBA_PortManagementAPI.Infrastructure.VesselTypes;
+using APBA_PortManagementAPI.Infrastructure.VesselVisits;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace APBA_PortManagementAPI
@@ -199,6 +201,10 @@ namespace APBA_PortManagementAPI
             // Vessel Type services
             services.AddTransient<IVesselTypeRepository, VesselTypeRepository>();
             services.AddTransient<VesselTypeService>();
+            
+            // Vessel Visit services
+            services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
+            services.AddTransient<VesselVisitService>();
             
             // Storage Area services
             services.AddTransient<IStorageAreaRepository, StorageAreaRepository>();

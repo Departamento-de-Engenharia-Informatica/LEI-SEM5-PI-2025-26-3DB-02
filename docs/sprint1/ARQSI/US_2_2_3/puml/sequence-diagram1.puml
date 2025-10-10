@@ -8,8 +8,8 @@ title SSD – Create / Register Docks (US 2.2.3)
 
 actor "Port Authority Officer" as POO
 participant "Web API\nDockController" as API
-participant ":DockAppService" as APP
-participant "read-service\n:IVesselTypeReadService" as VT
+participant ":DockService" as APP
+participant "read-service\n:VesselTypeService" as VT
 participant "repositories\n:IDockRepository" as REPO
 participant "infrastructure\n:IUnitOfWork" as UOW
 participant "domain\n:Dock" as DOCK
