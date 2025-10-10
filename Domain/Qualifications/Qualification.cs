@@ -14,7 +14,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         public StringId<Qualification> Id { get; private set; }
 
         /// <summary>Human-readable description of the qualification (e.g., "STS Crane Operator").</summary>
-        private string Description { get; set; }
+        public string Description { get; private set; }
         
         /// <summary>
         /// Creates a new qualification with a given ID and description.
