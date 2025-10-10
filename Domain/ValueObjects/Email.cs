@@ -21,7 +21,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Email address value.
         /// </summary>
-        private string Address { get; }
+        public string Address { get; }
 
         /// <summary>
         /// Creates a new validated email address.

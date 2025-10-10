@@ -25,5 +25,16 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
             Id = id;
             Description = description;
         }
+        
+        /// <summary>
+        /// Constructs a new DTO instance from a Qualification entity.
+        /// </summary>
+        /// <param name="qualification">Domain Qualification entity</param>
+        public QualificationDto(Qualification qualification)
+        {
+            if (qualification == null) throw new ArgumentNullException(nameof(qualification));
+            Id = qualification.Id.Value;
+            Description = qualification.Description;
+        }
     }
 }

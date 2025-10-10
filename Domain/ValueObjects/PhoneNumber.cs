@@ -19,7 +19,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Phone number string value.
         /// </summary>
-        private string Number { get; }
+        public string Number { get; }
 
         /// <summary>
         /// Creates a new phone number with validation.

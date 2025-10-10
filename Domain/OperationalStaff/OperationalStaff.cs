@@ -19,7 +19,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
         public MecanographicNumber Id { get; private set; }
 
         /// <summary>Full name of the operational staff member.</summary>
-        private Name Name { get; set; }
+        public Name Name { get; private set; }
 
         /// <summary>Staff member's phone number.</summary>
         public PhoneNumber PhoneNumber { get; private set; }
@@ -28,10 +28,10 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
         public Email Email { get; private set; }
 
         /// <summary>Active status (true = active, false = inactive).</summary>
-        private bool Active { get; set; }
+        public bool Active { get; private set; }
 
         /// <summary>Current availability type (Active, Unavailable, OutOfService).</summary>
-        private AvailabilityType Availability { get; set; }
+        public AvailabilityType Availability { get; private set; }
 
         /// <summary>
         /// Collection of unavailability windows.
