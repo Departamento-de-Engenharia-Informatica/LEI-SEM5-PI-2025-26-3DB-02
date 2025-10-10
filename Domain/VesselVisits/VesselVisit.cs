@@ -57,6 +57,12 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             Status = Status.InProgress;
         }
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="VesselVisit"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private VesselVisit() { } // For ORM
+        
         // ---------------- Schedule & basic updates ----------------
 
         /// <summary>Updates ETA/ETD with validation (ETD must be >= ETA).</summary>

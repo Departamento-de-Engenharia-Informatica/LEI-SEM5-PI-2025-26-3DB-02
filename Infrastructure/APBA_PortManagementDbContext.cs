@@ -1,7 +1,9 @@
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.StorageAreas;
 using APBA_PortManagementAPI.Domain.Vessels;
 using Microsoft.EntityFrameworkCore;
 using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Domain.VesselVisits;
 
 namespace APBA_PortManagementAPI.Infrastructure
 {
@@ -33,6 +35,18 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// Represents the physical areas in the port where cargo or vessels are stored.
         /// </summary>
         public DbSet<StorageArea> StorageAreas { get; set; } = null!;
+        
+        /// <summary>
+        /// Gets or sets the collection of <see cref="Dock"/> entities in the database.
+        /// Represents the docking locations within the port where vessels can be moored.
+        /// </summary>
+        public DbSet<Dock> Docks { get; set; } = null!;
+        
+        /// <summary>
+        /// Gets or sets the collection of <see cref="VesselVisit"/> entities in the database.
+        /// Represents the visits of vessels to the port, including arrival and departure information.
+        /// </summary>
+        public DbSet<VesselVisit> VesselVisits { get; set; } = null!;
         
         /// <summary>
         /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class

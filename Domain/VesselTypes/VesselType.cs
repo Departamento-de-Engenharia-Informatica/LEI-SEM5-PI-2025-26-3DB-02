@@ -36,7 +36,13 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
             Dimension = dimension ?? throw new ArgumentNullException(nameof(dimension));
             MaxCapacity = maxCapacity ?? throw new ArgumentNullException(nameof(maxCapacity));
         }
-
+                
+        /// <summary>
+        /// Initializes a new instance of the <see cref="VesselType"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private VesselType() { } // For ORM
+        
         /// <summary>
         /// Factory method to create a new VesselType.
         /// </summary>
@@ -53,7 +59,6 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
 
             Description = newDescription.Trim();
         }
-        
         
         /// <summary>
         /// Updates the physical dimensions (length, width, height) of this vessel type.

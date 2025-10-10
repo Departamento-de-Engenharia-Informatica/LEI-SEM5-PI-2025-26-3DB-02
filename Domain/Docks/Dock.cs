@@ -17,25 +17,25 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public StringId<Dock> Id { get; private set; }
 
         /// <summary>Human-readable dock name (e.g., "Main Berth").</summary>
-        private Name Name { get; set; }
+        public Name Name { get; private set; }
 
         /// <summary>Dock length in meters.</summary>
-        private float LengthM { get; set; }
+        public float LengthM { get; private set; }
 
         /// <summary>Water depth at the berth (meters).</summary>
-        private float DepthM { get; set; }
+        public float DepthM { get; private set; }
 
         /// <summary>Maximum allowed draft for vessels (meters).</summary>
-        private float MaxDraftM { get; set; }
+        public float MaxDraftM { get; private set; }
 
         /// <summary>Physical location inside the port (e.g., terminal + berth).</summary>
-        private Location Location { get; set; }
+        public Location Location { get; private set; }
 
         /// <summary>Current operational availability of the dock.</summary>
-        private AvailabilityType Availability { get; set; }
+        public AvailabilityType Availability { get; private set; }
 
         /// <summary>A single period during which the dock is unavailable (e.g., maintenance, downtime).</summary>
-        private UnavailabilityWindow? UnavailabilityWindow { get; set; }
+        public UnavailabilityWindow? UnavailabilityWindow { get; private set; }
 
         /// <summary>Resources available at this dock (e.g., cranes, trucks).</summary>
         private readonly List<Resource> _resources = new();
@@ -65,7 +65,13 @@ namespace APBA_PortManagementAPI.Domain.Docks
             SetDimensions(lengthM, depthM, maxDraftM);
             SetAvailability(AvailabilityType.Active);
         }
-
+                
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Dock"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private Dock() { } // For ORM
+        
         /// <summary>
         /// Creates a new dock with explicit availability and optional resources.
         /// </summary>

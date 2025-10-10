@@ -13,22 +13,22 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Start date and time of the unavailability.
         /// </summary>
-        private DateTime Start { get; }
+        public DateTime Start { get; }
 
         /// <summary>
         /// End date and time of the unavailability.
         /// </summary>
-        private DateTime End { get; }
+        public DateTime End { get; }
 
         /// <summary>
         /// Description or reason for the unavailability.
         /// </summary>
-        private string Reason { get; }
+        public string Reason { get; }
 
         /// <summary>
         /// Type of unavailability (e.g., Maintenance, Weather, Schedule).
         /// </summary>
-        private UnavailabilityKind Kind { get; }
+        public UnavailabilityKind Kind { get; }
 
         /// <summary>
         /// Creates a new unavailability window with validation.

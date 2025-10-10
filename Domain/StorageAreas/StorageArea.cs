@@ -52,6 +52,12 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
 
             EnsureOccupancyNotExceedingCapacity();
         }
+        
+        /// <summary>
+        /// Initializes a new instance of the <see cref="StorageArea"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private StorageArea() { } // For ORM
 
         /// <summary>
         /// Factory method to create a new StorageArea from a raw string ID.

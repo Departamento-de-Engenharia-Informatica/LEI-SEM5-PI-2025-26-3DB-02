@@ -1,0 +1,30 @@
+using APBA_PortManagementAPI.Domain.Shared;
+
+namespace APBA_PortManagementAPI.Domain.Docks
+{
+    /// <summary>
+    /// Repository interface for accessing and managing Dock aggregates.
+    /// </summary>
+    public interface IDockRepository : IRepository<Dock, StringId<Dock>>
+    {
+        /// <summary>
+        /// Retrieves all docks asynchronously.
+        /// </summary>
+        new Task<List<Dock>> GetAllAsync();
+
+        /// <summary>
+        /// Retrieves a dock by its strongly-typed ID.
+        /// </summary>
+        new Task<Dock?> GetByIdAsync(StringId<Dock> id);
+
+        /// <summary>
+        /// Retrieves a set of docks by their IDs.
+        /// </summary>
+        new Task<List<Dock>> GetByIdsAsync(List<StringId<Dock>> ids);
+
+        /// <summary>
+        /// Adds a new dock to the repository.
+        /// </summary>
+        new Task<Dock> AddAsync(Dock dock);
+    }
+}

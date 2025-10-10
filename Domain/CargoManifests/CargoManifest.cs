@@ -40,6 +40,12 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
         }
 
         /// <summary>
+        /// Initializes a new instance of the <see cref="CargoManifest"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private CargoManifest() { } // For ORM
+        
+        /// <summary>
         /// Factory method to create a new instance from a raw string ID.
         /// </summary>
         public static CargoManifest Create(string id, string description, CargoType cargoType)

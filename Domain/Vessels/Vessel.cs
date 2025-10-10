@@ -41,6 +41,12 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             Description = description.Trim();
             VesselType = vesselType ?? throw new ArgumentNullException(nameof(vesselType), "Vessel type is required.");
         }
+        
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Vessel"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private Vessel() { } // For ORM
 
         /// <summary>Updates the vessel's name.</summary>
         public void ChangeName(Name newName)

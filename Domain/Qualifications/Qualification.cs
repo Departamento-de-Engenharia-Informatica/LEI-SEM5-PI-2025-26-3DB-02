@@ -30,6 +30,12 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         }
 
         /// <summary>
+        /// Initializes a new instance of the <see cref="Qualification"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private Qualification() { } // For ORM
+        
+        /// <summary>
         /// Factory method for creating a qualification with a string ID.
         /// </summary>
         public static Qualification Create(string id, string description)

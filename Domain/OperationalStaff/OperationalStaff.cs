@@ -68,6 +68,12 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             Availability = availability;
         }
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="OperationalStaff"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private OperationalStaff() { } // For ORM
+        
         // ---------------- Availability ----------------
 
         /// <summary>
