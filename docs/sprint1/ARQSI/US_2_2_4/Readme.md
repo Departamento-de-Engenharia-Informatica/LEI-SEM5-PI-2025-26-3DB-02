@@ -46,6 +46,7 @@ The system must allow port officers to **register, update, and manage storage ar
 - **AC4** – **Distance** between docks and storage areas must be recorded.
 - **AC5** – Updates must not allow **current occupancy > maximum capacity**.
 - **AC6** – The system must validate input and return `400 Bad Request` if required fields are missing or invalid.
+- 
 - **AC7** – The system must return `404 Not Found` if an update is attempted on a non-existent storage area.
 - **AC8** – The system must return `409 Conflict` if a storage area with the same identifier already exists.
 
