@@ -22,8 +22,6 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
         /// <summary>Vessel classification/type (e.g., Container Ship).</summary>
         public VesselType VesselType { get; private set; }
-
-        private Vessel() { } // For ORM
         
         /// <summary>
         /// Creates a new vessel with the specified identity, name, description, and type.

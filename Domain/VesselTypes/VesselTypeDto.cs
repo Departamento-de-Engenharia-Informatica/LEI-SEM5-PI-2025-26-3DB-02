@@ -58,7 +58,9 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <param name="lastName">The second part of the vessel type name.</param>
         /// <param name="id">The string representation of the vessel type’s identifier.</param>
         /// <param name="description">The textual description of the vessel type.</param>
-        /// <param name="dimension">The physical dimensions of the vessel type.</param>
+        /// <param name="length">The vessel type length in meters.</param>
+        /// <param name="width">The vessel type width in meters.</param>
+        /// <param name="height">The vessel type height in meters.</param>
         /// <param name="maxCapacity">The maximum container capacity in TEUs.</param>
         public VesselTypeDto(string firstName, string lastName, string id, string description, float length, float width, float height, float maxCapacity)
         {

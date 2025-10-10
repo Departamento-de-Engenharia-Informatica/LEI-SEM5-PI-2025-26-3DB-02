@@ -17,23 +17,23 @@ namespace APBA_PortManagementAPI.Infrastructure
     public class APBA_PortManagementDbContext : DbContext
     {
         /// <summary>
-        /// Gets or sets the collection of <see cref="StorageArea"/> entities in the database.
-        /// Represents the physical areas in the port where cargo or vessels are stored.
+        /// Gets or sets the collection of <see cref="Vessel"/> entities in the database.
+        /// Represents the individual vessels registered in the APBA port management system.
         /// </summary>
-        public DbSet<StorageArea> StorageAreas { get; set; } = null!;
-
+        public DbSet<Vessel> Vessels { get; set; } = null!;
+        
         /// <summary>
         /// Gets or sets the collection of <see cref="VesselType"/> entities in the database.
         /// Defines the types or categories of vessels (e.g., cargo, tanker, passenger).
         /// </summary>
         public DbSet<VesselType> VesselTypes { get; set; } = null!;
-
+        
         /// <summary>
-        /// Gets or sets the collection of <see cref="Vessel"/> entities in the database.
-        /// Represents the individual vessels registered in the APBA port management system.
+        /// Gets or sets the collection of <see cref="StorageArea"/> entities in the database.
+        /// Represents the physical areas in the port where cargo or vessels are stored.
         /// </summary>
-        public DbSet<Vessel> Vessels { get; set; } = null!;
-
+        public DbSet<StorageArea> StorageAreas { get; set; } = null!;
+        
         /// <summary>
         /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class
         /// using the specified <see cref="DbContextOptions{TContext}"/>.
@@ -54,39 +54,6 @@ namespace APBA_PortManagementAPI.Infrastructure
         {
             // Apply all entity type configurations found in this assembly
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(APBA_PortManagementDbContext).Assembly);
-            
-            var storageArea = modelBuilder.Entity<StorageArea>();
-
-            // Primary key
-            storageArea.HasKey(sa => sa.Id);
-
-            // Map owned TEU capacities
-            storageArea.OwnsOne(sa => sa.MaximumCapacity, cb =>
-            {
-                cb.Property(c => c.Capacity)
-                    .HasColumnName("MaximumCapacity")
-                    .IsRequired();
-            });
-
-            storageArea.OwnsOne(sa => sa.CurrentOccupancy, cb =>
-            {
-                cb.Property(c => c.Capacity)
-                    .HasColumnName("CurrentOccupancy")
-                    .IsRequired();
-            });
-
-            // Map owned Location value object
-            storageArea.OwnsOne(sa => sa.Location, loc =>
-            {
-                loc.Property(l => l.TerminalName).HasColumnName("Terminal").IsRequired();
-                loc.Property(l => l.BerthCode).HasColumnName("Berth").IsRequired();
-            });
-
-
-            // Optional complementary info
-            storageArea.Property(sa => sa.ComplementaryInformation)
-                .HasMaxLength(250);
-
         }
     }
 }

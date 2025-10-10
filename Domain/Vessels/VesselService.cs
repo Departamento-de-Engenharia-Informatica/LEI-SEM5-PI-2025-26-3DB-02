@@ -1,8 +1,6 @@
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure.Vessels;
-using Microsoft.EntityFrameworkCore;
 
 namespace APBA_PortManagementAPI.Domain.Vessels
 {
@@ -22,6 +20,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// Initializes a new instance of the <see cref="VesselService"/> class.
         /// </summary>
+        /// <param name="unitOfWork">Unit of Work for transactional commits.</param>
         /// <param name="vesselRepository">Repository for managing <see cref="Vessel"/> entities.</param>
         /// <param name="vesselTypeRepository">Repository for managing <see cref="VesselType"/> entities.</param>
         public VesselService(IUnitOfWork unitOfWork, IVesselRepository vesselRepository, IVesselTypeRepository vesselTypeRepository)

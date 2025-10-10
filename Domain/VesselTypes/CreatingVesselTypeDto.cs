@@ -57,7 +57,8 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <exception cref="ArgumentNullException">
         /// Thrown if <paramref name="firstName"/> or <paramref name="lastName"/> is null or whitespace.
         /// </exception>
-        public CreatingVesselTypeDto(string firstName, string lastName, string description, float length, float width, float height, int maxCapacity)
+        public CreatingVesselTypeDto(string firstName, string lastName, string description, 
+            float length, float width, float height, int maxCapacity)
         {
             if (string.IsNullOrWhiteSpace(firstName))
                 throw new ArgumentNullException(nameof(firstName), "First name cannot be null or empty.");

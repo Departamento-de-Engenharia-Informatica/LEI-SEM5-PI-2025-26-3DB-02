@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.VesselTypes
@@ -9,7 +10,7 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
     /// This repository provides asynchronous operations for retrieving, listing, 
     /// and adding vessel types in the system.
     /// </remarks>
-    public interface IVesselTypeRepository
+    public interface IVesselTypeRepository : IRepository<VesselType, Name>
     {
         /// <summary>
         /// Retrieves all vessel types from the repository.
@@ -17,7 +18,7 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <returns>
         /// A list of all <see cref="VesselType"/> entities.
         /// </returns>
-        Task<List<VesselType>> GetAllAsync();
+        new Task<List<VesselType>> GetAllAsync();
 
         /// <summary>
         /// Retrieves a specific vessel type by its unique name identifier.
@@ -26,7 +27,7 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <returns>
         /// A <see cref="VesselType"/> instance if found; otherwise, <c>null</c>.
         /// </returns>
-        Task<VesselType?> GetByIdAsync(Name id);
+        new Task<VesselType?> GetByIdAsync(Name id);
 
         /// <summary>
         /// Retrieves multiple vessel types based on a list of identifiers.
@@ -35,7 +36,7 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <returns>
         /// A list of <see cref="VesselType"/> entities matching the given identifiers.
         /// </returns>
-        Task<List<VesselType>> GetByIdsAsync(List<Name> ids);
+        new Task<List<VesselType>> GetByIdsAsync(List<Name> ids);
 
         /// <summary>
         /// Adds a new vessel type to the repository asynchronously.
@@ -44,6 +45,6 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <returns>
         /// The added <see cref="VesselType"/> entity.
         /// </returns>
-        Task<VesselType> AddAsync(VesselType vesselType);
+        new Task<VesselType> AddAsync(VesselType vesselType);
     }
 }

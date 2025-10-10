@@ -1,7 +1,5 @@
 using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure.VesselTypes;
 
 namespace APBA_PortManagementAPI.Domain.VesselTypes
 {
@@ -110,10 +108,33 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
             if (vesselType == null) return null;
 
             vesselType.UpdateDescription(dto.Description);
-            // Optional: update dimensions or max capacity if required
-            // vesselType.UpdateDimensions(new VesselDimension(dto.Length, dto.Width, dto.Height));
-            // vesselType.UpdateMaxCapacity(new TeuCapacity((int)dto.MaxCapacity));
+            vesselType.UpdateDimension(new VesselDimension(dto.Length, dto.Width, dto.Height));
+            vesselType.UpdateMaxCapacity(new TeuCapacity((int)dto.MaxCapacity));
 
+            await _unitOfWork.CommitAsync();
+
+            return new VesselTypeDto(
+                vesselType.Id.FirstName,
+                vesselType.Id.LastName,
+                vesselType.Id.ToString(),
+                vesselType.Description,
+                vesselType.Dimension.Length,
+                vesselType.Dimension.Width,
+                vesselType.Dimension.Height,
+                vesselType.MaxCapacity.Capacity
+            );
+        }
+        
+        /// <summary>
+        /// Deletes a vessel type by its unique identifier.
+        /// </summary>
+        public async Task<VesselTypeDto> DeleteAsync(Name name)
+        {
+            var id = new Name(name.FirstName, name.LastName);
+            var vesselType = await _vesselTypeRepository.GetByIdAsync(id); 
+            if (vesselType == null) return null;   
+            
+            _vesselTypeRepository.Remove(vesselType);
             await _unitOfWork.CommitAsync();
 
             return new VesselTypeDto(

@@ -22,8 +22,6 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <summary>Maximum container capacity (in TEUs).</summary>
         public TeuCapacity MaxCapacity { get; private set; }
         
-        private VesselType() { } // For ORM
-        
         /// <summary>
         /// Creates a new VesselType with validation.
         /// </summary>
@@ -54,6 +52,37 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
                 throw new ArgumentException("Description cannot be empty.", nameof(newDescription));
 
             Description = newDescription.Trim();
+        }
+        
+        
+        /// <summary>
+        /// Updates the physical dimensions (length, width, height) of this vessel type.
+        /// </summary>
+        /// <param name="newDimension">The new dimension object containing updated values.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="newDimension"/> is null.</exception>
+        public void UpdateDimension(VesselDimension newDimension)
+        {
+            if (newDimension == null)
+                throw new ArgumentNullException(nameof(newDimension), "New dimension cannot be null.");
+
+            Dimension = newDimension;
+        }
+
+        /// <summary>
+        /// Updates the maximum container capacity (in TEUs) of this vessel type.
+        /// </summary>
+        /// <param name="newCapacity">The new capacity object.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="newCapacity"/> is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="newCapacity"/> is less than or equal to zero.</exception>
+        public void UpdateMaxCapacity(TeuCapacity newCapacity)
+        {
+            if (newCapacity == null)
+                throw new ArgumentNullException(nameof(newCapacity), "New capacity cannot be null.");
+
+            if (newCapacity.Capacity <= 0)
+                throw new ArgumentException("Maximum capacity must be greater than zero.", nameof(newCapacity));
+
+            MaxCapacity = newCapacity;
         }
 
         /// <summary>
