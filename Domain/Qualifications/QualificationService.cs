@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.OperationalStaff;
 using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.Qualifications
@@ -11,15 +12,15 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IQualificationRepository _repo;
+        private readonly IOperationalStaffRepository _staffRepo;
 
         /// <summary>
         /// Initializes a new instance of <see cref="QualificationService"/>.
         /// </summary>
-        /// <param name="repo">Repository for Qualification entities.</param>
-        /// <param name="unitOfWork">Unit of Work for transactional commits.</param>
-        public QualificationService(IUnitOfWork unitOfWork, IQualificationRepository repo)
+        public QualificationService(IUnitOfWork unitOfWork, IQualificationRepository repo, IOperationalStaffRepository staffRepo)
         {
             _repo = repo ?? throw new ArgumentNullException(nameof(repo));
+            _staffRepo = staffRepo ?? throw new ArgumentNullException(nameof(staffRepo));
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         }
 
@@ -85,6 +86,32 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
             if (qualification == null) return null;
 
             qualification.UpdateDescription(dto.Description);
+            await _unitOfWork.CommitAsync();
+
+            return new QualificationDto(qualification.Id.Value, qualification.Description);
+        }
+        
+        /// <summary>
+        /// Deletes a qualification only if it is not assigned to any staff member.
+        /// Intended for development/testing utility, not mandated by US 2.2.13.
+        /// </summary>
+        /// <returns>The deleted qualification as DTO, or null if not found.</returns>
+        public async Task<QualificationDto?> DeleteIfUnusedAsync(StringId<Qualification> id)
+        {
+            var qualification = await _repo.GetByIdAsync(id);
+            if (qualification is null) return null;
+
+            // Check references in OperationalStaff
+            var referencingStaff = await _staffRepo.SearchAsync(
+                name: null,
+                active: null,
+                qualificationId: id.Value);
+
+            if (referencingStaff.Any())
+                throw new InvalidOperationException(
+                    $"Cannot delete qualification '{id.Value}' because it is assigned to {referencingStaff.Count} staff member(s).");
+
+            _repo.Remove(qualification);
             await _unitOfWork.CommitAsync();
 
             return new QualificationDto(qualification.Id.Value, qualification.Description);

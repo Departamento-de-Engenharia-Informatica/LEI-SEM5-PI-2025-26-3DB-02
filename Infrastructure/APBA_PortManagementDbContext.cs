@@ -5,6 +5,7 @@ using APBA_PortManagementAPI.Domain.Vessels;
 using Microsoft.EntityFrameworkCore;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.VesselVisits;
+using APBA_PortManagementAPI.Domain.Qualifications;
 
 namespace APBA_PortManagementAPI.Infrastructure
 {
@@ -48,6 +49,12 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// Represents the visits of vessels to the port, including arrival and departure information.
         /// </summary>
         public DbSet<VesselVisit> VesselVisits { get; set; } = null!;
+
+        /// <summary>
+        /// Gets or sets the collection of <see cref="Qualification"/> entities in the database.
+        /// Represents the qualifications required for the physical resources which the staff has to have.
+        /// </summary>
+        public DbSet<Qualification> Qualifications { get; set; } = null;
         
         public DbSet<CargoManifest> cargoManifests { get; set; } = null!;
         
