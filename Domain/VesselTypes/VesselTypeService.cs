@@ -64,6 +64,27 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
                 vesselType.MaxCapacity.Capacity
             );
         }
+        
+        /// <summary>
+        /// Retrieves a vessel type by its description.
+        /// </summary>
+        public async Task<VesselTypeDto?> GetByDescriptionAsync(string description)
+        {
+            var desc = description.Trim();
+            var vesselType = await _vesselTypeRepository.GetByDescriptionAsync(desc);
+            if (vesselType is null) return null;
+
+            return new VesselTypeDto(
+                vesselType.Id.FirstName,
+                vesselType.Id.LastName,
+                vesselType.Id.ToString(),
+                vesselType.Description,
+                vesselType.Dimension.Length,
+                vesselType.Dimension.Width,
+                vesselType.Dimension.Height,
+                vesselType.MaxCapacity.Capacity
+            );
+        }
 
         /// <summary>
         /// Adds a new vessel type based on the provided DTO.
@@ -101,11 +122,12 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <summary>
         /// Updates an existing vessel type.
         /// </summary>
-        public async Task<VesselTypeDto?> UpdateAsync(VesselTypeDto dto)
+        public async Task<VesselTypeDto?> UpdateAsync(Name id, VesselTypeDto dto)
         {
-            var id = new Name(dto.FirstName, dto.LastName);
             var vesselType = await _vesselTypeRepository.GetByIdAsync(id);
             if (vesselType == null) return null;
+            
+            _vesselTypeRepository.Attach(vesselType);
 
             vesselType.UpdateDescription(dto.Description);
             vesselType.UpdateDimension(new VesselDimension(dto.Length, dto.Width, dto.Height));

@@ -46,6 +46,21 @@ namespace APBA_PortManagementAPI.Controllers
             if (vesselType == null) return NotFound();
             return Ok(vesselType);
         }
+        
+        /// <summary>
+        /// Retrieves a specific vessel type by its description.
+        /// </summary>
+        /// <param name="description">The vessel type description.</param>
+        /// <returns>The requested vessel type, or 404 if not found.</returns>
+        [HttpGet("by-description")]
+        public async Task<ActionResult<VesselTypeDto>> GetByDescription(string description)
+        {
+            if (string.IsNullOrWhiteSpace(description))
+                return BadRequest("Description is required.");
+
+            var vesselType = await _service.GetByDescriptionAsync(description);
+            return vesselType is null ? NotFound() : Ok(vesselType);
+        }
 
         /// <summary>
         /// Creates a new vessel type.
@@ -80,7 +95,7 @@ namespace APBA_PortManagementAPI.Controllers
 
             try
             {
-                var updated = await _service.UpdateAsync(dto);
+                var updated = await _service.UpdateAsync(new Name(id), dto);
                 if (updated == null) return NotFound();
                 return Ok(updated);
             }

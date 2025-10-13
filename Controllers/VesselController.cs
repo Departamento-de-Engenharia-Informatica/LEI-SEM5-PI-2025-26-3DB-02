@@ -12,7 +12,7 @@ namespace APBA_PortManagementAPI.Controllers
     /// Vessels are identified by their IMO code, a unique seven-digit number.
     /// This controller allows clients to perform CRUD operations on vessel entities.
     /// </remarks>
-    /// [ApiController]
+    [ApiController]
     [Route("api/[controller]")]
     public class VesselController : ControllerBase
     {

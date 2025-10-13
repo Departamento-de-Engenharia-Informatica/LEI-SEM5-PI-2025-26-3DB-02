@@ -30,6 +30,15 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         new Task<VesselType?> GetByIdAsync(Name id);
 
         /// <summary>
+        /// Retrieves a specific vessel type by its description.
+        /// </summary>
+        /// <param name="description">The description of the vessel type to search for.</param>
+        /// <returns>
+        /// A <see cref="VesselType"/> instance if found; otherwise, <c>null</c>.
+        /// </returns>
+        new Task<VesselType?> GetByDescriptionAsync(string description);
+        
+        /// <summary>
         /// Retrieves multiple vessel types based on a list of identifiers.
         /// </summary>
         /// <param name="ids">A list of <see cref="Name"/> identifiers to search for.</param>
@@ -46,5 +55,14 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// The added <see cref="VesselType"/> entity.
         /// </returns>
         new Task<VesselType> AddAsync(VesselType vesselType);
+
+        /// <summary>
+        /// Attaches an existing vessel type entity to the current context for tracking.
+        /// </summary>
+        /// <param name="entity">The <see cref="VesselType"/> entity to attach.</param>
+        /// <returns>
+        /// The attached <see cref="VesselType"/> entity.
+        /// </returns>
+        public void Attach(VesselType entity);
     }
 }

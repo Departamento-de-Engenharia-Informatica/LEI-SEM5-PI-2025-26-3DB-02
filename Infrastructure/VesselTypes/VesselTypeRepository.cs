@@ -50,6 +50,19 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselTypes
         }
 
         /// <summary>
+        /// Retrieves a vessel type by its description.
+        /// </summary>
+        /// <param name="description">The description of the vessel type.</param>
+        /// <returns>The <see cref="VesselType"/> if found; otherwise, null .</returns>
+        public Task<VesselType?> GetByDescriptionAsync(string description)
+        {
+            var desc = description.Trim().ToLower();
+            return _context.VesselTypes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.Description.Equals(desc, StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        /// <summary>
         /// Adds a new vessel type to the database.
         /// </summary>
         /// <param name="vesselType">The vessel type entity to add.</param>
@@ -68,5 +81,11 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselTypes
         {
             _context.VesselTypes.Remove(entity);
         }
+        
+        /// <summary>
+        /// Attaches a vessel type entity to the context for tracking.
+        /// </summary>
+        /// <param name="entity">The vessel type entity to attach.</param>
+        public void Attach(VesselType entity) => _context.Attach(entity);
     }
 }
