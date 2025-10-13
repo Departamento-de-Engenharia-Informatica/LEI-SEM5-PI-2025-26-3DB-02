@@ -83,7 +83,7 @@
         /// <summary>
         /// Equality operator (==) overload.
         /// </summary>
-        public static bool operator ==(EntityId? obj1, EntityId? obj2)
+        public static bool operator == (EntityId? obj1, EntityId? obj2)
         {
             return obj1?.Equals(obj2) ?? Equals(obj2, null);
         }

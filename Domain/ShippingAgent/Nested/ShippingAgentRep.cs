@@ -1,0 +1,26 @@
+using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
+
+namespace APBA_PortManagementAPI.Domain.ShippingAgent
+{
+    public sealed class ShippingAgentRep : Entity<CitizenId>
+    {
+        public Name Name { get; private set; }
+        public String Nationality { get; private set; }
+        
+        
+        public ShippingAgentRep (CitizenId id, Name name, string nationality)
+            : base(id)
+        {
+            Name = name ?? throw new ArgumentNullException(nameof(name));
+
+            if (string.IsNullOrWhiteSpace(nationality))
+                throw new ArgumentException("Nationality is required.", nameof(nationality));
+
+            Nationality = nationality.Trim();
+        }
+        public override string ToString()
+            => $"{Name} ({Nationality}) - Citizen ID: {Id}";
+    }
+
+    }
