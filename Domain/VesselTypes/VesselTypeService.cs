@@ -122,9 +122,9 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <summary>
         /// Updates an existing vessel type.
         /// </summary>
-        public async Task<VesselTypeDto?> UpdateAsync(Name id, VesselTypeDto dto)
+        public async Task<VesselTypeDto?> UpdateAsync(VesselTypeDto dto)
         {
-            var vesselType = await _vesselTypeRepository.GetByIdAsync(id);
+            var vesselType = await _vesselTypeRepository.GetByIdAsync(new Name(dto.FirstName, dto.LastName));
             if (vesselType == null) return null;
             
             _vesselTypeRepository.Attach(vesselType);

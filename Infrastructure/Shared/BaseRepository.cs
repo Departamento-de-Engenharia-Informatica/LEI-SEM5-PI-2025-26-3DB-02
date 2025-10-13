@@ -105,5 +105,11 @@ namespace APBA_PortManagementAPI.Infrastructure.Shared
         {
             _objs.Remove(obj);
         }
+        
+        /// <summary>
+        /// Attaches an entity to the context for tracking.
+        /// </summary>
+        /// <param name="entity">The entity to attach.</param>
+        public void Attach(TEntity entity) => _context.Attach(entity);
     }
 }

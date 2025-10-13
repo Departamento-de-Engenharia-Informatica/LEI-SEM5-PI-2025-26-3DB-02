@@ -1,5 +1,6 @@
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Infrastructure.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -74,6 +75,41 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         public new void Remove(Dock entity)
         {
             _context.Docks.Remove(entity);
+        }
+        
+        /// <summary>
+        /// Retrieves docks whose name contains the specified text (case-insensitive).
+        /// </summary>
+        public Task<List<Dock>> GetByNameAsync(string text)
+        {
+            var pattern = $"%{text.Trim()}%";
+            return _context.Set<Dock>()
+                .Where(d => EF.Functions.Like(EF.Property<string>(d, "Name"), pattern))
+                .ToListAsync();
+        }
+        
+        /// <summary>
+        /// Retrieves docks that can accommodate vessels of the specified type.
+        /// </summary>
+        public Task<List<Dock>> GetByVesselTypeIdAsync(Name vesselTypeId)
+        {
+            var idNorm = vesselTypeId.AsString();
+            return _context.Set<Dock>()
+                .Where(d => d._allowedVesselTypes.Any(vt => EF.Property<string>(vt, "Id") == idNorm))
+                .ToListAsync();
+        }
+        
+        /// <summary>
+        /// Retrieves docks located at the specified terminal and berth.
+        /// </summary>
+        public Task<List<Dock>> GetByTerminalAndBerthAsync(string terminal, string berth)
+        {
+            var t = terminal.Trim();
+            var b = berth.Trim();
+
+            return _context.Set<Dock>()
+                .Where(d => d.Location.TerminalName == t && d.Location.BerthCode == b)
+                .ToListAsync();
         }
     }
 }

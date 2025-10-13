@@ -40,5 +40,12 @@ namespace APBA_PortManagementAPI.Domain.Shared
         /// </summary>
         /// <param name="obj">The entity to remove.</param>
         void Remove(TEntity obj);
+        
+        /// <summary>
+        /// Attaches an existing vessel type entity to the current context for tracking.
+        /// </summary>
+        /// <param name="entity">The entity to attach.</param>
+        /// <returns>The attached entity.</returns>
+        public void Attach(TEntity entity);
     }
 }

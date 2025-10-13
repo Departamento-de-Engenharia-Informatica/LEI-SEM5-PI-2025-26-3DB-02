@@ -105,6 +105,9 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
             var area = await _storageAreaRepository.GetByIdAsync(id);
             if (area == null) return null;
 
+            _storageAreaRepository.Attach(area);
+            
+            area.UpdateType(dto.Type);
             area.UpdateMaximumCapacity(new TeuCapacity(dto.MaximumCapacity));
             area.UpdateOccupancy(new TeuCapacity(dto.CurrentOccupancy));
             area.UpdateLocation(new Location(dto.Terminal, dto.Berth));

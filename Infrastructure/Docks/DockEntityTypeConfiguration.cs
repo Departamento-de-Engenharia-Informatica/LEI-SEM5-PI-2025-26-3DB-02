@@ -1,11 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace APBA_PortManagementAPI.Infrastructure.Docks
 {
@@ -35,21 +33,14 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                    .IsRequired();
             
             // ---------------- Value Object: Name ----------------
-            builder.OwnsOne(d => d.Name, n =>
-            {
-                n.Property<Name>("Name") // shadow property column named "Name"
-                    .HasColumnName("Name")
-                    .HasMaxLength(200)
-                    .IsRequired()
-                    .HasConversion(
-                        name => name.ToString(),  // Name -> string
-                        value => new Name(value)  // string -> Name
-                    );
-            });
-
-
-
-
+            builder.Property(d => d.Name)
+                .HasConversion(
+                    name => name.AsString(),   
+                    s    => new Name(s) 
+                )
+                .HasColumnName("Name")
+                .HasMaxLength(200)
+                .IsRequired();
             
             // ---------------- Owned Value Object: Location ----------------
             builder.OwnsOne(d => d.Location, loc =>
@@ -88,24 +79,31 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                 r.WithOwner().HasForeignKey("DockId");
                 r.Property(x => x.Type).HasMaxLength(50).IsRequired();
                 r.Property(x => x.Quantity).IsRequired();
-                r.HasKey("Id"); // EF Core will track each resource by Id
+                r.HasKey("Id"); // EF Core will track each resource by ID
             });
 
-            // ---------------- Allowed Vessel Types Many-to-Many ----------------
-            builder.HasMany(typeof(VesselType), "_allowedVesselTypes") // public field, use string name
+            // ---------- AllowedVesselTypes (many-to-many) ----------
+            builder.HasMany(d => d._allowedVesselTypes)
                 .WithMany()
-                .UsingEntity(
-                    "DockAllowedVesselTypes",  // join table name
-                    join => join.HasOne(typeof(VesselType))
+                .UsingEntity<Dictionary<string, object>>(
+                    "DockAllowedVesselTypes",
+                    j => j.HasOne<VesselType>()
                         .WithMany()
                         .HasForeignKey("VesselTypeId")
+                        .HasPrincipalKey(nameof(VesselType.Id))
                         .OnDelete(DeleteBehavior.Cascade),
-                    join => join.HasOne(typeof(Dock))
+                    j => j.HasOne<Dock>()
                         .WithMany()
                         .HasForeignKey("DockId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                );
-
+                        .HasPrincipalKey(nameof(Dock.Id))
+                        .OnDelete(DeleteBehavior.Cascade),
+                    j =>
+                    {
+                        j.ToTable("DockAllowedVesselTypes");
+                        j.HasKey("DockId", "VesselTypeId");
+                        j.Property<string>("DockId").HasMaxLength(100);
+                        j.Property<string>("VesselTypeId").HasMaxLength(200);
+                    });
         }
     }
 }

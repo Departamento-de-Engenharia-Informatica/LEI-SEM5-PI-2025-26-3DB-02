@@ -102,6 +102,10 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         public void UpdateComplementaryInformation(string? info)
             => ComplementaryInformation = string.IsNullOrWhiteSpace(info) ? null : info.Trim();
 
+        /// <summary>Updates the storage type.</summary>
+        public void UpdateType(StorageType newType)
+            => Type = newType;
+        
         // ---------------- Validation ----------------
 
         /// <summary>

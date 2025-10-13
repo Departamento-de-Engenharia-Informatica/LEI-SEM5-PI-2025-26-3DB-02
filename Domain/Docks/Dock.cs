@@ -198,8 +198,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// </summary>
         public void ReplaceResources(List<Resource> resources)
         {
-            if (resources is null)
-                throw new ArgumentNullException(nameof(resources));
+            ArgumentNullException.ThrowIfNull(resources);
 
             if (resources.Any(r => r is null))
                 throw new ArgumentException("Resources cannot contain nulls.", nameof(resources));
@@ -209,6 +208,25 @@ namespace APBA_PortManagementAPI.Domain.Docks
 
             _resources.Clear();
             _resources.AddRange(resources.Select(r => new Resource(r.Type, r.Quantity)));
+        }
+        
+        /// <summary>
+        /// Adds a new resource type if it doesn't already exist.
+        /// </summary>
+        public void AddResource(Resource resource)
+        {
+            ArgumentNullException.ThrowIfNull(resource);
+            if (_resources.Any(t => t.Id.Equals(resource.Id))) return;
+            _resources.Add(resource);
+        }
+
+        /// <summary>
+        /// Removes a resource by type (no-op if not found).
+        /// </summary>
+        public void RemoveResource(string type)
+        {
+            if (string.IsNullOrWhiteSpace(type)) return;
+            _resources.RemoveAll(r => r.Type == type);
         }
 
         // ----------------- Internals -----------------

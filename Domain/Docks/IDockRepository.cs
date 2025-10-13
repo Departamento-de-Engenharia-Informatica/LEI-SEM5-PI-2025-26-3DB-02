@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.Docks
 {
@@ -21,6 +22,21 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// Retrieves a set of docks by their IDs.
         /// </summary>
         new Task<List<Dock>> GetByIdsAsync(List<StringId<Dock>> ids);
+        
+        /// <summary>
+        /// Retrieves docks whose name contains the specified text (case-insensitive).
+        /// </summary>
+        Task<List<Dock>> GetByNameAsync(string text); 
+        
+        /// <summary>
+        /// Retrieves docks that can accommodate vessels of the specified type.
+        /// </summary>
+        Task<List<Dock>> GetByVesselTypeIdAsync(Name vesselTypeId);
+        
+        /// <summary>
+        /// Retrieves docks located at the specified terminal and berth.
+        /// </summary>
+        Task<List<Dock>> GetByTerminalAndBerthAsync(string terminal, string berth);
 
         /// <summary>
         /// Adds a new dock to the repository.

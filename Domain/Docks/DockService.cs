@@ -2,6 +2,7 @@ using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Domain.VesselTypes;
 
 namespace APBA_PortManagementAPI.Domain.Docks
 {
@@ -12,6 +13,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
     public class DockService
     {
         private readonly IDockRepository _dockRepository;
+        private readonly IVesselTypeRepository _vesselTypeRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         /// <summary>
@@ -19,10 +21,13 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// </summary>
         /// <param name="unitOfWork">Unit of Work for transactional commits.</param>
         /// <param name="dockRepository">Repository for managing <see cref="Dock"/> entities.</param>
-        public DockService(IUnitOfWork unitOfWork, IDockRepository dockRepository)
+        /// <param name="vesselTypeRepository">Repository for managing <see cref="VesselType"/> entities.</param>
+        /// <exception cref="ArgumentNullException">Thrown if any dependency is null.</exception>
+        public DockService(IUnitOfWork unitOfWork, IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository)
         {
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
             _dockRepository = dockRepository ?? throw new ArgumentNullException(nameof(dockRepository));
+            _vesselTypeRepository = vesselTypeRepository ?? throw new ArgumentNullException(nameof(vesselTypeRepository));
         }
 
         /// <summary>
@@ -74,6 +79,30 @@ namespace APBA_PortManagementAPI.Domain.Docks
                 dock.SetUnavailabilityWindow(uw);
             }
 
+            if (dto.AllowedVesselTypes is not null)
+            {
+                foreach (var vtId in dto.AllowedVesselTypes.Distinct())
+                {
+                    var vt = await _vesselTypeRepository.GetByIdAsync(new Name(vtId));
+                    if (vt is null)
+                        throw new InvalidOperationException($"VesselType '{vtId}' not found.");
+
+                    dock.AddAllowedVesselType(vt);
+                }
+            }
+
+            /*
+            if (dto.Resources are not null)
+                   foreach (var resourceId in dto.Resources.Distinct())
+                {
+                    var resource = await _resourceRepository.GetByIdAsync(new Name(resourceId));
+                    if (resource is null)
+                        throw new InvalidOperationException($"Resource '{resourceId}' not found.");
+
+                    dock.AddResource(resource);
+                }
+            */
+            
             await _dockRepository.AddAsync(dock);
             await _unitOfWork.CommitAsync();
 
@@ -88,6 +117,8 @@ namespace APBA_PortManagementAPI.Domain.Docks
             var id = new StringId<Dock>(dto.Id);
             var dock = await _dockRepository.GetByIdAsync(id);
             if (dock is null) return null;
+
+            _dockRepository.Attach(dock);
 
             dock.UpdateName(new Name(dto.NameFirst, dto.NameLast));
             dock.UpdateDimensions(dto.LengthM, dto.DepthM, dto.MaxDraftM);
@@ -118,6 +149,33 @@ namespace APBA_PortManagementAPI.Domain.Docks
             _dockRepository.Remove(dock);
             await _unitOfWork.CommitAsync();
             return ToDto(dock);
+        }
+        
+        /// <summary>
+        /// Retrieves docks whose name contains the specified text (case-insensitive).
+        /// </summary>
+        public async Task<List<DockDto>> GetByNameAsync(string name)
+        {
+            var docks = await _dockRepository.GetByNameAsync(name);
+            return docks.Select(ToDto).ToList();
+        }
+
+        /// <summary>
+        /// Retrieves docks that can accommodate vessels of the specified type.
+        /// </summary>
+        public async Task<List<DockDto>> GetByVesselTypeAsync(string vesselTypeName)
+        {
+            var docks = await _dockRepository.GetByVesselTypeIdAsync(new Name(vesselTypeName));
+            return docks.Select(ToDto).ToList();
+        }
+
+        /// <summary>
+        /// Retrieves docks by terminal and optionally by berth.
+        /// </summary>
+        public async Task<List<DockDto>> GetByLocationAsync(string terminal, string berth)
+        {
+            var docks = await _dockRepository.GetByTerminalAndBerthAsync(terminal, berth);
+            return docks.Select(ToDto).ToList();
         }
 
         /// <summary>

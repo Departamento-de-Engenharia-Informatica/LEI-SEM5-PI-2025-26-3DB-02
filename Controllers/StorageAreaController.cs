@@ -33,6 +33,10 @@ namespace APBA_PortManagementAPI.Controllers
         public async Task<ActionResult<IEnumerable<StorageAreaDto>>> GetAll()
         {
             var areas = await _service.GetAllAsync();
+            
+            if (areas.Count == 0)
+                return NotFound("No Storage Areas have been registered.");
+            
             return Ok(areas);
         }
 
@@ -77,7 +81,7 @@ namespace APBA_PortManagementAPI.Controllers
         public async Task<ActionResult<StorageAreaDto>> Update(string id, StorageAreaDto dto)
         {
             if (id != dto.Id)
-                return BadRequest("ID in URL does not match DTO ID.");
+                return BadRequest("The Storage Area ID cannot be changed.");
 
             try
             {

@@ -81,11 +81,5 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselTypes
         {
             _context.VesselTypes.Remove(entity);
         }
-        
-        /// <summary>
-        /// Attaches a vessel type entity to the context for tracking.
-        /// </summary>
-        /// <param name="entity">The vessel type entity to attach.</param>
-        public void Attach(VesselType entity) => _context.Attach(entity);
     }
 }

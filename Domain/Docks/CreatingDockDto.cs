@@ -1,6 +1,7 @@
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Domain.VesselTypes;
 
 namespace APBA_PortManagementAPI.Domain.Docks
 {
@@ -40,7 +41,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public UnavailabilityWindowDto? Unavailability { get; }
 
         /// <summary>Optional resources to register for this dock.</summary>
-        public List<ResourceDto>? Resources { get; }
+        public List<string>? Resources { get; }
 
         /// <summary>
         /// Optional initial allowed vessel types (string form of VesselType Name).
@@ -74,7 +75,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
             string berth,
             AvailabilityType availability,
             UnavailabilityWindowDto? unavailability = null,
-            List<ResourceDto>? resources = null,
+            List<string>? resources = null,
             List<string>? allowedVesselTypes = null)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));

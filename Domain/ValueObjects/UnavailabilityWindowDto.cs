@@ -10,23 +10,27 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Start date and time (UTC) of the unavailability.
         /// </summary>
-        private DateTime Start { get; set; }
+        public DateTime Start { get; set; }
 
         /// <summary>
         /// End date and time (UTC) of the unavailability.
         /// </summary>
-        private DateTime End { get; set; }
+        public DateTime End { get; set; }
 
         /// <summary>
         /// Description or reason for the unavailability.
         /// </summary>
-        private string Reason { get; set; }
+        public string Reason { get; set; }
 
         /// <summary>
         /// Type of unavailability (e.g., Maintenance, Weather, Schedule).
         /// </summary>
-        private UnavailabilityKind Kind { get; set; }
+        public UnavailabilityKind Kind { get; set; }
 
+        
+        /// Private constructor for EF Core
+        public UnavailabilityWindowDto() : base() { }
+        
         /// <summary>
         /// Initializes a new instance of the <see cref="UnavailabilityWindowDto"/> class.
         /// </summary>

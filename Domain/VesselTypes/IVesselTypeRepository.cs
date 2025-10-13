@@ -55,14 +55,5 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// The added <see cref="VesselType"/> entity.
         /// </returns>
         new Task<VesselType> AddAsync(VesselType vesselType);
-
-        /// <summary>
-        /// Attaches an existing vessel type entity to the current context for tracking.
-        /// </summary>
-        /// <param name="entity">The <see cref="VesselType"/> entity to attach.</param>
-        /// <returns>
-        /// The attached <see cref="VesselType"/> entity.
-        /// </returns>
-        public void Attach(VesselType entity);
     }
 }

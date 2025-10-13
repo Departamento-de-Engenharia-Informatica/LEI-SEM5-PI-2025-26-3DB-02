@@ -31,6 +31,10 @@ namespace APBA_PortManagementAPI.Controllers
         public async Task<ActionResult<IEnumerable<VesselTypeDto>>> GetAll()
         {
             var types = await _service.GetAllAsync();
+            
+            if (types.Count == 0)
+                return NotFound("No Vessel Types have been registered.");
+            
             return Ok(types);
         }
 
@@ -91,11 +95,11 @@ namespace APBA_PortManagementAPI.Controllers
         public async Task<ActionResult<VesselTypeDto>> Update(string id, VesselTypeDto dto)
         {
             if (id != dto.Id)
-                return BadRequest("The ID in the URL does not match the DTO ID.");
+                return BadRequest("The Vessel Type ID cannot be changed.");
 
             try
             {
-                var updated = await _service.UpdateAsync(new Name(id), dto);
+                var updated = await _service.UpdateAsync(dto);
                 if (updated == null) return NotFound();
                 return Ok(updated);
             }

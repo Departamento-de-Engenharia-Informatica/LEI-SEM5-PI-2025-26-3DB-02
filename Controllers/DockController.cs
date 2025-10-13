@@ -34,6 +34,10 @@ namespace APBA_PortManagementAPI.Controllers
         public async Task<ActionResult<IEnumerable<DockDto>>> GetAll()
         {
             var docks = await _service.GetAllAsync();
+
+            if (docks.Count == 0)
+                return NotFound("No Docks have been registered.");
+
             return Ok(docks);
         }
 
@@ -81,7 +85,7 @@ namespace APBA_PortManagementAPI.Controllers
         public async Task<ActionResult<DockDto>> Update(string id, DockDto dto)
         {
             if (id != dto.Id)
-                return BadRequest("ID in URL does not match DTO ID.");
+                return BadRequest("The Dock ID cannot be changed.");
 
             try
             {
@@ -117,6 +121,45 @@ namespace APBA_PortManagementAPI.Controllers
             {
                 return BadRequest(new { ex.Message });
             }
+        }
+        
+        /// <summary>
+        /// GET: api/Dock/by-name/{name}
+        /// Retrieves all docks that match (partially) a given name.
+        /// </summary>
+        [HttpGet("by-name/{name}")]
+        public async Task<ActionResult<IEnumerable<DockDto>>> GetByName(string name)
+        {
+            var docks = await _service.GetByNameAsync(name);
+            if (docks.Count == 0)
+                return NotFound($"No docks found with name containing '{name}'.");
+            return Ok(docks);
+        }
+
+        /// <summary>
+        /// GET: api/Dock/by-vesseltype/{vesselTypeName}
+        /// Retrieves all docks that allow a specific vessel type.
+        /// </summary>
+        [HttpGet("by-vesseltype/{vesselTypeName}")]
+        public async Task<ActionResult<IEnumerable<DockDto>>> GetByVesselType(string vesselTypeName)
+        {
+            var docks = await _service.GetByVesselTypeAsync(vesselTypeName);
+            if (docks.Count == 0)
+                return NotFound($"No docks found that allow vessel type '{vesselTypeName}'.");
+            return Ok(docks);
+        }
+        
+        /// <summary>
+        /// GET: api/Dock/by-location?terminal={terminal}&berth={berth}
+        /// Retrieves all docks at a specific terminal and optional berth.
+        /// </summary>
+        [HttpGet("by-location")]
+        public async Task<ActionResult<IEnumerable<DockDto>>> GetByLocation([FromQuery] string terminal, [FromQuery] string berth)
+        {
+            var docks = await _service.GetByLocationAsync(terminal, berth);
+            if (docks.Count != 0) return Ok(docks);
+            var where = $"terminal '{terminal}' and berth '{berth}'";
+            return NotFound($"No docks found for {where}.");
         }
     }
 }
