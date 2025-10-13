@@ -37,15 +37,6 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// A <see cref="VesselType"/> instance if found; otherwise, <c>null</c>.
         /// </returns>
         new Task<VesselType?> GetByDescriptionAsync(string description);
-        
-        /// <summary>
-        /// Retrieves multiple vessel types based on a list of identifiers.
-        /// </summary>
-        /// <param name="ids">A list of <see cref="Name"/> identifiers to search for.</param>
-        /// <returns>
-        /// A list of <see cref="VesselType"/> entities matching the given identifiers.
-        /// </returns>
-        new Task<List<VesselType>> GetByIdsAsync(List<Name> ids);
 
         /// <summary>
         /// Adds a new vessel type to the repository asynchronously.

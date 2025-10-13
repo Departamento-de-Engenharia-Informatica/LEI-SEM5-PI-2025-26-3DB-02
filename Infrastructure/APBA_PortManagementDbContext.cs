@@ -56,6 +56,10 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// </summary>
         public DbSet<Qualification> Qualifications { get; set; } = null;
         
+        /// <summary>
+        /// Gets or sets the collection of <see cref="CargoManifests"/> entities in the database.
+        /// Represents the cargo manifests associated with vessel visits, detailing the cargo being transported.
+        /// </summary>
         public DbSet<CargoManifest> cargoManifests { get; set; } = null!;
         
         /// <summary>

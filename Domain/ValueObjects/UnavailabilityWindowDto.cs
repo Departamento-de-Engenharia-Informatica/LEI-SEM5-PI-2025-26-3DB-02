@@ -26,7 +26,6 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// Type of unavailability (e.g., Maintenance, Weather, Schedule).
         /// </summary>
         public UnavailabilityKind Kind { get; set; }
-
         
         /// Private constructor for EF Core
         public UnavailabilityWindowDto() : base() { }

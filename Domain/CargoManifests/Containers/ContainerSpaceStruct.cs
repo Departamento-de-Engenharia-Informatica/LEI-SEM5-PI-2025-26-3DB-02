@@ -43,6 +43,12 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         }
 
         /// <summary>
+        /// Initializes a new instance of the <see cref="ContainerSpaceStruct"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private ContainerSpaceStruct() : base() { }
+        
+        /// <summary>
         /// Factory method for creating a container position.
         /// </summary>
         public static ContainerSpaceStruct Create(float row, float bay, float tier) =>

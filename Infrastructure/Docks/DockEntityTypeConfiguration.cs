@@ -8,10 +8,18 @@ using APBA_PortManagementAPI.Domain.VesselTypes;
 namespace APBA_PortManagementAPI.Infrastructure.Docks
 {
     /// <summary>
-    /// Configures how the <see cref="Dock"/> entity is mapped to the database using EF Core.
+    /// Entity Framework Core configuration for the <see cref="Dock"/> entity.
+    /// Defines how the dock and its related value objects and collections are mapped to the database.
     /// </summary>
     internal class DockEntityTypeConfiguration : IEntityTypeConfiguration<Dock>
     {
+        /// <summary>
+        /// Configures the <see cref="Dock"/> entity, including primary key, value objects,
+        /// owned collections, and relationships.
+        /// </summary>
+        /// <param name="builder">
+        /// The <see cref="EntityTypeBuilder{TEntity}"/> used to configure the dock entity.
+        /// </param>
         public void Configure(EntityTypeBuilder<Dock> builder)
         {
             // ---------------- Primary Key ----------------
@@ -24,24 +32,28 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                    .ValueGeneratedNever();
 
             // ---------------- Basic Properties ----------------
-            builder.Property(d => d.LengthM).IsRequired();
-            builder.Property(d => d.DepthM).IsRequired();
-            builder.Property(d => d.MaxDraftM).IsRequired();
+            builder.Property(d => d.LengthM)
+                   .IsRequired();
+
+            builder.Property(d => d.DepthM)
+                   .IsRequired();
+
+            builder.Property(d => d.MaxDraftM)
+                   .IsRequired();
 
             builder.Property(d => d.Availability)
                    .HasConversion<string>()
                    .IsRequired();
-            
+
             // ---------------- Value Object: Name ----------------
             builder.Property(d => d.Name)
                 .HasConversion(
-                    name => name.AsString(),   
-                    s    => new Name(s) 
-                )
+                    name => name.AsString(),
+                    s => new Name(s))
                 .HasColumnName("Name")
                 .HasMaxLength(200)
                 .IsRequired();
-            
+
             // ---------------- Owned Value Object: Location ----------------
             builder.OwnsOne(d => d.Location, loc =>
             {
@@ -59,11 +71,16 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
             // ---------------- Owned Value Object: UnavailabilityWindow ----------------
             builder.OwnsOne(d => d.UnavailabilityWindow, uw =>
             {
-                uw.Property(u => u.Start).HasColumnName("Unavail_StartUtc");
-                uw.Property(u => u.End).HasColumnName("Unavail_EndUtc");
+                uw.Property(u => u.Start)
+                  .HasColumnName("Unavail_StartUtc");
+
+                uw.Property(u => u.End)
+                  .HasColumnName("Unavail_EndUtc");
+
                 uw.Property(u => u.Reason)
                   .HasColumnName("Unavail_Reason")
                   .HasMaxLength(250);
+
                 uw.Property(u => u.Kind)
                   .HasConversion<string>()
                   .HasColumnName("Unavail_Kind");
@@ -72,17 +89,22 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
             // ---------------- Table Mapping ----------------
             builder.ToTable("Docks");
 
-            // ---------------- Resources Collection ----------------
+            // ---------------- Owned Collection: Resources ----------------
             builder.OwnsMany(d => d._resources, r =>
             {
                 r.ToTable("DockResources");
                 r.WithOwner().HasForeignKey("DockId");
-                r.Property(x => x.Type).HasMaxLength(50).IsRequired();
-                r.Property(x => x.Quantity).IsRequired();
+                r.Property(x => x.Type)
+                 .HasMaxLength(50)
+                 .IsRequired();
+
+                r.Property(x => x.Quantity)
+                 .IsRequired();
+
                 r.HasKey("Id"); // EF Core will track each resource by ID
             });
 
-            // ---------- AllowedVesselTypes (many-to-many) ----------
+            // ---------------- Many-to-Many: Allowed Vessel Types ----------------
             builder.HasMany(d => d._allowedVesselTypes)
                 .WithMany()
                 .UsingEntity<Dictionary<string, object>>(
@@ -101,8 +123,10 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                     {
                         j.ToTable("DockAllowedVesselTypes");
                         j.HasKey("DockId", "VesselTypeId");
-                        j.Property<string>("DockId").HasMaxLength(100);
-                        j.Property<string>("VesselTypeId").HasMaxLength(200);
+                        j.Property<string>("DockId")
+                         .HasMaxLength(100);
+                        j.Property<string>("VesselTypeId")
+                         .HasMaxLength(200);
                     });
         }
     }

@@ -18,8 +18,6 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// </summary>
         private string? Description { get; set; }
         
-        private Container() : base() { }
-        
         /// <summary>
         /// Physical **location of the container** in the vessel or yard.
         /// Defined by its row (width), bay (length), and tier (height) coordinates.
@@ -39,6 +37,12 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
             Space = space ?? throw new ArgumentNullException(nameof(space));
         }
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Container"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
+        private Container() : base() { }
+        
         /// <summary>
         /// Factory method to create a container directly from a raw string ID.
         /// </summary>

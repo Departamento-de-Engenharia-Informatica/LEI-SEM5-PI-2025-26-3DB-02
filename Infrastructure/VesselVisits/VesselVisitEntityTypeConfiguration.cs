@@ -1,16 +1,24 @@
-using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
 {
+    /// <summary>
+    /// Entity Framework Core configuration for the <see cref="VesselVisit"/> aggregate.
+    /// Defines keys, conversions, owned value objects, collections, and table mappings.
+    /// </summary>
     internal class VesselVisitEntityTypeConfiguration : IEntityTypeConfiguration<VesselVisit>
     {
+        /// <summary>
+        /// Configures the <see cref="VesselVisit"/> entity, including primary key,
+        /// scalar properties, owned types, and relationships.
+        /// </summary>
+        /// <param name="builder">
+        /// The <see cref="EntityTypeBuilder{TEntity}"/> used to configure the entity.
+        /// </param>
         public void Configure(EntityTypeBuilder<VesselVisit> builder)
         {
             // ---------------- Primary Key ----------------
@@ -22,7 +30,7 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
                        s => new StringId<VesselVisit>(s))
                    .ValueGeneratedNever();
 
-            // ---------------- Scalar properties ----------------
+            // ---------------- Scalar Properties ----------------
             builder.Property(v => v.ETA)
                    .HasColumnName("EtaUtc")
                    .IsRequired();
@@ -34,11 +42,12 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
             builder.Property(v => v.Status)
                    .HasConversion<string>()
                    .IsRequired();
-            
+
             builder.Property(v => v.Justification)
                    .HasMaxLength(500)
                    .IsRequired(false);
 
+            // Assigned dock stored as nullable FK string (strong-typed in domain)
             builder.Property(v => v.AssignedDock)
                    .HasConversion(
                        id => id == null ? null : id.AsString(),
@@ -46,26 +55,26 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
                    .HasColumnName("AssignedDockId")
                    .IsRequired(false);
 
-            // ---------------- Table mapping ----------------
+            // ---------------- Table Mapping ----------------
             builder.ToTable("VesselVisits");
 
-            // ---------------- Cargo manifests ----------------
+            // ---------------- Relationship: Cargo Manifests ----------------
             builder.HasMany(v => v.CargoManifests)
                    .WithOne()
                    .HasForeignKey("VesselVisitId")
                    .IsRequired();
 
-            // ---------------- CrewInformation value object ----------------
+            // ---------------- Owned Value Object: CrewInformation ----------------
             builder.OwnsOne(v => v.CrewInformation, ci =>
             {
-                // Scalar properties
+                // Scalars inside CrewInformation
                 ci.Property(c => c.CaptainName)
                   .HasMaxLength(200)
                   .IsRequired();
 
                 ci.Property(c => c.CrewMembersNumber);
 
-                // ---------------- CrewMembers collection inside CrewInformation ----------------
+                // -------- Owned Collection: CrewMembers (inside CrewInformation) --------
                 ci.OwnsMany(c => c.CrewMembers, cm =>
                 {
                     cm.WithOwner().HasForeignKey("VesselVisitId");
@@ -75,14 +84,14 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
                     cm.OwnsOne(c => c.Name, n =>
                     {
                         n.Property(x => x.FirstName)
-                            .HasColumnName("FirstName")
-                            .HasMaxLength(100)
-                            .IsRequired();
+                         .HasColumnName("FirstName")
+                         .HasMaxLength(100)
+                         .IsRequired();
 
                         n.Property(x => x.LastName)
-                            .HasColumnName("LastName")
-                            .HasMaxLength(100)
-                            .IsRequired();
+                         .HasColumnName("LastName")
+                         .HasMaxLength(100)
+                         .IsRequired();
                     });
 
                     cm.Property(c => c.Nationality)
@@ -92,7 +101,7 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
                     cm.ToTable("CrewMembers");
                 });
 
-                // Ignore SecurityOfficers if not mapped
+                // If SecurityOfficers is not persisted, ignore it here
                 ci.Ignore(c => c.SecurityOfficers);
             });
         }

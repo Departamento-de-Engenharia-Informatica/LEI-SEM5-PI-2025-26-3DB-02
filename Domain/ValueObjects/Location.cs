@@ -19,6 +19,10 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         public string BerthCode { get; }
         
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Location"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
         private Location(){}
         
         /// <summary>

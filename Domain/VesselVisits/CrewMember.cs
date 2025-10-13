@@ -20,6 +20,10 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public string Nationality { get; private set; }
         
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CrewMember"/> class.
+        /// Required by EF Core for ORM purposes.
+        /// </summary>
         private CrewMember() { }
 
         /// <summary>

@@ -2,35 +2,66 @@ using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits
 {
+    /// <summary>
+    /// Represents a vessel visit to the port.
+    /// This aggregate root tracks schedule, assigned dock, crew information,
+    /// cargo manifests, and the current approval status.
+    /// </summary>
     public sealed class VesselVisit : IAggregateRoot<StringId<VesselVisit>>
     {
+        /// <summary>
+        /// Unique identifier for the vessel visit.
+        /// </summary>
         public StringId<VesselVisit> Id { get; private set; }
+
+        /// <summary>
+        /// Estimated Time of Arrival (ETA) for the vessel.
+        /// </summary>
         public DateTime ETA { get; private set; }
+
+        /// <summary>
+        /// Estimated Time of Departure (ETD) for the vessel.
+        /// </summary>
         public DateTime ETD { get; private set; }
+
+        /// <summary>
+        /// Optional justification text (used when rejected or cancelled).
+        /// </summary>
         public string? Justification { get; private set; }
+
+        /// <summary>
+        /// Current operational status of the visit.
+        /// </summary>
         public Status Status { get; private set; }
+
+        /// <summary>
+        /// The dock assigned to this visit, if approved.
+        /// </summary>
         public StringId<Dock> AssignedDock { get; private set; }
 
-        // Crew information as value object
+        /// <summary>
+        /// Crew information associated with this visit.
+        /// </summary>
         public CrewInformation? CrewInformation { get; private set; }
 
-        // EF Core–friendly collection
-        public List<CargoManifest> CargoManifests { get; private set; } = new();
-        
         /// <summary>
-        /// Creates a new VesselVisit with required ETA and ETD.
+        /// List of cargo manifests declared for this visit.
         /// </summary>
-        /// <param name="id">Unique visit identifier</param>
-        /// <param name="eta">Estimated Time of Arrival</param>
-        /// <param name="etd">Estimated Time of Departure</param>
-        /// <param name="specialRequirements">Optional special requirements</param>
-        /// <param name="assignedDock">Optional assigned dock</param>
-        /// <param name="crewInfo">Optional initial crew information</param>
-        /// <param name="cargoManifests">Optional initial cargo manifests</param>
+        public List<CargoManifest> CargoManifests { get; private set; } = new();
+
+        /// <summary>
+        /// Creates a new vessel visit with the given ETA, ETD, and assigned dock.
+        /// </summary>
+        /// <param name="id">Unique visit identifier.</param>
+        /// <param name="eta">Estimated Time of Arrival.</param>
+        /// <param name="etd">Estimated Time of Departure.</param>
+        /// <param name="assignedDock">Dock assigned to this visit.</param>
+        /// <param name="crewInfo">Optional crew information.</param>
+        /// <param name="cargoManifests">Optional cargo manifests list.</param>
+        /// <exception cref="ArgumentException">Thrown if ETD is earlier than ETA.</exception>
         public VesselVisit(
             StringId<VesselVisit> id,
             DateTime eta,
@@ -47,37 +78,59 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             Status = Status.InProgress;
         }
 
+        /// <summary>
+        /// Empty constructor for Entity Framework Core.
+        /// </summary>
+        private VesselVisit() { }
 
-        private VesselVisit() { } // For EF Core
-
+        /// <summary>
+        /// Sets the visit schedule, validating ETA and ETD order.
+        /// </summary>
         private void SetSchedule(DateTime eta, DateTime etd)
         {
-            if (etd < eta) throw new ArgumentException("ETD cannot be earlier than ETA.", nameof(etd));
+            if (etd < eta)
+                throw new ArgumentException("ETD cannot be earlier than ETA.", nameof(etd));
             ETA = eta;
             ETD = etd;
         }
-        
+
+        /// <summary>
+        /// Adds a new cargo manifest or replaces an existing one with the same ID.
+        /// Ensures security policy if dangerous cargo is detected.
+        /// </summary>
         public void AddOrReplaceManifest(CargoManifest manifest)
         {
             ArgumentNullException.ThrowIfNull(manifest);
+
             var idx = CargoManifests.FindIndex(m => m.Id == manifest.Id);
-            if (idx >= 0) CargoManifests[idx] = manifest; else CargoManifests.Add(manifest);
+            if (idx >= 0)
+                CargoManifests[idx] = manifest;
+            else
+                CargoManifests.Add(manifest);
 
             if (CrewInformation is not null && HasDangerousCargo())
                 CrewInformation.EnsureSecurityPolicy(cargoIsDangerous: true);
         }
 
+        /// <summary>
+        /// Removes a cargo manifest by its identifier.
+        /// </summary>
         public void RemoveManifest(StringId<CargoManifest> manifestId)
             => CargoManifests.RemoveAll(m => m.Id == manifestId);
 
+        /// <summary>
+        /// Replaces all cargo manifests with a new list.
+        /// Validates duplicates and null entries.
+        /// </summary>
         public void ReplaceManifests(IEnumerable<CargoManifest> manifests)
         {
             ArgumentNullException.ThrowIfNull(manifests);
+
             var list = manifests.ToList();
             if (list.Any(m => m is null))
                 throw new ArgumentException("CargoManifests cannot contain nulls.", nameof(manifests));
             if (list.GroupBy(m => m.Id).Any(g => g.Count() > 1))
-                throw new ArgumentException("Duplicate CargoManifest Ids are not allowed.", nameof(manifests));
+                throw new ArgumentException("Duplicate CargoManifest IDs are not allowed.", nameof(manifests));
 
             CargoManifests.Clear();
             CargoManifests.AddRange(list);
@@ -86,9 +139,16 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 CrewInformation.EnsureSecurityPolicy(cargoIsDangerous: true);
         }
 
+        /// <summary>
+        /// Checks if any cargo manifest contains dangerous or hazardous cargo.
+        /// </summary>
         private bool HasDangerousCargo()
             => CargoManifests.Any(m => m.IsDangerousOrHazardous());
 
+        /// <summary>
+        /// Submits the vessel visit for approval.
+        /// Only allowed if current status is IN_PROGRESS.
+        /// </summary>
         public void Submit()
         {
             if (Status != Status.InProgress)
@@ -99,6 +159,9 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             Justification = null;
         }
 
+        /// <summary>
+        /// Approves the vessel visit and assigns it to a dock.
+        /// </summary>
         public void Approve(StringId<Dock> dockId)
         {
             if (Status != Status.Submitted)
@@ -109,6 +172,9 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             EnsureStateInvariants();
         }
 
+        /// <summary>
+        /// Rejects the vessel visit with a justification.
+        /// </summary>
         public void Reject(string justification)
         {
             if (Status != Status.Submitted)
@@ -122,6 +188,9 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             EnsureStateInvariants();
         }
 
+        /// <summary>
+        /// Cancels the vessel visit with an optional reason.
+        /// </summary>
         public void Cancel(string? reason = null)
         {
             if (Status != Status.InProgress && Status != Status.Submitted)
@@ -132,6 +201,10 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             Justification = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         }
 
+        /// <summary>
+        /// Validates mandatory rules before submitting a visit.
+        /// Ensures at least one cargo manifest is provided and security policies are met.
+        /// </summary>
         private void ValidateBeforeSubmit()
         {
             if (CargoManifests.Count == 0)
@@ -141,6 +214,10 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 CrewInformation.EnsureSecurityPolicy(cargoIsDangerous: true);
         }
 
+        /// <summary>
+        /// Ensures that the vessel visit state matches business invariants.
+        /// Throws exceptions if the state is inconsistent.
+        /// </summary>
         private void EnsureStateInvariants()
         {
             switch (Status)
@@ -158,6 +235,9 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             }
         }
 
+        /// <summary>
+        /// Returns a human-readable summary of the vessel visit.
+        /// </summary>
         public override string ToString()
         {
             var crewCount = CrewInformation?.CrewMembers.Count ?? 0;

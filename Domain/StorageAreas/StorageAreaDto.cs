@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.StorageAreas
 {
@@ -24,22 +25,17 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// <summary>
         /// The maximum TEU capacity that the storage area can hold.
         /// </summary>
-        public float MaximumCapacity { get; set; }
+        public TeuCapacity MaximumCapacity { get; set; }
 
         /// <summary>
         /// The current TEU occupancy of the storage area.
         /// </summary>
-        public float CurrentOccupancy { get; set; }
+        public TeuCapacity CurrentOccupancy { get; set; }
 
         /// <summary>
-        /// Terminal name or code where the storage area is located.
+        /// Terminal name or berth code where the storage area is located.
         /// </summary>
-        public string Terminal { get; set; }
-
-        /// <summary>
-        /// Berth name or number associated with this storage area.
-        /// </summary>
-        public string Berth { get; set; }
+        public Location Location { get; set; }
 
         /// <summary>
         /// Optional complementary information or notes about the storage area.
@@ -53,24 +49,21 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// <param name="type">Type of the storage area (Yard or Warehouse).</param>
         /// <param name="maximumCapacity">Maximum TEU capacity.</param>
         /// <param name="currentOccupancy">Current TEU occupancy.</param>
-        /// <param name="terminal">Terminal name or code.</param>
-        /// <param name="berth">Berth name or number.</param>
+        /// <param name="location">Location details (terminal name and berth code).</param>
         /// <param name="complementaryInformation">Optional complementary information.</param>
         public StorageAreaDto(
             string id,
             StorageType type,
-            float maximumCapacity,
-            float currentOccupancy,
-            string terminal,
-            string berth,
+            TeuCapacity maximumCapacity,
+            TeuCapacity currentOccupancy,
+            Location location,
             string? complementaryInformation = null)
         {
             Id = id;
             Type = type;
             MaximumCapacity = maximumCapacity;
             CurrentOccupancy = currentOccupancy;
-            Terminal = terminal;
-            Berth = berth;
+            Location = location;
             ComplementaryInformation = complementaryInformation;
         }
     }

@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.StorageAreas
 {
@@ -24,22 +25,17 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// <summary>
         /// The maximum capacity of the storage area, expressed in TEUs.
         /// </summary>
-        public float MaximumCapacity { get; }
+        public TeuCapacity MaximumCapacity { get; }
 
         /// <summary>
         /// The current occupancy of the storage area, expressed in TEUs.
         /// </summary>
-        public float CurrentOccupancy { get; }
+        public TeuCapacity CurrentOccupancy { get; }
 
         /// <summary>
-        /// Terminal name or code where the storage area is located.
+        /// Terminal name or berth code where the storage area is located.
         /// </summary>
-        public string Terminal { get; }
-
-        /// <summary>
-        /// Berth name or number associated with the storage area.
-        /// </summary>
-        public string Berth { get; }
+        public Location Location { get; }
 
         /// <summary>
         /// Optional complementary information or notes (e.g., “Under maintenance”).
@@ -53,34 +49,27 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// <param name="type">Type of storage area (Yard or Warehouse).</param>
         /// <param name="maximumCapacity">Maximum capacity in TEUs.</param>
         /// <param name="currentOccupancy">Current occupancy in TEUs.</param>
-        /// <param name="terminal">Terminal name or code.</param>
-        /// <param name="berth">Berth name or number.</param>
+        /// <param name="location">Location of the storage area.</param>
         /// <param name="complementaryInformation">Optional complementary notes.</param>
         /// <exception cref="ArgumentNullException">
-        /// Thrown if <paramref name="id"/>, <paramref name="terminal"/>, or <paramref name="berth"/> is null or whitespace.
+        /// Thrown if <paramref name="id"/> is null or whitespace.
         /// </exception>
         public CreatingStorageAreaDto(
             string id,
             StorageType type,
-            float maximumCapacity,
-            float currentOccupancy,
-            string terminal,
-            string berth,
+            TeuCapacity maximumCapacity,
+            TeuCapacity currentOccupancy,
+            Location location,
             string? complementaryInformation = null)
         {
             if (string.IsNullOrWhiteSpace(id))
                 throw new ArgumentNullException(nameof(id), "Storage area ID cannot be null or empty.");
-            if (string.IsNullOrWhiteSpace(terminal))
-                throw new ArgumentNullException(nameof(terminal), "Terminal cannot be null or empty.");
-            if (string.IsNullOrWhiteSpace(berth))
-                throw new ArgumentNullException(nameof(berth), "Berth cannot be null or empty.");
 
             Id = id;
             Type = type;
             MaximumCapacity = maximumCapacity;
             CurrentOccupancy = currentOccupancy;
-            Terminal = terminal;
-            Berth = berth;
+            Location = location;
             ComplementaryInformation = complementaryInformation;
         }
     }

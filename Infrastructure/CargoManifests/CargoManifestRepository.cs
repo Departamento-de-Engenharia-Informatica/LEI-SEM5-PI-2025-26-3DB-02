@@ -8,19 +8,32 @@ namespace APBA_PortManagementAPI.Infrastructure.CargoManifests
 {
     /// <summary>
     /// Repository implementation for managing <see cref="CargoManifest"/> aggregates.
+    /// Provides database operations such as retrieval with eager loading of related entities.
     /// </summary>
     public class CargoManifestRepository : BaseRepository<CargoManifest, StringId<CargoManifest>>, ICargoManifestRepository
     {
+        /// <summary>
+        /// The EF Core database context used for data access.
+        /// </summary>
         private readonly APBA_PortManagementDbContext _context;
 
-        public CargoManifestRepository(APBA_PortManagementDbContext context) : base(context.cargoManifests)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CargoManifestRepository"/> class.
+        /// </summary>
+        /// <param name="context">The database context injected via dependency injection.</param>
+        public CargoManifestRepository(APBA_PortManagementDbContext context)
+            : base(context.cargoManifests)
         {
             _context = context;
         }
 
         /// <summary>
-        /// Retrieves a cargo manifest by its strong-typed ID, including its containers.
+        /// Retrieves a specific <see cref="CargoManifest"/> by its ID, including its associated containers.
         /// </summary>
+        /// <param name="id">The strong-typed identifier of the cargo manifest.</param>
+        /// <returns>
+        /// The <see cref="CargoManifest"/> instance if found; otherwise, <c>null</c>.
+        /// </returns>
         public async Task<CargoManifest?> GetByIdWithContainersAsync(StringId<CargoManifest> id)
         {
             if (id == null) return null;
@@ -31,8 +44,12 @@ namespace APBA_PortManagementAPI.Infrastructure.CargoManifests
         }
 
         /// <summary>
-        /// Retrieves all cargo manifests including their containers.
+        /// Retrieves all <see cref="CargoManifest"/> entities from the database,
+        /// including their container collections.
         /// </summary>
+        /// <returns>
+        /// A list of all cargo manifests with their associated containers.
+        /// </returns>
         public async Task<List<CargoManifest>> GetAllWithContainersAsync()
         {
             return await _context.cargoManifests

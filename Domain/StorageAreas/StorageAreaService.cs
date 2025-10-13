@@ -30,38 +30,14 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// Retrieves all storage areas.
         /// </summary>
         public async Task<List<StorageAreaDto>> GetAllAsync()
-        {
-            var list = await _storageAreaRepository.GetAllAsync();
-
-            return list.ConvertAll(a => new StorageAreaDto(
-                a.Id.ToString(),
-                a.Type,
-                a.MaximumCapacity.Capacity,
-                a.CurrentOccupancy.Capacity,
-                a.Location.TerminalName,
-                a.Location.BerthCode,
-                a.ComplementaryInformation
-            ));
-        }
+            => (await _storageAreaRepository.GetAllAsync()).ToDtoList();
+        
 
         /// <summary>
         /// Retrieves a storage area by its unique identifier.
         /// </summary>
         public async Task<StorageAreaDto?> GetByIdAsync(StringId<StorageArea> id)
-        {
-            var area = await _storageAreaRepository.GetByIdAsync(id);
-            if (area == null) return null;
-
-            return new StorageAreaDto(
-                area.Id.ToString(),
-                area.Type,
-                area.MaximumCapacity.Capacity,
-                area.CurrentOccupancy.Capacity,
-                area.Location.TerminalName,
-                area.Location.BerthCode,
-                area.ComplementaryInformation
-            );
-        }
+            => (await _storageAreaRepository.GetByIdAsync(id))?.ToDto();
 
         /// <summary>
         /// Adds a new storage area based on the provided DTO.
@@ -73,27 +49,12 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
             if (existing != null)
                 throw new InvalidOperationException("Storage area with this ID already exists.");
 
-            var area = StorageArea.Create(
-                dto.Id,
-                dto.Type,
-                new TeuCapacity(dto.MaximumCapacity),
-                new TeuCapacity(dto.CurrentOccupancy),
-                new Location(dto.Terminal, dto.Berth),
-                dto.ComplementaryInformation
-            );
+            var area = dto.FromCreatingDto();
 
             await _storageAreaRepository.AddAsync(area);
             await _unitOfWork.CommitAsync();
 
-            return new StorageAreaDto(
-                area.Id.ToString(),
-                area.Type,
-                area.MaximumCapacity.Capacity,
-                area.CurrentOccupancy.Capacity,
-                area.Location.TerminalName,
-                area.Location.BerthCode,
-                area.ComplementaryInformation
-            );
+            return area.ToDto();
         }
 
         /// <summary>
@@ -103,27 +64,13 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         {
             var id = new StringId<StorageArea>(dto.Id);
             var area = await _storageAreaRepository.GetByIdAsync(id);
-            if (area == null) return null;
+            if (area is null) return null;
 
             _storageAreaRepository.Attach(area);
-            
-            area.UpdateType(dto.Type);
-            area.UpdateMaximumCapacity(new TeuCapacity(dto.MaximumCapacity));
-            area.UpdateOccupancy(new TeuCapacity(dto.CurrentOccupancy));
-            area.UpdateLocation(new Location(dto.Terminal, dto.Berth));
-            area.UpdateComplementaryInformation(dto.ComplementaryInformation);
-
+            area.Update(dto);
             await _unitOfWork.CommitAsync();
 
-            return new StorageAreaDto(
-                area.Id.ToString(),
-                area.Type,
-                area.MaximumCapacity.Capacity,
-                area.CurrentOccupancy.Capacity,
-                area.Location.TerminalName,
-                area.Location.BerthCode,
-                area.ComplementaryInformation
-            );
+            return area.ToDto();
         }
 
         /// <summary>
@@ -132,20 +79,12 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         public async Task<StorageAreaDto?> DeleteAsync(StringId<StorageArea> id)
         {
             var area = await _storageAreaRepository.GetByIdAsync(id);
-            if (area == null) return null;
+            if (area is null) return null;
 
             _storageAreaRepository.Remove(area);
             await _unitOfWork.CommitAsync();
 
-            return new StorageAreaDto(
-                area.Id.ToString(),
-                area.Type,
-                area.MaximumCapacity.Capacity,
-                area.CurrentOccupancy.Capacity,
-                area.Location.TerminalName,
-                area.Location.BerthCode,
-                area.ComplementaryInformation
-            );
+            return area.ToDto();
         }
     }
 }
