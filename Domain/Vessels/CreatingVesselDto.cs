@@ -1,4 +1,6 @@
+using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
+using Newtonsoft.Json;
 
 namespace APBA_PortManagementAPI.Domain.Vessels
 {
@@ -20,12 +22,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// The first part of the vessel's name.
         /// </summary>
-        public string FirstName { get; }
-
-        /// <summary>
-        /// The second part of the vessel's name (e.g., a suffix or continuation).
-        /// </summary>
-        public string LastName { get; }
+        public Name Name { get; }
 
         /// <summary>
         /// A descriptive text about the vessel (e.g., year built, flag, or characteristics).
@@ -35,7 +32,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>
         /// The type or classification of the vessel (e.g., Container Ship, Tanker).
         /// </summary>
-        public CreatingVesselTypeDto VesselType { get; }
+        public VesselType  VesselType { get; }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CreatingVesselDto"/> class.
@@ -45,11 +42,10 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <param name="lastName">The second part of the vessel's name.</param>
         /// <param name="description">Descriptive text about the vessel.</param>
         /// <param name="vesselType">The type of vessel being created.</param>
-        public CreatingVesselDto(int imo, string firstName, string lastName, string description, CreatingVesselTypeDto vesselType)
+        public CreatingVesselDto(int imo, Name name, string lastName, string description, VesselType vesselType)
         {
             Imo = imo;
-            FirstName = firstName;
-            LastName = lastName;
+            Name = name;
             Description = description;
             VesselType = vesselType;
         }

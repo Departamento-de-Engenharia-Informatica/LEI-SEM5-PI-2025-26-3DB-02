@@ -29,9 +29,9 @@ namespace APBA_PortManagementAPI.Infrastructure.Vessels
 
             // --- Relationship: Vessel → VesselType ---
             builder.HasOne(v => v.VesselType)
-                .WithMany()                     // No navigation back from VesselType
-                .HasForeignKey("VesselTypeId")  // Foreign key column in Vessel table
-                .IsRequired();                  // Relationship is mandatory
+                .WithMany()
+                .HasForeignKey("VesselTypeId") // shadow property, not in your class
+                .IsRequired();
 
             // --- Description field configuration ---
             builder.Property(v => v.Description)

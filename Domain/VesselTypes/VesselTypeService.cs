@@ -34,14 +34,10 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
             var list = await _vesselTypeRepository.GetAllAsync();
 
             return list.ConvertAll(v => new VesselTypeDto(
-                v.Id.FirstName,
-                v.Id.LastName,
-                v.Id.ToString(),
+                v.Id,
                 v.Description,
-                v.Dimension.Length,
-                v.Dimension.Width,
-                v.Dimension.Height,
-                v.MaxCapacity.Capacity
+                v.Dimension,
+                v.MaxCapacity
             ));
         }
 
@@ -54,14 +50,10 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
             if (vesselType == null) return null;
 
             return new VesselTypeDto(
-                vesselType.Id.FirstName,
-                vesselType.Id.LastName,
-                vesselType.Id.ToString(),
+                vesselType.Id,
                 vesselType.Description,
-                vesselType.Dimension.Length,
-                vesselType.Dimension.Width,
-                vesselType.Dimension.Height,
-                vesselType.MaxCapacity.Capacity
+                vesselType.Dimension,
+                vesselType.MaxCapacity
             );
         }
         
@@ -75,14 +67,10 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
             if (vesselType is null) return null;
 
             return new VesselTypeDto(
-                vesselType.Id.FirstName,
-                vesselType.Id.LastName,
-                vesselType.Id.ToString(),
+                vesselType.Id,
                 vesselType.Description,
-                vesselType.Dimension.Length,
-                vesselType.Dimension.Width,
-                vesselType.Dimension.Height,
-                vesselType.MaxCapacity.Capacity
+                vesselType.Dimension,
+                vesselType.MaxCapacity
             );
         }
 
@@ -91,31 +79,26 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// </summary>
         public async Task<VesselTypeDto> AddAsync(CreatingVesselTypeDto dto)
         {
-            var vesselTypeId = new Name(dto.FirstName, dto.LastName);
-            var existing = await _vesselTypeRepository.GetByIdAsync(vesselTypeId);
+            var existing = await _vesselTypeRepository.GetByIdAsync(dto.Id);
 
             if (existing != null)
                 throw new InvalidOperationException("Vessel type with this name already exists.");
 
             var vesselType = VesselType.Create(
-                vesselTypeId,
+                dto.Id,
                 dto.Description,
-                new VesselDimension(dto.Length, dto.Width, dto.Height),
-                new TeuCapacity(dto.MaxCapacity)
+                dto.Dimension,
+                dto.MaxCapacity
             );
 
             await _vesselTypeRepository.AddAsync(vesselType);
             await _unitOfWork.CommitAsync();
 
             return new VesselTypeDto(
-                vesselType.Id.FirstName,
-                vesselType.Id.LastName,
-                vesselType.Id.ToString(),
+                vesselType.Id,
                 vesselType.Description,
-                vesselType.Dimension.Length,
-                vesselType.Dimension.Width,
-                vesselType.Dimension.Height,
-                vesselType.MaxCapacity.Capacity
+                vesselType.Dimension,
+                vesselType.MaxCapacity
             );
         }
 
@@ -124,26 +107,22 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// </summary>
         public async Task<VesselTypeDto?> UpdateAsync(VesselTypeDto dto)
         {
-            var vesselType = await _vesselTypeRepository.GetByIdAsync(new Name(dto.FirstName, dto.LastName));
+            var vesselType = await _vesselTypeRepository.GetByIdAsync(dto.Id);
             if (vesselType == null) return null;
             
             _vesselTypeRepository.Attach(vesselType);
 
             vesselType.UpdateDescription(dto.Description);
-            vesselType.UpdateDimension(new VesselDimension(dto.Length, dto.Width, dto.Height));
-            vesselType.UpdateMaxCapacity(new TeuCapacity((int)dto.MaxCapacity));
+            vesselType.UpdateDimension(dto.Dimension);
+            vesselType.UpdateMaxCapacity(dto.MaxCapacity);
 
             await _unitOfWork.CommitAsync();
 
             return new VesselTypeDto(
-                vesselType.Id.FirstName,
-                vesselType.Id.LastName,
-                vesselType.Id.ToString(),
+                vesselType.Id,
                 vesselType.Description,
-                vesselType.Dimension.Length,
-                vesselType.Dimension.Width,
-                vesselType.Dimension.Height,
-                vesselType.MaxCapacity.Capacity
+                vesselType.Dimension,
+                vesselType.MaxCapacity
             );
         }
         
@@ -160,14 +139,10 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
             await _unitOfWork.CommitAsync();
 
             return new VesselTypeDto(
-                vesselType.Id.FirstName,
-                vesselType.Id.LastName,
-                vesselType.Id.ToString(),
+                vesselType.Id,
                 vesselType.Description,
-                vesselType.Dimension.Length,
-                vesselType.Dimension.Width,
-                vesselType.Dimension.Height,
-                vesselType.MaxCapacity.Capacity
+                vesselType.Dimension,
+                vesselType.MaxCapacity
             );
         }
     }

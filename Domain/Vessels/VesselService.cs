@@ -59,24 +59,25 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
         public async Task<VesselDto> AddAsync(CreatingVesselDto dto)
         {
-            // Check or create VesselType
-            var vesselTypeId = new Name(dto.VesselType.FirstName, dto.VesselType.LastName);
-            var vesselType = await _vesselTypeRepository.GetByIdAsync(vesselTypeId);
+
+            // Fetch the existing VesselType from the repository
+            var vesselType = await _vesselTypeRepository.GetByIdAsync(dto.VesselType.Id);
             if (vesselType == null)
-            {
-                vesselType = VesselType.Create(
-                    vesselTypeId,
-                    dto.VesselType.Description,
-                    new VesselDimension(dto.VesselType.Length, dto.VesselType.Width, dto.VesselType.Height),
-                    new TeuCapacity(dto.VesselType.MaxCapacity)
-                );
-                await _vesselTypeRepository.AddAsync(vesselType);
-            }
-            
-            var vessel = new Vessel(new Imo(dto.Imo), new Name(dto.FirstName, dto.LastName), dto.Description, vesselType);
+                throw new ArgumentException($"VesselType with ID '{dto.VesselType}' does not exist.");
+
+            // Create the Vessel entity
+            var vessel = new Vessel(
+                new Imo(dto.Imo),
+                dto.Name,
+                dto.Description,
+                vesselType
+            );
+
+            // Save to repository
             await _vesselRepository.AddAsync(vessel);
             await _unitOfWork.CommitAsync();
 
+            // Return DTO
             return new VesselDto(
                 int.Parse(vessel.Id.Value),
                 vessel.Name.FirstName,
@@ -85,6 +86,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
                 vessel.VesselType
             );
         }
+
 
         public async Task<VesselDto?> UpdateAsync(VesselDto dto)
         {

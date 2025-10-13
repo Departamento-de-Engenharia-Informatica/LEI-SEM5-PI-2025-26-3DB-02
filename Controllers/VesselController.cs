@@ -1,5 +1,6 @@
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.Vessels;
+using APBA_PortManagementAPI.Domain.VesselTypes;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APBA_PortManagementAPI.Controllers
@@ -17,11 +18,14 @@ namespace APBA_PortManagementAPI.Controllers
     public class VesselController : ControllerBase
     {
         private readonly VesselService _service;
+        private readonly VesselTypeService _vesselTypeService;
 
-        public VesselController(VesselService service)
+        public VesselController(VesselService service, VesselTypeService vesselTypeService)
         {
             _service = service;
+            _vesselTypeService = vesselTypeService;
         }
+
 
         [HttpGet]
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
@@ -42,7 +46,14 @@ namespace APBA_PortManagementAPI.Controllers
         {
             try
             {
+                // Fetch the existing vessel type by Id
+                var vesselType = await _vesselTypeService.GetByIdAsync(dto.Name);
+                if (vesselType == null)
+                    return BadRequest(new { Message = "Invalid VesselTypeId" });
+
+                // Create the vessel with the selected type
                 var vessel = await _service.AddAsync(dto);
+
                 return CreatedAtAction(nameof(GetById), new { imoCode = vessel.Imo }, vessel);
             }
             catch (Exception ex)
@@ -51,6 +62,7 @@ namespace APBA_PortManagementAPI.Controllers
             }
         }
 
+        
         [HttpPut("{imoCode}")]
         public async Task<ActionResult<VesselDto>> Update(int imoCode, VesselDto dto)
         {

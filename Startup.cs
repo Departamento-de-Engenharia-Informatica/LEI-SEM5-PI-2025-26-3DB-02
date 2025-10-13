@@ -13,6 +13,7 @@ using APBA_PortManagementAPI.Infrastructure.Vessels;
 using APBA_PortManagementAPI.Infrastructure.VesselTypes;
 using APBA_PortManagementAPI.Infrastructure.VesselVisits;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace APBA_PortManagementAPI
 {

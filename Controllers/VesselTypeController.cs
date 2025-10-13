@@ -13,7 +13,7 @@ namespace APBA_PortManagementAPI.Controllers
     public class VesselTypeController : ControllerBase
     {
         private readonly VesselTypeService _service;
-
+        
         /// <summary>
         /// Initializes a new instance of the <see cref="VesselTypeController"/> class.
         /// </summary>
@@ -94,7 +94,7 @@ namespace APBA_PortManagementAPI.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<VesselTypeDto>> Update(string id, VesselTypeDto dto)
         {
-            if (id != dto.Id)
+            if (id != dto.Id.ToString())
                 return BadRequest("The Vessel Type ID cannot be changed.");
 
             try
@@ -125,7 +125,7 @@ namespace APBA_PortManagementAPI.Controllers
                     return NotFound($"Vessel type with ID '{id}' not found.");
 
                 // Rebuild the composite name (FirstName + LastName)
-                var vesselTypeName = new Name(vesselTypeDto.FirstName, vesselTypeDto.LastName);
+                var vesselTypeName = vesselTypeDto.Id;
 
                 // Perform deletion
                 var deleted = await _service.DeleteAsync(vesselTypeName);
