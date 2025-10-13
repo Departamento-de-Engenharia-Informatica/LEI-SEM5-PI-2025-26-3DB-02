@@ -131,6 +131,21 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             _shifts.Add(shift);
         }
 
+        /// <summary>
+        /// Removes a shift from the staff member using value-based equality.
+        /// </summary>
+        /// <param name="shift">The shift to remove (value object).</param>
+        /// <exception cref="ArgumentNullException">If shift is null.</exception>
+        public void RemoveShift(Shift shift)
+        {
+            ArgumentNullException.ThrowIfNull(shift);
+
+            // As Shift é VO, a igualdade é por componentes (Start/End/Until/Recurrence, etc.)
+            _shifts.RemoveAll(s => s.Equals(shift));
+        }
+
+
+
         /// <summary>Adds a qualification to the staff member.</summary>
         public void AddQualification(Qualification qualification)
         {
