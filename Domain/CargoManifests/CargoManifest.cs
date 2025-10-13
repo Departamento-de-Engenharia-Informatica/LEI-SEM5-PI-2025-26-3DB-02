@@ -16,19 +16,18 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
         public StringId<CargoManifest> Id { get; private set; }
 
         /// <summary>Human-readable description of the cargo manifest.</summary>
-        private string Description { get; set; }
+        public string Description { get; set; }
 
         /// <summary>Type of cargo (used for safety, handling and policy decisions).</summary>
-        private CargoType CargoType { get; set; }
+        public CargoType CargoType { get; set; }
 
         /// <summary>Internal list of containers in this manifest.</summary>
-        private readonly List<Container> _containers = new();
-        public IReadOnlyCollection<Container> Containers => _containers.AsReadOnly();
+        public readonly List<Container> _containers = new();
 
         /// <summary>
         /// Creates a new CargoManifest with validation.
         /// </summary>
-        private CargoManifest(StringId<CargoManifest> id, string description, CargoType cargoType)
+        public CargoManifest(StringId<CargoManifest> id, string description, CargoType cargoType)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
 

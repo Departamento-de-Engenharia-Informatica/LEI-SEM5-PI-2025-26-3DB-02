@@ -3,6 +3,7 @@ using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.Resources;
+using System.Linq;
 
 namespace APBA_PortManagementAPI.Domain.Docks
 {
@@ -38,19 +39,15 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public UnavailabilityWindow? UnavailabilityWindow { get; private set; }
 
         /// <summary>Resources available at this dock (e.g., cranes, trucks).</summary>
-        private readonly List<Resource> _resources = new();
-
-        public IReadOnlyCollection<Resource> Resources => _resources.AsReadOnly();
+        public List<Resource> _resources = new();
 
         /// <summary>Vessel types that are allowed to dock here.</summary>
-        private readonly List<VesselType> _allowedVesselTypes = new();
-
-        public IReadOnlyCollection<VesselType> AllowedVesselTypes => _allowedVesselTypes.AsReadOnly();
+        public List<VesselType> _allowedVesselTypes = new();
 
         /// <summary>
         /// Creates a new dock with validation (basic constructor).
         /// </summary>
-        private Dock(
+        public Dock(
             StringId<Dock> id,
             Name name,
             float lengthM,
@@ -65,13 +62,13 @@ namespace APBA_PortManagementAPI.Domain.Docks
             SetDimensions(lengthM, depthM, maxDraftM);
             SetAvailability(AvailabilityType.Active);
         }
-                
+
         /// <summary>
         /// Initializes a new instance of the <see cref="Dock"/> class.
         /// Required by EF Core for ORM purposes.
         /// </summary>
         private Dock() { } // For ORM
-        
+
         /// <summary>
         /// Creates a new dock with explicit availability and optional resources.
         /// </summary>
@@ -83,13 +80,15 @@ namespace APBA_PortManagementAPI.Domain.Docks
             float maxDraftM,
             Location location,
             AvailabilityType availability,
-            IEnumerable<Resource>? resources = null)
+            List<Resource>? resources = null)
             : this(id, name, lengthM, depthM, maxDraftM, location)
         {
             SetAvailability(availability);
 
-            // if (resources is not null)
-            // ReplaceResources(resources);
+            if (resources is not null)
+            {
+                ReplaceResources(resources);
+            }
         }
 
         // ----------------- Mutations -----------------
@@ -172,16 +171,15 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// <summary>
         /// Replaces the full list of allowed vessel types.
         /// </summary>
-        public void SetAllowedVesselTypes(IEnumerable<VesselType> types)
+        public void SetAllowedVesselTypes(List<VesselType> types)
         {
             ArgumentNullException.ThrowIfNull(types);
-            var list = types.ToList();
 
-            if (list.Any(t => t is null))
+            if (types.Any(t => t is null))
                 throw new ArgumentException("Allowed vessel type list cannot contain nulls.", nameof(types));
 
             _allowedVesselTypes.Clear();
-            _allowedVesselTypes.AddRange(list.DistinctBy(t => t.Id));
+            _allowedVesselTypes.AddRange(types.DistinctBy(t => t.Id));
         }
 
         /// <summary>
@@ -195,99 +193,23 @@ namespace APBA_PortManagementAPI.Domain.Docks
 
         // ----------------- Resource management -----------------
 
-        /*
-        /// <summary>
-        /// Adds a new resource type or increases its quantity if it already exists.
-        /// Example: AddOrIncreaseResource("CRANE", 2).
-        /// </summary>
-        public void AddOrIncreaseResource(string type, int quantity)
-        {
-            if (string.IsNullOrWhiteSpace(type))
-                throw new ArgumentException("Resource type is required.", nameof(type));
-            if (quantity <= 0)
-                throw new ArgumentException("Quantity must be positive.", nameof(quantity));
-
-            var key = NormalizeKey(type);
-
-            var existing = _resources.FirstOrDefault(r => r.Type == key);
-            if (existing is null)
-            {
-                _resources.Add(new Resource(key, quantity));
-            }
-            else
-            {
-                var newQty = existing.Quantity + quantity;
-                ReplaceResource(new Resource(key, newQty));
-            }
-        }
-
-        /// <summary>
-        /// Sets an exact quantity for a resource type (0 removes it).
-        /// Example: SetResourceQuantity("TRUCK", 0) removes TRUCK from the list.
-        /// </summary>
-        public void SetResourceQuantity(string type, int quantity)
-        {
-            if (string.IsNullOrWhiteSpace(type))
-                throw new ArgumentException("Resource type is required.", nameof(type));
-            if (quantity < 0)
-                throw new ArgumentException("Quantity cannot be negative.", nameof(quantity));
-
-            var key = NormalizeKey(type);
-
-            if (quantity == 0)
-            {
-                _resources.RemoveAll(r => r.Type == key);
-                return;
-            }
-
-            ReplaceResource(new Resource(key, quantity));
-        }
-
         /// <summary>
         /// Replaces the entire resource list (no duplicate types allowed).
         /// </summary>
-        public void ReplaceResources(IEnumerable<Resource> resources)
+        public void ReplaceResources(List<Resource> resources)
         {
             if (resources is null)
                 throw new ArgumentNullException(nameof(resources));
 
-            var list = resources.ToList();
-            if (list.Count == 0)
-            {
-                _resources.Clear();
-                return;
-            }
-
-            if (list.Any(r => r is null))
+            if (resources.Any(r => r is null))
                 throw new ArgumentException("Resources cannot contain nulls.", nameof(resources));
 
-            if (list.GroupBy(r => r.Type).Any(g => g.Count() > 1))
+            if (resources.GroupBy(r => r.Type).Any(g => g.Count() > 1))
                 throw new ArgumentException("Duplicate resource types are not allowed.", nameof(resources));
 
             _resources.Clear();
-            _resources.AddRange(list.Select(r => new Resource(NormalizeKey(r.Type), r.Quantity)));
+            _resources.AddRange(resources.Select(r => new Resource(r.Type, r.Quantity)));
         }
-
-        /// <summary>
-        /// Removes a resource by type (no-op if not found).
-        /// </summary>
-        public void RemoveResource(string type)
-        {
-            if (string.IsNullOrWhiteSpace(type)) return;
-            var key = NormalizeKey(type);
-            _resources.RemoveAll(r => r.Type == key);
-        }
-
-        /// <summary>
-        /// Replaces or inserts a single resource atomically.
-        /// </summary>
-        private void ReplaceResource(Resource resource)
-        {
-            _resources.RemoveAll(r => r.Type == resource.Type);
-            _resources.Add(resource);
-        }
-
-        */
 
         // ----------------- Internals -----------------
 

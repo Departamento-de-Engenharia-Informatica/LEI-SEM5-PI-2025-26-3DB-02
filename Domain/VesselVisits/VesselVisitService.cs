@@ -1,267 +1,277 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
 using APBA_PortManagementAPI.Domain.CargoManifests;
-using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
 using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Domain.VesselVisits;
+using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits
 {
-    /// <summary>
-    /// Application service that manages Vessel Visits.
-    /// Provides methods to create, retrieve, and update visit data,
-    /// including workflow actions (submit, approve, reject, cancel),
-    /// and associations with crew and cargo manifests.
-    /// </summary>
     public class VesselVisitService
     {
-        private readonly IVesselVisitRepository _vesselVisitRepository;
-        private readonly IUnitOfWork _uow;
+        private readonly IVesselVisitRepository _repository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="VesselVisitService"/> class.
-        /// </summary>
-        /// <param name="uow">Unit of Work to ensure transactional consistency.</param>
-        /// <param name="vesselVisitRepository">Repository for vessel visit persistence.</param>
-        public VesselVisitService(IUnitOfWork uow, IVesselVisitRepository vesselVisitRepository)
+        public VesselVisitService(IUnitOfWork unitOfWork, IVesselVisitRepository repository)
         {
-            _uow = uow;
-            _vesselVisitRepository = vesselVisitRepository;
+            _unitOfWork = unitOfWork;
+            _repository = repository;
         }
 
-        /// <summary>
-        /// Retrieves all vessel visits as DTOs.
-        /// </summary>
         public async Task<List<VesselVisitDto>> GetAllAsync()
         {
-            var list = await _vesselVisitRepository.GetAllAsync();
-            return list.ConvertAll(ToDto);
+            var visits = await _repository.GetAllAsync();
+            
+            return visits.ConvertAll(visit => new VesselVisitDto(
+                visit.Id.Value,
+                visit.ETA,
+                visit.ETD,
+                visit.Status,
+                visit.AssignedDock,
+                visit.Justification,
+                visit.CrewInformation is not null
+                    ? new CrewInformationDto(
+                        visit.CrewInformation.CaptainName,
+                        visit.CrewInformation.CrewMembersNumber,
+                        visit.CrewInformation.CrewMembers
+                            .Select(cm => new CrewMemberDto(cm.Id.AsString(), cm.Name, cm.Nationality))
+                            .ToList(),
+                        visit.CrewInformation.SecurityOfficers
+                    )
+                    : null,
+                visit.CargoManifests
+                    .Select(m => new CargoManifestDto(m.Id.AsString(), m.Description, m.CargoType))
+                    .ToList()
+            ));
         }
 
-        /// <summary>
-        /// Retrieves a specific vessel visit by its unique identifier.
-        /// </summary>
         public async Task<VesselVisitDto?> GetByIdAsync(StringId<VesselVisit> id)
         {
-            var vv = await _vesselVisitRepository.GetByIdAsync(id);
-            return vv is null ? null : ToDto(vv);
-        }
-
-        /// <summary>
-        /// Creates a new vessel visit from a DTO and saves it to the repository.
-        /// Optionally adds crew information and cargo manifests.
-        /// </summary>
-        public async Task<VesselVisitDto> AddAsync(CreatingVesselVisitDto dto)
-        {
-            var visit = new VesselVisit(
-                id: dto.Id,
-                eta: dto.EtaUtc,
-                etd: dto.EtdUtc,
-                specialRequirements: dto.SpecialRequirements
-            );
-
-            // Optional: add crew information
-            if (dto.CrewInfo is not null)
-            {
-                var crewInfo = ToValueObject(dto.CrewInfo);
-                visit.PutCrewInformation(crewInfo);
-            }
-
-            // Optional: add crew members
-            if (dto.Crew is not null)
-            {
-                foreach (var member in dto.Crew.Select(m => new CrewMember(
-                             id: new CitizenId(m.CitizenId),
-                             name: new Name(m.Name),
-                             nationality: m.Nationality
-                         )))
-                {
-                    visit.AddOrReplaceCrewMember(member);
-                }
-            }
-
-            // Optional: add cargo manifests
-            if (dto.Manifests is not null)
-            {
-                foreach (var manifest in from mf in dto.Manifests
-                                         let cargoType = mf.IsDangerousOrHazardous ? CargoType.Dangerous : CargoType.General
-                                         select CargoManifest.Create(
-                                             id: mf.Id,
-                                             description: "(auto) linked from visit",
-                                             cargoType: cargoType
-                                         ))
-                {
-                    visit.AddOrReplaceManifest(manifest);
-                }
-            }
-
-            await _vesselVisitRepository.AddAsync(visit);
-            await _uow.CommitAsync();
-
-            return ToDto(visit);
-        }
-
-        // -------------------- Workflow Methods --------------------
-
-        /// <summary>
-        /// Submits a vessel visit for approval.
-        /// </summary>
-        public async Task<VesselVisitDto?> SubmitAsync(string id)
-        {
-            var vv = await _vesselVisitRepository.GetByIdAsync(new StringId<VesselVisit>(id));
-            if (vv is null) return null;
-
-            vv.Submit();
-            await _uow.CommitAsync();
-            return ToDto(vv);
-        }
-
-        /// <summary>
-        /// Approves a vessel visit and assigns it to a dock.
-        /// </summary>
-        public async Task<VesselVisitDto?> ApproveAsync(string id, string dockId)
-        {
-            var vv = await _vesselVisitRepository.GetByIdAsync(new StringId<VesselVisit>(id));
-            if (vv is null) return null;
-
-            vv.Approve(new StringId<Dock>(dockId));
-            await _uow.CommitAsync();
-            return ToDto(vv);
-        }
-
-        /// <summary>
-        /// Rejects a vessel visit with a given justification.
-        /// </summary>
-        public async Task<VesselVisitDto?> RejectAsync(string id, string justification)
-        {
-            var vv = await _vesselVisitRepository.GetByIdAsync(new StringId<VesselVisit>(id));
-            if (vv is null) return null;
-
-            vv.Reject(justification);
-            await _uow.CommitAsync();
-            return ToDto(vv);
-        }
-
-        /// <summary>
-        /// Cancels a vessel visit (optionally providing a reason).
-        /// </summary>
-        public async Task<VesselVisitDto?> CancelAsync(string id, string? reason = null)
-        {
-            var vv = await _vesselVisitRepository.GetByIdAsync(new StringId<VesselVisit>(id));
-            if (vv is null) return null;
-
-            vv.Cancel(reason);
-            await _uow.CommitAsync();
-            return ToDto(vv);
-        }
-
-        /// <summary>
-        /// Deletes a vessel visit from the repository.
-        /// </summary>
-        public async Task<VesselVisitDto?> DeleteAsync(string id)
-        {
-            var vv = await _vesselVisitRepository.GetByIdAsync(new StringId<VesselVisit>(id));
-            if (vv is null) return null;
-
-            _vesselVisitRepository.Remove(vv);
-            await _uow.CommitAsync();
-            return ToDto(vv);
-        }
-
-        // -------------------- Mapping Helpers --------------------
-
-        /// <summary>
-        /// Converts a <see cref="VesselVisit"/> aggregate to a <see cref="VesselVisitDto"/>.
-        /// Includes nested crew and cargo manifests.
-        /// </summary>
-        private static VesselVisitDto ToDto(VesselVisit v)
-        {
-            var crewInfoDto = v.CrewInformation is null ? null : FromValueObject(v.CrewInformation);
-
-            var crewDtos = v.Crew
-                .Select(cm => new CrewMemberDto(
-                    citizenId: cm.Id.AsString(),
-                    name: cm.Name.AsString(),
-                    nationality: cm.Nationality))
-                .ToList();
-
-            var manifests = v.CargoManifests
-                .Select(m =>
-                {
-                    var cargoType = m.IsDangerousOrHazardous() ? CargoType.Dangerous : CargoType.General;
-
-                    var containers = m.Containers.Select(c =>
-                        new ContainerDto(
-                            id: c.Id.AsString(),
-                            description: c.ToString(),
-                            space: new ContainerSpaceDto(
-                                (int)c.Space.Row,
-                                (int)c.Space.Bay,
-                                (int)c.Space.Tier
-                            )
-                        )
-                    ).ToList();
-
-                    return new CargoManifestDto(
-                        id: m.Id.AsString(),
-                        description: m.ToString(),
-                        cargoType: cargoType,
-                        containers: containers
-                    );
-                })
-                .ToList();
+            var visit = await _repository.GetByIdAsync(id);
+            if (visit == null) return null;
 
             return new VesselVisitDto(
-                id: v.Id.AsString(),
-                etaUtc: v.ETA,
-                etdUtc: v.ETD,
-                status: v.Status,
-                assignedDockId: v.AssignedDock?.AsString(),
-                specialRequirements: v.SpecialRequirements,
-                justification: v.Justification,
-                crewInfo: crewInfoDto,
-                crew: crewDtos,
-                manifests: manifests
+                visit.Id.Value,
+                visit.ETA,
+                visit.ETD,
+                visit.Status,
+                visit.AssignedDock,
+                visit.Justification,
+                visit.CrewInformation is not null
+                    ? new CrewInformationDto(
+                        visit.CrewInformation.CaptainName,
+                        visit.CrewInformation.CrewMembersNumber,
+                        visit.CrewInformation.CrewMembers
+                            .Select(cm => new CrewMemberDto(cm.Id.AsString(), cm.Name, cm.Nationality))
+                            .ToList(),
+                        visit.CrewInformation.SecurityOfficers
+                    )
+                    : null,
+                visit.CargoManifests
+                    .Select(m => new CargoManifestDto(m.Id.AsString(), m.Description, m.CargoType))
+                    .ToList()
             );
         }
 
-        /// <summary>
-        /// Converts a DTO into a domain value object (<see cref="CrewInformation"/>).
-        /// </summary>
-        private static CrewInformation ToValueObject(CrewInformationDto dto)
+        public async Task<VesselVisitDto> AddAsync(CreatingVesselVisitDto dto)
         {
-            var members = dto.CrewMembers
-                .Select(m => new CrewMember(
-                    id: new CitizenId(m.CitizenId),
-                    name: new Name(m.Name),
-                    nationality: m.Nationality))
-                .ToList();
+            CrewInformation? crewInfo = dto.CrewInfo is not null
+                ? CrewInformation.Create(
+                    dto.CrewInfo.CaptainName,
+                    dto.CrewInfo.CrewMembersNumber,
+                    dto.CrewInfo.CrewMembers.Select(cm => new CrewMember(
+                        new CitizenId(cm.CitizenId),
+                        cm.Name,
+                        cm.Nationality
+                    )).ToList(),
+                    dto.CrewInfo.SecurityOfficers
+                )
+                : null;
+            
+            var manifests = dto.Manifests?.Select(m => new CargoManifest(
+                new StringId<CargoManifest>(m.Id),
+                m.Description,
+                m.CargoType
+            )).ToList() ?? new List<CargoManifest>();
 
-            var officers = (dto.SecurityOfficers ?? new())
-                .Select(n => new Name(n))
-                .ToList();
+            StringId<Dock>? assignedDock = new StringId<Dock>(dto.AssignedDockId);
+            
+            var visit = new VesselVisit(
+                new StringId<VesselVisit>(dto.Id),
+                dto.EtaUtc,
+                dto.EtdUtc,
+                assignedDock,
+                crewInfo,
+                manifests
+            );
+            
 
-            return CrewInformation.Create(
-                captainName: dto.CaptainName,
-                crewMembersNumber: dto.CrewMembersNumber,
-                crewMembers: members,
-                securityOfficers: officers
+            await _repository.AddAsync(visit);
+            await _unitOfWork.CommitAsync();
+
+            return new VesselVisitDto(
+                visit.Id.Value,
+                visit.ETA,
+                visit.ETD,
+                visit.Status,
+                visit.AssignedDock,
+                visit.Justification,
+                new CrewInformationDto(
+                        visit.CrewInformation.CaptainName,
+                        visit.CrewInformation.CrewMembersNumber,
+                        visit.CrewInformation.CrewMembers
+                            .Select(cm => new CrewMemberDto(cm.Id.AsString(), cm.Name, cm.Nationality))
+                            .ToList(),
+                        visit.CrewInformation.SecurityOfficers
+                    ),
+                visit.CargoManifests
+                    .Select(m => new CargoManifestDto(m.Id.AsString(), m.Description, m.CargoType))
+                    .ToList()
             );
         }
 
-        /// <summary>
-        /// Converts a <see cref="CrewInformation"/> value object into its DTO representation.
-        /// </summary>
-        private static CrewInformationDto FromValueObject(CrewInformation info)
+        public async Task<VesselVisitDto?> DeleteAsync(string id)
         {
-            return new CrewInformationDto(
-                captainName: info.CaptainName,
-                crewMembersNumber: info.CrewMembersNumber,
-                crewMembers: info.CrewMembers
-                    .Select(m => new CrewMemberDto(m.Id.AsString(), m.Name.AsString(), m.Nationality))
-                    .ToList(),
-                securityOfficers: info.SecurityOfficers.Select(n => n.AsString()).ToList()
+            var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
+            if (visit == null) return null;
+
+            _repository.Remove(visit);
+            await _unitOfWork.CommitAsync();
+
+            return new VesselVisitDto(
+                visit.Id.Value,
+                visit.ETA,
+                visit.ETD,
+                visit.Status,
+                visit.AssignedDock,
+                visit.Justification,
+                new CrewInformationDto(
+                        visit.CrewInformation.CaptainName,
+                        visit.CrewInformation.CrewMembersNumber,
+                        visit.CrewInformation.CrewMembers
+                            .Select(cm => new CrewMemberDto(cm.Id.AsString(), cm.Name, cm.Nationality))
+                            .ToList(),
+                        visit.CrewInformation.SecurityOfficers
+                    ),
+                visit.CargoManifests
+                    .Select(m => new CargoManifestDto(m.Id.AsString(), m.Description, m.CargoType))
+                    .ToList()
+            );
+        }
+
+        public async Task<VesselVisitDto?> SubmitAsync(string id)
+        {
+            var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
+            if (visit == null) return null;
+
+            visit.Submit();
+            await _unitOfWork.CommitAsync();
+
+            return new VesselVisitDto(
+                visit.Id.Value,
+                visit.ETA,
+                visit.ETD,
+                visit.Status,
+                visit.AssignedDock,
+                visit.Justification,
+                new CrewInformationDto(
+                        visit.CrewInformation.CaptainName,
+                        visit.CrewInformation.CrewMembersNumber,
+                        visit.CrewInformation.CrewMembers
+                            .Select(cm => new CrewMemberDto(cm.Id.AsString(), cm.Name, cm.Nationality))
+                            .ToList(),
+                        visit.CrewInformation.SecurityOfficers
+                    ),
+                visit.CargoManifests
+                    .Select(m => new CargoManifestDto(m.Id.AsString(), m.Description, m.CargoType))
+                    .ToList()
+            );
+        }
+
+        public async Task<VesselVisitDto?> ApproveAsync(string id, string dockId)
+        {
+            var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
+            if (visit == null) return null;
+
+            visit.Approve(new StringId<Dock>(dockId));
+            await _unitOfWork.CommitAsync();
+
+            return new VesselVisitDto(
+                visit.Id.Value,
+                visit.ETA,
+                visit.ETD,
+                visit.Status,
+                visit.AssignedDock,
+                visit.Justification,
+                new CrewInformationDto(
+                        visit.CrewInformation.CaptainName,
+                        visit.CrewInformation.CrewMembersNumber,
+                        visit.CrewInformation.CrewMembers
+                            .Select(cm => new CrewMemberDto(cm.Id.AsString(), cm.Name, cm.Nationality))
+                            .ToList(),
+                        visit.CrewInformation.SecurityOfficers
+                    ),
+                visit.CargoManifests
+                    .Select(m => new CargoManifestDto(m.Id.AsString(), m.Description, m.CargoType))
+                    .ToList()
+            );
+        }
+
+        public async Task<VesselVisitDto?> RejectAsync(string id, string justification)
+        {
+            var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
+            if (visit == null) return null;
+
+            visit.Reject(justification);
+            await _unitOfWork.CommitAsync();
+
+            return new VesselVisitDto(
+                visit.Id.Value,
+                visit.ETA,
+                visit.ETD,
+                visit.Status,
+                visit.AssignedDock,
+                visit.Justification,
+                new CrewInformationDto(
+                        visit.CrewInformation.CaptainName,
+                        visit.CrewInformation.CrewMembersNumber,
+                        visit.CrewInformation.CrewMembers
+                            .Select(cm => new CrewMemberDto(cm.Id.AsString(), cm.Name, cm.Nationality))
+                            .ToList(),
+                        visit.CrewInformation.SecurityOfficers
+                    ),
+                visit.CargoManifests
+                    .Select(m => new CargoManifestDto(m.Id.AsString(), m.Description, m.CargoType))
+                    .ToList()
+            );
+        }
+
+        public async Task<VesselVisitDto?> CancelAsync(string id, string? reason)
+        {
+            var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
+            if (visit == null) return null;
+
+            visit.Cancel(reason);
+            await _unitOfWork.CommitAsync();
+
+            return new VesselVisitDto(
+                visit.Id.Value,
+                visit.ETA,
+                visit.ETD,
+                visit.Status,
+                visit.AssignedDock,
+                visit.Justification,
+                new CrewInformationDto(
+                        visit.CrewInformation.CaptainName,
+                        visit.CrewInformation.CrewMembersNumber,
+                        visit.CrewInformation.CrewMembers
+                            .Select(cm => new CrewMemberDto(cm.Id.AsString(), cm.Name, cm.Nationality))
+                            .ToList(),
+                        visit.CrewInformation.SecurityOfficers
+                    ),
+                visit.CargoManifests
+                    .Select(m => new CargoManifestDto(m.Id.AsString(), m.Description, m.CargoType))
+                    .ToList()
             );
         }
     }

@@ -1,5 +1,8 @@
 using APBA_PortManagementAPI.Domain.CargoManifests;
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
 {
@@ -21,19 +24,13 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         public Status Status { get; set; }
 
         /// <summary>Assigned dock ID (when Approved); null otherwise.</summary>
-        public string? AssignedDockId { get; set; }
-
-        /// <summary>Optional free text with special requirements.</summary>
-        public string? SpecialRequirements { get; set; }
+        public StringId<Dock> AssignedDockId { get; set; }
 
         /// <summary>Justification text when Rejected; otherwise null.</summary>
         public string? Justification { get; set; }
 
         /// <summary>Optional crew summary information.</summary>
         public CrewInformationDto? CrewInfo { get; set; }
-
-        /// <summary>Registered crew members (optional list).</summary>
-        public List<CrewMemberDto> Crew { get; set; } = new();
 
         /// <summary>Cargo manifests attached to the visit.</summary>
         public List<CargoManifestDto> Manifests { get; set; } = new();
@@ -49,29 +46,24 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         /// <param name="specialRequirements"></param>
         /// <param name="justification"></param>
         /// <param name="crewInfo"></param>
-        /// <param name="crew"></param>
         /// <param name="manifests"></param>
         public VesselVisitDto(
             string id,
             DateTime etaUtc,
             DateTime etdUtc,
             Status status,
-            string? assignedDockId,
-            string? specialRequirements,
-            string? justification,
-            CrewInformationDto? crewInfo,
-            List<CrewMemberDto>? crew,
-            List<CargoManifestDto>? manifests)
+            StringId<Dock> assignedDockId,
+            string? justification = null,
+            CrewInformationDto? crewInfo = null,
+            List<CargoManifestDto>? manifests = null)
         {
             Id = id;
             Eta = etaUtc;
             Etd = etdUtc;
             Status = status;
             AssignedDockId = assignedDockId;
-            SpecialRequirements = specialRequirements;
             Justification = justification;
             CrewInfo = crewInfo;
-            Crew = crew ?? new();
             Manifests = manifests ?? new();
         }
     }

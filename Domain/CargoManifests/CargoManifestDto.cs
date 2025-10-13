@@ -16,7 +16,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
         public string Description { get; set; }
 
         /// <summary>Type of cargo (General, Dangerous, Hazmat, etc.).</summary>
-        private CargoType CargoType { get; set; }
+        public CargoType CargoType { get; set; }
 
         /// <summary>List of containers belonging to this manifest.</summary>
         public List<ContainerDto> Containers { get; set; } = new();

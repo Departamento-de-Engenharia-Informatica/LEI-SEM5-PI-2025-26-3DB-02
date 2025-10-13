@@ -22,6 +22,8 @@
             Id = id ?? throw new ArgumentNullException(nameof(id));
         }
 
+        protected Entity() { }
+
         /// <summary>
         /// Returns true if the entity does not have an ID assigned yet.
         /// </summary>

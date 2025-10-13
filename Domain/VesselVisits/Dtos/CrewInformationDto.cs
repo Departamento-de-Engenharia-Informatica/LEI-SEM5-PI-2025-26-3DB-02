@@ -1,3 +1,5 @@
+using APBA_PortManagementAPI.Domain.ValueObjects;
+
 namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
 {
     /// <summary>
@@ -15,7 +17,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         public List<CrewMemberDto> CrewMembers { get; set; } = new();
 
         /// <summary>Optional list of security officer names.</summary>
-        public List<string>? SecurityOfficers { get; set; }
+        public List<Name>? SecurityOfficers { get; set; }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CrewInformationDto"/> class.
@@ -28,7 +30,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
             string captainName,
             float crewMembersNumber,
             List<CrewMemberDto> crewMembers,
-            List<string>? securityOfficers = null)
+            List<Name>? securityOfficers = null)
         {
             CaptainName = captainName;
             CrewMembersNumber = crewMembersNumber;

@@ -19,6 +19,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// Nationality (ISO text, e.g., "PT", "ES", "BR").
         /// </summary>
         public string Nationality { get; private set; }
+        
+        private CrewMember() { }
 
         /// <summary>
         /// Creates a new crew member with validation.

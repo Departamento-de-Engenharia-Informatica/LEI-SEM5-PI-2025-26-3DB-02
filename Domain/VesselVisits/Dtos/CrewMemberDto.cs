@@ -1,3 +1,5 @@
+using APBA_PortManagementAPI.Domain.ValueObjects;
+
 namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
 {
     /// <summary>
@@ -9,7 +11,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         public string CitizenId { get; set; }
 
         /// <summary>Full name.</summary>
-        public string Name { get; set; }
+        public Name Name { get; set; }
 
         /// <summary>Nationality (ISO code or text).</summary>
         public string Nationality { get; set; }
@@ -20,7 +22,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         /// <param name="citizenId"></param>
         /// <param name="name"></param>
         /// <param name="nationality"></param>
-        public CrewMemberDto(string citizenId, string name, string nationality)
+        public CrewMemberDto(string citizenId, Name name, string nationality)
         {
             CitizenId = citizenId;
             Name = name;

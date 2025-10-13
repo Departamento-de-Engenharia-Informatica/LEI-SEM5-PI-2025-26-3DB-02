@@ -1,4 +1,6 @@
-using System.Collections.ObjectModel;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 
@@ -11,44 +13,18 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
     /// </summary>
     public sealed class CrewInformation : IValueObject, IEquatable<CrewInformation>
     {
-        /// <summary>
-        /// Captain’s full name.
-        /// </summary>
         public string CaptainName { get; }
-
-        /// <summary>
-        /// Declared crew size (as float, per specification).
-        /// </summary>
         public float CrewMembersNumber { get; }
+        public List<CrewMember> CrewMembers { get; }
+        public List<Name> SecurityOfficers { get; }
+        
+        private CrewInformation() { }
 
-        /// <summary>
-        /// Registered crew members.
-        /// </summary>
-        public ReadOnlyCollection<CrewMember> CrewMembers { get; }
-
-        /// <summary>
-        /// Optional list of security officers.
-        /// </summary>
-        public ReadOnlyCollection<Name> SecurityOfficers { get; }
-
-        /// <summary>
-        /// Integer capacity derived from the declared crew number.
-        /// </summary>
-        private int DeclaredCrewCapacity => (int)Math.Floor(CrewMembersNumber);
-
-        /// <summary>
-        /// Creates a new CrewInformation instance with validation.
-        /// </summary>
-        /// <param name="captainName">Captain name (required).</param>
-        /// <param name="crewMembersNumber">Declared crew size (must be ≥ 0).</param>
-        /// <param name="crewMembers">Crew member list (cannot exceed declared size).</param>
-        /// <param name="securityOfficers">Optional list of security officers.</param>
-        /// <exception cref="ArgumentException">Thrown if invalid parameters are provided.</exception>
         private CrewInformation(
             string captainName,
             float crewMembersNumber,
-            IEnumerable<CrewMember> crewMembers,
-            IEnumerable<Name>? securityOfficers = null)
+            List<CrewMember> crewMembers,
+            List<Name>? securityOfficers = null)
         {
             if (string.IsNullOrWhiteSpace(captainName))
                 throw new ArgumentException("Captain name is required.", nameof(captainName));
@@ -56,101 +32,70 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             if (crewMembersNumber < 0f)
                 throw new ArgumentException("Crew members number must be >= 0.", nameof(crewMembersNumber));
 
-            ArgumentNullException.ThrowIfNull(crewMembers);
+            if (crewMembers == null)
+                throw new ArgumentNullException(nameof(crewMembers));
 
-            var members = crewMembers.ToList();
-            if (members.Any(m => m is null))
+            if (crewMembers.Any(m => m == null))
                 throw new ArgumentException("CrewMembers cannot contain null entries.", nameof(crewMembers));
 
-            if (members.Count > DeclaredCrewCapacity)
-                throw new InvalidOperationException(
-                    $"Crew members list ({members.Count}) cannot exceed declared number ({DeclaredCrewCapacity}).");
-
-            var officers = (securityOfficers ?? Enumerable.Empty<Name>()).ToList();
-            if (officers.Any(o => o is null))
+            var officers = securityOfficers ?? new List<Name>();
+            if (officers.Any(o => o == null))
                 throw new ArgumentException("Security officer names cannot be null.", nameof(securityOfficers));
 
             CaptainName = captainName.Trim();
             CrewMembersNumber = crewMembersNumber;
-            CrewMembers = members.AsReadOnly();
-            SecurityOfficers = officers.AsReadOnly();
+            CrewMembers = new List<CrewMember>(crewMembers);
+            SecurityOfficers = new List<Name>(officers);
         }
 
-        /// <summary>
-        /// Factory method for easier creation.
-        /// </summary>
         public static CrewInformation Create(
             string captainName,
             float crewMembersNumber,
-            IEnumerable<CrewMember> crewMembers,
-            IEnumerable<Name>? securityOfficers = null)
+            List<CrewMember> crewMembers,
+            List<Name>? securityOfficers = null)
             => new(captainName, crewMembersNumber, crewMembers, securityOfficers);
 
-        /// <summary>
-        /// Ensures at least one security officer is assigned when the cargo is dangerous.
-        /// </summary>
         public void EnsureSecurityPolicy(bool cargoIsDangerous)
         {
             if (cargoIsDangerous && SecurityOfficers.Count == 0)
                 throw new InvalidOperationException("Dangerous cargo requires at least one security officer.");
         }
 
-        /// <summary>
-        /// Returns a new instance with a different captain name.
-        /// </summary>
         public CrewInformation WithCaptainName(string newCaptainName)
-            => new(newCaptainName, CrewMembersNumber, CrewMembers, SecurityOfficers);
+            => new(newCaptainName, CrewMembersNumber, new List<CrewMember>(CrewMembers), new List<Name>(SecurityOfficers));
 
-        /// <summary>
-        /// Returns a new instance with a new declared crew size.
-        /// </summary>
         public CrewInformation WithCrewMembersNumber(float newCrewMembersNumber)
-            => new(CaptainName, newCrewMembersNumber, CrewMembers, SecurityOfficers);
+            => new(CaptainName, newCrewMembersNumber, new List<CrewMember>(CrewMembers), new List<Name>(SecurityOfficers));
 
-        /// <summary>
-        /// Returns a new instance with an added or updated crew member.
-        /// </summary>
         public CrewInformation WithAddedMember(CrewMember newMember)
         {
             ArgumentNullException.ThrowIfNull(newMember);
 
-            var list = CrewMembers.ToList();
+            var list = new List<CrewMember>(CrewMembers);
             var idx = list.FindIndex(m => m.Id == newMember.Id);
-            if (idx >= 0) list[idx] = newMember; else list.Add(newMember);
+            if (idx >= 0) list[idx] = newMember;
+            else list.Add(newMember);
 
-            return new CrewInformation(CaptainName, CrewMembersNumber, list, SecurityOfficers);
+            return new CrewInformation(CaptainName, CrewMembersNumber, list, new List<Name>(SecurityOfficers));
         }
 
-        /// <summary>
-        /// Returns a new instance without a specific crew member.
-        /// </summary>
         public CrewInformation WithRemovedMember(CitizenId memberId)
         {
             ArgumentNullException.ThrowIfNull(memberId);
 
             var list = CrewMembers.Where(m => m.Id != memberId).ToList();
-            return new CrewInformation(CaptainName, CrewMembersNumber, list, SecurityOfficers);
+            return new CrewInformation(CaptainName, CrewMembersNumber, list, new List<Name>(SecurityOfficers));
         }
 
-        /// <summary>
-        /// Returns a new instance with a replaced crew list.
-        /// </summary>
-        public CrewInformation WithReplacedCrew(IEnumerable<CrewMember> newCrew)
-            => new(CaptainName, CrewMembersNumber, newCrew, SecurityOfficers);
+        public CrewInformation WithReplacedCrew(List<CrewMember> newCrew)
+            => new(CaptainName, CrewMembersNumber, newCrew, new List<Name>(SecurityOfficers));
 
-        /// <summary>
-        /// Returns a new instance with updated security officers.
-        /// </summary>
-        public CrewInformation WithSecurityOfficers(IEnumerable<Name>? officers)
-            => new(CaptainName, CrewMembersNumber, CrewMembers, officers ?? Enumerable.Empty<Name>());
+        public CrewInformation WithSecurityOfficers(List<Name>? officers)
+            => new(CaptainName, CrewMembersNumber, new List<CrewMember>(CrewMembers), officers ?? new List<Name>());
 
-        /// <summary>
-        /// Defines the values used for equality comparison.
-        /// </summary>
         public IEnumerable<object?> GetEqualityComponents()
         {
             yield return CaptainName.ToLowerInvariant();
-            yield return DeclaredCrewCapacity;
 
             foreach (var m in CrewMembers.OrderBy(m => m.Id.AsString()))
             {
@@ -163,17 +108,9 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 yield return o;
         }
 
-        /// <summary>
-        /// Checks equality with another value object.
-        /// </summary>
         public bool Equals(IValueObject? other)
-        {
-            return other is CrewInformation o && Equals(o);
-        }
+            => other is CrewInformation ci && Equals(ci);
 
-        /// <summary>
-        /// Checks equality with another CrewInformation instance.
-        /// </summary>
         public bool Equals(CrewInformation? other)
         {
             if (other is null) return false;
@@ -187,37 +124,21 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 var y = otherValues.Current;
 
                 if (x is null ^ y is null) return false;
-                if (x is not null && !x.Equals(y)) return false;
+                if (x != null && !x.Equals(y)) return false;
             }
 
             return !thisValues.MoveNext() && !otherValues.MoveNext();
         }
 
-        /// <summary>
-        /// Standard equality override.
-        /// </summary>
         public override bool Equals(object? obj) => Equals(obj as IValueObject);
 
-        /// <summary>
-        /// Returns a hash code based on equality components.
-        /// </summary>
-        public override int GetHashCode() =>
-            GetEqualityComponents().Aggregate(0, (hash, obj) => HashCode.Combine(hash, obj?.GetHashCode() ?? 0));
+        public override int GetHashCode()
+            => GetEqualityComponents().Aggregate(0, (hash, obj) => HashCode.Combine(hash, obj?.GetHashCode() ?? 0));
 
-        /// <summary>
-        /// Equality operator (==).
-        /// </summary>
         public static bool operator ==(CrewInformation? left, CrewInformation? right) => Equals(left, right);
-
-        /// <summary>
-        /// Inequality operator (!=).
-        /// </summary>
         public static bool operator !=(CrewInformation? left, CrewInformation? right) => !Equals(left, right);
 
-        /// <summary>
-        /// Returns a readable summary of the crew information.
-        /// </summary>
         public override string ToString()
-            => $"Captain='{CaptainName}', Declared={DeclaredCrewCapacity}, Crew={CrewMembers.Count}, Officers={SecurityOfficers.Count}";
+            => $"Captain='{CaptainName}', Crew={CrewMembers.Count}, Officers={SecurityOfficers.Count}";
     }
 }

@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.StorageAreas;
 using APBA_PortManagementAPI.Domain.Vessels;
@@ -47,6 +48,8 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// Represents the visits of vessels to the port, including arrival and departure information.
         /// </summary>
         public DbSet<VesselVisit> VesselVisits { get; set; } = null!;
+        
+        public DbSet<CargoManifest> cargoManifests { get; set; } = null!;
         
         /// <summary>
         /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class

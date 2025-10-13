@@ -73,12 +73,6 @@ namespace APBA_PortManagementAPI.Domain.Vessels
                 await _vesselTypeRepository.AddAsync(vesselType);
             }
             
-            Console.WriteLine("VesselType created/found:");
-            Console.WriteLine($"ID: {vesselType.Id.FirstName} {vesselType.Id.LastName}");
-            Console.WriteLine($"Description: {vesselType.Description}");
-            Console.WriteLine($"Dimensions: L={vesselType.Dimension.Length}, W={vesselType.Dimension.Width}, H={vesselType.Dimension.Height}");
-            Console.WriteLine($"MaxCapacity: {vesselType.MaxCapacity.Capacity}");
-
             var vessel = new Vessel(new Imo(dto.Imo), new Name(dto.FirstName, dto.LastName), dto.Description, vesselType);
             await _vesselRepository.AddAsync(vessel);
             await _unitOfWork.CommitAsync();

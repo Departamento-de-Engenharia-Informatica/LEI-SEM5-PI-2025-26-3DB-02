@@ -34,6 +34,8 @@
             ObjValue = value.GetType() == typeof(string) ? CreateFromString((string)value) : value;
         }
 
+        protected EntityId() { }
+
         /// <summary>
         /// Converts a string representation into the internal object value.
         /// </summary>

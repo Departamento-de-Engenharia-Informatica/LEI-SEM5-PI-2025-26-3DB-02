@@ -1,4 +1,6 @@
 using APBA_PortManagementAPI.Domain.CargoManifests;
+using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
 {
@@ -16,15 +18,12 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         /// <summary>ETD (UTC).</summary>
         public DateTime EtdUtc { get; set; }
 
-        /// <summary>Optional special requirements.</summary>
-        public string? SpecialRequirements { get; set; }
+        /// <summary>Assigned dock ID (when Approved); null otherwise.</summary>
+        public string AssignedDockId { get; set; }
 
         /// <summary>Optional initial crew summary.</summary>
         public CrewInformationDto? CrewInfo { get; set; }
-
-        /// <summary>Optional initial crew members.</summary>
-        public List<CrewMemberDto>? Crew { get; set; }
-
+        
         /// <summary>Optional initial manifests (by ID and flags).</summary>
         public List<CargoManifestDto>? Manifests { get; set; }
 
@@ -34,27 +33,24 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         /// <param name="id"></param>
         /// <param name="etaUtc"></param>
         /// <param name="etdUtc"></param>
-        /// <param name="specialRequirements"></param>
+        /// <param name="assignedDockId"></param>
         /// <param name="crewInfo"></param>
-        /// <param name="crew"></param>
         /// <param name="manifests"></param>
         /// <exception cref="ArgumentNullException"></exception>
         public CreatingVesselVisitDto(
             string id,
             DateTime etaUtc,
             DateTime etdUtc,
-            string? specialRequirements = null,
+            string assignedDockId,
             CrewInformationDto? crewInfo = null,
-            List<CrewMemberDto>? crew = null,
             List<CargoManifestDto>? manifests = null)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
             Id = id;
             EtaUtc = etaUtc;
             EtdUtc = etdUtc;
-            SpecialRequirements = specialRequirements;
+            AssignedDockId = assignedDockId;
             CrewInfo = crewInfo;
-            Crew = crew;
             Manifests = manifests;
         }
     }

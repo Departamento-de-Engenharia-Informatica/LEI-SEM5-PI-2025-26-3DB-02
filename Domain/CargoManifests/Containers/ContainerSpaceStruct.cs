@@ -31,7 +31,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// <param name="bay">Bay coordinate (must be >= 0).</param>
         /// <param name="tier">Tier coordinate (must be >= 0).</param>
         /// <exception cref="ArgumentException">Thrown if any coordinate is negative.</exception>
-        private ContainerSpaceStruct(float row, float bay, float tier)
+        public ContainerSpaceStruct(float row, float bay, float tier)
         {
             if (row < 0) throw new ArgumentException("Row must be >= 0.", nameof(row));
             if (bay < 0) throw new ArgumentException("Bay must be >= 0.", nameof(bay));

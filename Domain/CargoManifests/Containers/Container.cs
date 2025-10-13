@@ -17,7 +17,9 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// This is free text and not required (can be null).
         /// </summary>
         private string? Description { get; set; }
-
+        
+        private Container() : base() { }
+        
         /// <summary>
         /// Physical **location of the container** in the vessel or yard.
         /// Defined by its row (width), bay (length), and tier (height) coordinates.

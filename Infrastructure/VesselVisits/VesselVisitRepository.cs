@@ -58,6 +58,7 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
 
             return await _context.VesselVisits
                 .Where(v => idStrings.Contains(v.Id.AsString()))
+                .Where(v => idStrings.Contains(v.Id.AsString()))
                 .AsNoTracking()
                 .ToListAsync();
         }
