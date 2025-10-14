@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace APBA_PortManagementAPI.Migrations
 {
     [DbContext(typeof(APBA_PortManagementDbContext))]
-    [Migration("20251014160549_Update")]
+    [Migration("20251014214246_Update")]
     partial class Update
     {
         /// <inheritdoc />
@@ -205,6 +205,21 @@ namespace APBA_PortManagementAPI.Migrations
                     b.HasIndex("VesselTypeId");
 
                     b.ToTable("DockAllowedVesselTypes", (string)null);
+                });
+
+            modelBuilder.Entity("StorageAreaDock", b =>
+                {
+                    b.Property<string>("DockId")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("StorageAreaId")
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("DockId", "StorageAreaId");
+
+                    b.HasIndex("StorageAreaId");
+
+                    b.ToTable("StorageAreaDock");
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.CargoManifests.CargoManifest", b =>
@@ -587,6 +602,21 @@ namespace APBA_PortManagementAPI.Migrations
                     b.HasOne("APBA_PortManagementAPI.Domain.VesselTypes.VesselType", null)
                         .WithMany()
                         .HasForeignKey("VesselTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StorageAreaDock", b =>
+                {
+                    b.HasOne("APBA_PortManagementAPI.Domain.Docks.Dock", null)
+                        .WithMany()
+                        .HasForeignKey("DockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("APBA_PortManagementAPI.Domain.StorageAreas.StorageArea", null)
+                        .WithMany()
+                        .HasForeignKey("StorageAreaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

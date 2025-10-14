@@ -97,7 +97,7 @@ Dock  --> "0..*" VesselVisit : is assigned by
 Dock  --> "1" Location : has
 Dock  --> "1" AvailabilityType : has
 Dock --> "1..*" VesselType : allows
-Dock --> "1" StorageArea : uses
+Dock "1..*" <-- StorageArea : serves
 StorageArea --> "1" StorageType : has
 Dock --> "1..*" Resource : uses
 StorageArea --> "1" Location : has

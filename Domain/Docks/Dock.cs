@@ -67,7 +67,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// Initializes a new instance of the <see cref="Dock"/> class.
         /// Required by EF Core for ORM purposes.
         /// </summary>
-        private Dock() { } // For ORM
+        public Dock() { } // For ORM
 
         /// <summary>
         /// Creates a new dock with explicit availability and optional resources.

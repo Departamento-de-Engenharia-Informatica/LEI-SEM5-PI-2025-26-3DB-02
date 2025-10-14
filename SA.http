@@ -1,0 +1,41 @@
+POST http://localhost:5263/api/storagearea
+Content-Type: application/json
+
+{
+  "id": "StorageArea001",
+  "type": 0,
+  "maximumCapacity": {
+    "capacity": 10000
+  },
+  "currentOccupancy": {
+    "capacity": 5000
+  },
+  "location": {
+    "terminalName": "PortA",
+    "berthCode": "A01"
+  },
+  "complementaryInformation": "Storage area for feeder vessels with medium capacity.",
+  "docks": [
+    {
+      "id": "Dock001",
+      "name": {
+        "firstName": "FeederDock",
+        "lastName": "001"
+      },
+      "lengthM": 150,
+      "depthM": 25,
+      "maxDraftM": 10,
+      "location": {
+        "terminalName": "PortA",
+        "berthCode": "A01"
+      },
+      "availability": 1,
+      "unavailabilityWindow": {
+        "start": "2025-10-14T21:57:59.308Z",
+        "end": "2025-10-14T21:57:59.308Z",
+        "reason": "Scheduled maintenance",
+        "kind": 0
+      }
+    }
+  ]
+}

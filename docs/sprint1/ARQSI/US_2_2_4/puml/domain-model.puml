@@ -49,7 +49,7 @@ class TEUcapacity <<value object>> {
   +capacity: Float
 }
 
-Dock --> "1..*" StorageArea : uses
+Dock "1..*" <-- StorageArea : serves
 CargoManifest --> "1" StorageArea : can have (in a shipping manifest)
 StorageArea "1" o-- "1" StorageType
 StorageArea "1" o-- "1" Location

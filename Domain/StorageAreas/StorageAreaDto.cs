@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 
@@ -8,7 +9,8 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
     /// </summary>
     /// <remarks>
     /// Used to transfer storage area data between the domain and application layers.
-    /// Includes identification, type, capacity, occupancy, location, and optional notes.
+    /// Includes identification, type, capacity, occupancy, location, optional notes, 
+    /// and the list of docks associated with the storage area.
     /// </remarks>
     public class StorageAreaDto
     {
@@ -43,6 +45,12 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         public string? ComplementaryInformation { get; set; }
 
         /// <summary>
+        /// List of docks associated with the storage area.
+        /// If null, it means all docks in the port are considered.
+        /// </summary>
+        public List<DockDto> Docks { get; set; }
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="StorageAreaDto"/> class.
         /// </summary>
         /// <param name="id">Unique identifier of the storage area.</param>
@@ -51,12 +59,14 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// <param name="currentOccupancy">Current TEU occupancy.</param>
         /// <param name="location">Location details (terminal name and berth code).</param>
         /// <param name="complementaryInformation">Optional complementary information.</param>
+        /// <param name="docks">List of docks associated with the storage area.</param>
         public StorageAreaDto(
             string id,
             StorageType type,
             TeuCapacity maximumCapacity,
             TeuCapacity currentOccupancy,
             Location location,
+            List<DockDto> docks,
             string? complementaryInformation = null)
         {
             Id = id;
@@ -65,6 +75,7 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
             CurrentOccupancy = currentOccupancy;
             Location = location;
             ComplementaryInformation = complementaryInformation;
+            Docks = docks ?? new List<DockDto>();
         }
     }
 }
