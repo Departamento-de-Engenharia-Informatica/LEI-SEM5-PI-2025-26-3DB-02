@@ -33,7 +33,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         public QualificationDto(Qualification qualification)
         {
             if (qualification == null) throw new ArgumentNullException(nameof(qualification));
-            Id = qualification.Id.Value;
+            Id = qualification.Id.EntityID;
             Description = qualification.Description;
         }
     }

@@ -18,7 +18,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public static VesselVisitDto ToDto(this VesselVisit v) =>
             new(
-                v.Id.Value,
+                v.Id.EntityID,
                 v.ETA,
                 v.ETD,
                 v.Status,

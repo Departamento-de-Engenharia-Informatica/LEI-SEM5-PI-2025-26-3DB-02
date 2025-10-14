@@ -23,7 +23,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Shared
         /// </param>
         public EntityIdValueConverter(ConverterMappingHints mappingHints = null)
             : base(
-                id => id.Value,                      // Convert EntityId → string (for database storage)
+                id => id.EntityID,                      // Convert EntityId → string (for database storage)
                 value => Create(value),              // Convert string → EntityId (when reading from database)
                 mappingHints)
         {

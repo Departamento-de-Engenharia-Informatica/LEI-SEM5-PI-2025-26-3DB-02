@@ -35,7 +35,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             var list = await _vesselRepository.GetAllAsync();
             
             return list.ConvertAll(v => new VesselDto(
-                int.Parse(v.Id.Value),
+                int.Parse(v.Id.EntityID),
                 v.Name.FirstName,
                 v.Name.LastName,
                 v.Description,
@@ -49,7 +49,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             if (vessel == null) return null;
 
             return new VesselDto(
-                int.Parse(vessel.Id.Value),
+                int.Parse(vessel.Id.EntityID),
                 vessel.Name.FirstName,
                 vessel.Name.LastName,
                 vessel.Description,
@@ -79,7 +79,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
             // Return DTO
             return new VesselDto(
-                int.Parse(vessel.Id.Value),
+                int.Parse(vessel.Id.EntityID),
                 vessel.Name.FirstName,
                 vessel.Name.LastName,
                 vessel.Description,
@@ -114,7 +114,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             await _unitOfWork.CommitAsync();
 
             return new VesselDto(
-                int.Parse(vessel.Id.Value),
+                int.Parse(vessel.Id.EntityID),
                 vessel.Name.FirstName,
                 vessel.Name.LastName,
                 vessel.Description,
