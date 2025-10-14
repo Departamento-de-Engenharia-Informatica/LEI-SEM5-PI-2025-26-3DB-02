@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Domain.Qualifications;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.StorageAreas;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Infrastructure.Docks;
+using APBA_PortManagementAPI.Infrastructure.Qualifications;
 using APBA_PortManagementAPI.Infrastructure.Shared;
 using APBA_PortManagementAPI.Infrastructure.StorageAreas;
 using APBA_PortManagementAPI.Infrastructure.Vessels;
@@ -214,6 +216,10 @@ namespace APBA_PortManagementAPI
             // Dock services
             services.AddTransient<IDockRepository, DockRepository>();
             services.AddTransient<DockService>();
+            
+            // Qualification services
+            services.AddTransient<IQualificationRepository, QualificationRepository>();
+            services.AddTransient<QualificationService>();
         }
     }
 }

@@ -12,15 +12,15 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IQualificationRepository _repo;
-        private readonly IOperationalStaffRepository _staffRepo;
+        //private readonly IOperationalStaffRepository _staffRepo;
 
         /// <summary>
         /// Initializes a new instance of <see cref="QualificationService"/>.
         /// </summary>
-        public QualificationService(IUnitOfWork unitOfWork, IQualificationRepository repo, IOperationalStaffRepository staffRepo)
+        public QualificationService(IUnitOfWork unitOfWork, IQualificationRepository repo)
         {
             _repo = repo ?? throw new ArgumentNullException(nameof(repo));
-            _staffRepo = staffRepo ?? throw new ArgumentNullException(nameof(staffRepo));
+            //_staffRepo = staffRepo ?? throw new ArgumentNullException(nameof(staffRepo));
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         }
 
@@ -96,6 +96,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         /// Intended for development/testing utility, not mandated by US 2.2.13.
         /// </summary>
         /// <returns>The deleted qualification as DTO, or null if not found.</returns>
+        /*
         public async Task<QualificationDto?> DeleteIfUnusedAsync(StringId<Qualification> id)
         {
             var qualification = await _repo.GetByIdAsync(id);
@@ -116,6 +117,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
 
             return new QualificationDto(qualification.Id.Value, qualification.Description);
         }
+        */
     }
 
 }

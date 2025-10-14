@@ -100,7 +100,7 @@ namespace APBA_PortManagementAPI.Controllers
                 return BadRequest(new { ex.Message });
             }
         }
-        
+        /*
         /// <summary>
         /// DELETE: api/Qualification/{id}
         /// Deletes a qualification only if it is not referenced by any staff member.
@@ -127,6 +127,7 @@ namespace APBA_PortManagementAPI.Controllers
                 return BadRequest(new { ex.Message });
             }
         }
+        */
     }
 
 }

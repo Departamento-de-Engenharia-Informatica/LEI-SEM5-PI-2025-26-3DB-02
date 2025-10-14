@@ -54,7 +54,7 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// Gets or sets the collection of <see cref="Qualification"/> entities in the database.
         /// Represents the qualifications required for the physical resources which the staff has to have.
         /// </summary>
-        public DbSet<Qualification> Qualifications { get; set; } = null;
+        public DbSet<Qualification> Qualifications { get; set; } = null!;
         
         /// <summary>
         /// Gets or sets the collection of <see cref="CargoManifests"/> entities in the database.
