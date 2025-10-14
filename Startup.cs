@@ -15,7 +15,6 @@ using APBA_PortManagementAPI.Infrastructure.Vessels;
 using APBA_PortManagementAPI.Infrastructure.VesselTypes;
 using APBA_PortManagementAPI.Infrastructure.VesselVisits;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace APBA_PortManagementAPI
 {
@@ -25,11 +24,6 @@ namespace APBA_PortManagementAPI
     public class Startup
     {
         // Configuration Constants
-
-        /// <summary>
-        /// The name of the in-memory database used by EF Core.
-        /// </summary>
-        private const string InMemoryDatabaseName = "APBA_PortManagementDB";
 
         /// <summary>
         /// The OpenAPI version used for Swagger documentation.
@@ -84,9 +78,12 @@ namespace APBA_PortManagementAPI
         /// <param name="services">The dependency injection container where services are registered.</param>
         public void ConfigureServices(IServiceCollection services)
         {
-            // Configure EF Core (using In-Memory Database)
+            var connectionString = Configuration.GetConnectionString("UserContext");
+            var serverVersion = new MySqlServerVersion(new Version(8,0,39));
+
+            // Configure EF Core with MySQL and strongly-typed ID support
             services.AddDbContext<APBA_PortManagementDbContext>(opt =>
-                opt.UseInMemoryDatabase(InMemoryDatabaseName)
+                opt.UseMySql(connectionString, serverVersion)   
                     .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
 
             // Register domain services and repositories

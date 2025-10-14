@@ -35,6 +35,8 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselTypes
                 .IsRequired()
                 .HasMaxLength(200);
 
+            builder.HasIndex(v => v.Id).HasDatabaseName("IX_VesselTypes_Id");
+
             // ---------------- Basic Properties ----------------
             builder.Property(v => v.Description)
                 .IsRequired()

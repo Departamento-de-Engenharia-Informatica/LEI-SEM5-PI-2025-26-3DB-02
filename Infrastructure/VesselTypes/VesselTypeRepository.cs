@@ -45,8 +45,7 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselTypes
         public new async Task<VesselType?> GetByIdAsync(Name id)
         {
             return await _context.VesselTypes
-                .AsNoTracking()
-                .FirstOrDefaultAsync(v => v.Id.FirstName == id.FirstName && v.Id.LastName == id.LastName);
+                .SingleOrDefaultAsync(v => v.Id == id);
         }
 
         /// <summary>
@@ -59,7 +58,7 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselTypes
             var desc = description.Trim().ToLower();
             return _context.VesselTypes
                 .AsNoTracking()
-                .FirstOrDefaultAsync(v => v.Description.Equals(desc, StringComparison.CurrentCultureIgnoreCase));
+                .FirstOrDefaultAsync(v => v.Description == desc);
         }
 
         /// <summary>

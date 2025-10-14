@@ -105,29 +105,31 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
             });
 
             // ---------------- Many-to-Many: Allowed Vessel Types ----------------
-            builder.HasMany(d => d._allowedVesselTypes)
-                .WithMany()
+            builder.HasMany(d => d._allowedVesselTypes)      
+                .WithMany()                                  
                 .UsingEntity<Dictionary<string, object>>(
                     "DockAllowedVesselTypes",
-                    j => j.HasOne<VesselType>()
-                        .WithMany()
+                    right => right
+                        .HasOne<VesselType>().WithMany()
                         .HasForeignKey("VesselTypeId")
-                        .HasPrincipalKey(nameof(VesselType.Id))
+                        .HasPrincipalKey(vt => vt.Id)
                         .OnDelete(DeleteBehavior.Cascade),
-                    j => j.HasOne<Dock>()
-                        .WithMany()
+                    left => left
+                        .HasOne<Dock>().WithMany()
                         .HasForeignKey("DockId")
-                        .HasPrincipalKey(nameof(Dock.Id))
+                        .HasPrincipalKey(d => d.Id)
                         .OnDelete(DeleteBehavior.Cascade),
                     j =>
                     {
                         j.ToTable("DockAllowedVesselTypes");
+                        j.Property<StringId<Dock>>("DockId");
+                        j.Property<Name>("VesselTypeId");
+
                         j.HasKey("DockId", "VesselTypeId");
-                        j.Property<string>("DockId")
-                         .HasMaxLength(100);
-                        j.Property<string>("VesselTypeId")
-                         .HasMaxLength(200);
+                        j.Property<StringId<Dock>>("DockId").HasMaxLength(100);
+                        j.Property<Name>("VesselTypeId").HasMaxLength(200);
                     });
+
         }
     }
 }
