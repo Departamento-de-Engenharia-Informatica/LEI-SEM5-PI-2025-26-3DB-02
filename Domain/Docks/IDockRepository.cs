@@ -26,7 +26,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// <summary>
         /// Retrieves docks whose name contains the specified text (case-insensitive).
         /// </summary>
-        Task<List<Dock>> GetByNameAsync(string text); 
+        Task<List<Dock>> GetByNameAsync(string name); 
         
         /// <summary>
         /// Retrieves docks that can accommodate vessels of the specified type.

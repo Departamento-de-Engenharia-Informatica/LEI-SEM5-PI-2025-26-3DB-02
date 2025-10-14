@@ -124,6 +124,9 @@ namespace APBA_PortManagementAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Id")
+                        .HasDatabaseName("IX_VesselTypes_Id");
+
                     b.ToTable("VesselTypes", (string)null);
                 });
 
@@ -186,11 +189,13 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     b.Property<string>("DockId")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("DockId");
 
                     b.Property<string>("VesselTypeId")
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("VesselTypeId");
 
                     b.HasKey("DockId", "VesselTypeId");
 
@@ -288,7 +293,7 @@ namespace APBA_PortManagementAPI.Migrations
                                 .HasForeignKey("DockId");
                         });
 
-                    b.OwnsMany("APBA_PortManagementAPI.Domain.Resources.Resource", "_resources", b1 =>
+                    b.OwnsMany("APBA_PortManagementAPI.Domain.Resources.Resource", "Resources", b1 =>
                         {
                             b1.Property<Guid>("Id")
                                 .ValueGeneratedOnAdd()
@@ -351,9 +356,9 @@ namespace APBA_PortManagementAPI.Migrations
                     b.Navigation("Location")
                         .IsRequired();
 
-                    b.Navigation("UnavailabilityWindow");
+                    b.Navigation("Resources");
 
-                    b.Navigation("_resources");
+                    b.Navigation("UnavailabilityWindow");
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.StorageAreas.StorageArea", b =>

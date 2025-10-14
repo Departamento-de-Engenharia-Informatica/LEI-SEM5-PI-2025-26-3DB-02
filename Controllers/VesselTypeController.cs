@@ -47,7 +47,7 @@ namespace APBA_PortManagementAPI.Controllers
         public async Task<ActionResult<VesselTypeDto>> GetById(string id)
         {
             var vesselType = await _service.GetByIdAsync(new Name(id));
-            if (vesselType == null) return NotFound();
+            if (vesselType == null) return NotFound($"Vessel Type with ID '{id}' not found.");
             return Ok(vesselType);
         }
         

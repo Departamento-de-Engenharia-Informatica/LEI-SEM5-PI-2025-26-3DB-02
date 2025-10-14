@@ -39,10 +39,10 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public UnavailabilityWindow? UnavailabilityWindow { get; private set; }
 
         /// <summary>Resources available at this dock (e.g., cranes, trucks).</summary>
-        public List<Resource> _resources = new();
+        public List<Resource> Resources = new();
 
         /// <summary>Vessel types that are allowed to dock here.</summary>
-        public List<VesselType> _allowedVesselTypes = new();
+        public List<VesselType> AllowedVesselTypes = new();
 
         /// <summary>
         /// Creates a new dock with validation (basic constructor).
@@ -79,16 +79,10 @@ namespace APBA_PortManagementAPI.Domain.Docks
             float depthM,
             float maxDraftM,
             Location location,
-            AvailabilityType availability,
-            List<Resource>? resources = null)
+            AvailabilityType availability)
             : this(id, name, lengthM, depthM, maxDraftM, location)
         {
             SetAvailability(availability);
-
-            if (resources is not null)
-            {
-                ReplaceResources(resources);
-            }
         }
 
         // ----------------- Mutations -----------------
@@ -119,7 +113,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// Sets the current availability state of the dock.
         /// If set to Active, any existing unavailability window is cleared.
         /// </summary>
-        private void SetAvailability(AvailabilityType availability)
+        public void SetAvailability(AvailabilityType availability)
         {
             Availability = availability;
 
@@ -155,8 +149,8 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public void AddAllowedVesselType(VesselType type)
         {
             ArgumentNullException.ThrowIfNull(type);
-            if (_allowedVesselTypes.Any(t => t.Id.Equals(type.Id))) return;
-            _allowedVesselTypes.Add(type);
+            if (AllowedVesselTypes.Any(t => t.Id.Equals(type.Id))) return;
+            AllowedVesselTypes.Add(type);
         }
 
         /// <summary>
@@ -165,21 +159,21 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public void RemoveAllowedVesselType(VesselType type)
         {
             if (type is null) return;
-            _allowedVesselTypes.RemoveAll(t => t.Id.Equals(type.Id));
+            AllowedVesselTypes.RemoveAll(t => t.Id.Equals(type.Id));
         }
 
         /// <summary>
         /// Replaces the full list of allowed vessel types.
         /// </summary>
-        public void SetAllowedVesselTypes(List<VesselType> types)
+        public void ReplaceAllowedVesselTypes(List<VesselType> types)
         {
             ArgumentNullException.ThrowIfNull(types);
 
             if (types.Any(t => t is null))
                 throw new ArgumentException("Allowed vessel type list cannot contain nulls.", nameof(types));
 
-            _allowedVesselTypes.Clear();
-            _allowedVesselTypes.AddRange(types.DistinctBy(t => t.Id));
+            AllowedVesselTypes.Clear();
+            AllowedVesselTypes.AddRange(types.DistinctBy(t => t.Id));
         }
 
         /// <summary>
@@ -188,7 +182,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public bool CanAccommodate(VesselType type)
         {
             ArgumentNullException.ThrowIfNull(type);
-            return _allowedVesselTypes.Any(t => t.Id == type.Id);
+            return AllowedVesselTypes.Any(t => t.Id == type.Id);
         }
 
         // ----------------- Resource management -----------------
@@ -206,8 +200,8 @@ namespace APBA_PortManagementAPI.Domain.Docks
             if (resources.GroupBy(r => r.Type).Any(g => g.Count() > 1))
                 throw new ArgumentException("Duplicate resource types are not allowed.", nameof(resources));
 
-            _resources.Clear();
-            _resources.AddRange(resources.Select(r => new Resource(r.Type, r.Quantity)));
+            Resources.Clear();
+            Resources.AddRange(resources.Select(r => new Resource(r.Type, r.Quantity)));
         }
         
         /// <summary>
@@ -216,8 +210,8 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public void AddResource(Resource resource)
         {
             ArgumentNullException.ThrowIfNull(resource);
-            if (_resources.Any(t => t.Id.Equals(resource.Id))) return;
-            _resources.Add(resource);
+            if (Resources.Any(t => t.Id.Equals(resource.Id))) return;
+            Resources.Add(resource);
         }
 
         /// <summary>
@@ -226,7 +220,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public void RemoveResource(string type)
         {
             if (string.IsNullOrWhiteSpace(type)) return;
-            _resources.RemoveAll(r => r.Type == type);
+            Resources.RemoveAll(r => r.Type == type);
         }
 
         // ----------------- Internals -----------------
