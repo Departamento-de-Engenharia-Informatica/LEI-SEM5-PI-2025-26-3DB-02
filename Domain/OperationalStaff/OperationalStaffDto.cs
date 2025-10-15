@@ -89,7 +89,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             Availability = availability;
             
             if (qualifications != null)
-                Qualifications = qualifications.Select(q => new QualificationDto(q.Id.Value, q.Description)).ToList();
+                Qualifications = qualifications.Select(q => new QualificationDto(q.Id.EntityID, q.Description)).ToList();
             if (shifts != null)
                 Shifts = shifts.ToList();
             if (unavailabilityWindows != null)
@@ -114,7 +114,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
 
             // Map qualifications
             Qualifications = staff.Qualifications
-                .Select(q => new QualificationDto(q.Id.Value, q.Description))
+                .Select(q => new QualificationDto(q.Id.EntityID, q.Description))
                 .ToList();
 
             // Map shifts and unavailability windows

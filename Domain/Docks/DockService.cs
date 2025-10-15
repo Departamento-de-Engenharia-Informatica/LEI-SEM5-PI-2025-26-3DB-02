@@ -98,7 +98,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
             if (dock is null) return null;
 
             _dockRepository.Attach(dock);
-            dock.Update(dto);
+            await dock.Update(dto, _vesselTypeRepository);
             await _unitOfWork.CommitAsync();
 
             return dock.ToDto();

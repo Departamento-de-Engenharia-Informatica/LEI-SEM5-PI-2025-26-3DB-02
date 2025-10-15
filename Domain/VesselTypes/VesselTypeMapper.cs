@@ -36,5 +36,62 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
             v.UpdateDimension(dto.Dimension);
             v.UpdateMaxCapacity(dto.MaxCapacity);
         }
+
+        /// <summary>
+        /// Resolves an existing VesselType by ID. Optionally updates its fields from the DTO.
+        /// Throws if the ID does not exist.
+        /// </summary>
+        public static async Task<VesselType> ToDomainAsync(
+            this VesselTypeDto dto,
+            IVesselTypeRepository repository,
+            bool updateFields = false)
+        {
+            ArgumentNullException.ThrowIfNull(dto);
+
+            var vt = await repository.GetByIdAsync(dto.Id);
+            if (vt is null)
+                throw new InvalidOperationException($"VesselType '{dto.Id}' not found.");
+
+            if (updateFields)
+                vt.Update(dto);
+
+            return vt;
+        }
+
+        /// <summary>
+        /// Resolves a list of VesselType entities from a list of DTOs (distinct by ID).
+        /// Optionally updates fields in each resolved entity.
+        /// Throws if any ID is missing.
+        /// </summary>
+        public static async Task<List<VesselType>> ToDomainListAsync(
+            this IEnumerable<VesselTypeDto> dtos,
+            IVesselTypeRepository repository,
+            bool updateFields = false)
+        {
+            var vesselTypeDtos = dtos.ToList();
+            var ids = vesselTypeDtos
+                .Where(d => !string.IsNullOrWhiteSpace(d.Id.EntityID))
+                .Select(d => d.Id)
+                .Distinct()
+                .ToList();
+            
+            var result = new List<VesselType>(ids.Count);
+            foreach (var id in ids)
+            {
+                var vt = await repository.GetByIdAsync(id);
+                if (vt is null)
+                    throw new InvalidOperationException($"VesselType '{id}' not found.");
+                
+                if (updateFields)
+                {
+                    var dto = vesselTypeDtos.First(d => d.Id == id);
+                    vt.Update(dto);
+                }
+
+                result.Add(vt);
+            }
+
+            return result;
+        }
     }
 }

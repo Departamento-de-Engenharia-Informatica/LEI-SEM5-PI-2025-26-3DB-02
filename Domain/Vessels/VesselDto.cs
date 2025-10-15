@@ -53,7 +53,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         {
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
 
-            Imo = int.Parse(vessel.Id.Value);                     // convert Imo to int
+            Imo = int.Parse(vessel.Id.EntityID);                     // convert Imo to int
             FirstName = vessel.Name.FirstName;           // Name -> first/last
             LastName = vessel.Name.LastName;
             Description = vessel.Description;

@@ -26,8 +26,11 @@ namespace APBA_PortManagementAPI.Domain.Docks
                 location: d.Location,
                 availability: d.Availability,
                 unavailability: d.UnavailabilityWindow.ToDtoOrNull(),
-                resources: new List<ResourceDto>(),         
-                allowedVesselTypes: new List<VesselTypeDto>()
+                resources: [],         
+                allowedVesselTypes: d.AllowedVesselTypes?
+                                        .Select(vt => vt.ToDto())
+                                        .ToList()
+                                    ?? []
             );
 
         /// <summary>
@@ -62,22 +65,72 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// <summary>
         /// Applies DTO changes to an existing Dock entity.
         /// </summary>
-        public static void Update(this Dock d, DockDto dto)
+        public static async Task Update(this Dock d, DockDto dto, IVesselTypeRepository vesselTypeRepository)
         {
             d.UpdateName(dto.Name);
             d.UpdateDimensions(dto.LengthM, dto.DepthM, dto.MaxDraftM);
             d.UpdateLocation(dto.Location);
-
+            d.SetAvailability(dto.Availability);
+            
             if (dto.Availability == AvailabilityType.Active)
                 d.SetUnavailabilityWindow(null);
             else if (dto.Unavailability is not null)
                 d.SetUnavailabilityWindow(dto.Unavailability.ToValueObject());
+
+            // var newResources = (dto.Resources ?? [])
+            // .ToDomainListAsync(resourceRepository, updateFields: false);
+            // d.ReplaceResources(newResources);
+            
+            var newVesselTypes = await (dto.AllowedVesselTypes ?? [])
+                .ToDomainListAsync(vesselTypeRepository, updateFields: false);
+            d.ReplaceAllowedVesselTypes(newVesselTypes);
         }
 
         /// <summary>
         /// Converts an UnavailabilityWindow to a DTO or returns null if it doesn't exist.
         /// </summary>
-        public static UnavailabilityWindowDto? ToDtoOrNull(this UnavailabilityWindow? uw) =>
+        private static UnavailabilityWindowDto? ToDtoOrNull(this UnavailabilityWindow? uw) =>
             uw is null ? null : new UnavailabilityWindowDto(uw.Start, uw.End, uw.Reason, uw.Kind);
+        
+        /// <summary>
+        /// Converts an existing DTO to a Dock entity.
+        /// </summary>
+        /// <param name="dto"></param>
+        /// <param name="vesselTypeRepository"></param>
+        /// <returns></returns>
+        public static async Task<Dock> ToDomainAsync(this DockDto dto, IVesselTypeRepository vesselTypeRepository)
+        {
+            // Validate dto
+            ArgumentNullException.ThrowIfNull(dto);
+
+            // Create the Dock domain object
+            var dock = new Dock(
+                new StringId<Dock>(dto.Id),
+                dto.Name,
+                dto.LengthM,
+                dto.DepthM,
+                dto.MaxDraftM,
+                dto.Location,
+                dto.Availability
+            );
+
+            // Set the Unavailability window based on the Availability type
+            if (dto.Availability == AvailabilityType.Active)
+                dock.SetUnavailabilityWindow(null);
+            else if (dto.Unavailability is not null)
+                dock.SetUnavailabilityWindow(dto.Unavailability.ToValueObject());
+
+            // Resolve the AllowedVesselTypes asynchronously
+            var newVesselTypes = await (dto.AllowedVesselTypes)
+                .ToDomainListAsync(vesselTypeRepository, updateFields: false);
+
+            dock.ReplaceAllowedVesselTypes(newVesselTypes);
+            
+            // var newResources = (dto.Resources ?? new List<ResourceDto>())
+            //     .ToDomainListAsync(resourceRepository, updateFields: false);
+            // dock.ReplaceResources(newResources);
+
+            return dock;
+        }
     }
 }

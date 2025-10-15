@@ -13,7 +13,7 @@
         /// <summary>
         /// Returns the ID value as a string.
         /// </summary>
-        public string Value
+        public string EntityID
         {
             get
             {
@@ -62,7 +62,7 @@
         {
             if (other == null) return false;
             if (GetType() != other.GetType()) return false;
-            return Value == other.Value;
+            return EntityID == other.EntityID;
         }
 
         /// <summary>
@@ -71,7 +71,7 @@
         public int CompareTo(EntityId? other)
         {
             if (other == null) return -1;
-            return string.Compare(Value, other.Value, StringComparison.Ordinal);
+            return string.Compare(EntityID, other.EntityID, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -79,7 +79,7 @@
         /// </summary>
         public override int GetHashCode()
         {
-            return Value.GetHashCode();
+            return EntityID.GetHashCode();
         }
 
         /// <summary>
@@ -101,6 +101,6 @@
         /// <summary>
         /// String representation of the ID.
         /// </summary>
-        public override string ToString() => Value;
+        public override string ToString() => EntityID;
     }
 }

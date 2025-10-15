@@ -124,6 +124,9 @@ namespace APBA_PortManagementAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Id")
+                        .HasDatabaseName("IX_VesselTypes_Id");
+
                     b.ToTable("VesselTypes", (string)null);
                 });
 
@@ -186,17 +189,34 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     b.Property<string>("DockId")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("DockId");
 
                     b.Property<string>("VesselTypeId")
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("VesselTypeId");
 
                     b.HasKey("DockId", "VesselTypeId");
 
                     b.HasIndex("VesselTypeId");
 
                     b.ToTable("DockAllowedVesselTypes", (string)null);
+                });
+
+            modelBuilder.Entity("StorageAreaDock", b =>
+                {
+                    b.Property<string>("DockId")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("StorageAreaId")
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("DockId", "StorageAreaId");
+
+                    b.HasIndex("StorageAreaId");
+
+                    b.ToTable("StorageAreaDock");
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.CargoManifests.CargoManifest", b =>
@@ -288,7 +308,7 @@ namespace APBA_PortManagementAPI.Migrations
                                 .HasForeignKey("DockId");
                         });
 
-                    b.OwnsMany("APBA_PortManagementAPI.Domain.Resources.Resource", "_resources", b1 =>
+                    b.OwnsMany("APBA_PortManagementAPI.Domain.Resources.Resource", "Resources", b1 =>
                         {
                             b1.Property<Guid>("Id")
                                 .ValueGeneratedOnAdd()
@@ -351,9 +371,9 @@ namespace APBA_PortManagementAPI.Migrations
                     b.Navigation("Location")
                         .IsRequired();
 
-                    b.Navigation("UnavailabilityWindow");
+                    b.Navigation("Resources");
 
-                    b.Navigation("_resources");
+                    b.Navigation("UnavailabilityWindow");
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.StorageAreas.StorageArea", b =>
@@ -579,6 +599,21 @@ namespace APBA_PortManagementAPI.Migrations
                     b.HasOne("APBA_PortManagementAPI.Domain.VesselTypes.VesselType", null)
                         .WithMany()
                         .HasForeignKey("VesselTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StorageAreaDock", b =>
+                {
+                    b.HasOne("APBA_PortManagementAPI.Domain.Docks.Dock", null)
+                        .WithMany()
+                        .HasForeignKey("DockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("APBA_PortManagementAPI.Domain.StorageAreas.StorageArea", null)
+                        .WithMany()
+                        .HasForeignKey("StorageAreaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

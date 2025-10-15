@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Docks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using APBA_PortManagementAPI.Domain.StorageAreas;
@@ -69,8 +70,17 @@ namespace APBA_PortManagementAPI.Infrastructure.StorageAreas
 
             // ---------------- Complementary Information ----------------
             builder.Property(sa => sa.ComplementaryInformation)
-                .HasMaxLength(500) // Reasonable limit for notes or descriptions
+                .HasMaxLength(500)
                 .IsRequired(false);
+
+            // ---------------- Docks Configuration ----------------
+            builder.HasMany(sa => sa.Docks) // Define the many-to-many relationship
+                .WithMany() // Without foreign key in Dock entity
+                .UsingEntity<Dictionary<string, object>>(
+                    "StorageAreaDock", // The name of the join table
+                    sa => sa.HasOne<Dock>().WithMany().HasForeignKey("DockId"),
+                    dock => dock.HasOne<StorageArea>().WithMany().HasForeignKey("StorageAreaId")
+                );
 
             // ---------------- Table Configuration ----------------
             builder.ToTable("StorageAreas");

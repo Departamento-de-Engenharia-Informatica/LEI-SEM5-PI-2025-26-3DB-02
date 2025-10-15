@@ -33,6 +33,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         public new async Task<List<Dock>> GetAllAsync()
         {
             return await _context.Docks
+                .Include(d => d.Resources)
+                .Include(d => d.AllowedVesselTypes)     
                 .AsNoTracking()
                 .ToListAsync();
         }
@@ -43,6 +45,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         public new async Task<Dock?> GetByIdAsync(StringId<Dock> id)
         {
             return await _context.Docks
+                .Include(d => d.Resources)
+                .Include(d => d.AllowedVesselTypes)     
                 .AsNoTracking()
                 .FirstOrDefaultAsync(d => d.Id.Equals(id));
         }
@@ -55,6 +59,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
             var idStrings = ids.Select(i => i.AsString()).ToList();
 
             return await _context.Docks
+                .Include(d => d.Resources)
+                .Include(d => d.AllowedVesselTypes)    
                 .Where(d => idStrings.Contains(d.Id.AsString()))
                 .AsNoTracking()
                 .ToListAsync();
@@ -80,12 +86,13 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         /// <summary>
         /// Retrieves docks whose name contains the specified text (case-insensitive).
         /// </summary>
-        public Task<List<Dock>> GetByNameAsync(string text)
+        public Task<List<Dock>> GetByNameAsync(string name)
         {
-            var pattern = $"%{text.Trim()}%";
-            return _context.Set<Dock>()
-                .Where(d => EF.Functions.Like(EF.Property<string>(d, "Name"), pattern))
-                .ToListAsync();
+            var vo = new Name(name);
+            return _context.Docks
+                .Include(d => d.Resources)
+                .Include(d => d.AllowedVesselTypes)    
+                .Where(d => d.Name == vo).ToListAsync();
         }
         
         /// <summary>
@@ -93,9 +100,11 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         /// </summary>
         public Task<List<Dock>> GetByVesselTypeIdAsync(Name vesselTypeId)
         {
-            var idNorm = vesselTypeId.AsString();
-            return _context.Set<Dock>()
-                .Where(d => d._allowedVesselTypes.Any(vt => EF.Property<string>(vt, "Id") == idNorm))
+            return _context.Docks
+                .Include(d => d.Resources)
+                .Include(d => d.AllowedVesselTypes)
+                .Where(d => d.AllowedVesselTypes.Any(vt => vt.Id == vesselTypeId))
+                .AsNoTracking()
                 .ToListAsync();
         }
         
@@ -107,7 +116,9 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
             var t = terminal.Trim();
             var b = berth.Trim();
 
-            return _context.Set<Dock>()
+            return _context.Docks
+                .Include(d => d.Resources)
+                .Include(d => d.AllowedVesselTypes)    
                 .Where(d => d.Location.TerminalName == t && d.Location.BerthCode == b)
                 .ToListAsync();
         }

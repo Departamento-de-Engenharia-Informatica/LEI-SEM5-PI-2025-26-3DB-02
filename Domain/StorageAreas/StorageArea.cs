@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ValueObjects;
@@ -29,11 +30,16 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
 
         /// <summary>Physical location of the storage area (terminal + berth).</summary>
         public Location Location { get; private set; }
+
+        /// <summary>
+        /// List of docks that are served by this StorageArea (if null serves all docks in port) 
+        /// </summary>
+        public List<Dock> Docks = new();
         
         /// <summary>
         /// Creates a new StorageArea with all required values.
         /// </summary>
-        public StorageArea(
+        private StorageArea(
             StringId<StorageArea> id,
             StorageType type,
             TeuCapacity maximumCapacity,
@@ -105,6 +111,44 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// <summary>Updates the storage type.</summary>
         public void UpdateType(StorageType newType)
             => Type = newType;
+        
+        /// <summary>
+        /// Adds a dock to the list of docks if it is not already present.
+        /// </summary>
+        /// <param name="dock">The dock to be added.</param>
+        public void AddDock(Dock dock)
+        {
+            ArgumentNullException.ThrowIfNull(dock);
+            if (Docks.Any(d => d.Id.Equals(dock.Id))) return;
+            Docks.Add(dock);
+        }
+
+        /// <summary>
+        /// Removes a dock from the list of docks.
+        /// </summary>
+        /// <param name="dock">The dock to be removed.</param>
+        /// <returns>Returns true if the dock was successfully removed, false if it was not found.</returns>
+        public bool RemoveDock(Dock dock)
+        {
+            // Ensure the dock is not null
+            ArgumentNullException.ThrowIfNull(dock);
+            
+            // Try to remove the dock from the list and return the result
+            return Docks.Remove(dock);
+        }
+
+        /// <summary>
+        /// Replaces the current list of docks with a new list.
+        /// </summary>
+        /// <param name="docks">The new list of docks.</param>
+        public void SetDocks(List<Dock> docks)
+        {
+            // Ensure the new list is not null
+            ArgumentNullException.ThrowIfNull(docks);
+
+            // Set the new list of docks
+            Docks = docks;
+        }
         
         // ---------------- Validation ----------------
 

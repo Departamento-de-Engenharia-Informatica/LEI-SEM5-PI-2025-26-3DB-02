@@ -1,5 +1,6 @@
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Domain.VesselTypes;
 
 namespace APBA_PortManagementAPI.Domain.StorageAreas
 {
@@ -13,6 +14,8 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
     public class StorageAreaService
     {
         private readonly IStorageAreaRepository _storageAreaRepository;
+        private readonly IDockRepository _dockRepository;
+        private readonly IVesselTypeRepository _vesselTypeRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         /// <summary>
@@ -20,10 +23,14 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// </summary>
         /// <param name="unitOfWork">Unit of Work for transactional commits.</param>
         /// <param name="storageAreaRepository">Repository for managing <see cref="StorageArea"/> entities.</param>
-        public StorageAreaService(IUnitOfWork unitOfWork, IStorageAreaRepository storageAreaRepository)
+        /// <param name="vesselTypeRepository">Repository for managing <see cref="VesselType"/> entities.</param>
+        public StorageAreaService(IUnitOfWork unitOfWork, IStorageAreaRepository storageAreaRepository, 
+            IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository)
         {
             _unitOfWork = unitOfWork;
             _storageAreaRepository = storageAreaRepository;
+            _dockRepository = dockRepository;
+            _vesselTypeRepository = vesselTypeRepository;
         }
 
         /// <summary>
@@ -51,6 +58,19 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
 
             var area = dto.FromCreatingDto();
 
+            if (dto.Docks is not null)
+            {
+                foreach (var dock in dto.Docks.DistinctBy(d => d.Id)) 
+                {
+                    var dockId = new StringId<Dock>(dock.Id);
+                    var dck = await _dockRepository.GetByIdAsync(dockId);
+                    if (dck is null)
+                        throw new InvalidOperationException($"Dock '{dock.Id}' not found.");
+
+                    area.AddDock(dck);
+                }
+            }
+            
             await _storageAreaRepository.AddAsync(area);
             await _unitOfWork.CommitAsync();
 
@@ -67,7 +87,7 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
             if (area is null) return null;
 
             _storageAreaRepository.Attach(area);
-            area.Update(dto);
+            await area.UpdateAsync(dto, _vesselTypeRepository);
             await _unitOfWork.CommitAsync();
 
             return area.ToDto();
