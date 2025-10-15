@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.CargoManifests;
+using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
@@ -41,14 +42,43 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         public static VesselVisit FromCreatingDto(this CreatingVesselVisitDto dto)
         {
+            ArgumentNullException.ThrowIfNull(dto);
+
             var crewInfo = dto.CrewInfo?.ToDomain();
 
-            var manifests = dto.Manifests?
-                .Select(m => new CargoManifest(
-                    new StringId<CargoManifest>(m.Id),
-                    m.Description,
-                    m.CargoType
-                )).ToList() ?? new List<CargoManifest>();
+            var manifests = (dto.Manifests ?? Enumerable.Empty<CargoManifestDto>())
+                .Select(mDto =>
+                {
+                    var manifest = new CargoManifest(
+                        new StringId<CargoManifest>(mDto.Id),
+                        mDto.Description,
+                        mDto.CargoType
+                    );
+                    
+                    var containers = (mDto.Containers)
+                        .GroupBy(c => c.Id)
+                        .Select(g => g.First())
+                        .Select(cDto =>
+                        {
+                            var space = new ContainerSpaceStruct(
+                                row: cDto.Space.Row,
+                                bay: cDto.Space.Bay,
+                                tier: cDto.Space.Tier
+                            );
+
+                            return Container.Create(
+                                containerId: cDto.Id,
+                                description: cDto.Description,
+                                space: space
+                            );
+                        })
+                        .ToList();
+                    
+                    manifest.ReplaceContainers(containers);
+
+                    return manifest;
+                })
+                .ToList();
 
             var assignedDock = new StringId<Dock>(dto.AssignedDockId);
 
@@ -73,10 +103,12 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 c.CrewMembersNumber,
                 c.CrewMembers.Select(cm => new CrewMemberDto(
                     cm.Id.AsString(),
-                    cm.Name,
+                    new Name(cm.Name.FirstName, cm.Name.LastName),
                     cm.Nationality
                 )).ToList(),
-                c.SecurityOfficers
+                (c.SecurityOfficers)
+                .Select(so => new Name(so.FirstName, so.LastName))
+                .ToList()
             );
 
         /// <summary>
@@ -88,16 +120,16 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 dto.CrewMembersNumber,
                 dto.CrewMembers.Select(cm => new CrewMember(
                     new CitizenId(cm.CitizenId),
-                    cm.Name,
+                    new Name(cm.Name.FirstName, cm.Name.LastName),
                     cm.Nationality
                 )).ToList(),
-                dto.SecurityOfficers
+                (dto.SecurityOfficers ?? []).Select(so => new Name(so.FirstName, so.LastName)).ToList()
             );
 
         /// <summary>
         /// Converts a CargoManifest to CargoManifestDto.
         /// </summary>
         private static CargoManifestDto ToDto(this CargoManifest m) =>
-            new(m.Id.AsString(), m.Description, m.CargoType);
+            new(m.Id.AsString(), m.Description, m.CargoType, m.Containers.Select(c => c.ToDto()).ToList());
     }
 }

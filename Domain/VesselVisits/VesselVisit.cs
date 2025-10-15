@@ -38,7 +38,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         public Status Status { get; private set; }
 
         /// <summary>
-        /// The dock assigned to this visit, if approved.
+        /// The dock assigned to this visit.
         /// </summary>
         public StringId<Dock> AssignedDock { get; private set; }
 
@@ -72,10 +72,13 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
             SetSchedule(eta, etd);
-            AssignedDock = assignedDock;
+            AssignedDock    = assignedDock ?? throw new ArgumentNullException(nameof(assignedDock));
             CrewInformation = crewInfo;
-            CargoManifests = cargoManifests ?? new List<CargoManifest>();
-            Status = Status.InProgress;
+            CargoManifests  = cargoManifests ?? new List<CargoManifest>();
+            Status          = Status.InProgress;
+
+            EnsureCrewConsistency();
+            EnsureStateInvariants();
         }
 
         /// <summary>
@@ -88,7 +91,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </summary>
         private void SetSchedule(DateTime eta, DateTime etd)
         {
-            if (etd < eta)
+            if (etd <= eta)
                 throw new ArgumentException("ETD cannot be earlier than ETA.", nameof(etd));
             ETA = eta;
             ETD = etd;
@@ -233,6 +236,33 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 default:
                     throw new ArgumentOutOfRangeException();
             }
+        }
+        
+        /// <summary>
+        /// Validates crew-related invariants for this vessel visit.
+        /// </summary>
+        /// <remarks>
+        /// Ensures that the declared crew count matches the actual number of crew members
+        /// provided, and enforces security requirements when dangerous cargo is present.
+        /// If <see cref="CrewInformation"/> is null, no validation is performed.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when <c>CrewMembersNumber</c> does not equal the number of items in
+        /// <c>CrewMembers</c>.
+        /// </exception>
+        private void EnsureCrewConsistency()
+        {
+            if (CrewInformation is null) return;
+
+            var declared = CrewInformation.CrewMembersNumber;
+            var actual   = CrewInformation.CrewMembers?.Count ?? 0;
+
+            if (declared != actual)
+                throw new InvalidOperationException(
+                    $"CrewMembersNumber ({declared}) must match actual crew list count ({actual}).");
+
+            if (HasDangerousCargo())
+                CrewInformation.EnsureSecurityPolicy(cargoIsDangerous: true);
         }
 
         /// <summary>

@@ -22,7 +22,7 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
         public CargoType CargoType { get; set; }
 
         /// <summary>Internal list of containers in this manifest.</summary>
-        public readonly List<Container> _containers = new();
+        public readonly List<Container> Containers = new();
 
         /// <summary>
         /// Creates a new CargoManifest with validation.
@@ -56,14 +56,14 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
         public void AddContainer(Container container)
         {
             ArgumentNullException.ThrowIfNull(container);
-            if (_containers.Any(c => c.Id.Equals(container.Id)))
+            if (Containers.Any(c => c.Id.Equals(container.Id)))
                 throw new InvalidOperationException($"Container '{container.Id.AsString()}' already exists.");
-            _containers.Add(container);
+            Containers.Add(container);
         }
 
         /// <summary>Removes a container by its ID.</summary>
         public void RemoveContainer(ContainerId containerId)
-            => _containers.RemoveAll(c => c.Id.Equals(containerId));
+            => Containers.RemoveAll(c => c.Id.Equals(containerId));
 
         /// <summary>Replaces the entire container list with a new collection.</summary>
         public void ReplaceContainers(IEnumerable<Container> containers)
@@ -77,8 +77,8 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
             if (list.GroupBy(c => c.Id).Any(g => g.Count() > 1))
                 throw new ArgumentException("Duplicate container IDs are not allowed.", nameof(containers));
 
-            _containers.Clear();
-            _containers.AddRange(list);
+            Containers.Clear();
+            Containers.AddRange(list);
         }
 
         // ------------------- Metadata -------------------
@@ -103,6 +103,6 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests
 
         /// <summary>Returns a string representation for logging/debugging.</summary>
         public override string ToString()
-            => $"{Id.AsString()} - {Description} [{CargoType}] | Containers: {_containers.Count}";
+            => $"{Id.AsString()} - {Description} [{CargoType}] | Containers: {Containers.Count}";
     }
 }

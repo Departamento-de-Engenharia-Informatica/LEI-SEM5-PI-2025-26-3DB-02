@@ -43,6 +43,9 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// </summary>
         new Task<Dock> AddAsync(Dock dock);
 
+        /// <summary>
+        /// Retrieves a dock by his ID.
+        /// </summary>
         Task<Dock> GetDockIdAsync(StringId<Dock> dockId);
     }
 }

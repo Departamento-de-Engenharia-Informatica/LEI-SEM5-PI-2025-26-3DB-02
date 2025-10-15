@@ -1,0 +1,52 @@
+### Create a new dock
+POST http://localhost:5263/api/Dock
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": "Dock001",
+  "name": {
+    "firstName": "FeederDock",
+    "lastName": "001"
+  },
+  "lengthM": 150,
+  "depthM": 25,
+  "maxDraftM": 10,
+  "location": {
+    "terminalName": "PortA",
+    "berthCode": "A01"
+  },
+  "availability": 1,
+  "unavailability": {
+    "start": "2025-10-14T21:48:38.910Z",
+    "end": "2025-10-15T21:48:38.910Z",
+    "reason": "Scheduled maintenance",
+    "kind": 0
+  },
+  "resources": [],
+  "allowedVesselTypes": [
+    {
+      "id": {
+        "firstName": "Feeder",
+        "lastName": "001"
+      },
+      "description": "Feeder vessel serving regional routes.",
+      "dimension": {
+        "length": 150,
+        "width": 25,
+        "height": 30
+      },
+      "maxCapacity": {
+        "capacity": 500
+      }
+    }
+  ]
+}
+
+### Get all docks
+GET http://localhost:5263/api/Dock
+Accept: application/json
+
+### Get dock by ID
+GET http://localhost:5263/api/Dock/Dock001
+Accept: application/json

@@ -2,77 +2,75 @@ using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.VesselVisits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APBA_PortManagementAPI.Infrastructure.CargoManifests
 {
     /// <summary>
-    /// Entity Framework Core configuration for the <see cref="CargoManifest"/> aggregate.
-    /// Defines how the entity and its owned types are mapped to the database schema.
+    /// EF Core configuration for the <see cref="CargoManifest"/> aggregate.
+    /// Uses composite PK (VesselVisitId, ID) so the same manifest ID can repeat across visits.
     /// </summary>
     public class CargoManifestEntityTypeConfiguration : IEntityTypeConfiguration<CargoManifest>
     {
-        /// <summary>
-        /// Configures the <see cref="CargoManifest"/> entity, including its properties,
-        /// conversions, and owned collections (containers).
-        /// </summary>
-        /// <param name="builder">
-        /// The <see cref="EntityTypeBuilder{TEntity}"/> used to configure the entity.
-        /// </param>
         public void Configure(EntityTypeBuilder<CargoManifest> builder)
         {
-            // ---------------- Primary Key ----------------
-            builder.HasKey(c => c.Id);
+            // ---------------- Table ----------------
+            builder.ToTable("CargoManifests");
 
-            builder.Property(c => c.Id)
-                .HasConversion(
-                    id => id.AsString(),
-                    s => new StringId<CargoManifest>(s))
-                .ValueGeneratedNever();
+            // ---------------- Shadow FK to owner (VesselVisit) ----------------
+            builder.Property<StringId<VesselVisit>>("VesselVisitId")
+                   .HasConversion(id => id.AsString(), s => new StringId<VesselVisit>(s))
+                   .IsRequired();
 
-            // ---------------- Basic Properties ----------------
-            builder.Property<string>("Description")
-                .IsRequired();
+            // ---------------- Manifest Id (strong-typed) ----------------
+            builder.Property(m => m.Id)
+                   .HasConversion(id => id.AsString(), s => new StringId<CargoManifest>(s))
+                   .IsRequired();
 
-            builder.Property<CargoType>("CargoType")
-                .IsRequired();
+            // ---------------- Composite PK ----------------
+            builder.HasKey("VesselVisitId", nameof(CargoManifest.Id));
 
-            // ---------------- Owned Collection: Containers ----------------
-            // EF Core maps the backing field "_containers" as an owned entity collection
-            builder.OwnsMany(c => c._containers, cb =>
+            // ---------------- Relationship to VesselVisit ----------------
+            builder.HasOne<VesselVisit>()                               // principal
+                   .WithMany(v => v.CargoManifests)                      // collection on owner
+                   .HasForeignKey("VesselVisitId")                       // FK column (shadow)
+                   .HasPrincipalKey(v => v.Id)                           // principal key (strong-typed)
+                   .OnDelete(DeleteBehavior.Cascade);
+
+            // ---------------- Basic properties ----------------
+            builder.Property<string>("Description").IsRequired();
+            builder.Property<CargoType>("CargoType").IsRequired();
+
+            // ---------------- Owned collection: Containers ----------------
+            builder.OwnsMany(m => m.Containers, cb =>
             {
+                cb.ToTable("Containers");
+
+                // FK composta para o dono (tem de repetir a PK do dono)
                 cb.WithOwner()
-                    .HasForeignKey("CargoManifestId");
+                  .HasForeignKey("VesselVisitId", "CargoManifestId");
 
-                // Configure the primary key for each container
+                // Mapeia o Id do container (ISO 6346)
                 cb.Property(c => c.Id)
-                    .HasConversion(
-                        id => id.AsString(),
-                        s => new ContainerId(s))
-                    .ValueGeneratedNever();
+                  .HasConversion(id => id.AsString(), s => new ContainerId(s))
+                  .IsRequired();
 
-                cb.HasKey(c => c.Id);
+                // PK do container: (VesselVisitId, CargoManifestId, ContainerId)
+                cb.HasKey("VesselVisitId", "CargoManifestId", nameof(Container.Id));
 
-                // ---------------- Owned Value Object: Space ----------------
+                // Owned VO: Space (Row, Bay, Tier)
                 cb.OwnsOne(c => c.Space, sb =>
                 {
-                    sb.Property(s => s.Row)
-                        .HasColumnName("Space_Row");
-
-                    sb.Property(s => s.Bay)
-                        .HasColumnName("Space_Bay");
-
-                    sb.Property(s => s.Tier)
-                        .HasColumnName("Space_Tier");
+                    sb.Property(s => s.Row).HasColumnName("Space_Row");
+                    sb.Property(s => s.Bay).HasColumnName("Space_Bay");
+                    sb.Property(s => s.Tier).HasColumnName("Space_Tier");
                 });
 
                 // ---------------- Additional Properties ----------------
                 cb.Property<string>("Description")
                     .HasColumnName("Description");
-
-                // ---------------- Table Mapping ----------------
-                cb.ToTable("Containers");
             });
         }
     }

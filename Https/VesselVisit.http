@@ -1,0 +1,58 @@
+### Create a new vessel visit
+POST http://localhost:5263/api/VesselVisit
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": "1",
+  "etaUtc": "2025-10-15T15:52:58.977Z",
+  "etdUtc": "2025-10-16T15:52:58.977Z",
+  "status": 0,
+  "assignedDockId": "Dock001",
+  "crewInfo": {
+    "captainName": "Arnaldo",
+    "crewMembersNumber": 1,
+    "crewMembers": [
+      {
+        "citizenId": "314897456",
+        "name": {
+          "firstName": "Joao",
+          "lastName": "Maria"
+        },
+        "nationality": "Portugues"
+      }
+    ],
+    "securityOfficers": [
+      {
+        "firstName": "Geosvaldo",
+        "lastName": "Burro"
+      }
+    ]
+  },
+  "manifests": [
+    {
+      "id": "1",
+      "description": "Bebidas",
+      "cargoType": 2,
+      "containers": [
+        {
+          "id": "MSCU6639871",
+          "description": "Coca Cola",
+          "space": {
+            "row": 10,
+            "bay": 20,
+            "tier": 30
+          }
+        }
+      ]
+    }
+  ]
+}
+
+### Get all vessel visits
+GET http://localhost:5263/api/VesselVisit
+Accept: application/json
+
+### Get vessel visit by ID
+GET http://localhost:5263/api/VesselVisit/1
+Accept: application/json

@@ -32,6 +32,10 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
         public new async Task<List<VesselVisit>> GetAllAsync()
         {
             return await _context.VesselVisits
+                .Include(v => v.CargoManifests)
+                .Include(v => v.CrewInformation).ThenInclude(ci => ci!.CrewMembers)
+                .Include(v => v.CrewInformation).ThenInclude(ci => ci!.SecurityOfficers)
+                .AsSplitQuery()
                 .AsNoTracking()
                 .ToListAsync();
         }
@@ -44,7 +48,10 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
         public new async Task<VesselVisit?> GetByIdAsync(StringId<VesselVisit> id)
         {
             return await _context.VesselVisits
-                .AsNoTracking()
+                .Include(v => v.CargoManifests)
+                .Include(v => v.CrewInformation).ThenInclude(ci => ci!.CrewMembers)
+                .Include(v => v.CrewInformation).ThenInclude(ci => ci!.SecurityOfficers)
+                .AsSplitQuery()
                 .FirstOrDefaultAsync(v => v.Id.Equals(id));
         }
 
@@ -57,7 +64,10 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
             var idStrings = ids.Select(i => i.AsString()).ToList();
 
             return await _context.VesselVisits
-                .Where(v => idStrings.Contains(v.Id.AsString()))
+                .Include(v => v.CargoManifests)
+                .Include(v => v.CrewInformation).ThenInclude(ci => ci!.CrewMembers)
+                .Include(v => v.CrewInformation).ThenInclude(ci => ci!.SecurityOfficers)
+                .AsSplitQuery()
                 .Where(v => idStrings.Contains(v.Id.AsString()))
                 .AsNoTracking()
                 .ToListAsync();

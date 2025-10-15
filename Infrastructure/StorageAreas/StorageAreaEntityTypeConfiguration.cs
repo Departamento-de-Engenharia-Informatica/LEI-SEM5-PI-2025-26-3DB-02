@@ -74,13 +74,41 @@ namespace APBA_PortManagementAPI.Infrastructure.StorageAreas
                 .IsRequired(false);
 
             // ---------------- Docks Configuration ----------------
-            builder.HasMany(sa => sa.Docks) // Define the many-to-many relationship
-                .WithMany() // Without foreign key in Dock entity
+            builder.HasMany(sa => sa.Docks)
+                .WithMany()
                 .UsingEntity<Dictionary<string, object>>(
-                    "StorageAreaDock", // The name of the join table
-                    sa => sa.HasOne<Dock>().WithMany().HasForeignKey("DockId"),
-                    dock => dock.HasOne<StorageArea>().WithMany().HasForeignKey("StorageAreaId")
-                );
+                    "StorageAreaDock",
+                    right => right
+                        .HasOne<Dock>()
+                        .WithMany()
+                        .HasForeignKey("DockId")
+                        .HasPrincipalKey(dock => dock.Id)
+                        .OnDelete(DeleteBehavior.Cascade),
+                    left => left
+                        .HasOne<StorageArea>()
+                        .WithMany()
+                        .HasForeignKey("StorageAreaId")
+                        .HasPrincipalKey(sa => sa.Id)
+                        .OnDelete(DeleteBehavior.Cascade),
+                    
+                    j =>
+                    {
+                        j.ToTable("StorageAreaDock");
+                        
+                        j.Property<StringId<Dock>>("DockId")
+                            .HasConversion(id => id.AsString(), s => new StringId<Dock>(s))
+                            .HasColumnName("DockId")
+                            .HasMaxLength(100)
+                            .IsRequired();
+                        
+                        j.Property<StringId<StorageArea>>("StorageAreaId")
+                            .HasConversion(id => id.AsString(), s => new StringId<StorageArea>(s))
+                            .HasColumnName("StorageAreaId")
+                            .HasMaxLength(100)
+                            .IsRequired();
+                        
+                        j.HasKey("DockId", "StorageAreaId");
+                    });
 
             // ---------------- Table Configuration ----------------
             builder.ToTable("StorageAreas");

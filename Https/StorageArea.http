@@ -1,5 +1,7 @@
-POST http://localhost:5263/api/storagearea
+### Create a new storage area
+POST http://localhost:5263/api/StorageArea
 Content-Type: application/json
+Accept: application/json
 
 {
   "id": "StorageArea001",
@@ -39,3 +41,11 @@ Content-Type: application/json
     }
   ]
 }
+
+### Get all storage areas
+GET http://localhost:5263/api/StorageArea
+Accept: application/json
+
+### Get storage area by ID
+GET http://localhost:5263/api/StorageArea/StorageArea001
+Accept: application/json

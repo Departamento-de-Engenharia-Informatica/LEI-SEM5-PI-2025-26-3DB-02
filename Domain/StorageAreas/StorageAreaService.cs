@@ -23,6 +23,7 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// </summary>
         /// <param name="unitOfWork">Unit of Work for transactional commits.</param>
         /// <param name="storageAreaRepository">Repository for managing <see cref="StorageArea"/> entities.</param>
+        /// <param name="dockRepository">Repository for managing <see cref="Dock"/> entities.</param>
         /// <param name="vesselTypeRepository">Repository for managing <see cref="VesselType"/> entities.</param>
         public StorageAreaService(IUnitOfWork unitOfWork, IStorageAreaRepository storageAreaRepository, 
             IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository)
@@ -51,16 +52,18 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// </summary>
         public async Task<StorageAreaDto> AddAsync(CreatingStorageAreaDto dto)
         {
+            ArgumentNullException.ThrowIfNull(dto);
+            
             var areaId = new StringId<StorageArea>(dto.Id);
             var existing = await _storageAreaRepository.GetByIdAsync(areaId);
             if (existing != null)
-                throw new InvalidOperationException("Storage area with this ID already exists.");
+                throw new InvalidOperationException($"Storage area '{dto.Id}' already exists.");
 
             var area = dto.FromCreatingDto();
 
             if (dto.Docks is not null)
             {
-                foreach (var dock in dto.Docks.DistinctBy(d => d.Id)) 
+                foreach (var dock in dto.Docks.Distinct()) 
                 {
                     var dockId = new StringId<Dock>(dock.Id);
                     var dck = await _dockRepository.GetDockIdAsync(dockId);
@@ -85,9 +88,8 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
             var id = new StringId<StorageArea>(dto.Id);
             var area = await _storageAreaRepository.GetByIdAsync(id);
             if (area is null) return null;
-
-            _storageAreaRepository.Attach(area);
-            await area.UpdateAsync(dto, _vesselTypeRepository);
+            
+            await area.UpdateAsync(dto, _dockRepository, _vesselTypeRepository);
             await _unitOfWork.CommitAsync();
 
             return area.ToDto();

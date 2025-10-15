@@ -3,7 +3,6 @@ using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.Resources;
-using System.Linq;
 
 namespace APBA_PortManagementAPI.Domain.Docks
 {
@@ -38,20 +37,11 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// <summary>A single period during which the dock is unavailable (e.g., maintenance, downtime).</summary>
         public UnavailabilityWindow? UnavailabilityWindow { get; private set; }
 
-        // ---------------- Resources (updated to support many-to-many entity relation) ----------------
-
         /// <summary>
         /// Backing field for resources available at this dock (e.g., cranes, trucks).
         /// This is a field so EF Core can map it as a field-backed navigation in many-to-many.
         /// </summary>
-        public readonly List<Resource> _resources = new();
-
-        /// <summary>
-        /// Read-only view of resources associated to this dock.
-        /// </summary>
-        public IReadOnlyCollection<Resource> Resources => _resources.AsReadOnly();
-
-        // ---------------- Allowed Vessel Types (left unchanged as requested) ----------------
+        public readonly List<Resource> Resources = new();
 
         /// <summary>Vessel types that are allowed to dock here.</summary>
         public List<VesselType> AllowedVesselTypes = new();
@@ -182,7 +172,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         // ----------------- Resource management (updated) -----------------
 
         /// <summary>
-        /// Replaces the entire resource list with existing Resource entities (no duplicates by Id).
+        /// Replaces the entire resource list with existing Resource entities (no duplicates by ID).
         /// </summary>
         public void ReplaceResources(List<Resource> resources)
         {
@@ -194,8 +184,8 @@ namespace APBA_PortManagementAPI.Domain.Docks
             if (resources.GroupBy(r => r.Id).Any(g => g.Count() > 1))
                 throw new ArgumentException("Duplicate resource IDs are not allowed.", nameof(resources));
 
-            _resources.Clear();
-            _resources.AddRange(resources.DistinctBy(r => r.Id));
+            Resources.Clear();
+            Resources.AddRange(resources.DistinctBy(r => r.Id));
         }
 
         /// <summary>
@@ -204,8 +194,8 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public void AddResource(Resource resource)
         {
             ArgumentNullException.ThrowIfNull(resource);
-            if (_resources.Any(r => r.Id.Equals(resource.Id))) return;
-            _resources.Add(resource);
+            if (Resources.Any(r => r.Id.Equals(resource.Id))) return;
+            Resources.Add(resource);
         }
 
         /// <summary>
@@ -214,7 +204,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public void RemoveResource(string type)
         {
             if (string.IsNullOrWhiteSpace(type)) return;
-            _resources.RemoveAll(r => r.Type == type);
+            Resources.RemoveAll(r => r.Type == type);
         }
 
         // ----------------- Internals -----------------
