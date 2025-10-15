@@ -70,7 +70,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
 
             // Map domain entity to DTO
             return new QualificationDto(
-                qualification.Id.Value,
+                qualification.Id.EntityID,
                 qualification.Description
             );
         }
