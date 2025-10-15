@@ -75,7 +75,7 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
             CurrentOccupancy = currentOccupancy;
             Location = location;
             ComplementaryInformation = complementaryInformation;
-            Docks = docks ?? new List<DockDto>();
+            Docks = docks;
         }
     }
 }

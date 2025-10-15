@@ -58,15 +58,28 @@ namespace APBA_PortManagementAPI.Infrastructure.Vessels
                 .Include(v => v.VesselType)
                 .FirstOrDefaultAsync(v => v.Id.Equals(imo));
         }
-
+        
         /// <summary>
-        /// Retrieves all vessels, including their VesselType.
+        /// Retrieves all vessel types from the database.
         /// </summary>
-        public async Task<List<Vessel>> GetAllAsync()
+        public new async Task<List<Vessel>> GetAllAsync()
         {
             return await _context.Vessels
-                .Include(v => v.VesselType)   // Ensure VesselType is loaded
+                .Include(v => v.VesselType)
+                .AsNoTracking()
                 .ToListAsync();
+        }
+        
+        /// <summary>
+        /// Adds a new Vessel to the database and returns it.
+        /// </summary>
+        public async Task<Vessel> AddAsync(Vessel vessel)
+        {
+            if (vessel == null)
+                throw new ArgumentNullException(nameof(vessel));
+
+            await _context.Vessels.AddAsync(vessel);
+            return vessel; // The entity will be tracked and saved on CommitAsync
         }
     }
 }

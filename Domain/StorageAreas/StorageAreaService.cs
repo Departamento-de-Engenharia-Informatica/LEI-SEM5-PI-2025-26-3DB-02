@@ -63,7 +63,7 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
                 foreach (var dock in dto.Docks.DistinctBy(d => d.Id)) 
                 {
                     var dockId = new StringId<Dock>(dock.Id);
-                    var dck = await _dockRepository.GetByIdAsync(dockId);
+                    var dck = await _dockRepository.GetDockIdAsync(dockId);
                     if (dck is null)
                         throw new InvalidOperationException($"Dock '{dock.Id}' not found.");
 

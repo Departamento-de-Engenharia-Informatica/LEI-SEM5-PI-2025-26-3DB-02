@@ -13,26 +13,17 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     /// </remarks>
     public class CreatingVesselDto
     {
-        /// <summary>
-        /// The vessel’s IMO number (International Maritime Organization identifier).
-        /// Must be a valid 7-digit number with a correct check digit.
-        /// </summary>
-        public int Imo { get; }
+        /// <summary>Aggregate identifier (IMO number).</summary>
+        public Imo Id { get; private set; }
 
-        /// <summary>
-        /// The first part of the vessel's name.
-        /// </summary>
-        public Name Name { get; }
+        /// <summary>Official vessel name (e.g., "Ever Given").</summary>
+        public Name Name { get; private set; }
 
-        /// <summary>
-        /// A descriptive text about the vessel (e.g., year built, flag, or characteristics).
-        /// </summary>
-        public string Description { get; }
+        /// <summary>Human-readable description.</summary>
+        public string Description { get; private set; }
 
-        /// <summary>
-        /// The type or classification of the vessel (e.g., Container Ship, Tanker).
-        /// </summary>
-        public VesselType  VesselType { get; }
+        /// <summary>Vessel classification/type (e.g., Container Ship).</summary>
+        public VesselType VesselType { get; private set; }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CreatingVesselDto"/> class.
@@ -42,9 +33,9 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <param name="lastName">The second part of the vessel's name.</param>
         /// <param name="description">Descriptive text about the vessel.</param>
         /// <param name="vesselType">The type of vessel being created.</param>
-        public CreatingVesselDto(int imo, Name name, string lastName, string description, VesselType vesselType)
+        public CreatingVesselDto(Imo id, Name name, string description, VesselType vesselType)
         {
-            Imo = imo;
+            Id = id;
             Name = name;
             Description = description;
             VesselType = vesselType;

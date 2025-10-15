@@ -11,7 +11,7 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
     public sealed class VesselType : IAggregateRoot<Name>
     {
         /// <summary>Aggregate identifier (vessel type name).</summary>
-        public Name Id { get; private set; }
+        public Name Id { get; set; }
 
         /// <summary>Human-readable description of this vessel type.</summary>
         public string Description { get; private set; }

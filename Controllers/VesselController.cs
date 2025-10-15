@@ -25,18 +25,26 @@ namespace APBA_PortManagementAPI.Controllers
             _service = service;
             _vesselTypeService = vesselTypeService;
         }
-
-
+        
+        /// <summary>
+        /// Retrieves all registered vessels.
+        /// </summary>
+        /// <returns>A list of all vessels.</returns>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
         {
-            return await _service.GetAllAsync();
+            var vessels = await _service.GetAllAsync();
+            
+            if (vessels.Count == 0)
+                return NotFound("No Vessel have been registered.");
+            
+            return Ok(vessels);
         }
 
         [HttpGet("{imoCode}")]
         public async Task<ActionResult<VesselDto>> GetById(int imoCode)
         {
-            var vessel = await _service.GetByIdAsync(new Imo(imoCode));
+            var vessel = await _service.GetByIdAsync(new Imo(imoCode.ToString()));
             if (vessel == null) return NotFound();
             return Ok(vessel);
         }
@@ -46,15 +54,10 @@ namespace APBA_PortManagementAPI.Controllers
         {
             try
             {
-                // Fetch the existing vessel type by Id
-                var vesselType = await _vesselTypeService.GetByIdAsync(dto.Name);
-                if (vesselType == null)
-                    return BadRequest(new { Message = "Invalid VesselTypeId" });
-
                 // Create the vessel with the selected type
                 var vessel = await _service.AddAsync(dto);
 
-                return CreatedAtAction(nameof(GetById), new { imoCode = vessel.Imo }, vessel);
+                return CreatedAtAction(nameof(GetById), new { imoCode = vessel.Id }, vessel);
             }
             catch (Exception ex)
             {
@@ -64,9 +67,9 @@ namespace APBA_PortManagementAPI.Controllers
 
         
         [HttpPut("{imoCode}")]
-        public async Task<ActionResult<VesselDto>> Update(int imoCode, VesselDto dto)
+        public async Task<ActionResult<VesselDto>> Update(string imoCode, VesselDto dto)
         {
-            if (imoCode.ToString("D7") != dto.Imo.ToString())
+            if (imoCode != dto.Id.AsString())
                 return BadRequest("IMO in URL does not match DTO IMO.");
 
             try

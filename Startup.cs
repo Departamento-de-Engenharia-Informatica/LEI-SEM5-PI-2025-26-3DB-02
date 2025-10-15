@@ -2,6 +2,7 @@ using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Qualifications;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.StorageAreas;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using APBA_PortManagementAPI.Infrastructure;
 using APBA_PortManagementAPI.Domain.Vessels;
@@ -188,6 +189,9 @@ namespace APBA_PortManagementAPI
                     return Task.CompletedTask;
                 });
             });
+            
+            SeedVesselTypes(app);
+            SeedDocks(app);
         }
 
         /// <summary>
@@ -226,6 +230,114 @@ namespace APBA_PortManagementAPI
             // Resource services
             services.AddTransient<IResourceRepository, ResourceRepository>();
             services.AddTransient<ResourceService>();                       
+        }
+        
+        private static void SeedVesselTypes(IApplicationBuilder app)
+        {
+            using var scope = app.ApplicationServices.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<APBA_PortManagementDbContext>();
+
+            if (!context.VesselTypes.Any())
+            {
+                context.VesselTypes.AddRange(
+                    new VesselType(
+                        new Name("Groucery Cargo"),
+                        "Cargo ships carrying goods",
+                        new VesselDimension(200, 32, 20),   // Length, Width, Height in meters
+                        new TeuCapacity(5000)               // Max TEU capacity
+                    ),
+                    new VesselType(
+                        new Name("Tanker Cargo"),
+                        "Oil or chemical tankers",
+                        new VesselDimension(250, 40, 24),
+                        new TeuCapacity(10)                  // Tankers usually don’t carry TEUs
+                    ),
+                    new VesselType(
+                        new Name("Passenger Cargo"),
+                        "Passenger or cruise vessels",
+                        new VesselDimension(300, 50, 60),
+                        new TeuCapacity(10)
+                    ),
+                    new VesselType(
+                        new Name("Fishing Cargo"),
+                        "Commercial fishing vessels",
+                        new VesselDimension(30, 8, 10),
+                        new TeuCapacity(10)
+                    ),
+                    new VesselType(
+                        new Name("Tug Cargo"),
+                        "Tugboats for maneuvering other ships",
+                        new VesselDimension(25, 10, 12),
+                        new TeuCapacity(10)
+                    ),
+                    new VesselType(
+                        new Name("string string"),
+                        "Tugboats for maneuvering other ships",
+                        new VesselDimension(25, 10, 12),
+                        new TeuCapacity(10)
+                    )
+                );
+
+                context.SaveChanges();
+            }
+        }
+        
+        private static void SeedDocks(IApplicationBuilder app)
+        {
+            using var scope = app.ApplicationServices.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<APBA_PortManagementDbContext>();
+
+            if (!context.Docks.Any())
+            {
+                // Ensure some vessel types exist first (you can reference seeded types)
+                var fishingCargo = context.VesselTypes
+                    .AsEnumerable()
+                    .FirstOrDefault(vt => vt.Id.AsString() == "Fishing Cargo");
+
+                var tankerCargo = context.VesselTypes
+                    .AsEnumerable()
+                    .FirstOrDefault(vt => vt.Id.AsString() == "Tanker Cargo");
+
+
+                // Create docks
+                var mainDock = new Dock(
+                    new StringId<Dock>("dock-001"),
+                    new Name("Main Berth"),
+                    lengthM: 300,
+                    depthM: 20,
+                    maxDraftM: 15,
+                    new Location("Terminal A", "B01")
+                );
+
+                // Add allowed vessel types using domain method
+                mainDock.ReplaceAllowedVesselTypes(new List<VesselType> { fishingCargo, tankerCargo }.Where(t => t != null).ToList());
+
+                // Add resources using domain method
+                mainDock.ReplaceResources(new List<Resource>
+                {
+                    new Resource("Crane", 2),
+                    new Resource("Truck", 5)
+                });
+
+                var secondaryDock = new Dock(
+                    new StringId<Dock>("dock-002"),
+                    new Name("Secondary Berth"),
+                    lengthM: 200,
+                    depthM: 15,
+                    maxDraftM: 10,
+                    new Location("Terminal B", "B02")
+                );
+
+                secondaryDock.ReplaceAllowedVesselTypes(new List<VesselType> { fishingCargo }.Where(t => t != null).ToList());
+                secondaryDock.ReplaceResources(new List<Resource>
+                {
+                    new Resource("Crane-1", 1),
+                });
+
+                // Add docks to context
+                context.Docks.AddRange(mainDock, secondaryDock);
+                context.SaveChanges();
+            }
         }
     }
 }

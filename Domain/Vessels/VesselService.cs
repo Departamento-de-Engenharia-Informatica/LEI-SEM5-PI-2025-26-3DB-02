@@ -29,18 +29,14 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             _vesselRepository = vesselRepository;
             _vesselTypeRepository = vesselTypeRepository;
         }
-
+        
+        /// <summary>
+        /// Retrieves all vessel types.
+        /// </summary>
         public async Task<List<VesselDto>> GetAllAsync()
         {
             var list = await _vesselRepository.GetAllAsync();
-            
-            return list.ConvertAll(v => new VesselDto(
-                int.Parse(v.Id.EntityID),
-                v.Name.FirstName,
-                v.Name.LastName,
-                v.Description,
-                v.VesselType
-            ));
+            return list.ToDtoList();
         }
 
         public async Task<VesselDto?> GetByIdAsync(Imo imo)
@@ -49,9 +45,8 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             if (vessel == null) return null;
 
             return new VesselDto(
-                int.Parse(vessel.Id.EntityID),
-                vessel.Name.FirstName,
-                vessel.Name.LastName,
+                vessel.Id,
+                vessel.Name,
                 vessel.Description,
                 vessel.VesselType
             );
@@ -61,13 +56,13 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         {
 
             // Fetch the existing VesselType from the repository
-            var vesselType = await _vesselTypeRepository.GetByIdAsync(dto.VesselType.Id);
+            var vesselType = await _vesselTypeRepository.GetByIdAsync(new Name(dto.VesselType.Id.FirstName, dto.VesselType.Id.LastName));
             if (vesselType == null)
                 throw new ArgumentException($"VesselType with ID '{dto.VesselType}' does not exist.");
 
             // Create the Vessel entity
             var vessel = new Vessel(
-                new Imo(dto.Imo),
+                dto.Id,
                 dto.Name,
                 dto.Description,
                 vesselType
@@ -79,9 +74,8 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
             // Return DTO
             return new VesselDto(
-                int.Parse(vessel.Id.EntityID),
-                vessel.Name.FirstName,
-                vessel.Name.LastName,
+                vessel.Id,
+                vessel.Name,
                 vessel.Description,
                 vessel.VesselType
             );
@@ -90,7 +84,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
         public async Task<VesselDto?> UpdateAsync(VesselDto dto)
         {
-            var vessel = await _vesselRepository.GetByIdAsync(dto.Imo.ToString());
+            var vessel = await _vesselRepository.GetByIdAsync(dto.Id.AsString());
             if (vessel == null) return null;
 
             // Check or create VesselType
@@ -107,16 +101,15 @@ namespace APBA_PortManagementAPI.Domain.Vessels
                 await _vesselTypeRepository.AddAsync(vesselType);
             }
 
-            vessel.ChangeName(new Name(dto.FirstName, dto.LastName));
+            vessel.ChangeName(dto.Name);
             vessel.ChangeDescription(dto.Description);
             vessel.ChangeVesselType(vesselType);
 
             await _unitOfWork.CommitAsync();
 
             return new VesselDto(
-                int.Parse(vessel.Id.EntityID),
-                vessel.Name.FirstName,
-                vessel.Name.LastName,
+                vessel.Id,
+                vessel.Name,
                 vessel.Description,
                 vessel.VesselType
             );

@@ -42,5 +42,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// Adds a new dock to the repository.
         /// </summary>
         new Task<Dock> AddAsync(Dock dock);
+
+        Task<Dock> GetDockIdAsync(StringId<Dock> dockId);
     }
 }

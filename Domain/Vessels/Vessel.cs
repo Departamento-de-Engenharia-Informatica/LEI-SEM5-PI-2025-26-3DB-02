@@ -12,16 +12,16 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     public sealed class Vessel : IAggregateRoot<Imo>
     {
         /// <summary>Aggregate identifier (IMO number).</summary>
-        public Imo Id { get; private set; }
+        public Imo Id { get; set; }
 
         /// <summary>Official vessel name (e.g., "Ever Given").</summary>
-        public Name Name { get; private set; }
+        public Name Name { get; set; }
 
         /// <summary>Human-readable description.</summary>
-        public string Description { get; private set; }
+        public string Description { get; set; }
 
         /// <summary>Vessel classification/type (e.g., Container Ship).</summary>
-        public VesselType VesselType { get; private set; }
+        public VesselType VesselType { get; set; }
         
         /// <summary>
         /// Creates a new vessel with the specified identity, name, description, and type.

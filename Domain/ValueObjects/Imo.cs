@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.ValueObjects
@@ -12,39 +13,27 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
     public sealed class Imo : EntityId
     {
         /// <summary>
-        /// Backing numeric value (7-digit IMO as integer).
+        /// Backing string value (7-digit IMO as string).
         /// </summary>
-        private int Number { get; }
-
-        /// <summary>
-        /// Creates a new IMO from a 7-digit integer with check digit validation.
-        /// </summary>
-        /// <param name="imo">7-digit IMO number (including check digit).</param>
-        /// <exception cref="ArgumentException">If the number is not 7 digits or the check digit is invalid.</exception>
-        public Imo(int imo) : base(imo)
-        {
-            ValidatePositive(imo);
-            ValidateSevenDigits(imo);
-            if (!HasValidChecksum(imo))
-                throw new ArgumentException($"Invalid IMO check digit for value '{imo:D7}'.", nameof(imo));
-
-            Number = imo;
-        }
+        public string Number { get; private set; }
 
         /// <summary>
         /// Creates a new IMO from a string (e.g., "IMO 1234567" or "1234567").
         /// </summary>
-        /// <param name="numberString">Input string with the IMO number.</param>
+        /// <param name="number">Input string with the IMO number.</param>
         /// <exception cref="ArgumentException">If parsing or check digit validation fails.</exception>
-        public Imo(string numberString) : base(ParseAndValidate(numberString))
+        [JsonConstructor]
+        public Imo(string number) : base(ParseAndValidate(number))
         {
-            Number = ParseAndValidate(numberString);
+            Number = Normalize(number);
         }
+
+        private Imo() : base() { } // For ORM
 
         /// <summary>
         /// Converts this identifier to its canonical 7-digit string (no prefix).
         /// </summary>
-        public override string AsString() => Number.ToString("D7", CultureInfo.InvariantCulture);
+        public override string AsString() => Number;
 
         /// <summary>
         /// Returns a display-friendly representation ("IMO 1234567").
@@ -72,9 +61,9 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
 
         /// <summary>
         /// Parses a string, normalizes, and validates against the IMO checksum.
-        /// Returns the 7-digit integer if valid.
+        /// Returns the 7-digit string if valid.
         /// </summary>
-        private static int ParseAndValidate(string? text)
+        private static string ParseAndValidate(string? text)
         {
             if (string.IsNullOrWhiteSpace(text))
                 throw new ArgumentException("IMO string is required.", nameof(text));
@@ -84,11 +73,10 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             if (normalized.Length != 7 || !normalized.All(char.IsDigit))
                 throw new ArgumentException($"IMO must have exactly 7 digits. Got '{text}'.", nameof(text));
 
-            if (!int.TryParse(normalized, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
-                throw new ArgumentException($"Invalid IMO number format: '{text}'.", nameof(text));
+            if (!HasValidChecksum(normalized))
+                throw new ArgumentException($"Invalid IMO check digit for value '{normalized}'.", nameof(text));
 
-            return !HasValidChecksum(number) ? 
-                throw new ArgumentException($"Invalid IMO check digit for value '{normalized}'.", nameof(text)) : number;
+            return normalized;
         }
 
         /// <summary>
@@ -97,43 +85,23 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         private static string Normalize(string input)
         {
-            // Remove prefix "IMO"
             var trimmed = input.Trim();
             if (trimmed.StartsWith("IMO", StringComparison.OrdinalIgnoreCase))
                 trimmed = trimmed[3..].Trim();
 
-            // Remove spaces and non-digit characters
             trimmed = new string(trimmed.Where(char.IsDigit).ToArray());
             return trimmed;
         }
 
         /// <summary>
-        /// Verifies that the integer is positive (helps catch obvious errors).
-        /// </summary>
-        private static void ValidatePositive(int number)
-        {
-            if (number <= 0)
-                throw new ArgumentException("IMO number must be a positive integer.", nameof(number));
-        }
-
-        /// <summary>
-        /// Ensures the integer has exactly 7 digits (0000001..9999999 accepted conceptually).
-        /// </summary>
-        private static void ValidateSevenDigits(int number)
-        {
-            // Range check enforces exactly 7 digits in numeric form
-            if (number is < 1_000_000 or > 9_999_999)
-                throw new ArgumentException("IMO number must be exactly 7 digits.", nameof(number));
-        }
-
-        /// <summary>
         /// Validates the IMO checksum (weights 7,6,5,4,3,2 on the first 6 digits).
         /// </summary>
-        private static bool HasValidChecksum(int number)
+        private static bool HasValidChecksum(string number)
         {
-            var digits = number.ToString("D7", CultureInfo.InvariantCulture)
-                               .Select(c => c - '0')
-                               .ToArray();
+            var digits = number.Select(c => c - '0').ToArray();
+
+            if (digits.Length != 7)
+                return false;
 
             var sum =
                 digits[0] * 7 +
@@ -147,11 +115,9 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             return check == digits[6];
         }
 
-        // ------------- Legacy hook (if EntityId calls CreateFromString) -------------
-
         /// <summary>
         /// If <see cref="EntityId"/> uses string-based construction and calls this method,
-        /// we validate and return the parsed 7-digit integer.
+        /// we validate and return the parsed 7-digit string.
         /// </summary>
         protected override object CreateFromString(string text)
         {

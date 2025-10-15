@@ -1,0 +1,24 @@
+### Create a new vessel
+POST http://localhost:5263/api/Vessel
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": {
+    "number": "1234567"
+  },
+  "name": {
+    "firstName": "Ever",
+    "lastName": "Given"
+  },
+  "description": "Large container ship",
+  "vesselType": "a b"
+}
+
+### Get all vessels
+GET http://localhost:5263/api/Vessel
+Accept: application/json
+
+### Get vessel by IMO
+GET http://localhost:5263/api/Vessel/1234567
+Accept: application/json

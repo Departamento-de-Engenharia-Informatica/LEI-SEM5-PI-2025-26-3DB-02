@@ -50,6 +50,17 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                 .AsNoTracking()
                 .FirstOrDefaultAsync(d => d.Id.Equals(id));
         }
+        
+        /// <summary>
+        /// Returns a dock by its ID, or null if not found.
+        /// </summary>
+        public new async Task<Dock?> GetDockIdAsync(StringId<Dock> id)
+        {
+            return await _context.Docks
+                .Include(d => d.Resources)
+                .Include(d => d.AllowedVesselTypes)     
+                .FirstOrDefaultAsync(d => d.Id.Equals(id));
+        }
 
         /// <summary>
         /// Returns docks that match any of the provided IDs.

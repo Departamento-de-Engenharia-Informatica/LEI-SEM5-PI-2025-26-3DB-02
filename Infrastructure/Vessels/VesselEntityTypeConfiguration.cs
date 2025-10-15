@@ -8,35 +8,43 @@ namespace APBA_PortManagementAPI.Infrastructure.Vessels
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="Vessel"/> aggregate.
     /// </summary>
-    /// <remarks>
-    /// Defines how the <see cref="Vessel"/> entity and its value objects are mapped to the database.
-    /// Includes conversions for strongly-typed identifiers and relationships with <see cref="VesselType"/>.
-    /// </remarks>
     internal class VesselEntityTypeConfiguration : IEntityTypeConfiguration<Vessel>
     {
-        /// <summary>
-        /// Configures the entity mapping for <see cref="Vessel"/>.
-        /// </summary>
-        /// <param name="builder">The <see cref="EntityTypeBuilder{Vessel}"/> used to configure the entity.</param>
         public void Configure(EntityTypeBuilder<Vessel> builder)
         {
-            // --- Primary Key Conversion (IMO <-> string) ---
+            // --- Table name ---
+            builder.ToTable("Vessels");
+
+            // --- Primary Key: IMO as string ---
+            builder.HasKey(v => v.Id);
+            
             builder.Property(v => v.Id)
                 .HasConversion(
-                    imo => imo.AsString(),    // Convert IMO value object → string (for database)
-                    value => new Imo(value)   // Convert string → IMO value object (on retrieval)
-                );
+                    imo => imo.Number,         // <- store actual string
+                    value => new Imo(value)    // <- reconstruct Imo
+                )
+                .IsRequired()
+                .HasMaxLength(20);
+            
+            // --- Name as value object ---
+            builder.Property(v => v.Name)
+                .HasConversion(
+                    name => name.AsString(),   // Name → string
+                    str => new Name(str))      // string → Name
+                .HasColumnName("Name")
+                .IsRequired()
+                .HasMaxLength(200);
+
+            // --- Description ---
+            builder.Property(v => v.Description)
+                .IsRequired()
+                .HasMaxLength(500);
 
             // --- Relationship: Vessel → VesselType ---
             builder.HasOne(v => v.VesselType)
                 .WithMany()
-                .HasForeignKey("VesselTypeId") // shadow property, not in your class
+                .HasForeignKey("VesselTypeId") // shadow FK property
                 .IsRequired();
-
-            // --- Description field configuration ---
-            builder.Property(v => v.Description)
-                .IsRequired()                   // Must not be null
-                .HasMaxLength(500);             // Limit column size for consistency and performance
         }
     }
 }
