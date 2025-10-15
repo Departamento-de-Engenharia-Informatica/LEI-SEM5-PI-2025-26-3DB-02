@@ -7,6 +7,8 @@ using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Domain.Qualifications;
 
+using APBA_PortManagementAPI.Domain.Resources;
+
 namespace APBA_PortManagementAPI.Infrastructure
 {
     /// <summary>
@@ -57,11 +59,17 @@ namespace APBA_PortManagementAPI.Infrastructure
         public DbSet<Qualification> Qualifications { get; set; } = null!;
         
         /// <summary>
-        /// Gets or sets the collection of <see cref="CargoManifests"/> entities in the database.
+        /// Gets or sets the collection of <see cref="CargoManifest"/> entities in the database.
         /// Represents the cargo manifests associated with vessel visits, detailing the cargo being transported.
         /// </summary>
-        public DbSet<CargoManifest> cargoManifests { get; set; } = null!;
+        public DbSet<CargoManifest> CargoManifests { get; set; } = null!;
         
+        /// <summary>
+        /// ✅ Gets or sets the collection of <see cref="Resource"/> entities in the database.
+        /// Represents the physical resources available at the port, such as cranes, trucks, or forklifts.
+        /// </summary>
+        public DbSet<Resource> Resources { get; set; } = null!;
+
         /// <summary>
         /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class
         /// using the specified <see cref="DbContextOptions{TContext}"/>.

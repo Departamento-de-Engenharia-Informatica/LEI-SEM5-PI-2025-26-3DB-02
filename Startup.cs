@@ -16,6 +16,11 @@ using APBA_PortManagementAPI.Infrastructure.VesselTypes;
 using APBA_PortManagementAPI.Infrastructure.VesselVisits;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
+// ------------------------- ADDED: Resources namespaces -------------------------
+using APBA_PortManagementAPI.Domain.Resources;
+using APBA_PortManagementAPI.Infrastructure.Resources;
+// -----------------------------------------------------------------------------
+
 namespace APBA_PortManagementAPI
 {
     /// <summary>
@@ -217,6 +222,10 @@ namespace APBA_PortManagementAPI
             // Qualification services
             services.AddTransient<IQualificationRepository, QualificationRepository>();
             services.AddTransient<QualificationService>();
+            
+            // Resource services
+            services.AddTransient<IResourceRepository, ResourceRepository>();
+            services.AddTransient<ResourceService>();                       
         }
     }
 }

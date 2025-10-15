@@ -1,27 +1,22 @@
-using System;
-using System.ComponentModel.DataAnnotations;
+using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.Resources
 {
-    public class Resource
+    /// <summary>
+    /// Physical resource used in port operations (aggregate root).
+    /// </summary>
+    public sealed class Resource : IAggregateRoot<StringId<Resource>>
     {
-        [Key] // EF Core uses this as primary key
-        public Guid Id { get; set; }
+        /// <summary>Strong-typed identifier.</summary>
+        public StringId<Resource> Id { get; private set; }
 
-        /// <summary>
-        /// Type of resource (e.g., "CRANE", "TRUCK")
-        /// </summary>
-        public string Type { get; set; } = null!;
+        /// <summary>Resource kind (e.g., "CRANE", "TRUCK").</summary>
+        public string Type { get; private set; }
 
-        /// <summary>
-        /// Quantity of this resource available
-        /// </summary>
-        public int Quantity { get; set; }
+        /// <summary>Available quantity.</summary>
+        public int Quantity { get; private set; }
 
-        // Parameterless constructor for EF Core
-        public Resource() {}
-
-        // Convenience constructor
+        /// <summary>Creates a new resource (validates invariants).</summary>
         public Resource(string type, int quantity)
         {
             if (string.IsNullOrWhiteSpace(type))
@@ -29,9 +24,26 @@ namespace APBA_PortManagementAPI.Domain.Resources
             if (quantity < 0)
                 throw new ArgumentException("Quantity cannot be negative.", nameof(quantity));
 
-            Id = Guid.NewGuid();
-            Type = type;
+            Id = new StringId<Resource>(Guid.NewGuid().ToString("N"));
+            Type = type.Trim();
             Quantity = quantity;
         }
+
+        /// <summary>EF Core parameterless constructor.</summary>
+        private Resource() { }
+
+        /// <summary>Updates mutable fields with validation.</summary>
+        public void Update(string type, int quantity)
+        {
+            if (string.IsNullOrWhiteSpace(type))
+                throw new ArgumentException("Resource type cannot be empty.", nameof(type));
+            if (quantity < 0)
+                throw new ArgumentException("Quantity cannot be negative.", nameof(quantity));
+
+            Type = type.Trim();
+            Quantity = quantity;
+        }
+
+        public override string ToString() => $"{Id.AsString()} | {Type} x{Quantity}";
     }
 }

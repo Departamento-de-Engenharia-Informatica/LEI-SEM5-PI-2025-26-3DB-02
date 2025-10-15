@@ -22,7 +22,7 @@ namespace APBA_PortManagementAPI.Infrastructure.CargoManifests
         /// </summary>
         /// <param name="context">The database context injected via dependency injection.</param>
         public CargoManifestRepository(APBA_PortManagementDbContext context)
-            : base(context.cargoManifests)
+            : base(context.CargoManifests)
         {
             _context = context;
         }
@@ -38,7 +38,7 @@ namespace APBA_PortManagementAPI.Infrastructure.CargoManifests
         {
             if (id == null) return null;
 
-            return await _context.cargoManifests
+            return await _context.CargoManifests
                 .Include(cm => cm._containers) // eager load containers
                 .FirstOrDefaultAsync(cm => cm.Id.Equals(id));
         }
@@ -52,7 +52,7 @@ namespace APBA_PortManagementAPI.Infrastructure.CargoManifests
         /// </returns>
         public async Task<List<CargoManifest>> GetAllWithContainersAsync()
         {
-            return await _context.cargoManifests
+            return await _context.CargoManifests
                 .Include(cm => cm._containers)
                 .ToListAsync();
         }
