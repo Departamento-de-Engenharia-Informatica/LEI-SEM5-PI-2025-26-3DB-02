@@ -37,6 +37,10 @@ namespace APBA_PortManagementAPI.Controllers
         public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetAll()
         {
             var visits = await _service.GetAllAsync();
+            
+            if (visits.Count == 0)
+                return NotFound("No Vessel Visits have been registered.");
+            
             return Ok(visits);
         }
 

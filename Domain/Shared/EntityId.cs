@@ -17,9 +17,12 @@
         {
             get
             {
-                if (ObjValue.GetType() == typeof(string))
-                    return (string)ObjValue;
-                return AsString();
+                return ObjValue switch
+                {
+                    null => string.Empty,
+                    string s => s,
+                    _ => AsString()
+                };
             }
         }
 

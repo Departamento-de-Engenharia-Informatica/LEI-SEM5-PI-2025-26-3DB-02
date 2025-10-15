@@ -39,7 +39,7 @@ namespace APBA_PortManagementAPI.Infrastructure.CargoManifests
             if (id == null) return null;
 
             return await _context.CargoManifests
-                .Include(cm => cm._containers) // eager load containers
+                .Include(cm => cm.Containers) // eager load containers
                 .FirstOrDefaultAsync(cm => cm.Id.Equals(id));
         }
 
@@ -53,7 +53,7 @@ namespace APBA_PortManagementAPI.Infrastructure.CargoManifests
         public async Task<List<CargoManifest>> GetAllWithContainersAsync()
         {
             return await _context.CargoManifests
-                .Include(cm => cm._containers)
+                .Include(cm => cm.Containers)
                 .ToListAsync();
         }
     }

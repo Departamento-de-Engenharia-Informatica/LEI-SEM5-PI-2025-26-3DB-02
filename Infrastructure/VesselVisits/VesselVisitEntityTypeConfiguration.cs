@@ -1,8 +1,10 @@
+using APBA_PortManagementAPI.Domain.CargoManifests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
 {
@@ -60,9 +62,10 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
 
             // ---------------- Relationship: Cargo Manifests ----------------
             builder.HasMany(v => v.CargoManifests)
-                   .WithOne()
-                   .HasForeignKey("VesselVisitId")
-                   .IsRequired();
+                .WithOne()
+                .HasForeignKey("VesselVisitId")
+                .HasPrincipalKey(v => v.Id)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // ---------------- Owned Value Object: CrewInformation ----------------
             builder.OwnsOne(v => v.CrewInformation, ci =>
@@ -78,31 +81,40 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
                 ci.OwnsMany(c => c.CrewMembers, cm =>
                 {
                     cm.WithOwner().HasForeignKey("VesselVisitId");
-                    cm.HasKey(c => c.Id);
-
-                    // Map Name as owned type
-                    cm.OwnsOne(c => c.Name, n =>
+                    cm.ToTable("CrewMembers");
+                    
+                    cm.Property(x => x.Id)
+                        .HasConversion(id => id.AsString(), s => new CitizenId(s))
+                        .IsRequired();
+                    
+                    cm.HasKey("VesselVisitId", nameof(CrewMember.Id));
+                    
+                    cm.OwnsOne(x => x.Name, n =>
                     {
-                        n.Property(x => x.FirstName)
-                         .HasColumnName("FirstName")
-                         .HasMaxLength(100)
-                         .IsRequired();
-
-                        n.Property(x => x.LastName)
-                         .HasColumnName("LastName")
-                         .HasMaxLength(100)
-                         .IsRequired();
+                        n.Property(p => p.FirstName).HasMaxLength(100).IsRequired();
+                        n.Property(p => p.LastName).HasMaxLength(100).IsRequired();
                     });
 
-                    cm.Property(c => c.Nationality)
-                      .HasMaxLength(100)
-                      .IsRequired();
-
-                    cm.ToTable("CrewMembers");
+                    cm.Property(x => x.Nationality).HasMaxLength(100).IsRequired();
                 });
+                
+                ci.OwnsMany(c => c.SecurityOfficers, so =>
+                {
+                    so.WithOwner().HasForeignKey("VesselVisitId");
 
-                // If SecurityOfficers is not persisted, ignore it here
-                ci.Ignore(c => c.SecurityOfficers);
+                    so.Property<int>("Id");  
+                    so.HasKey("Id");
+                    
+                    so.Property(x => x.FirstName)
+                        .HasMaxLength(100)
+                        .IsRequired();
+
+                    so.Property(x => x.LastName)
+                        .HasMaxLength(100)
+                        .IsRequired();
+
+                    so.ToTable("SecurityOfficers");
+                });
             });
         }
     }

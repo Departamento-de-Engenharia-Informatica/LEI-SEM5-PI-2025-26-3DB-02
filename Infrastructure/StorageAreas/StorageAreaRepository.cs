@@ -34,6 +34,11 @@ namespace APBA_PortManagementAPI.Infrastructure.StorageAreas
         public new async Task<List<StorageArea>> GetAllAsync()
         {
             return await _context.StorageAreas
+                .Include(sa => sa.Docks)
+                .ThenInclude(d => d.AllowedVesselTypes)
+                .Include(sa => sa.Docks)
+                .ThenInclude(d => d.Resources)
+                .AsSplitQuery()
                 .AsNoTracking()
                 .ToListAsync();
         }
@@ -46,6 +51,11 @@ namespace APBA_PortManagementAPI.Infrastructure.StorageAreas
         public new async Task<StorageArea?> GetByIdAsync(StringId<StorageArea> id)
         {
             return await _context.StorageAreas
+                .Include(sa => sa.Docks)
+                .ThenInclude(d => d.AllowedVesselTypes)
+                .Include(sa => sa.Docks)
+                .ThenInclude(d => d.Resources)
+                .AsSplitQuery()
                 .AsNoTracking()
                 .FirstOrDefaultAsync(a => a.Id.Equals(id));
         }
@@ -60,6 +70,7 @@ namespace APBA_PortManagementAPI.Infrastructure.StorageAreas
             var idStrings = ids.Select(i => i.AsString()).ToList();
 
             return await _context.StorageAreas
+                .Include(sa => sa.Docks)
                 .Where(a => idStrings.Contains(a.Id.AsString()))
                 .AsNoTracking()
                 .ToListAsync();

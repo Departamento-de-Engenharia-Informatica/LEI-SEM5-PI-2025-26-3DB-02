@@ -13,6 +13,13 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
     /// </summary>
     internal class DockEntityTypeConfiguration : IEntityTypeConfiguration<Dock>
     {
+        /// <summary>
+        /// Configures the <see cref="Dock"/> entity, including primary key, value objects,
+        /// owned collections, and relationships.
+        /// </summary>
+        /// <param name="builder">
+        /// The <see cref="EntityTypeBuilder{TEntity}"/> used to configure the dock entity.
+        /// </param>
         public void Configure(EntityTypeBuilder<Dock> builder)
         {
             // -------- Primary Key --------
@@ -57,12 +64,10 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
             });
 
             builder.ToTable("Docks");
-
-            // =====================================================================
-            // MANY-TO-MANY: Dock <-> Resource  (Resource é entidade independente)
-            // =====================================================================
+            
+            // Dock <-> Resource 
             builder
-                .HasMany(d => d.Resources)      // mapear pela PROPRIEDADE
+                .HasMany(d => d.Resources)
                 .WithMany()
                 .UsingEntity<Dictionary<string, object>>(
                     "DockResources",
@@ -96,19 +101,15 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
 
                         j.HasKey("DockId", "ResourceId");
                     });
-
-            // Dizer à navegação 'Resources' para usar o backing field '_resources'
-            // Atenção: em many-to-many é uma SkipNavigation, não uma Navigation normal.
+            
             var resSkipNav = builder.Metadata.FindSkipNavigation(nameof(Dock.Resources));
             if (resSkipNav != null)
             {
-                resSkipNav.SetField("_resources");
+                resSkipNav.SetField("Resources");
                 resSkipNav.SetPropertyAccessMode(PropertyAccessMode.Field);
             }
 
-            // =====================================================================
-            // MANY-TO-MANY: Dock <-> VesselType  (como tinhas)
-            // =====================================================================
+            // Dock <-> VesselType
             builder
                 .HasMany(d => d.AllowedVesselTypes)
                 .WithMany()

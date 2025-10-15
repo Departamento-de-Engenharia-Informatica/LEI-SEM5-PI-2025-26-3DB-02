@@ -66,7 +66,7 @@ namespace APBA_PortManagementAPI.Infrastructure
         public DbSet<CargoManifest> CargoManifests { get; set; } = null!;
         
         /// <summary>
-        /// ✅ Gets or sets the collection of <see cref="Resource"/> entities in the database.
+        /// Gets or sets the collection of <see cref="Resource"/> entities in the database.
         /// Represents the physical resources available at the port, such as cranes, trucks, or forklifts.
         /// </summary>
         public DbSet<Resource> Resources { get; set; } = null!;
