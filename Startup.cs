@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Domain.Qualifications;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.StorageAreas;
@@ -229,7 +230,11 @@ namespace APBA_PortManagementAPI
             
             // Resource services
             services.AddTransient<IResourceRepository, ResourceRepository>();
-            services.AddTransient<ResourceService>();                       
+            services.AddTransient<ResourceService>();
+            
+            // Operational Staff
+            services.AddTransient<IOperationalStaffRepository, IOperationalStaffRepository>();
+            services.AddTransient<OperationalStaffService>();
         }
         
         private static void SeedVesselTypes(IApplicationBuilder app)

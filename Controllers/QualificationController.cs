@@ -118,7 +118,7 @@ namespace APBA_PortManagementAPI.Controllers
         /*
         /// <summary>
         /// DELETE: api/Qualification/{id}
-        /// Deletes a qualification only if it is not referenced by any staff member.
+        /// Deletes a qualification only if it is not referenced by any staff member or resource.
         /// Intended primarily for development/testing cleanup.
         /// </summary>
         [HttpDelete("{id}")]
@@ -134,13 +134,10 @@ namespace APBA_PortManagementAPI.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                // still 400 because domain rule prevents deletion
+        
                 return BadRequest(new { ex.Message });
             }
-            catch (Exception ex)
-            {
-                return BadRequest(new { ex.Message });
-            }
+        
         }
         */
     }

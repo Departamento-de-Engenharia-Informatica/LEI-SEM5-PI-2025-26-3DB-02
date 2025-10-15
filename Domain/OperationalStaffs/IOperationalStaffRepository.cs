@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.OperationalStaff
+namespace APBA_PortManagementAPI.Domain.OperationalStaffs
 {
 
     /// <summary>
@@ -47,8 +47,8 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
         /// <param name="active">Optional active status filter.</param>
         /// <param name="qualificationId">Optional filter by qualification ID.</param>
         /// <returns>List of matching OperationalStaff entities.</returns>
-        Task<List<OperationalStaff>> SearchAsync(string? name = null, bool? active = null,
-            string? qualificationId = null);
+        Task<List<OperationalStaff>> SearchAsync(
+            string? name = null, bool? active = null, string? qualificationId = null);
     }
 
 }

@@ -3,7 +3,7 @@ using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.OperationalStaff
+namespace APBA_PortManagementAPI.Domain.OperationalStaffs
 {
     /// <summary>
     /// Represents an operational staff member within the port management system.

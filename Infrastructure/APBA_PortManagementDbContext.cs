@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Domain.Qualifications;
+using APBA_PortManagementAPI.Domain.OperationalStaffs;
 
 using APBA_PortManagementAPI.Domain.Resources;
 
@@ -70,6 +71,12 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// </summary>
         public DbSet<Resource> Resources { get; set; } = null!;
 
+        /// <summary>
+        /// Gets or sets the collection of <see cref="OperationalStaff"/> entities in the database.
+        /// Represents the operational staffs.
+        /// </summary>
+        public DbSet<OperationalStaff> OperationalStaffs { get; set; } = null!;
+        
         /// <summary>
         /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class
         /// using the specified <see cref="DbContextOptions{TContext}"/>.

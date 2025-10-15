@@ -2,7 +2,7 @@ using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.Qualifications;
 
-namespace APBA_PortManagementAPI.Domain.OperationalStaff
+namespace APBA_PortManagementAPI.Domain.OperationalStaffs
 {
     /// <summary>
     /// Data Transfer Object (DTO) representing an operational staff member.

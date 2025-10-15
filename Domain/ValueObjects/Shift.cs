@@ -13,22 +13,22 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Date and time when the shift starts.
         /// </summary>
-        private DateTime ShiftStart { get; }
+        public DateTime ShiftStart { get; }
 
         /// <summary>
         /// Date and time when the shift ends.
         /// </summary>
-        private DateTime ShiftEnd { get; }
+        public DateTime ShiftEnd { get; }
 
         /// <summary>
         /// Optional date until which the shift recurs.
         /// </summary>
-        private DateTime? Until { get; }
+        public DateTime? Until { get; }
 
         /// <summary>
         /// Type of recurrence (e.g., None, Daily, Weekly, Monthly).
         /// </summary>
-        private Recurrence Recurrence { get; }
+        public Recurrence Recurrence { get; }
 
         /// <summary>
         /// Creates a new Shift instance with validation.

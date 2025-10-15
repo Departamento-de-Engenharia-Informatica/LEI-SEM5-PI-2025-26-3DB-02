@@ -4,8 +4,7 @@ using APBA_PortManagementAPI.Domain.Qualifications;
 using APBA_PortManagementAPI.Domain.Enums;
 
 
-
-namespace APBA_PortManagementAPI.Domain.OperationalStaff
+namespace APBA_PortManagementAPI.Domain.OperationalStaffs
 {
     /// <summary>
     /// Application service responsible for managing OperationalStaff aggregates.
@@ -35,7 +34,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
         public async Task<List<OperationalStaffDto>> GetAllAsync()
         {
             var list = await _repo.GetAllAsync();
-            return list.Select(s => new OperationalStaffDto(s)).ToList();
+            return list.ToDtoList();
         }
 
         /// <summary>
@@ -46,31 +45,32 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             var staff = await _repo.GetByIdAsync(id);
             if (staff == null) return null;
             
-            return new OperationalStaffDto(staff);
+            return staff?.ToDto();
         }
-
         
+        
+        /// <summary>
+        /// Searches staff by name, active status, or qualification ID.
+        /// </summary>
+        public async Task<List<OperationalStaffDto>> SearchAsync(string? name = null, bool? active = null, string? qualificationId = null)
+        {
+            var list = await _repo.SearchAsync(name, active, qualificationId);
+            return list.ToDtoList();
+        }
         
         /// <summary>
         /// Creates a new operational staff member.
         /// </summary>
         public async Task<OperationalStaffDto> AddAsync(CreatingOperationalStaffDto dto)
-        {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
+        { 
+            ArgumentNullException.ThrowIfNull(dto);
 
-            var staff = new OperationalStaff(
-                dto.Id,
-                dto.Name,
-                dto.PhoneNumber,
-                dto.Email,
-                active: true,
-                availability: dto.Availability
-            );
-
+            var staff = dto.ToDomain();
+            
             // Assign qualifications if provided
-            if (dto.QualificationIds != null)
+            if (dto.QualificationIds is not null)
             {
-                foreach (var qId in dto.QualificationIds)
+                foreach (var qId in dto.QualificationIds.Where(id => !string.IsNullOrWhiteSpace(id)))
                 {
                     var qualification = await _qualificationRepo.GetByIdAsync(new StringId<Qualification>(qId));
                     if (qualification != null)
@@ -81,7 +81,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             await _repo.AddAsync(staff);
             await _unitOfWork.CommitAsync();
 
-            return new OperationalStaffDto(staff);
+            return staff.ToDto();
         }
 
         
@@ -97,7 +97,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             staff.UpdateContactInfo(name, phone, email);
             await _unitOfWork.CommitAsync();
 
-            return new OperationalStaffDto(staff);
+            return staff.ToDto();
         }
         
         /// <summary>
@@ -111,7 +111,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             staff.UpdateAvailability(availability, window);
             await _unitOfWork.CommitAsync();
 
-            return new OperationalStaffDto(staff);
+            return staff.ToDto();
         }
 
         /// <summary>
@@ -125,7 +125,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             staff.Deactivate();
             await _unitOfWork.CommitAsync();
             
-            return new OperationalStaffDto(staff);
+            return staff.ToDto();
         }
 
         /// <summary>
@@ -138,7 +138,8 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
 
             staff.Activate();
             await _unitOfWork.CommitAsync();
-            return new OperationalStaffDto(staff);
+            
+            return staff.ToDto();
         }
 
         /// <summary>
@@ -156,7 +157,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
                 await _unitOfWork.CommitAsync();
             }
 
-            return new OperationalStaffDto(staff);
+            return staff.ToDto();
         }
         
         /// <summary>
@@ -174,7 +175,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
                 await _unitOfWork.CommitAsync();
             }
 
-            return new OperationalStaffDto(staff);
+            return staff.ToDto();
         }
         
         /// <summary>
@@ -191,7 +192,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
             staff.AddShift(shift);
             await _unitOfWork.CommitAsync();
 
-            return new OperationalStaffDto(staff);
+            return staff.ToDto();
         }
 
         /// <summary>
@@ -215,19 +216,12 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaff
 
             var shift = new Shift(start, end, recurrence, until);
             staff.RemoveShift(shift);
-
             await _unitOfWork.CommitAsync();
-            return new OperationalStaffDto(staff);
+            
+            return staff.ToDto();
         }
         
-        /// <summary>
-        /// Searches staff by name, active status, or qualification ID.
-        /// </summary>
-        public async Task<List<OperationalStaffDto>> SearchAsync(string? name = null, bool? active = null, string? qualificationId = null)
-        {
-            var list = await _repo.SearchAsync(name, active, qualificationId);
-            return list.Select(s => new OperationalStaffDto(s)).ToList();
-        }
+        
     }
 
 }

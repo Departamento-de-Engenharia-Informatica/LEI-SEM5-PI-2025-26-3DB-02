@@ -32,10 +32,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         {
             var list = await _repo.GetAllAsync();
 
-            return list.ConvertAll(q => new QualificationDto(
-                q.Id.EntityID,
-                q.Description
-            ));
+            return list.ToDtoList();
         }
         
         /// <summary>
@@ -48,10 +45,7 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
             var qualification = await _repo.GetByIdAsync(id);
             if (qualification == null) return null;
 
-            return new QualificationDto(
-                qualification.Id.EntityID,
-                qualification.Description
-            );
+            return qualification?.ToDto();
         }
         
         /// <summary>
@@ -68,11 +62,8 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
             if (qualification == null)
                 return null;
 
-            // Map domain entity to DTO
-            return new QualificationDto(
-                qualification.Id.EntityID,
-                qualification.Description
-            );
+
+            return qualification?.ToDto();
         }
 
         /// <summary>
@@ -84,14 +75,12 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
-            // Create a new qualification with a GUID string as ID
-            var id = Guid.NewGuid().ToString();
-            var qualification = Qualification.Create(id, dto.Description);
+            var qualification = dto.FromCreatingDto(); // Guid.NewGuid().ToString() por defeito
 
             await _repo.AddAsync(qualification);
             await _unitOfWork.CommitAsync();
 
-            return new QualificationDto(qualification.Id.EntityID, qualification.Description);
+            return qualification.ToDto();
         }
         
         /// <summary>
@@ -113,30 +102,33 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         }
         
         /// <summary>
-        /// Deletes a qualification only if it is not assigned to any staff member.
-        /// Intended for development/testing utility, not mandated by US 2.2.13.
+        /// Deletes a qualification only if it is not referenced by any staff or resource.
+        /// Returns the deleted DTO or null if not found.
+        /// Throws InvalidOperationException if it is still in use.
         /// </summary>
-        /// <returns>The deleted qualification as DTO, or null if not found.</returns>
         /*
         public async Task<QualificationDto?> DeleteIfUnusedAsync(StringId<Qualification> id)
         {
+            ArgumentNullException.ThrowIfNull(id);
+            
             var qualification = await _repo.GetByIdAsync(id);
             if (qualification is null) return null;
 
             // Check references in OperationalStaff
-            var referencingStaff = await _staffRepo.SearchAsync(
-                name: null,
-                active: null,
-                qualificationId: id.Value);
-
-            if (referencingStaff.Any())
+            var inUseByStaff = await _staffRepo.HasAnyQualificationAsync(id.EntityID);
+            if (inUseByStaff)
                 throw new InvalidOperationException(
-                    $"Cannot delete qualification '{id.Value}' because it is assigned to {referencingStaff.Count} staff member(s).");
+                    $"Cannot delete qualification '{id.EntityID}' because it is assigned to at least one staff member.");
+
+            var inUseByResources = await _resourceRepo.HasAnyWithQualificationAsync(id.EntityID);
+            if (inUseByResources)
+                throw new InvalidOperationException(
+                    $"Cannot delete qualification '{id.EntityID}' because it is required by at least one resource.");
 
             _repo.Remove(qualification);
             await _unitOfWork.CommitAsync();
 
-            return new QualificationDto(qualification.Id.Value, qualification.Description);
+            return new QualificationDto(qualification.Id.EntityID, qualification.Description);
         }
         */
     }
