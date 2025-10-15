@@ -18,6 +18,25 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// </summary>
         private static readonly Regex Iso6346Regex =
             MyRegex();
+        
+        /// <summary>
+        /// ISO 6346 letter-to-value map used for computing the container check digit.
+        /// </summary>
+        /// <remarks>
+        /// Per ISO 6346, letters A..Z are mapped to specific integers with gaps
+        /// (there are no values 11, 22, or 33). This table is the canonical mapping:
+        /// A=10, B=12, C=13, D=14, E=15, F=16, G=17, H=18, I=19, J=20, K=21, L=23,
+        /// M=24, N=25, O=26, P=27, Q=28, R=29, S=30, T=31, U=32, V=34, W=35, X=36,
+        /// Y=37, Z=38. These values are multiplied by 2^position (position 0..9)
+        /// when calculating the check digit for the first 10 characters.
+        /// </remarks>
+        private static readonly Dictionary<char,int> Iso6346Letter = new()
+        {
+            ['A']=10, ['B']=12, ['C']=13, ['D']=14, ['E']=15, ['F']=16, ['G']=17, ['H']=18,
+            ['I']=19, ['J']=20, ['K']=21, ['L']=23, ['M']=24, ['N']=25, ['O']=26, ['P']=27,
+            ['Q']=28, ['R']=29, ['S']=30, ['T']=31, ['U']=32, ['V']=34, ['W']=35, ['X']=36,
+            ['Y']=37, ['Z']=38
+        };
 
         /// <summary>
         /// Public constructor. Will validate the format and check digit automatically.
@@ -93,19 +112,10 @@ namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
         /// </summary>
         private static int CharToIso6346Value(char c)
         {
+            c = char.ToUpperInvariant(c);
             if (char.IsDigit(c)) return c - '0';
-
-            // Map each letter to its ISO 6346 numeric value.
-            // (Values skip some numbers intentionally according to the standard)
-            return c switch
-            {
-                'A' => 10, 'B' => 12, 'C' => 13, 'D' => 14, 'E' => 15, 'F' => 16, 'G' => 17, 'H' => 18,
-                'J' => 20, 'K' => 21, 'L' => 23, 'M' => 24, 'N' => 25, 'P' => 26, 'Q' => 27, 'R' => 28,
-                'S' => 29, 'T' => 30, 'U' => 31, 'V' => 32, 'W' => 33, 'X' => 34, 'Y' => 35, 'Z' => 36,
-                'I' => 19, // Rarely used, but included for completeness
-                'O' => 25, // Some mappings treat 'O' as 25; included for compatibility
-                _ => throw new ArgumentException($"Invalid ISO 6346 character: '{c}'")
-            };
+            return Iso6346Letter.TryGetValue(c, out var v) ? v : 
+                throw new ArgumentException($"Invalid ISO 6346 character: '{c}'");
         }
 
         /// <summary>

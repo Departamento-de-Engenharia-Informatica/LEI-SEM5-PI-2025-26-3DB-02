@@ -4,17 +4,17 @@ Content-Type: application/json
 Accept: application/json
 
 {
-  "id": "Dock001",
+  "id": "Dock-NEO-1",
   "name": {
-    "firstName": "FeederDock",
-    "lastName": "001"
+    "firstName": "NeoPanamaxDock",
+    "lastName": "Canal-Expanded"
   },
-  "lengthM": 150,
-  "depthM": 25,
-  "maxDraftM": 10,
+  "lengthM": 380,
+  "depthM": 16,
+  "maxDraftM": 15,
   "location": {
     "terminalName": "PortA",
-    "berthCode": "A01"
+    "berthCode": "B03"
   },
   "availability": 1,
   "unavailability": {
@@ -27,17 +27,17 @@ Accept: application/json
   "allowedVesselTypes": [
     {
       "id": {
-        "firstName": "Feeder",
-        "lastName": "001"
+        "firstName": "NewPanamax",
+        "lastName": "Neo"
       },
-      "description": "Feeder vessel serving regional routes.",
+      "description": "New Panamax (Neopanamax) container vessel, sized for the expanded Panama Canal.",
       "dimension": {
-        "length": 150,
-        "width": 25,
-        "height": 30
+        "length": 366,
+        "width": 49,
+        "height": 70
       },
       "maxCapacity": {
-        "capacity": 500
+        "capacity": 14000
       }
     }
   ]
@@ -48,5 +48,5 @@ GET http://localhost:5263/api/Dock
 Accept: application/json
 
 ### Get dock by ID
-GET http://localhost:5263/api/Dock/Dock001
+GET http://localhost:5263/api/Dock/Dock-NEO-1
 Accept: application/json

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace APBA_PortManagementAPI.Migrations
 {
     [DbContext(typeof(APBA_PortManagementDbContext))]
-    [Migration("20251015181912_InitialCreate")]
+    [Migration("20251015214821_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -24,6 +24,30 @@ namespace APBA_PortManagementAPI.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+
+            modelBuilder.Entity("APBA_PortManagementAPI.Bootstrap.Shared.BootstrapHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BootstrapperName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Profile")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("RanAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BootstrapHistory");
+                });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.CargoManifests.CargoManifest", b =>
                 {
@@ -72,6 +96,23 @@ namespace APBA_PortManagementAPI.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Docks", (string)null);
+                });
+
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.OperationalStaffs.OperationalStaff", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Availability")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("OperationalStaffs", (string)null);
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.Qualifications.Qualification", b =>
@@ -246,6 +287,21 @@ namespace APBA_PortManagementAPI.Migrations
                     b.ToTable("DockResources", (string)null);
                 });
 
+            modelBuilder.Entity("OperationalStaffQualifications", b =>
+                {
+                    b.Property<string>("StaffId")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("QualificationId")
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("StaffId", "QualificationId");
+
+                    b.HasIndex("QualificationId");
+
+                    b.ToTable("OperationalStaffQualifications", (string)null);
+                });
+
             modelBuilder.Entity("StorageAreaDock", b =>
                 {
                     b.Property<string>("DockId")
@@ -396,6 +452,167 @@ namespace APBA_PortManagementAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("UnavailabilityWindow");
+                });
+
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.OperationalStaffs.OperationalStaff", b =>
+                {
+                    b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.Name", "Name", b1 =>
+                        {
+                            b1.Property<string>("OperationalStaffId")
+                                .HasColumnType("varchar(255)");
+
+                            b1.Property<string>("FirstName")
+                                .IsRequired()
+                                .HasColumnType("longtext");
+
+                            b1.Property<string>("LastName")
+                                .IsRequired()
+                                .HasColumnType("longtext");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("varchar(200)")
+                                .HasColumnName("Name");
+
+                            b1.HasKey("OperationalStaffId");
+
+                            b1.ToTable("OperationalStaffs");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OperationalStaffId");
+                        });
+
+                    b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.Email", "Email", b1 =>
+                        {
+                            b1.Property<string>("OperationalStaffId")
+                                .HasColumnType("varchar(255)");
+
+                            b1.Property<string>("Address")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("varchar(200)")
+                                .HasColumnName("Email");
+
+                            b1.HasKey("OperationalStaffId");
+
+                            b1.ToTable("OperationalStaffs");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OperationalStaffId");
+                        });
+
+                    b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.PhoneNumber", "PhoneNumber", b1 =>
+                        {
+                            b1.Property<string>("OperationalStaffId")
+                                .HasColumnType("varchar(255)");
+
+                            b1.Property<string>("Number")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("varchar(32)")
+                                .HasColumnName("PhoneNumber");
+
+                            b1.HasKey("OperationalStaffId");
+
+                            b1.ToTable("OperationalStaffs");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OperationalStaffId");
+                        });
+
+                    b.OwnsMany("APBA_PortManagementAPI.Domain.ValueObjects.UnavailabilityWindow", "UnavailabilityWindows", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<DateTime>("End")
+                                .HasColumnType("datetime(6)")
+                                .HasColumnName("EndUtc");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasColumnType("longtext")
+                                .HasColumnName("Kind");
+
+                            b1.Property<string>("Reason")
+                                .IsRequired()
+                                .HasMaxLength(250)
+                                .HasColumnType("varchar(250)")
+                                .HasColumnName("Reason");
+
+                            b1.Property<string>("StaffId")
+                                .IsRequired()
+                                .HasColumnType("varchar(255)");
+
+                            b1.Property<DateTime>("Start")
+                                .HasColumnType("datetime(6)")
+                                .HasColumnName("StartUtc");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("StaffId");
+
+                            b1.ToTable("OperationalStaffUnavailability", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("StaffId");
+                        });
+
+                    b.OwnsMany("APBA_PortManagementAPI.Domain.ValueObjects.Shift", "Shifts", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<string>("Recurrence")
+                                .IsRequired()
+                                .HasColumnType("longtext")
+                                .HasColumnName("Recurrence");
+
+                            b1.Property<DateTime>("ShiftEnd")
+                                .HasColumnType("datetime(6)")
+                                .HasColumnName("EndUtc");
+
+                            b1.Property<DateTime>("ShiftStart")
+                                .HasColumnType("datetime(6)")
+                                .HasColumnName("StartUtc");
+
+                            b1.Property<string>("StaffId")
+                                .IsRequired()
+                                .HasColumnType("varchar(255)");
+
+                            b1.Property<DateTime?>("Until")
+                                .HasColumnType("datetime(6)")
+                                .HasColumnName("UntilUtc");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("StaffId");
+
+                            b1.ToTable("OperationalStaffShifts", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("StaffId");
+                        });
+
+                    b.Navigation("Email")
+                        .IsRequired();
+
+                    b.Navigation("Name")
+                        .IsRequired();
+
+                    b.Navigation("PhoneNumber")
+                        .IsRequired();
+
+                    b.Navigation("Shifts");
+
+                    b.Navigation("UnavailabilityWindows");
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.StorageAreas.StorageArea", b =>
@@ -668,6 +885,21 @@ namespace APBA_PortManagementAPI.Migrations
                     b.HasOne("APBA_PortManagementAPI.Domain.Resources.Resource", null)
                         .WithMany()
                         .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OperationalStaffQualifications", b =>
+                {
+                    b.HasOne("APBA_PortManagementAPI.Domain.Qualifications.Qualification", null)
+                        .WithMany()
+                        .HasForeignKey("QualificationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("APBA_PortManagementAPI.Domain.OperationalStaffs.OperationalStaff", null)
+                        .WithMany()
+                        .HasForeignKey("StaffId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

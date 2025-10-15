@@ -4,11 +4,11 @@ Content-Type: application/json
 Accept: application/json
 
 {
-  "id": "1",
-  "etaUtc": "2025-10-15T15:52:58.977Z",
-  "etdUtc": "2025-10-16T15:52:58.977Z",
+  "id": "Visit-NEO-001",
+  "etaUtc": "2025-10-20T08:00:00Z",
+  "etdUtc": "2025-10-21T08:00:00Z",
   "status": 0,
-  "assignedDockId": "Dock001",
+  "assignedDockId": "Dock-NEO-1",
   "crewInfo": {
     "captainName": "Arnaldo",
     "crewMembersNumber": 1,
@@ -22,21 +22,16 @@ Accept: application/json
         "nationality": "Portugues"
       }
     ],
-    "securityOfficers": [
-      {
-        "firstName": "Geosvaldo",
-        "lastName": "Burro"
-      }
-    ]
+    "securityOfficers": []
   },
   "manifests": [
     {
-      "id": "1",
-      "description": "Bebidas",
-      "cargoType": 2,
+      "id": "M-NEO-001",
+      "description": "General beverages",
+      "cargoType": 0,
       "containers": [
         {
-          "id": "MSCU6639871",
+          "id": "MSCU1234566",
           "description": "Coca Cola",
           "space": {
             "row": 10,
@@ -54,5 +49,5 @@ GET http://localhost:5263/api/VesselVisit
 Accept: application/json
 
 ### Get vessel visit by ID
-GET http://localhost:5263/api/VesselVisit/1
+GET http://localhost:5263/api/VesselVisit/Visit-NEO-001
 Accept: application/json

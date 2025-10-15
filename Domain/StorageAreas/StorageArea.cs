@@ -39,7 +39,7 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// <summary>
         /// Creates a new StorageArea with all required values.
         /// </summary>
-        private StorageArea(
+        public StorageArea(
             StringId<StorageArea> id,
             StorageType type,
             TeuCapacity maximumCapacity,

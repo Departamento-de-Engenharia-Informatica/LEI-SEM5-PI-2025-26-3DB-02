@@ -1,9 +1,10 @@
+using APBA_PortManagementAPI.Bootstrap;
+using APBA_PortManagementAPI.Bootstrap.Shared;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Domain.Qualifications;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.StorageAreas;
-using APBA_PortManagementAPI.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using APBA_PortManagementAPI.Infrastructure;
 using APBA_PortManagementAPI.Domain.Vessels;
@@ -17,11 +18,9 @@ using APBA_PortManagementAPI.Infrastructure.Vessels;
 using APBA_PortManagementAPI.Infrastructure.VesselTypes;
 using APBA_PortManagementAPI.Infrastructure.VesselVisits;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-
-// ------------------------- ADDED: Resources namespaces -------------------------
 using APBA_PortManagementAPI.Domain.Resources;
+using APBA_PortManagementAPI.Infrastructure.OperationalStaffs;
 using APBA_PortManagementAPI.Infrastructure.Resources;
-// -----------------------------------------------------------------------------
 
 namespace APBA_PortManagementAPI
 {
@@ -227,11 +226,18 @@ namespace APBA_PortManagementAPI
             
             // Resource services
             services.AddTransient<IResourceRepository, ResourceRepository>();
-            services.AddTransient<ResourceService>();
+            services.AddTransient<ResourceService>();  
             
-            // Operational Staff
-            services.AddTransient<IOperationalStaffRepository, IOperationalStaffRepository>();
-            services.AddTransient<OperationalStaffService>();
+            // Resource services
+            services.AddTransient<IOperationalStaffRepository, OperationalStaffRepository>();
+            services.AddTransient<OperationalStaffRepository>(); 
+            
+            // Bootstrap
+            services.AddScoped<BootstrapOrchestrator>();
+            services.AddScoped<IDataBootstrapper, VesselTypeBootstrap>();
+            services.AddScoped<IDataBootstrapper, DockBootstrap>();
+            services.AddScoped<IDataBootstrapper, StorageAreaBootstrap>();
+            services.AddScoped<IDataBootstrapper, VesselVisitsBootstrap>();
         }
     }
 }

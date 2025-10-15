@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Bootstrap.Shared;
 using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.StorageAreas;
@@ -70,6 +71,12 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// Represents the physical resources available at the port, such as cranes, trucks, or forklifts.
         /// </summary>
         public DbSet<Resource> Resources { get; set; } = null!;
+
+        /// <summary>
+        /// Tracks which bootstrap routines have already run (by name and profile),
+        /// so each bootstrapper executes at most once per profile.
+        /// </summary>
+        public DbSet<BootstrapHistory> BootstrapHistory => Set<BootstrapHistory>();
 
         /// <summary>
         /// Gets or sets the collection of <see cref="OperationalStaff"/> entities in the database.

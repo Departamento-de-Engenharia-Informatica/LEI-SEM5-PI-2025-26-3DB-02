@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using APBA_PortManagementAPI.Bootstrap.Shared;
+
 namespace APBA_PortManagementAPI
 {
     /// <summary>
@@ -17,9 +20,56 @@ namespace APBA_PortManagementAPI
         /// </para>
         /// </summary>
         /// <param name="args">Command-line arguments provided at application startup.</param>
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
-            CreateHostBuilder(args).Build().Run();
+            var host = CreateHostBuilder(args).Build();
+
+            // Bootstrap Configuration
+            var argsSet = new HashSet<string>(args.Select(a => a.ToLowerInvariant()));
+            if (argsSet.Contains("--bootstrap"))
+            {
+                var profile = argsSet.FirstOrDefault(a => a.StartsWith("--bootstrap-profile="))?.Split('=')[1] ?? "default";
+
+                Console.WriteLine("\n-----------------------------");
+                Console.WriteLine("     Starting Bootstrap    ");
+                Console.WriteLine($"        Profile: {profile}");
+                Console.WriteLine($"  Time: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z");
+                Console.WriteLine("------------------------------\n");
+
+                var sw = Stopwatch.StartNew();
+
+                using var scope = host.Services.CreateScope();
+                var orchestrator = scope.ServiceProvider.GetRequiredService<BootstrapOrchestrator>();
+
+                try
+                {
+                    await orchestrator.RunAsync(profile);
+
+                    sw.Stop();
+                    Console.WriteLine("\n✔ Bootstrap completed successfully.");
+                    Console.WriteLine($"Elapsed : {sw.Elapsed}");
+                }
+                catch (Exception ex)
+                {
+                    sw.Stop();
+                    Console.WriteLine("\nX Bootstrap failed.");
+                    Console.WriteLine($"Error: {ex.Message}");
+                    Console.WriteLine($"Elapsed: {sw.Elapsed}");
+                    Environment.ExitCode = -1;
+                }
+
+                Console.WriteLine("\n--------------------------");
+                Console.WriteLine("  Exiting Bootstrap mode  ");
+                Console.WriteLine("--------------------------\n");
+                return;
+            }
+
+            Console.WriteLine("\n---------------------------------------------------");
+            Console.WriteLine("   Starting APBA Port Management Application....   ");
+            Console.WriteLine($"           Time: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}");
+            Console.WriteLine("---------------------------------------------------\n");
+
+            await host.RunAsync();
         }
 
         /// <summary>

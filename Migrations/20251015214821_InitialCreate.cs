@@ -16,6 +16,24 @@ namespace APBA_PortManagementAPI.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
+                name: "BootstrapHistory",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                    BootstrapperName = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Profile = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    RanAtUtc = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_BootstrapHistory", x => x.Id);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
                 name: "Docks",
                 columns: table => new
                 {
@@ -42,6 +60,32 @@ namespace APBA_PortManagementAPI.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Docks", x => x.Id);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "OperationalStaffs",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "varchar(255)", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Name_FirstName = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Name_LastName = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Name = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    PhoneNumber = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Email = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Active = table.Column<bool>(type: "tinyint(1)", nullable: false),
+                    Availability = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_OperationalStaffs", x => x.Id);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
@@ -139,6 +183,86 @@ namespace APBA_PortManagementAPI.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_VesselVisits", x => x.Id);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "OperationalStaffShifts",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                    StartUtc = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    EndUtc = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    UntilUtc = table.Column<DateTime>(type: "datetime(6)", nullable: true),
+                    Recurrence = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    StaffId = table.Column<string>(type: "varchar(255)", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_OperationalStaffShifts", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_OperationalStaffShifts_OperationalStaffs_StaffId",
+                        column: x => x.StaffId,
+                        principalTable: "OperationalStaffs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "OperationalStaffUnavailability",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                    StartUtc = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    EndUtc = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    Reason = table.Column<string>(type: "varchar(250)", maxLength: 250, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Kind = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    StaffId = table.Column<string>(type: "varchar(255)", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_OperationalStaffUnavailability", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_OperationalStaffUnavailability_OperationalStaffs_StaffId",
+                        column: x => x.StaffId,
+                        principalTable: "OperationalStaffs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "OperationalStaffQualifications",
+                columns: table => new
+                {
+                    StaffId = table.Column<string>(type: "varchar(255)", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    QualificationId = table.Column<string>(type: "varchar(255)", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_OperationalStaffQualifications", x => new { x.StaffId, x.QualificationId });
+                    table.ForeignKey(
+                        name: "FK_OperationalStaffQualifications_OperationalStaffs_StaffId",
+                        column: x => x.StaffId,
+                        principalTable: "OperationalStaffs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_OperationalStaffQualifications_Qualifications_QualificationId",
+                        column: x => x.QualificationId,
+                        principalTable: "Qualifications",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
@@ -363,6 +487,21 @@ namespace APBA_PortManagementAPI.Migrations
                 column: "ResourceId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_OperationalStaffQualifications_QualificationId",
+                table: "OperationalStaffQualifications",
+                column: "QualificationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OperationalStaffShifts_StaffId",
+                table: "OperationalStaffShifts",
+                column: "StaffId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OperationalStaffUnavailability_StaffId",
+                table: "OperationalStaffUnavailability",
+                column: "StaffId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Qualifications_Description",
                 table: "Qualifications",
                 column: "Description");
@@ -397,6 +536,9 @@ namespace APBA_PortManagementAPI.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "BootstrapHistory");
+
+            migrationBuilder.DropTable(
                 name: "Containers");
 
             migrationBuilder.DropTable(
@@ -409,7 +551,13 @@ namespace APBA_PortManagementAPI.Migrations
                 name: "DockResources");
 
             migrationBuilder.DropTable(
-                name: "Qualifications");
+                name: "OperationalStaffQualifications");
+
+            migrationBuilder.DropTable(
+                name: "OperationalStaffShifts");
+
+            migrationBuilder.DropTable(
+                name: "OperationalStaffUnavailability");
 
             migrationBuilder.DropTable(
                 name: "SecurityOfficers");
@@ -425,6 +573,12 @@ namespace APBA_PortManagementAPI.Migrations
 
             migrationBuilder.DropTable(
                 name: "Resources");
+
+            migrationBuilder.DropTable(
+                name: "Qualifications");
+
+            migrationBuilder.DropTable(
+                name: "OperationalStaffs");
 
             migrationBuilder.DropTable(
                 name: "Docks");
