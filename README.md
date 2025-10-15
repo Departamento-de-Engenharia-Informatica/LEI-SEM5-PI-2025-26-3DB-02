@@ -14,13 +14,13 @@ The **Autoridad Portuaria Bahía de Algeciras (APBA)** is one of the largest por
 
 This project aims to design and implement a Smart Port Management System that supports sustainable and intelligent port operations, enabling:
 
- - Vessel registration and visit scheduling. 
- - Dock, storage area, and cargo management. 
- - Shipping agent and representative registration. 
- - Review and approval of Vessel Visit Notifications. 
- - Logistics operations: resource and staff allocation, qualification management.
+- Vessel registration and visit scheduling.
+- Dock, storage area, and cargo management.
+- Shipping agent and representative registration.
+- Review and approval of Vessel Visit Notifications.
+- Logistics operations: resource and staff allocation, qualification management.
 
-The system will be modular and web-based, providing REST APIs for backend management and visualization tools for port operations monitoring.
+The system is modular and web-based, providing REST APIs for backend management and visualization tools for port operations monitoring.
 
 ---
 
@@ -32,61 +32,202 @@ The system will be modular and web-based, providing REST APIs for backend manage
 
 ## 3. Requirements to Run the Project (C# / .NET)
 
-To run this project locally, you need to have the following tools and dependencies installed:
-
 ### ✅ Prerequisites
 
 - **.NET SDK 9.0 (or higher)**  
-  Download from: [https://dotnet.microsoft.com/download](https://dotnet.microsoft.com/download)
-
-- **C# Compiler** (included with the .NET SDK)
-
-- **IDE / Code Editor (optional but recommended):**
-    - [Rider](https://www.jetbrains.com/rider/)
-    - [Visual Studio Code](https://code.visualstudio.com/) with the *C# Dev Kit* extension
-
-- **Git** (to clone and manage the repository)  
-  [https://git-scm.com/downloads](https://git-scm.com/downloads)
+  Download: https://dotnet.microsoft.com/download
+- **IDE / Editor (optional):** Rider, Visual Studio, or VS Code (+ C# Dev Kit)
+- **Git**  
+  https://git-scm.com/downloads
+- **MySQL 8.x** (local instance)
 
 ### 📦 Restore Dependencies
-
-After cloning the repository, restore NuGet packages:
 
 ```bash
 dotnet restore
 ```
 
-### 🛠️ Build the Project
-
-Compile the solution:
+### 🛠️ Build
 
 ```bash
 dotnet build
 ```
 
-▶️ Run the Application
-Run the backend API:
+---
 
-```bash
-dotnet run --project APBA_PortManagementAPI
+## 4. Database (MySQL) Configuration
+
+The API uses **MySQL** via **EF Core**.
+
+### 4.1. Local MySQL instance
+
+- **Host:** `localhost`
+- **Port:** `3306`
+- **User:** `root`
+- **Password:** `password`
+- **Database:** `apba_port`
+
+Create the database (if needed):
+
+```sql
+CREATE DATABASE IF NOT EXISTS apba_port
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_0900_ai_ci;
 ```
 
-By default, the API will start on:
+### 4.2. Connection string
 
-https://localhost:5263
+Add to `appsettings.Development.json` (or `appsettings.json`):
 
-http://localhost:7096
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost;Port=3306;Database=apba_port;User=root;Password=password;TreatTinyAsBoolean=false;Allow User Variables=true;"
+  }
+}
+```
 
-🧪 Run Tests (optional)
-If the project contains unit tests:
+**Tip**: you can also set it via environment variable:
+
+```bash
+# Linux/macOS
+export ConnectionStrings__DefaultConnection="Server=localhost;Port=3306;Database=apba_port;User=root;Password=password;TreatTinyAsBoolean=false;Allow User Variables=true;"
+
+# Windows PowerShell
+$env:ConnectionStrings__DefaultConnection="Server=localhost;Port=3306;Database=apba_port;User=root;Password=password;TreatTinyAsBoolean=false;Allow User Variables=true;"
+```
+
+### 4.3. Migrations
+
+```bash
+# create migration (when you change the model)
+dotnet ef migrations add InitialCreate -s APBA_PortManagementAPI -p APBA_PortManagementAPI
+
+# apply to DB
+dotnet ef database update -s APBA_PortManagementAPI -p APBA_PortManagementAPI
+```
+
+---
+
+## 5. Running the API
+
+### 5.1. ▶️ Run (normal)
+
+```bash
+dotnet run
+```
+
+- By default, the API starts at:
+
+    - https://localhost:5263
+
+    - http://localhost:7096
+
+### 5.2. Run with Bootstrap (seed on demand)
+
+The project includes a Bootstrap Orchestrator that inserts baseline data (vessel types, docks, storage areas, vessel visits) idempotently (only once per profile).
+
+When using `dotnet run`, you must separate the CLI args from your app’s args with `--`.
+
+```bash
+dotnet run -- --bootstrap --bootstrap-profile=dev
+```
+
+- `--bootstrap` runs the bootstrap mode (does not start the API; inserts data and exits).
+
+- `--bootstrap-profile=dev` selects the bootstrap profile (e.g., `default`, `dev`, `demo`, …).
+
+You should see console output like:
+
+```sql
+🚀 Starting BOOTSTRAP
+   Profile : dev
+   Time    : 2025-10-15 12:34:56Z
+▶ Running bootstrapper 'v1.1_VesselTypeCatalogBootstrap' (profile 'dev')...
+✔ Finished 'v1.1_VesselTypeCatalogBootstrap' in 00:00:00.1200000.
+▶ Running bootstrapper 'v1.3_DockBootstrap' (profile 'dev')...
+✔ Finished 'v1.3_DockBootstrap' in 00:00:00.0400000.
+…
+✅ Bootstrap completed successfully.
+ℹ️  Application will now exit (bootstrap mode).
+```
+
+### 5.3. Running without the -- separator (alternatives)
+
+Run the **DLL** directly:
+
+```bash
+dotnet bin/Debug/net8.0/APBA_PortManagementAPI.dll --bootstrap --bootstrap-profile=dev
+```
+
+Configure `launchSettings.json` (or Rider / VS profile):
+
+```c#
+"commandLineArgs": "--bootstrap --bootstrap-profile=dev"
+```
+
+---
+
+## 6. 🧪 To run the Tests:
 
 ```bash
 dotnet test
+````
+
+---
+
+## 7. Troubleshooting
+
+**MySQL connection fails**
+
+- Check `appsettings*.json` and that MySQL is running on `localhost:3306` with `User: root` and `Password: password`.
+
+Test in the terminal:
+
+```mysql
+mysql -uroot -ppassword -h127.0.0.1 -P3306
 ```
 
-💡 Tip
-Make sure you have the correct .NET SDK version installed. Check with:
+Insert the command:
 
 ```bash
-dotnet --version
-````
+dotnet run (ignores your args)
+```
+
+Use the separator `--`:
+
+```bash
+dotnet run -- --bootstrap --bootstrap-profile=dev
+```
+
+---
+
+## 8. Useful Commands
+
+### Restore + Build + Run
+
+```bash
+dotnet restore && dotnet build && dotnet run
+```
+
+### Run (no build)
+
+```bash
+dotnet run --no-build
+```
+
+### Run Bootstrap (dev profile)
+
+```bash
+dotnet run -- --bootstrap --bootstrap-profile=dev
+```
+
+### EF Core
+
+```bash
+dotnet ef database update
+```
+
+```bash
+dotnet ef migrations add SomeChange
+```
