@@ -52,6 +52,19 @@ namespace APBA_PortManagementAPI.Infrastructure.Qualifications
         }
         
         /// <summary>
+        /// Retrieves a qualification by its description.
+        /// </summary>
+        /// <param name="description">The description of the qualification.</param>
+        /// <returns>The <see cref="Qualification"/> if found; otherwise, null .</returns>
+        public Task<Qualification?> GetByDescriptionAsync(string description)
+        {
+            var desc = description.Trim().ToLower();
+            return _context.Qualifications
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.Description.Equals(desc, StringComparison.CurrentCultureIgnoreCase));
+        }
+        
+        /// <summary>
         /// Adds a new qualification entity to the context.
         /// </summary>
         /// <param name="qualification">The qualification to be added.</param>

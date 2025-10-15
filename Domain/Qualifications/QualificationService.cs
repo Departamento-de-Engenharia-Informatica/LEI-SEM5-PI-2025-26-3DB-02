@@ -53,6 +53,27 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
                 qualification.Description
             );
         }
+        
+        /// <summary>
+        /// Retrieves a qualification by its description.
+        /// </summary>
+        public async Task<QualificationDto?> GetByDescriptionAsync(string description)
+        {
+            if (string.IsNullOrWhiteSpace(description))
+                throw new ArgumentException("Description cannot be null or empty.", nameof(description));
+
+            var desc = description.Trim();
+            var qualification = await _repo.GetByDescriptionAsync(desc);
+
+            if (qualification == null)
+                return null;
+
+            // Map domain entity to DTO
+            return new QualificationDto(
+                qualification.Id.Value,
+                qualification.Description
+            );
+        }
 
         /// <summary>
         /// Creates a new qualification.

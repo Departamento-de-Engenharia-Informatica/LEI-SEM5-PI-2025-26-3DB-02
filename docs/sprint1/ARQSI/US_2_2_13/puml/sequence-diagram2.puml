@@ -1,0 +1,37 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Update Qualification (US 2.2.13)
+
+actor "Operations/Admin" as OPS
+participant "API\nQualificationController" as API
+participant ":QualificationService" as APP
+participant "repo\n:IQualificationRepository" as REPO
+participant "infra\n:IUnitOfWork" as UOW
+participant "domain\n:Qualification" as Q
+
+OPS -> API: PUT /api/qualifications/{id}\nQualificationDto{ Id, Description }
+activate API
+  API -> APP: UpdateAsync(dto)
+  activate APP
+
+    APP -> REPO: GetByIdAsync(dto.Id)
+    REPO --> APP: qualification or null
+
+    alt Not Found
+      APP --> API: null
+      API --> OPS: 404 Not Found
+    else Found
+      APP -> Q: UpdateDescription(dto.Description)
+      APP -> UOW: CommitAsync()
+      UOW --> APP: committed
+      APP --> API: QualificationDto
+      API --> OPS: 200 OK (QualificationDto)
+    end
+
+  deactivate APP
+deactivate API
+@enduml

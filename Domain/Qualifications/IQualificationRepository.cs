@@ -17,6 +17,15 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         /// <param name="id">The ID of the qualification.</param>
         /// <returns>The qualification entity or null if not found.</returns>
         Task<Qualification?> GetByIdAsync(StringId<Qualification> id);
+        
+        /// <summary>
+        /// Retrieves a specific qualification by its description.
+        /// </summary>
+        /// <param name="description">The description of the qualification to search for.</param>
+        /// <returns>
+        /// A <see cref="Qualification"/> instance if found; otherwise, <c>null</c>.
+        /// </returns>
+        new Task<Qualification?> GetByDescriptionAsync(string description);
 
         /// <summary>
         /// Adds a new qualification to the repository.

@@ -53,6 +53,21 @@ namespace APBA_PortManagementAPI.Controllers
         }
         
         /// <summary>
+        /// Retrieves a specific qualification by its description.
+        /// </summary>
+        /// <param name="description">The qualification description.</param>
+        /// <returns>The requested qualification, or 404 if not found.</returns>
+        [HttpGet("by-description")]
+        public async Task<ActionResult<QualificationDto>> GetByDescription(string description)
+        {
+            if (string.IsNullOrWhiteSpace(description))
+                return BadRequest("Description is required.");
+
+            var qualification = await _service.GetByDescriptionAsync(description);
+            return qualification is null ? NotFound() : Ok(qualification);
+        }
+        
+        /// <summary>
         /// POST: api/Qualification
         /// Creates a new qualification.
         /// </summary>
