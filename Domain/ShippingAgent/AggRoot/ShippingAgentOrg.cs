@@ -25,6 +25,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot
         private readonly List<ShippingAgentRep> _agentReps = new();
         public IReadOnlyCollection<ShippingAgentRep> ShippingAgentReps => _agentReps.AsReadOnly();
 
+        public ShippingAgentOrg (){}
         public ShippingAgentOrg(TaxNumber id, Name name, Address address)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
@@ -52,6 +53,23 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot
             ArgumentNullException.ThrowIfNull(vessel);
             _vessels.Remove(vessel);
         }
+        
+        public void AddRepresentative(ShippingAgentRep rep)
+        {
+            ArgumentNullException.ThrowIfNull(rep);
+            if (_agentReps.Any(r => r.Id == rep.Id))
+                throw new InvalidOperationException("Representative already exists.");
+
+            _agentReps.Add(rep);
+        }
+        
+        public void RemoveRepresentative(ShippingAgentRep rep)
+        {
+            ArgumentNullException.ThrowIfNull(rep);
+            _agentReps.Remove(rep);
+        }
+
+
 
     }
 }

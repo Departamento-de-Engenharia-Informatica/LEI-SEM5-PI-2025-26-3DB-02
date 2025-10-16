@@ -1,6 +1,7 @@
 using APBA_PortManagementAPI.Bootstrap.Shared;
 using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.StorageAreas;
 using APBA_PortManagementAPI.Domain.Vessels;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +36,9 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// Defines the types or categories of vessels (e.g., cargo, tanker, passenger).
         /// </summary>
         public DbSet<VesselType> VesselTypes { get; set; } = null!;
+
+        public DbSet<ShippingAgentOrg> ShippingAgentOrgs { get; set; } = null;
+        
         
         /// <summary>
         /// Gets or sets the collection of <see cref="StorageArea"/> entities in the database.

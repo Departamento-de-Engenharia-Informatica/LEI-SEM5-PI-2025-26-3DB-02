@@ -38,6 +38,8 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <param name="postalCode">Postal code.</param>
         /// <param name="country">Country name.</param>
         /// <exception cref="ArgumentException">Thrown when any field is invalid.</exception>
+        ///
+        public Address (){}
         public Address(string street, string city, string postalCode, string country)
         {
             Street = ValidateNonEmpty(street, nameof(Street));

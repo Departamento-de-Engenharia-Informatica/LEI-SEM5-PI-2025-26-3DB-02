@@ -13,8 +13,11 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Full name of the crew member.
         /// </summary>
-        public Name Name { get; private set; }
+        public Name Name { get; private set; }              
+        
+        
 
+        
         /// <summary>
         /// Nationality (ISO text, e.g., "PT", "ES", "BR").
         /// </summary>
