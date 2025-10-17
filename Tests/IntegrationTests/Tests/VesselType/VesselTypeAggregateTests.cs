@@ -1,13 +1,10 @@
-using System.Threading.Tasks;
-using APBA_PortManagementAPI;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
-using APBA_PortManagementAPI.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace WebApi.IntegrationTests
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
 {
     /// <summary>
     /// Integration tests for the VesselType API endpoints at the **Aggregate level**.

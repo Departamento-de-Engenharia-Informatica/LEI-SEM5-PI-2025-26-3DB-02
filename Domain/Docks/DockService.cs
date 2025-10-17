@@ -144,6 +144,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
             var dock = await _dockRepository.GetByIdAsync(new StringId<Dock>(id));
             if (dock is null) return null;
 
+            _dockRepository.Attach(dock);
             dock.UpdateDimensions(lengthM, depthM, maxDraftM);
             await _unitOfWork.CommitAsync();
             return dock.ToDto();
@@ -157,6 +158,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
             var dock = await _dockRepository.GetByIdAsync(new StringId<Dock>(id));
             if (dock is null) return null;
 
+            _dockRepository.Attach(dock);
             dock.UpdateLocation(new Location(terminal, berth));
             await _unitOfWork.CommitAsync();
             return dock.ToDto();

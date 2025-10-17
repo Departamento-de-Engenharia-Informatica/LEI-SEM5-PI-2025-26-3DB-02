@@ -1,6 +1,5 @@
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.VesselTypes;
 
 namespace APBA_PortManagementAPI.Domain.StorageAreas
 {
@@ -21,10 +20,8 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
                 a.MaximumCapacity,
                 a.CurrentOccupancy,
                 a.Location,
-                a.Docks?
-                    .Select(dock => dock.ToDto())
-                    .ToList()
-                ?? [],
+                a.Docks.Select(dock => dock.ToDto())
+                    .ToList(),
                 a.ComplementaryInformation
             );
 
@@ -61,45 +58,50 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         public static async Task UpdateAsync(
             this StorageArea a,
             StorageAreaDto dto,
-            IDockRepository dockRepository,
-            IVesselTypeRepository vesselTypeRepository)
+            IDockRepository dockRepository)
         {
             ArgumentNullException.ThrowIfNull(a);
             ArgumentNullException.ThrowIfNull(dto);
-
+            
             a.UpdateType(dto.Type);
             a.UpdateMaximumCapacity(dto.MaximumCapacity);
             a.UpdateOccupancy(dto.CurrentOccupancy);
             a.UpdateLocation(dto.Location);
             a.UpdateComplementaryInformation(dto.ComplementaryInformation);
 
-            if (dto.Docks is not null)
+            var targetIds = dto.Docks
+                .Select(d => d.Id)
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id!.Trim())
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            if (targetIds.Count == 0)
             {
-                // Obter IDs (deduplicados) das docas do DTO
-                var dockIds = dto.Docks
-                    .Select(d => d.Id) // assume DockDto tem string Id
-                    .Where(id => !string.IsNullOrWhiteSpace(id))
-                    .Select(id => new StringId<Dock>(id!))
-                    .Distinct()
-                    .ToList();
-
-                var resolved = new List<Dock>(dockIds.Count);
-                var missing = new List<string>();
-
-                foreach (var did in dockIds)
-                {
-                    var dock = await dockRepository.GetByIdAsync(did);
-                    if (dock is null) missing.Add(did.AsString());
-                    else resolved.Add(dock);
-                }
-
-                if (missing.Count > 0)
-                    throw new InvalidOperationException(
-                        $"The following docks do not exist: {string.Join(", ", missing)}");
-
-                // Substitui a lista de docas pela lista resolvida do repositório
-                a.SetDocks(resolved);
+                a.Docks.Clear();            
+                return;
             }
+
+            var resolved = new List<Dock>(targetIds.Count);
+            var missing  = new List<string>();
+
+            foreach (var id in targetIds)
+            {
+                var dock = await dockRepository.GetDockIdAsync(new StringId<Dock>(id));
+                if (dock is null) missing.Add(id);
+                else resolved.Add(dock);
+            }
+
+            if (missing.Count > 0)
+                throw new InvalidOperationException($"The following docks do not exist: {string.Join(", ", missing)}");
+
+
+            var targetSet  = targetIds.ToHashSet(StringComparer.Ordinal);
+            a.Docks.RemoveAll(d => !targetSet.Contains(d.Id.AsString()));
+            
+            var currentSet = a.Docks.Select(d => d.Id.AsString()).ToHashSet(StringComparer.Ordinal);
+            foreach (var d in resolved.Where(d => !currentSet.Contains(d.Id.AsString())))
+                a.AddDock(d);
         }
     }
 }

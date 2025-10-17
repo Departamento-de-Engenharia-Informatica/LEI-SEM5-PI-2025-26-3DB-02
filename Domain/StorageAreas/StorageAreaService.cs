@@ -1,6 +1,5 @@
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.VesselTypes;
 
 namespace APBA_PortManagementAPI.Domain.StorageAreas
 {
@@ -15,7 +14,6 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
     {
         private readonly IStorageAreaRepository _storageAreaRepository;
         private readonly IDockRepository _dockRepository;
-        private readonly IVesselTypeRepository _vesselTypeRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         /// <summary>
@@ -24,14 +22,12 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
         /// <param name="unitOfWork">Unit of Work for transactional commits.</param>
         /// <param name="storageAreaRepository">Repository for managing <see cref="StorageArea"/> entities.</param>
         /// <param name="dockRepository">Repository for managing <see cref="Dock"/> entities.</param>
-        /// <param name="vesselTypeRepository">Repository for managing <see cref="VesselType"/> entities.</param>
         public StorageAreaService(IUnitOfWork unitOfWork, IStorageAreaRepository storageAreaRepository, 
-            IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository)
+            IDockRepository dockRepository)
         {
             _unitOfWork = unitOfWork;
             _storageAreaRepository = storageAreaRepository;
             _dockRepository = dockRepository;
-            _vesselTypeRepository = vesselTypeRepository;
         }
 
         /// <summary>
@@ -89,7 +85,8 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
             var area = await _storageAreaRepository.GetByIdAsync(id);
             if (area is null) return null;
             
-            await area.UpdateAsync(dto, _dockRepository, _vesselTypeRepository);
+            _storageAreaRepository.Attach(area);
+            await area.UpdateAsync(dto, _dockRepository);
             await _unitOfWork.CommitAsync();
 
             return area.ToDto();

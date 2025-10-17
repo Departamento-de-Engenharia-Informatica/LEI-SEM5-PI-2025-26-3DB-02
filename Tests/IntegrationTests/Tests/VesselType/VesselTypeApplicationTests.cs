@@ -1,14 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using APBA_PortManagementAPI;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace WebApi.IntegrationTests
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
 {
     /// <summary>
     /// Integration tests for the VesselType API endpoints at the **Application level**.

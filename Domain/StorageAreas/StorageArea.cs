@@ -146,8 +146,11 @@ namespace APBA_PortManagementAPI.Domain.StorageAreas
             // Ensure the new list is not null
             ArgumentNullException.ThrowIfNull(docks);
 
+            var distinct = docks.DistinctBy(d => d.Id).ToList();
+            Docks.Clear();
+            
             // Set the new list of docks
-            Docks = docks;
+            Docks.AddRange(distinct);
         }
         
         // ---------------- Validation ----------------
