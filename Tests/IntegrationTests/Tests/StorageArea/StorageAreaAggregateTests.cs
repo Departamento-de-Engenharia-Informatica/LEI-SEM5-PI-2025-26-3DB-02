@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
@@ -444,7 +448,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
         }
 
         private static DockDto MinimalDockDto(string id)
-            => new DockDto(
+            => new(
                 id: id,
                 name: new Name("n","a"),
                 lengthM: 1, depthM: 1, maxDraftM: 1,

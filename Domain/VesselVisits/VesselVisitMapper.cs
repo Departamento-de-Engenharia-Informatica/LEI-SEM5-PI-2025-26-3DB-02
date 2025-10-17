@@ -56,8 +56,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                     );
                     
                     var containers = (mDto.Containers)
-                        .GroupBy(c => c.Id)
-                        .Select(g => g.First())
                         .Select(cDto =>
                         {
                             var space = new ContainerSpaceStruct(

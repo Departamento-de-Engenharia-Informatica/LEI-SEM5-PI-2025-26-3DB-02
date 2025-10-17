@@ -73,7 +73,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             await EnsureVisitIdDoesNotExistAsync(visit);
 
             // 3b) CargoManifest IDs must be non-empty and unique within this visit
-            ValidateManifestIdsUniqueWithinVisit(visit);
+            ValidateManifestsAndIdsUniqueWithinVisit(visit);
 
             // 3c) No duplicate crew members (same CitizenId) within this visit
             EnsureNoDuplicateCrewMembers(visit);
@@ -111,8 +111,11 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <exception cref="InvalidOperationException">
         /// Thrown when there are empty IDs or duplicates within the visit.
         /// </exception>
-        private static void ValidateManifestIdsUniqueWithinVisit(VesselVisit visit)
+        private static void ValidateManifestsAndIdsUniqueWithinVisit(VesselVisit visit)
         {
+            if (visit.CargoManifests == null || visit.CargoManifests.Count == 0)
+                throw new InvalidOperationException("At least one cargo manifest is required within a vessel visit.");
+
             var errors = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
 

@@ -54,6 +54,17 @@ namespace APBA_PortManagementAPI.Domain.Docks
             if (existing != null)
                 throw new InvalidOperationException($"Dock '{dto.Id}' already exists.");
 
+            var terminal = dto.Location.TerminalName;
+            var berth    = dto.Location.BerthCode;
+
+            var clashes = await _dockRepository.GetByTerminalAndBerthAsync(terminal, berth);
+            if (clashes.Count > 0)
+            {
+                var takenBy = string.Join(", ", clashes.Select(d => d.Id.AsString()));
+                throw new InvalidOperationException(
+                    $"There is already a dock at terminal '{terminal}' and berth '{berth}' (existing: {takenBy}).");
+            }
+            
             var dock = dto.FromCreatingDto();
 
             if (dto.AllowedVesselTypes is not null)

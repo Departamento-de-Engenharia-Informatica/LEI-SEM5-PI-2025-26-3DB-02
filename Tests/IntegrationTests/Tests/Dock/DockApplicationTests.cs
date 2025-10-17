@@ -1,6 +1,9 @@
 using System.Net;
+using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
@@ -101,6 +104,123 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             Assert.Equal("D-NEW", json.RootElement.GetProperty("id").GetString());
             Assert.Equal(130, json.RootElement.GetProperty("lengthM").GetInt32());
+        }
+        
+        [Fact(DisplayName = "POST /api/dock → fails when Id already exists")]
+        public async Task Post_Fails_When_Id_Duplicate()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) => {
+                    db.Docks.Add(new Dock(new StringId<Dock>("D-DUP"), new Name("Dup","Dock"),
+                        120, 14, 12, new Location("T1","B1")));
+                    await db.SaveChangesAsync(ct);
+                });
+
+            var dto = BuildCreatingDockDto(
+                id: "D-DUP",
+                nameFirst: "Dup",
+                nameLast: "Dock",
+                terminal: "T1",
+                berth: "B1",
+                lengthM: 120,
+                depthM: 14,
+                maxDraftM: 12);
+
+            var resp = await _client.PostAsJsonAsync("/api/dock", dto);
+            Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        }
+
+        [Fact(DisplayName = "POST /api/dock → fails when dimensions are invalid (negative or zero)")]
+        public async Task Post_Fails_When_Invalid_Dimensions()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+
+            var dto = BuildCreatingDockDto(
+                id: "D-BADSIZE",
+                nameFirst: "Tiny",
+                nameLast: "Dock",
+                terminal: "T1",
+                berth: "B3",
+                lengthM: 0,
+                depthM: -5,
+                maxDraftM: 0);
+
+            var resp = await _client.PostAsJsonAsync("/api/dock", dto);
+            Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        }
+
+        [Fact(DisplayName = "POST /api/dock → fails when location is missing")]
+        public async Task Post_Fails_When_Location_Missing()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+
+            var bad = new
+            {
+                id = "D-NOLOC",
+                name = new { firstName = "Nowhere", lastName = "Dock" },
+                lengthM = 100,
+                depthM = 12,
+                maxDraftM = 10,
+                location = (object?)null,
+                availability = "Active"
+            };
+
+            var resp = await _client.PostAsJsonAsync("/api/dock", bad);
+            Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        }
+
+        [Fact(DisplayName = "POST /api/dock → fails when availability is invalid enum value")]
+        public async Task Post_Fails_When_Invalid_Availability()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+
+            var bad = new
+            {
+                id = "D-BADAV",
+                name = new { firstName = "Invalid", lastName = "Enum" },
+                lengthM = 100,
+                depthM = 12,
+                maxDraftM = 10,
+                location = new { terminalName = "T1", berthCode = "B6" },
+                availability = "InvalidValue"
+            };
+
+            var resp = await _client.PostAsJsonAsync("/api/dock", bad);
+            Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        }
+
+        [Fact(DisplayName = "POST /api/dock → fails when berth code already taken by another dock in same terminal")]
+        public async Task Post_Fails_When_Duplicate_Location()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) => {
+                    db.Docks.Add(new Dock(new StringId<Dock>("D-LOC1"), new Name("Main","Dock"),
+                        120, 14, 12, new Location("T1","B1")));
+                    await db.SaveChangesAsync(ct);
+                });
+
+            var dto = BuildCreatingDockDto(
+                id: "D-LOC2",
+                nameFirst: "Another",
+                nameLast: "Dock",
+                terminal: "T1",
+                berth: "B1",
+                lengthM: 130,
+                depthM: 15,
+                maxDraftM: 13);
+
+            var resp = await _client.PostAsJsonAsync("/api/dock", dto);
+            Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        }
+
+        [Fact(DisplayName = "POST /api/dock → fails when JSON is malformed")]
+        public async Task Post_Fails_When_Bad_Json()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+
+            var content = new StringContent("{ bad-json ", System.Text.Encoding.UTF8, "application/json");
+            var resp = await _client.PostAsync("/api/dock", content);
+            Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
 
         [Fact(DisplayName = "GET /api/dock/{id} → returns the correct dock")]

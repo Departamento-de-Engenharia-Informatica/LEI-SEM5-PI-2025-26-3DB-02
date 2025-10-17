@@ -1,3 +1,6 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,7 +36,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             _factory = factory;
         }
 
-        [Fact(DisplayName = "[Aggregate] Create persists and trims description")]
+        [Fact(DisplayName = "[VesselType/Aggregate] Create persists and trims description")]
         public async Task Create_VesselType_Persists_And_Trims()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
@@ -59,7 +62,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             Assert.Equal(1, reloaded.MaxCapacity.Capacity);
         }
 
-        [Fact(DisplayName = "[Aggregate] Update flows through Service → Repo → EF")]
+        [Fact(DisplayName = "[VesselType/Aggregate] Update flows through Service → Repo → EF")]
         public async Task Update_VesselType_Through_Service()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
@@ -75,27 +78,27 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
                 });
 
             using var scope = _factory.Services.CreateScope();
-            var sp   = scope.ServiceProvider;
-            var app  = sp.GetRequiredService<VesselTypeService>();
+            var sp = scope.ServiceProvider;
+            var app = sp.GetRequiredService<VesselTypeService>();
             var repo = sp.GetRequiredService<IVesselTypeRepository>();
-            
+
             var updateDto = new VesselTypeDto(
                 new Name("Bulk", "Carrier"),
                 "Updated bulk description",
                 VesselDimension.Create(295, 46, 51),
                 TeuCapacity.Create(120)
             );
-            
+
             var updated = await app.UpdateAsync(updateDto);
-            
+
             Assert.NotNull(updated);
             var after = await repo.GetByIdAsync(updateDto.Id);
             Assert.Equal("Updated bulk description", after!.Description);
             Assert.Equal(295, after.Dimension.Length);
-            Assert.Equal(120,  after.MaxCapacity.Capacity);
+            Assert.Equal(120, after.MaxCapacity.Capacity);
         }
 
-        [Fact(DisplayName = "[Aggregate] Delete removes from persistence")]
+        [Fact(DisplayName = "[VesselType/Aggregate] Delete removes from persistence")]
         public async Task Delete_Removes_From_Store()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
@@ -111,10 +114,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
                 });
 
             using var scope = _factory.Services.CreateScope();
-            var sp   = scope.ServiceProvider;
-            var app  = sp.GetRequiredService<VesselTypeService>();
+            var sp = scope.ServiceProvider;
+            var app = sp.GetRequiredService<VesselTypeService>();
             var repo = sp.GetRequiredService<IVesselTypeRepository>();
-            
+
             var deleted = await app.DeleteAsync(new Name("To", "Remove"));
 
             Assert.NotNull(deleted);
@@ -122,7 +125,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             Assert.Null(still);
         }
 
-        [Fact(DisplayName = "[Aggregate] Invalid input is rejected at domain boundary")]
+        [Fact(DisplayName = "[VesselType/Aggregate] Invalid input is rejected at domain boundary")]
         public async Task Create_Invalid_Is_Rejected()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
@@ -137,6 +140,190 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             );
 
             await Assert.ThrowsAsync<ArgumentException>(() => app.AddAsync(bad));
+        }
+
+        [Fact(DisplayName = "[VesselType/Aggregate] Create fails when Id already exists (duplicate Name)")]
+        public async Task Create_DuplicateId_Throws()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    db.VesselTypes.Add(new VesselType(
+                        new Name("Repeat", "Type"),
+                        "seed",
+                        VesselDimension.Create(100, 20, 30),
+                        TeuCapacity.Create(10)
+                    ));
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var app = scope.ServiceProvider.GetRequiredService<VesselTypeService>();
+
+            var dup = new CreatingVesselTypeDto(
+                new Name("Repeat", "Type"),
+                "another",
+                VesselDimension.Create(101, 21, 31),
+                TeuCapacity.Create(11)
+            );
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => app.AddAsync(dup));
+        }
+
+        [Fact(DisplayName = "[VesselType/Aggregate] Update returns null when VesselType does not exist")]
+        public async Task Update_Unknown_ReturnsNull()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+            using var scope = _factory.Services.CreateScope();
+            var app = scope.ServiceProvider.GetRequiredService<VesselTypeService>();
+
+            var dto = new VesselTypeDto(
+                new Name("No", "Such"),
+                "desc",
+                VesselDimension.Create(10, 10, 10),
+                TeuCapacity.Create(1)
+            );
+
+            var updated = await app.UpdateAsync(dto);
+            Assert.Null(updated);
+        }
+
+        [Fact(DisplayName = "[VesselType/Aggregate] Delete returns null when VesselType does not exist")]
+        public async Task Delete_Unknown_ReturnsNull()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+            using var scope = _factory.Services.CreateScope();
+            var app = scope.ServiceProvider.GetRequiredService<VesselTypeService>();
+
+            var deleted = await app.DeleteAsync(new Name("Ghost", "Type"));
+            Assert.Null(deleted);
+        }
+
+        [Fact(DisplayName = "[VesselType/Aggregate] Update modifies dimensions and capacity and persists changes")]
+        public async Task Update_Changes_Dimension_And_Capacity_Persist()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    db.VesselTypes.Add(new VesselType(
+                        new Name("Update", "Me"),
+                        "before",
+                        VesselDimension.Create(200, 30, 40),
+                        TeuCapacity.Create(500)
+                    ));
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+            var app = sp.GetRequiredService<VesselTypeService>();
+            var repo = sp.GetRequiredService<IVesselTypeRepository>();
+
+            var dto = new VesselTypeDto(
+                new Name("Update", "Me"),
+                "after",
+                VesselDimension.Create(210, 31, 41),
+                TeuCapacity.Create(600)
+            );
+
+            var res = await app.UpdateAsync(dto);
+            Assert.NotNull(res);
+
+            var reloaded = await repo.GetByIdAsync(dto.Id);
+            Assert.Equal("after", reloaded!.Description);
+            Assert.Equal(210, reloaded.Dimension.Length);
+            Assert.Equal(31, reloaded.Dimension.Width);
+            Assert.Equal(41, reloaded.Dimension.Height);
+            Assert.Equal(600, reloaded.MaxCapacity.Capacity);
+        }
+
+        [Fact(DisplayName = "[VesselType/Aggregate] Update trims leading and trailing spaces from description")]
+        public async Task Update_Description_Trims()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    db.VesselTypes.Add(new VesselType(
+                        new Name("Trim", "Type"),
+                        "old",
+                        VesselDimension.Create(50, 10, 15),
+                        TeuCapacity.Create(5)
+                    ));
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+            var app = sp.GetRequiredService<VesselTypeService>();
+            var repo = sp.GetRequiredService<IVesselTypeRepository>();
+
+            var dto = new VesselTypeDto(
+                new Name("Trim", "Type"),
+                "   new desc   ",
+                VesselDimension.Create(50, 10, 15),
+                TeuCapacity.Create(5)
+            );
+
+            await app.UpdateAsync(dto);
+
+            var after = await repo.GetByIdAsync(new Name("Trim", "Type"));
+            Assert.Equal("new desc", after!.Description);
+        }
+
+        [Fact(DisplayName = "[VesselType/Aggregate] GetById returns entity when it exists, null otherwise")]
+        public async Task GetById_Returns_Entity_Or_Null()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    db.VesselTypes.Add(new VesselType(
+                        new Name("Exists", "Here"),
+                        "seed",
+                        VesselDimension.Create(60, 12, 18),
+                        TeuCapacity.Create(6)
+                    ));
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+            var repo = sp.GetRequiredService<IVesselTypeRepository>();
+
+            var ok = await repo.GetByIdAsync(new Name("Exists", "Here"));
+            var miss = await repo.GetByIdAsync(new Name("Nope", "Missing"));
+
+            Assert.NotNull(ok);
+            Assert.Null(miss);
+        }
+
+        [Fact(DisplayName = "[VesselType/Aggregate] GetAll returns all persisted VesselTypes")]
+        public async Task GetAll_Returns_Seeded()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    db.VesselTypes.Add(new VesselType(
+                        new Name("A", "Type"),
+                        "a",
+                        VesselDimension.Create(10, 10, 10),
+                        TeuCapacity.Create(1)
+                    ));
+                    db.VesselTypes.Add(new VesselType(
+                        new Name("B", "Type"),
+                        "b",
+                        VesselDimension.Create(20, 20, 20),
+                        TeuCapacity.Create(2)
+                    ));
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var app = scope.ServiceProvider.GetRequiredService<VesselTypeService>();
+
+            var list = await app.GetAllAsync();
+            Assert.True(list.Count >= 2);
+            Assert.Contains(list, vt => vt.Id.Equals(new Name("A", "Type")));
+            Assert.Contains(list, vt => vt.Id.Equals(new Name("B", "Type")));
         }
     }
 }
