@@ -83,6 +83,10 @@ namespace APBA_PortManagementAPI.Controllers
                 // Location header to the GET by id
                 return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
             }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { ex.Message });
+            }    
             catch (Exception ex)
             {
                 return BadRequest(new { ex.Message });
@@ -110,12 +114,17 @@ namespace APBA_PortManagementAPI.Controllers
 
                 return Ok(updated);
             }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { ex.Message });
+            }
             catch (Exception ex)
             {
                 return BadRequest(new { ex.Message });
             }
         }
-        /*
+        
+        
         /// <summary>
         /// DELETE: api/Qualification/{id}
         /// Deletes a qualification only if it is not referenced by any staff member or resource.
@@ -139,7 +148,6 @@ namespace APBA_PortManagementAPI.Controllers
             }
         
         }
-        */
     }
 
 }

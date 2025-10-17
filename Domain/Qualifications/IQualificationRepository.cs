@@ -28,6 +28,13 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         new Task<Qualification?> GetByDescriptionAsync(string description);
 
         /// <summary>
+        /// Verifies if a qualification with the same description already exists
+        /// </summary>
+        /// <param name="description"></param>
+        /// <returns></returns>
+        Task<bool> ExistsByDescriptionAsync(string description);
+        
+        /// <summary>
         /// Adds a new qualification to the repository.
         /// </summary>
         /// <param name="qualification">The qualification entity to add.</param>

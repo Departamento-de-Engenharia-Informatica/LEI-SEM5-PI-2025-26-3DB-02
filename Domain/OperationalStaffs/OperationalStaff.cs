@@ -38,16 +38,14 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
         /// - Mandatory if Availability is OutOfService.
         /// - Optional if Availability is Unavailable.
         /// </summary>
-        private readonly List<UnavailabilityWindow> _unavailabilityWindows = new();
-        public IReadOnlyCollection<UnavailabilityWindow> UnavailabilityWindows => _unavailabilityWindows.AsReadOnly();
+        public List<UnavailabilityWindow> UnavailabilityWindows = new();
 
         /// <summary>Collection of shifts assigned to the staff member.</summary>
-        private readonly List<Shift> _shifts = new();
-        public IReadOnlyCollection<Shift> Shifts => _shifts.AsReadOnly();
-
+        public List<Shift> Shifts = new();
+        
         /// <summary>Collection of qualifications assigned to the staff member.</summary>
-        private readonly List<Qualification> _qualifications = new();
-        public IReadOnlyCollection<Qualification> Qualifications => _qualifications.AsReadOnly();
+        public List<Qualification> Qualifications = new();
+        
 
         /// <summary>
         /// Creates a new operational staff member.
@@ -84,19 +82,19 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
             switch (newAvailability)
             {
                 case AvailabilityType.Active:
-                    _unavailabilityWindows.Clear();
+                    UnavailabilityWindows.Clear();
                     break;
 
                 case AvailabilityType.Unavailable:
                     if (window != null)
-                        _unavailabilityWindows.Add(window);
+                        UnavailabilityWindows.Add(window);
                     break;
 
                 case AvailabilityType.OutOfService:
                     if (window == null)
                         throw new InvalidOperationException("OutOfService staff must have an unavailability window.");
-                    _unavailabilityWindows.Clear();
-                    _unavailabilityWindows.Add(window);
+                    UnavailabilityWindows.Clear();
+                    UnavailabilityWindows.Add(window);
                     break;
 
                 default:
@@ -127,8 +125,15 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
         /// <summary>Adds a shift to the staff member.</summary>
         public void AddShift(Shift shift)
         {
-            ArgumentNullException.ThrowIfNull(shift);
-            _shifts.Add(shift);
+            // 1) No Duplicates
+            if (Shifts.Any(s => s.Equals(shift)))
+                throw new InvalidOperationException("This shift is already assigned to the staff member.");
+
+            // 2) No overlaps with another existent shift
+            if (Shifts.Any(s => s.Overlaps(shift)))
+                throw new InvalidOperationException("This shift overlaps an existing shift for the staff member.");
+
+            Shifts.Add(shift);
         }
 
         /// <summary>
@@ -141,7 +146,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
             ArgumentNullException.ThrowIfNull(shift);
 
             // As Shift é VO, a igualdade é por componentes (Start/End/Until/Recurrence, etc.)
-            _shifts.RemoveAll(s => s.Equals(shift));
+            Shifts.RemoveAll(s => s.Equals(shift));
         }
 
 
@@ -150,16 +155,16 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
         public void AddQualification(Qualification qualification)
         {
             ArgumentNullException.ThrowIfNull(qualification);
-            if (_qualifications.Any(q => q.Id.Equals(qualification.Id)))
+            if (Qualifications.Any(q => q.Id.Equals(qualification.Id)))
                 throw new InvalidOperationException("Qualification already assigned to this staff member.");
-            _qualifications.Add(qualification);
+            Qualifications.Add(qualification);
         }
 
         /// <summary>Removes a qualification from the staff member.</summary>
         public void RemoveQualification(Qualification qualification)
         {
             ArgumentNullException.ThrowIfNull(qualification);
-            _qualifications.RemoveAll(q => q.Id.Equals(qualification.Id));
+            Qualifications.RemoveAll(q => q.Id.Equals(qualification.Id));
         }
 
         /// <summary>Returns a string representation of the staff member.</summary>

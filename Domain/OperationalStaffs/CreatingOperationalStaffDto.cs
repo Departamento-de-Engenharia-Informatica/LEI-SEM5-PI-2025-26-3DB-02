@@ -14,7 +14,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
         public Email Email { get; set; }
         public PhoneNumber PhoneNumber { get; set; }
         public AvailabilityType Availability { get; set; }
-        public IEnumerable<string>? QualificationIds { get; set; }
+        public List<string>? QualificationIds { get; set; }
         
         public CreatingOperationalStaffDto(
             MecanographicNumber id,
@@ -29,7 +29,7 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
             Email = email ?? throw new ArgumentNullException(nameof(email));
             PhoneNumber = phoneNumber ?? throw new ArgumentNullException(nameof(phoneNumber));
             Availability = availability;
-            QualificationIds = qualificationIds;
+            QualificationIds = qualificationIds?.ToList() ?? new List<string>();
         }
     }
 }

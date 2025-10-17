@@ -52,18 +52,20 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
         /// <summary>
         /// List of qualifications assigned to the staff member.
         /// </summary>
-        public IReadOnlyList<QualificationDto> Qualifications { get; set; } = new List<QualificationDto>();
+        public List<QualificationDto> Qualifications { get; set; } = new();
 
         /// <summary>
         /// List of shifts assigned to the staff member.
         /// </summary>
-        public IReadOnlyList<Shift> Shifts { get; set; } = new List<Shift>();
+        public List<Shift> Shifts { get; set; } = new();
 
         /// <summary>
         /// List of unavailability windows for the staff member.
         /// </summary>
-        public IReadOnlyList<UnavailabilityWindow> UnavailabilityWindows { get; set; } = new List<UnavailabilityWindow>();
+        public List<UnavailabilityWindow> UnavailabilityWindows { get; set; } = new();
 
+        public OperationalStaffDto() { }
+        
         /// <summary>
         /// Constructs a new DTO from primitives and optional collections.
         /// </summary>
@@ -77,8 +79,8 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
         /// <param name="shifts"></param>
         /// <param name="unavailabilityWindows"></param>
         public OperationalStaffDto(MecanographicNumber id, Name name, Email email, PhoneNumber phone, bool active,
-            AvailabilityType availability, IEnumerable<Qualification>? qualifications = null,
-            IEnumerable<Shift>? shifts = null, IEnumerable<UnavailabilityWindow>? unavailabilityWindows = null)
+            AvailabilityType availability, List<Qualification>? qualifications,
+            List<Shift>? shifts, List<UnavailabilityWindow>? unavailabilityWindows)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
             FirstName = name.FirstName;
@@ -95,31 +97,6 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
             if (unavailabilityWindows != null)
                 UnavailabilityWindows = unavailabilityWindows.ToList();
             
-        }
-        
-        /// <summary>
-        /// Constructs a new DTO from an OperationalStaff entity.
-        /// </summary>
-        public OperationalStaffDto(OperationalStaff staff)
-        {
-            if (staff == null) throw new ArgumentNullException(nameof(staff));
-
-            Id = staff.Id;
-            FirstName = staff.Name.FirstName;
-            LastName = staff.Name.LastName;
-            Email = staff.Email.Address;
-            PhoneNumber = staff.PhoneNumber.Number;
-            Active = staff.Active;
-            Availability = staff.Availability;
-
-            // Map qualifications
-            Qualifications = staff.Qualifications
-                .Select(q => new QualificationDto(q.Id.EntityID, q.Description))
-                .ToList();
-
-            // Map shifts and unavailability windows
-            Shifts = staff.Shifts.ToList();
-            UnavailabilityWindows = staff.UnavailabilityWindows.ToList();
         }
     }
 }

@@ -47,7 +47,6 @@ namespace APBA_PortManagementAPI.Infrastructure.Qualifications
         public new async Task<Qualification?> GetByIdAsync(StringId<Qualification> id)
         {
             return await _context.Qualifications
-                .AsNoTracking()
                 .FirstOrDefaultAsync(q => q.Id.Equals(id));
         }
         
@@ -58,10 +57,24 @@ namespace APBA_PortManagementAPI.Infrastructure.Qualifications
         /// <returns>The <see cref="Qualification"/> if found; otherwise, null .</returns>
         public Task<Qualification?> GetByDescriptionAsync(string description)
         {
-            var desc = description.Trim().ToLower();
+            var desc = (description ?? string.Empty).Trim().ToLower();
+            
             return _context.Qualifications
                 .AsNoTracking()
-                .FirstOrDefaultAsync(v => v.Description.Equals(desc, StringComparison.CurrentCultureIgnoreCase));
+                .FirstOrDefaultAsync(q => q.Description.ToLower() == desc);
+        }
+        
+        /// <summary>
+        /// Verifies if a qualification with the same description already exists
+        /// </summary>
+        /// <param name="description"></param>
+        /// <returns></returns>
+        public async Task<bool> ExistsByDescriptionAsync(string description)
+        {
+            var norm = description.Trim().ToLower();
+            return await _context.Qualifications
+                .AsNoTracking()
+                .AnyAsync(q => q.Description.ToLower() == norm);
         }
         
         /// <summary>

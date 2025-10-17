@@ -43,9 +43,20 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             if (shiftEnd <= shiftStart)
                 throw new ArgumentException("Shift end must be after shift start.", nameof(shiftEnd));
 
-            if (until.HasValue && until.Value <= shiftStart)
-                throw new ArgumentException("Until must be after shift start.", nameof(until));
+            if (recurrence == Recurrence.None && until is not null)
+                throw new ArgumentException("Until must be null when Recurrence is None.", nameof(until));
 
+            if (recurrence == Recurrence.Weekly)
+            {
+                if (until is null)
+                    throw new ArgumentException("Until is required for Weekly recurrence.");
+                
+                var min = shiftEnd.AddDays(7);
+                if (until.HasValue && until.Value < min)
+                    throw new ArgumentException("Until must be at least 7 days after the shift end for Weekly recurrence.", nameof(until));
+            }    
+            
+            
             ShiftStart = shiftStart;
             ShiftEnd = shiftEnd;
             Recurrence = recurrence;
@@ -97,7 +108,68 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// Compares this instance with another object.
         /// </summary>
         public override bool Equals(object? obj) => Equals(obj as IValueObject);
+        
+        
+        public bool Overlaps(Shift other)
+        {
+            // helper para ranges simples
+            static bool RangeOverlap(DateTime aStart, DateTime aEnd, DateTime bStart, DateTime bEnd)
+                => aStart < bEnd && bStart < aEnd;
 
+            // None vs None: simples interseção
+            if (Recurrence == Recurrence.None && other.Recurrence == Recurrence.None)
+                return RangeOverlap(ShiftStart, ShiftEnd, other.ShiftStart, other.ShiftEnd);
+
+            // Weekly vs Weekly:
+            if (Recurrence == Recurrence.Weekly && other.Recurrence == Recurrence.Weekly)
+            {
+                // Janela de datas dos ciclos (interseção tem de existir)
+                var winAStart = ShiftStart.Date;
+                var winAEnd   = Until!.Value.Date;
+                var winBStart = other.ShiftStart.Date;
+                var winBEnd   = other.Until!.Value.Date;
+
+                if (!RangeOverlap(winAStart, winAEnd.AddDays(1), winBStart, winBEnd.AddDays(1)))
+                    return false;
+
+                // Só consideramos conflito se for o MESMO dia da semana
+                if (ShiftStart.DayOfWeek != other.ShiftStart.DayOfWeek)
+                    return false;
+
+                // E se as janelas horárias do dia se sobrepõem
+                var aStartTod = ShiftStart.TimeOfDay;
+                var aEndTod   = ShiftEnd.TimeOfDay;
+                var bStartTod = other.ShiftStart.TimeOfDay;
+                var bEndTod   = other.ShiftEnd.TimeOfDay;
+
+                return aStartTod < bEndTod && bStartTod < aEndTod;
+            }
+
+            // Weekly vs None (e vice-versa): o pontual cai num dos dias do ciclo?
+            Shift weekly = Recurrence == Recurrence.Weekly ? this : other;
+            Shift oneOff = Recurrence == Recurrence.None  ? this : other;
+
+            var cycleStart = weekly.ShiftStart.Date;
+            var cycleEnd   = weekly.Until!.Value.Date;
+            var occursDay  = oneOff.ShiftStart.Date;
+
+            // tem de estar dentro da janela do ciclo
+            if (!(cycleStart <= occursDay && occursDay <= cycleEnd))
+                return false;
+
+            // tem de ser o mesmo dia da semana
+            if (occursDay.DayOfWeek != weekly.ShiftStart.DayOfWeek)
+                return false;
+
+            // e a janela horária tem de se sobrepor
+            var wStart = weekly.ShiftStart.TimeOfDay;
+            var wEnd   = weekly.ShiftEnd.TimeOfDay;
+            var oStart = oneOff.ShiftStart.TimeOfDay;
+            var oEnd   = oneOff.ShiftEnd.TimeOfDay;
+
+            return oStart < wEnd && wStart < oEnd;
+        }
+        
         /// <summary>
         /// Returns a hash code based on equality components.
         /// </summary>

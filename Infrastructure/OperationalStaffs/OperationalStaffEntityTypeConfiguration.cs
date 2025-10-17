@@ -1,6 +1,5 @@
 using APBA_PortManagementAPI.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -30,19 +29,21 @@ namespace APBA_PortManagementAPI.Infrastructure.OperationalStaffs
                    .HasConversion<string>() // store enum as string
                    .IsRequired();
 
-            // -------- Owned Value Object: Name --------
-            // Gravamos o VO Name numa coluna única "Name" (string) para poder pesquisar via EF.Property<string>(..., "Name")
+            // -------- Owned Value Object: Name (2 colunas) --------
             builder.OwnsOne(s => s.Name, n =>
             {
-                // sombra interna "Name" para 1 coluna
-                n.Property<Name>("Name")
-                 .HasColumnName("Name")
-                 .HasMaxLength(200)
-                 .IsRequired()
-                 .HasConversion(
-                     name  => name.ToString(), // Name -> "First Last" (ToString já capitaliza)
-                     value => new Name(value)  // string -> Name
-                 );
+                n.Property(p => p.FirstName)
+                    .HasColumnName("FirstName")
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                n.Property(p => p.LastName)
+                    .HasColumnName("LastName")
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                // opcional: índice para pesquisa
+                n.HasIndex(p => new { p.FirstName, p.LastName });
             });
 
             // -------- Owned Value Object: Email --------

@@ -49,6 +49,12 @@ namespace APBA_PortManagementAPI.Domain.OperationalStaffs
         /// <returns>List of matching OperationalStaff entities.</returns>
         Task<List<OperationalStaff>> SearchAsync(
             string? name = null, bool? active = null, string? qualificationId = null);
+        
+        /// <summary>
+        /// Checks if there is any staff member linked to the given qualification ID.
+        /// Returns true if at least one staff has this qualification.
+        /// </summary>
+        Task<bool> HasAnyQualificationAsync(string qualificationId);
     }
 
 }

@@ -1,4 +1,4 @@
-using APBA_PortManagementAPI.Domain.OperationalStaff;
+using APBA_PortManagementAPI.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.Qualifications
@@ -12,15 +12,15 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IQualificationRepository _repo;
-        //private readonly IOperationalStaffRepository _staffRepo;
+        private readonly IOperationalStaffRepository _staffRepo;
 
         /// <summary>
         /// Initializes a new instance of <see cref="QualificationService"/>.
         /// </summary>
-        public QualificationService(IUnitOfWork unitOfWork, IQualificationRepository repo)
+        public QualificationService(IUnitOfWork unitOfWork, IQualificationRepository repo,  IOperationalStaffRepository staffRepo)
         {
             _repo = repo ?? throw new ArgumentNullException(nameof(repo));
-            //_staffRepo = staffRepo ?? throw new ArgumentNullException(nameof(staffRepo));
+            _staffRepo = staffRepo ?? throw new ArgumentNullException(nameof(staffRepo));
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         }
 
@@ -75,6 +75,9 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
+            if (await _repo.ExistsByDescriptionAsync(dto.Description))
+                throw new InvalidOperationException($"A qualification with description '{dto.Description}' already exists.");
+                
             var qualification = dto.FromCreatingDto(); // Guid.NewGuid().ToString() por defeito
 
             await _repo.AddAsync(qualification);
@@ -95,18 +98,23 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
             var qualification = await _repo.GetByIdAsync(new StringId<Qualification>(dto.Id));
             if (qualification == null) return null;
 
+            if (!string.Equals(qualification.Description, dto.Description, StringComparison.OrdinalIgnoreCase))
+            {
+                if (await _repo.ExistsByDescriptionAsync(dto.Description))
+                    throw new InvalidOperationException($"A qualification with description '{dto.Description}' already exists.");
+            }
+            
             qualification.UpdateDescription(dto.Description);
             await _unitOfWork.CommitAsync();
 
-            return new QualificationDto(qualification.Id.EntityID, qualification.Description);
+            return qualification.ToDto();
         }
         
         /// <summary>
-        /// Deletes a qualification only if it is not referenced by any staff or resource.
+        /// Deletes a qualification only if it is not referenced by any staff.
         /// Returns the deleted DTO or null if not found.
         /// Throws InvalidOperationException if it is still in use.
         /// </summary>
-        /*
         public async Task<QualificationDto?> DeleteIfUnusedAsync(StringId<Qualification> id)
         {
             ArgumentNullException.ThrowIfNull(id);
@@ -119,18 +127,13 @@ namespace APBA_PortManagementAPI.Domain.Qualifications
             if (inUseByStaff)
                 throw new InvalidOperationException(
                     $"Cannot delete qualification '{id.EntityID}' because it is assigned to at least one staff member.");
-
-            var inUseByResources = await _resourceRepo.HasAnyWithQualificationAsync(id.EntityID);
-            if (inUseByResources)
-                throw new InvalidOperationException(
-                    $"Cannot delete qualification '{id.EntityID}' because it is required by at least one resource.");
+            
 
             _repo.Remove(qualification);
             await _unitOfWork.CommitAsync();
 
-            return new QualificationDto(qualification.Id.EntityID, qualification.Description);
+            return qualification.ToDto();
         }
-        */
     }
 
 }

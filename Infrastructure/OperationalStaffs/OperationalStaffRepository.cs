@@ -50,7 +50,6 @@ namespace APBA_PortManagementAPI.Infrastructure.OperationalStaffs
                 .Include(s => s.Qualifications)
                 .Include(s => s.Shifts)
                 .Include(s => s.UnavailabilityWindows)
-                .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.Id.Equals(id));
         }
 
@@ -60,7 +59,8 @@ namespace APBA_PortManagementAPI.Infrastructure.OperationalStaffs
         /// <param name="name">Full/partial name (case-insensitive substring). Optional.</param>
         /// <param name="active">Filter by active flag. Optional.</param>
         /// <param name="qualificationId">Filter staff that has a specific Qualification ID. Optional.</param>
-        public async Task<List<OperationalStaff>> SearchAsync(string? name = null, bool? active = null, string? qualificationId = null)
+        public async Task<List<OperationalStaff>> SearchAsync(
+            string? name = null, bool? active = null, string? qualificationId = null)
         {
             // Start base query
             var query = _context.Set<OperationalStaff>()
@@ -69,28 +69,26 @@ namespace APBA_PortManagementAPI.Infrastructure.OperationalStaffs
                 .Include(s => s.UnavailabilityWindows)
                 .AsQueryable();
 
-            // Filter by name using the shadow column "Name" (string) mapped in the EntityTypeConfiguration
+            // --- Name filter (FirstName / LastName) ---
             if (!string.IsNullOrWhiteSpace(name))
             {
-                var term = name.Trim().ToLower();
-                // We rely on the Name VO being persisted in a single string column named "Name"
-                // via OwnsOne + HasConversion(name => name.ToString(), value => new Name(value))
+                var term = $"%{name.Trim()}%";
                 query = query.Where(s =>
-                    EF.Functions.Like(
-                        EF.Property<string>(s, "Name").ToLower(), $"%{term}%")
+                    EF.Functions.Like(s.Name.FirstName, term) ||
+                    EF.Functions.Like(s.Name.LastName, term)  ||
+                    EF.Functions.Like(s.Name.FirstName + " " + s.Name.LastName, term)
                 );
             }
 
-            // Filter by Active
+            // --- Active filter ---
             if (active.HasValue)
             {
                 query = query.Where(s => s.Active == active.Value);
             }
 
-            // Filter by Qualification ID (string)
+            // --- Qualification filter ---
             if (!string.IsNullOrWhiteSpace(qualificationId))
             {
-                // Compare via value object equality (converted to string in EF), or by a string column if mapped
                 var qId = new StringId<Qualification>(qualificationId.Trim());
                 query = query.Where(s => s.Qualifications.Any(q => q.Id == qId));
             }
@@ -129,6 +127,22 @@ namespace APBA_PortManagementAPI.Infrastructure.OperationalStaffs
             ArgumentNullException.ThrowIfNull(staff);
             _context.Set<OperationalStaff>().Remove(staff);
             await Task.CompletedTask;
+        }
+        
+        /// <summary>
+        /// Checks if there is any staff member linked to the given qualification ID.
+        /// Returns true if at least one staff has this qualification.
+        /// </summary>
+        /// <param name="qualificationId"></param>
+        /// <returns></returns>
+        /// <exception cref="ArgumentException"></exception>
+        public async Task<bool> HasAnyQualificationAsync(string qualificationId)
+        {
+            var typedId = new StringId<Qualification>(qualificationId);
+
+            return await _context.OperationalStaffs
+                .AsNoTracking()
+                .AnyAsync(s => s.Qualifications.Any(q => q.Id == typedId));
         }
 
     }
