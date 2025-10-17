@@ -227,14 +227,21 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             {
                 case Status.Approved when AssignedDock is null:
                     throw new InvalidOperationException("Approved visit must have an assigned dock.");
+                
+                case Status.Approved:
+                    break;
+
                 case Status.Rejected when string.IsNullOrWhiteSpace(Justification):
                     throw new InvalidOperationException("Rejected visit must have a justification.");
+                
+                case Status.Rejected:
                 case Status.InProgress:
                 case Status.Submitted:
                 case Status.Cancelled:
                     break;
+                    
                 default:
-                    throw new ArgumentOutOfRangeException();
+                    throw new ArgumentOutOfRangeException(nameof(Status), Status, "Unknown status value.");
             }
         }
         

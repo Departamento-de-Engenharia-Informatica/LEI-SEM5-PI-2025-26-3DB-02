@@ -171,6 +171,15 @@ Configure `launchSettings.json` (or Rider / VS profile):
 ## 6. 🧪 To run the Tests:
 
 ```bash
+dotnet test Tests\Tests.csproj
+````
+
+```bash
+dotnet test APBAPortManagementAPI.sln
+````
+
+```bash
+cd Tests
 dotnet test
 ````
 

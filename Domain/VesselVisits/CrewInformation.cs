@@ -56,8 +56,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             if (crewMembersNumber < 0f)
                 throw new ArgumentException("Crew members number must be >= 0.", nameof(crewMembersNumber));
 
-            if (crewMembers == null)
-                throw new ArgumentNullException(nameof(crewMembers));
+            ArgumentNullException.ThrowIfNull(crewMembers);
 
             if (crewMembers.Any(m => m == null))
                 throw new ArgumentException("CrewMembers cannot contain null entries.", nameof(crewMembers));

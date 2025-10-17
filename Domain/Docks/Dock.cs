@@ -181,7 +181,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
             if (resources.Any(r => r is null))
                 throw new ArgumentException("Resources cannot contain nulls.", nameof(resources));
 
-            if (resources.GroupBy(r => r.Id).Any(g => g.Count() > 1))
+            if (resources.GroupBy(r => r.Type).Any(g => g.Count() > 1))
                 throw new ArgumentException("Duplicate resource IDs are not allowed.", nameof(resources));
 
             Resources.Clear();

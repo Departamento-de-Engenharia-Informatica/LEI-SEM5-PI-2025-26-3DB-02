@@ -53,6 +53,11 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
             });
 
             // ---------------- Vessels (Owned Collection) ----------------
+            builder.HasMany(org => org.Vessels)
+                .WithOne()
+                .HasForeignKey("ShippingAgentOrgId");
+            
+            /*
             builder.OwnsMany(org => org.Vessels, v =>
             {
                 v.ToTable("ShippingAgentOrgVessels");
@@ -85,6 +90,7 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
                     .HasForeignKey("VesselTypeId")
                     .IsRequired();
             });
+            */
 
             // ---------------- ShippingAgentReps (Owned Collection) ----------------
             builder.OwnsMany(org => org.ShippingAgentReps, rep =>

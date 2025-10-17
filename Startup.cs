@@ -1,3 +1,4 @@
+using System.Data.Common;
 using APBA_PortManagementAPI.Bootstrap;
 using APBA_PortManagementAPI.Bootstrap.Shared;
 using APBA_PortManagementAPI.Domain.Docks;
@@ -84,16 +85,34 @@ namespace APBA_PortManagementAPI
         /// <param name="services">The dependency injection container where services are registered.</param>
         public void ConfigureServices(IServiceCollection services)
         {
-            var connectionString = Configuration.GetConnectionString("UserContext");
-            var serverVersion = new MySqlServerVersion(new Version(8,0,39));
+            var provider = Configuration["EFCore:Provider"] ?? "MySql";
 
-            // Configure EF Core with MySQL and strongly-typed ID support
-            services.AddDbContext<APBA_PortManagementDbContext>(opt =>
-                opt.UseMySql(connectionString, serverVersion)   
-                    .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+            if (string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase))
+            {
+                // Configure EF Core with SQLite and strongly-typed ID support for the Test Module
+                services.AddDbContext<APBA_PortManagementDbContext>((sp, opt) =>
+                {
+                    var conn = sp.GetRequiredService<DbConnection>();
+                    opt.UseSqlite(conn)
+                        .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>();
+                });
+            }
+            else
+            {
+                var connectionString = Configuration.GetConnectionString("UserContext");
+                var serverVersion = new MySqlServerVersion(new Version(8, 0, 39));
+
+                // Configure EF Core with MySQL and strongly-typed ID support for the respective Program
+                services.AddDbContext<APBA_PortManagementDbContext>(opt =>
+                    opt.UseMySql(connectionString, serverVersion)
+                        .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+            }
 
             // Register domain services and repositories
             ConfigureMyServices(services);
+
+            // Register Authorization services
+            services.AddAuthorization();
 
             // Register controllers (MVC endpoints)
             services.AddControllers();
@@ -134,7 +153,7 @@ namespace APBA_PortManagementAPI
 
             // Enables the built-in authorization middleware
             app.UseAuthorization();
-            
+
             // Generates the Swagger JSON specification dynamically at runtime
             app.UseSwagger();
             app.UseSwaggerUI(options =>
@@ -175,7 +194,7 @@ namespace APBA_PortManagementAPI
             var rootTarget = defaultUi.Equals("docs", StringComparison.OrdinalIgnoreCase)
                 ? $"/{ReDocRoutePrefix}"
                 : $"/{SwaggerRoutePrefix}";
-            
+
             // Endpoint configuration
             app.UseEndpoints(endpoints =>
             {
@@ -207,31 +226,31 @@ namespace APBA_PortManagementAPI
             // Vessel Type services
             services.AddTransient<IVesselTypeRepository, VesselTypeRepository>();
             services.AddTransient<VesselTypeService>();
-            
+
             // Vessel Visit services
             services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
             services.AddTransient<VesselVisitService>();
-            
+
             // Storage Area services
             services.AddTransient<IStorageAreaRepository, StorageAreaRepository>();
             services.AddTransient<StorageAreaService>();
-            
+
             // Dock services
             services.AddTransient<IDockRepository, DockRepository>();
             services.AddTransient<DockService>();
-            
+
             // Qualification services
             services.AddTransient<IQualificationRepository, QualificationRepository>();
             services.AddTransient<QualificationService>();
-            
+
             // Resource services
             services.AddTransient<IResourceRepository, ResourceRepository>();
-            services.AddTransient<ResourceService>();  
-            
+            services.AddTransient<ResourceService>();
+
             // Resource services
             services.AddTransient<IOperationalStaffRepository, OperationalStaffRepository>();
-            services.AddTransient<OperationalStaffRepository>(); 
-            
+            services.AddTransient<OperationalStaffService>();
+
             // Bootstrap
             services.AddScoped<BootstrapOrchestrator>();
             services.AddScoped<IDataBootstrapper, VesselTypeBootstrap>();
