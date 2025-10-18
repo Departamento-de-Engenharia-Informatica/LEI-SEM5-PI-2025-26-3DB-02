@@ -3,6 +3,7 @@ using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.Resources;
+using System.Linq;
 
 namespace APBA_PortManagementAPI.Domain.Docks
 {
@@ -13,37 +14,22 @@ namespace APBA_PortManagementAPI.Domain.Docks
     /// </summary>
     public sealed class Dock : IAggregateRoot<StringId<Dock>>
     {
-        /// <summary>Aggregate identifier.</summary>
         public StringId<Dock> Id { get; private set; }
-
-        /// <summary>Human-readable dock name (e.g., "Main Berth").</summary>
         public Name Name { get; private set; }
-
-        /// <summary>Dock length in meters.</summary>
         public float LengthM { get; private set; }
-
-        /// <summary>Water depth at the berth (meters).</summary>
         public float DepthM { get; private set; }
-
-        /// <summary>Maximum allowed draft for vessels (meters).</summary>
         public float MaxDraftM { get; private set; }
-
-        /// <summary>Physical location inside the port (e.g., terminal + berth).</summary>
         public Location Location { get; private set; }
-
-        /// <summary>Current operational availability of the dock.</summary>
         public AvailabilityType Availability { get; private set; }
-
-        /// <summary>A single period during which the dock is unavailable (e.g., maintenance, downtime).</summary>
         public UnavailabilityWindow? UnavailabilityWindow { get; private set; }
 
         /// <summary>
         /// Backing field for resources available at this dock (e.g., cranes, trucks).
-        /// This is a field so EF Core can map it as a field-backed navigation in many-to-many.
         /// </summary>
-        public readonly List<Resource> Resources = new();
+        public readonly List<Resource> _resources = new();
 
-        /// <summary>Vessel types that are allowed to dock here.</summary>
+        public IReadOnlyCollection<Resource> Resources => _resources.AsReadOnly();
+
         public List<VesselType> AllowedVesselTypes = new();
 
         /// <summary>
@@ -66,10 +52,9 @@ namespace APBA_PortManagementAPI.Domain.Docks
         }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="Dock"/> class.
-        /// Required by EF Core for ORM purposes.
+        /// Parameterless constructor required by EF Core.
         /// </summary>
-        public Dock() { } // For ORM
+        public Dock() { }
 
         /// <summary>
         /// Creates a new dock with explicit availability.
@@ -87,19 +72,23 @@ namespace APBA_PortManagementAPI.Domain.Docks
             SetAvailability(availability);
         }
 
-        // ----------------- Mutations -----------------
-
-        /// <summary>Updates the dock name.</summary>
+        /// <summary>
+        /// Updates the dock name.
+        /// </summary>
         public void UpdateName(Name newName)
         {
             Name = newName ?? throw new ArgumentNullException(nameof(newName));
         }
 
-        /// <summary>Updates dimensions and constraints in meters.</summary>
+        /// <summary>
+        /// Updates dock dimensions and constraints in meters.
+        /// </summary>
         public void UpdateDimensions(float lengthM, float depthM, float maxDraftM)
             => SetDimensions(lengthM, depthM, maxDraftM);
 
-        /// <summary>Updates the location.</summary>
+        /// <summary>
+        /// Updates the dock location.
+        /// </summary>
         public void UpdateLocation(Location newLocation)
         {
             Location = newLocation ?? throw new ArgumentNullException(nameof(newLocation));
@@ -137,8 +126,9 @@ namespace APBA_PortManagementAPI.Domain.Docks
             UnavailabilityWindow = window;
         }
 
-        // ----------------- Vessel type management (unchanged) -----------------
-
+        /// <summary>
+        /// Adds a vessel type to the allowed list if not already present.
+        /// </summary>
         public void AddAllowedVesselType(VesselType type)
         {
             ArgumentNullException.ThrowIfNull(type);
@@ -146,12 +136,18 @@ namespace APBA_PortManagementAPI.Domain.Docks
             AllowedVesselTypes.Add(type);
         }
 
+        /// <summary>
+        /// Removes a vessel type from the allowed list.
+        /// </summary>
         public void RemoveAllowedVesselType(VesselType type)
         {
             if (type is null) return;
             AllowedVesselTypes.RemoveAll(t => t.Id.Equals(type.Id));
         }
 
+        /// <summary>
+        /// Replaces the entire list of allowed vessel types with unique entries.
+        /// </summary>
         public void ReplaceAllowedVesselTypes(List<VesselType> types)
         {
             ArgumentNullException.ThrowIfNull(types);
@@ -163,16 +159,17 @@ namespace APBA_PortManagementAPI.Domain.Docks
             AllowedVesselTypes.AddRange(types.DistinctBy(t => t.Id));
         }
 
+        /// <summary>
+        /// Checks whether a given vessel type can be accommodated.
+        /// </summary>
         public bool CanAccommodate(VesselType type)
         {
             ArgumentNullException.ThrowIfNull(type);
             return AllowedVesselTypes.Any(t => t.Id == type.Id);
         }
 
-        // ----------------- Resource management (updated) -----------------
-
         /// <summary>
-        /// Replaces the entire resource list with existing Resource entities (no duplicates by ID).
+        /// Replaces the entire resource list with existing Resource entities (no duplicates by Id).
         /// </summary>
         public void ReplaceResources(List<Resource> resources)
         {
@@ -181,11 +178,11 @@ namespace APBA_PortManagementAPI.Domain.Docks
             if (resources.Any(r => r is null))
                 throw new ArgumentException("Resources cannot contain nulls.", nameof(resources));
 
-            if (resources.GroupBy(r => r.Type).Any(g => g.Count() > 1))
+            if (resources.GroupBy(r => r.Id).Any(g => g.Count() > 1))
                 throw new ArgumentException("Duplicate resource IDs are not allowed.", nameof(resources));
 
-            Resources.Clear();
-            Resources.AddRange(resources.DistinctBy(r => r.Id));
+            _resources.Clear();
+            _resources.AddRange(resources.DistinctBy(r => r.Id));
         }
 
         /// <summary>
@@ -194,21 +191,21 @@ namespace APBA_PortManagementAPI.Domain.Docks
         public void AddResource(Resource resource)
         {
             ArgumentNullException.ThrowIfNull(resource);
-            if (Resources.Any(r => r.Id.Equals(resource.Id))) return;
-            Resources.Add(resource);
+            if (_resources.Any(r => r.Id.Equals(resource.Id))) return;
+            _resources.Add(resource);
         }
 
         /// <summary>
-        /// Removes resources by type (no-op if not found).
+        /// Removes all resources of a specific ResourceType.
         /// </summary>
-        public void RemoveResource(string type)
+        public void RemoveResource(ResourceType type)
         {
-            if (string.IsNullOrWhiteSpace(type)) return;
-            Resources.RemoveAll(r => r.Type == type);
+            _resources.RemoveAll(r => r.ResourceType == type);
         }
 
-        // ----------------- Internals -----------------
-
+        /// <summary>
+        /// Internal helper for validating and setting dock dimensions.
+        /// </summary>
         private void SetDimensions(float lengthM, float depthM, float maxDraftM)
         {
             if (lengthM <= 0) throw new ArgumentException("Length must be positive.", nameof(lengthM));
@@ -222,6 +219,9 @@ namespace APBA_PortManagementAPI.Domain.Docks
             MaxDraftM = maxDraftM;
         }
 
+        /// <summary>
+        /// Returns a string representation of the dock with its key properties.
+        /// </summary>
         public override string ToString()
             => $"{Id.AsString()} - {Name} [{Availability}] | {LengthM}m x {DepthM}m depth, max draft {MaxDraftM}m @ {Location} " +
                $"{(UnavailabilityWindow != null ? $"| Unavailable: {UnavailabilityWindow}" : "")}";

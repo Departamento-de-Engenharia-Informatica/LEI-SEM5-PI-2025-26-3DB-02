@@ -12,7 +12,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
 {
     public class DockTests
     {
-
         [Fact(DisplayName = "Creates a Dock with valid parameters and default Active availability")]
         public void Ctor_WithValidData_CreatesInstance()
         {
@@ -127,8 +126,8 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             dock.SetAvailability(AvailabilityType.Unavailable);
-            dock.SetUnavailabilityWindow(new UnavailabilityWindow(DateTime.Today, DateTime.Today.AddDays(2), 
-                "We need to test the program", UnavailabilityKind.Other));
+            dock.SetUnavailabilityWindow(new UnavailabilityWindow(
+                DateTime.Today, DateTime.Today.AddDays(2), "We need to test the program", UnavailabilityKind.Other));
 
             dock.SetAvailability(AvailabilityType.Active);
 
@@ -141,8 +140,8 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             dock.SetAvailability(AvailabilityType.Unavailable);
-            var window = new UnavailabilityWindow(DateTime.Today, DateTime.Today.AddDays(1), 
-                "We need to test the program", UnavailabilityKind.Other);
+            var window = new UnavailabilityWindow(
+                DateTime.Today, DateTime.Today.AddDays(1), "We need to test the program", UnavailabilityKind.Other);
 
             dock.SetUnavailabilityWindow(window);
 
@@ -154,8 +153,8 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             dock.SetAvailability(AvailabilityType.Active);
-            var window = new UnavailabilityWindow(DateTime.Today, DateTime.Today.AddDays(2), 
-                "We need to test the program", UnavailabilityKind.Other);
+            var window = new UnavailabilityWindow(
+                DateTime.Today, DateTime.Today.AddDays(2), "We need to test the program", UnavailabilityKind.Other);
 
             var ex = Assert.Throws<InvalidOperationException>(() => dock.SetUnavailabilityWindow(window));
             Assert.Contains("Cannot set an unavailability window", ex.Message);
@@ -236,11 +235,13 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
             Assert.False(dock.CanAccommodate(vt));
         }
 
+        // -------- Resources (atualizados para o novo modelo) --------
+
         [Fact(DisplayName = "Adds a new Resource if not already present")]
         public void AddResource_AddsUnique()
         {
             var dock = CreateDock();
-            var res = new Resource("Crane", 2);
+            var res = CreateResource(ResourceType.STS_Crane, name: "Crane #1");
 
             dock.AddResource(res);
 
@@ -252,7 +253,8 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void AddResource_Duplicate_NoEffect()
         {
             var dock = CreateDock();
-            var res = new Resource("Crane", 2);
+
+            var res = CreateResource(ResourceType.STS_Crane, id: "RES-1", name: "Crane #1");
             dock.AddResource(res);
             dock.AddResource(res);
 
@@ -263,8 +265,8 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void ReplaceResources_ReplacesSuccessfully()
         {
             var dock = CreateDock();
-            var res1 = new Resource("Crane", 2);
-            var res2 = new Resource("Truck", 4);
+            var res1 = CreateResource(ResourceType.STS_Crane, name: "Crane #1");
+            var res2 = CreateResource(ResourceType.Truck,    name: "Truck #1");
 
             dock.ReplaceResources(new List<Resource> { res1, res2 });
 
@@ -275,7 +277,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void ReplaceResources_NullElement_Throws()
         {
             var dock = CreateDock();
-            var res1 = new Resource("Crane", 2);
+            var res1 = CreateResource(ResourceType.STS_Crane, name: "Crane #1");
             var resList = new List<Resource?> { res1, null! };
 
             var ex = Assert.Throws<ArgumentException>(() => dock.ReplaceResources(resList!));
@@ -286,8 +288,12 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void ReplaceResources_Duplicates_Throws()
         {
             var dock = CreateDock();
-            var res1 = new Resource("Crane", 2);
-            var res2 = new Resource("Crane", 3);
+
+            // dois resources com o MESMO Id para forçar duplicado
+            var sameId = "RES-X";
+            var res1 = CreateResource(ResourceType.STS_Crane, id: sameId, name: "Crane #1");
+            var res2 = CreateResource(ResourceType.Truck,    id: sameId, name: "Truck #1");
+
             var list = new List<Resource> { res1, res2 };
 
             var ex = Assert.Throws<ArgumentException>(() => dock.ReplaceResources(list));
@@ -298,10 +304,11 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void RemoveResource_ByType_Removes()
         {
             var dock = CreateDock();
-            var res = new Resource("Crane", 2);
+            var res = CreateResource(ResourceType.STS_Crane, name: "Crane #1");
             dock.AddResource(res);
 
-            dock.RemoveResource("Crane");
+            // requer Dock.RemoveResource(ResourceType)
+            dock.RemoveResource(ResourceType.STS_Crane);
 
             Assert.Empty(dock.Resources);
         }
@@ -321,12 +328,32 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
 
         private static Dock CreateDock()
             => new(new StringId<Dock>("Dock1"),
-                        new Name("Main Dock"),
-                        300, 15, 10,
-                        new Location("Terminal A", "North"));
+                   new Name("Main Dock"),
+                   300, 15, 10,
+                   new Location("Terminal A", "North"));
 
         private static VesselType CreateVesselType(string name)
             => new(new Name($"{name} Vessel"), $"{name} Description",
-                              new VesselDimension(100, 20, 30), new TeuCapacity(2000));
+                   new VesselDimension(100, 20, 30), new TeuCapacity(2000));
+
+        /// <summary>
+        /// Helper para criar Resource alinhado com o novo modelo.
+        /// </summary>
+        private static Resource CreateResource(
+            ResourceType type = ResourceType.STS_Crane,
+            string? id = null,
+            string? name = null,
+            AvailabilityType availability = AvailabilityType.Active,
+            bool active = true)
+        {
+            return new Resource(
+                id: id ?? Guid.NewGuid().ToString("N"),
+                name: new Name(name ?? "Resource"),
+                resourceType: type,
+                setup: null,
+                capacity: null,
+                availabilityType: availability,
+                active: active);
+        }
     }
 }

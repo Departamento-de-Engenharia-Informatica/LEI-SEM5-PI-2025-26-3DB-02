@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Metadata; // ⬅ necessário para FindSkipNavigation / SetField
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
@@ -13,13 +14,6 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
     /// </summary>
     internal class DockEntityTypeConfiguration : IEntityTypeConfiguration<Dock>
     {
-        /// <summary>
-        /// Configures the <see cref="Dock"/> entity, including primary key, value objects,
-        /// owned collections, and relationships.
-        /// </summary>
-        /// <param name="builder">
-        /// The <see cref="EntityTypeBuilder{TEntity}"/> used to configure the dock entity.
-        /// </param>
         public void Configure(EntityTypeBuilder<Dock> builder)
         {
             // -------- Primary Key --------
@@ -64,8 +58,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
             });
 
             builder.ToTable("Docks");
-            
-            // Dock <-> Resource 
+
+            // -------- Many-to-many: Dock <-> Resource --------
             builder
                 .HasMany(d => d.Resources)
                 .WithMany()
@@ -101,15 +95,16 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
 
                         j.HasKey("DockId", "ResourceId");
                     });
-            
-            var resSkipNav = builder.Metadata.FindSkipNavigation(nameof(Dock.Resources));
-            if (resSkipNav != null)
+
+            // 👉 Corrige o backing field da navegação Resources
+            var skipNav = builder.Metadata.FindSkipNavigation(nameof(Dock.Resources));
+            if (skipNav != null)
             {
-                resSkipNav.SetField("Resources");
-                resSkipNav.SetPropertyAccessMode(PropertyAccessMode.Field);
+                skipNav.SetField("_resources"); // era "Resources" — errado
+                skipNav.SetPropertyAccessMode(PropertyAccessMode.Field);
             }
 
-            // Dock <-> VesselType
+            // -------- Many-to-many: Dock <-> VesselType --------
             builder
                 .HasMany(d => d.AllowedVesselTypes)
                 .WithMany()
