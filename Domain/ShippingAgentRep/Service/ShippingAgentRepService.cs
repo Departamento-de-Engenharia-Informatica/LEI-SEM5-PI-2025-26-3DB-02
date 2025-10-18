@@ -60,6 +60,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
 
             await _repRepository.AddAsync(rep);
             await _unitOfWork.CommitAsync();
+            org.AgentReps.Add(rep);
 
             return rep.ToDto();
         }
@@ -79,7 +80,8 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
         {
             var rep = await _repRepository.GetByIdAsync(id);
             if (rep == null) return null;
-
+            var org = await _orgRepository.GetByIdAsync(rep.Org.Id);
+            org.AgentReps.Remove(rep);
             _repRepository.RemoveRep(rep);
             await _unitOfWork.CommitAsync();
 

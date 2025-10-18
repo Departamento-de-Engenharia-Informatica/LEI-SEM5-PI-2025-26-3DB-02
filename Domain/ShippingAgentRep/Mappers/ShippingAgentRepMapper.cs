@@ -81,8 +81,10 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
                     var org = await orgRepository.GetByIdAsync(dto.Org.TaxNumber);
                     if (org is null)
                         throw new InvalidOperationException($"Organization '{dto.Org.TaxNumber}' not found.");
+                    rep.Org.AgentReps.Remove(rep);
                     rep.GetType().GetProperty(nameof(rep.Org))!
                         .SetValue(rep, org);
+                    rep.Org.AgentReps.Add(rep);
                 }
 
                 if (dto.ScalingRequest != null)
