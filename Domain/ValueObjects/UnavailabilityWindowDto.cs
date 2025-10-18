@@ -3,7 +3,8 @@ using APBA_PortManagementAPI.Domain.Enums;
 namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
     /// <summary>
-    /// Data Transfer Object (DTO) for the UnavailabilityWindow value object.
+    /// Data Transfer Object (DTO) for the <see cref="UnavailabilityWindow"/> value object.
+    /// Used to transfer unavailability data between layers.
     /// </summary>
     public class UnavailabilityWindowDto
     {
@@ -20,24 +21,23 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Description or reason for the unavailability.
         /// </summary>
-        public string Reason { get; set; }
+        public string Reason { get; set; } = string.Empty;
 
         /// <summary>
         /// Type of unavailability (e.g., Maintenance, Weather, Schedule).
+        /// Optional: defaults to <see cref="UnavailabilityKind.Other"/>.
         /// </summary>
-        public UnavailabilityKind Kind { get; set; }
-        
-        /// Private constructor for EF Core
-        public UnavailabilityWindowDto() : base() { }
-        
+        public UnavailabilityKind Kind { get; set; } = UnavailabilityKind.Other;
+
+        /// <summary>
+        /// Parameterless constructor for EF Core or serialization.
+        /// </summary>
+        public UnavailabilityWindowDto() { }
+
         /// <summary>
         /// Initializes a new instance of the <see cref="UnavailabilityWindowDto"/> class.
         /// </summary>
-        /// <param name="start"></param>
-        /// <param name="end"></param>
-        /// <param name="reason"></param>
-        /// <param name="kind"></param>
-        public UnavailabilityWindowDto(DateTime start, DateTime end, string reason, UnavailabilityKind kind)
+        public UnavailabilityWindowDto(DateTime start, DateTime end, string reason, UnavailabilityKind kind = UnavailabilityKind.Other)
         {
             Start = start;
             End = end;
@@ -49,9 +49,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// Converts this DTO into a domain value object.
         /// </summary>
         public UnavailabilityWindow ToValueObject()
-        {
-            return new UnavailabilityWindow(Start, End, Reason, Kind);
-        }
+            => new UnavailabilityWindow(Start, End, Reason, Kind);
 
         /// <summary>
         /// Creates a DTO from a domain value object.
@@ -60,27 +58,12 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         {
             ArgumentNullException.ThrowIfNull(window);
 
-            // Use reflection or a public accessor if available
-            // Since UnavailabilityWindow has private props, use ToString() parsing fallback if needed
-            // Ideally, add public getters in your VO for Start/End/Reason/Kind.
-
             return new UnavailabilityWindowDto(
-                GetPrivateValue<DateTime>(window, "Start"),
-                GetPrivateValue<DateTime>(window, "End"),
-                GetPrivateValue<string>(window, "Reason"),
-                GetPrivateValue<UnavailabilityKind>(window, "Kind")
+                window.Start,
+                window.End,
+                window.Reason,
+                window.Kind
             );
-        }
-
-        /// <summary>
-        /// Helper method to read private properties via reflection.
-        /// </summary>
-        private static T GetPrivateValue<T>(object obj, string propertyName)
-        {
-            var prop = obj.GetType().GetProperty(propertyName, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (prop == null)
-                throw new InvalidOperationException($"Property '{propertyName}' not found on type '{obj.GetType().Name}'.");
-            return (T)prop.GetValue(obj)!;
         }
     }
 }

@@ -4,19 +4,19 @@ using APBA_PortManagementAPI.Domain.Enums;
 namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
     /// <summary>
-    /// Represents a time window during which a resource is unavailable.
+    /// Represents a time window during which an entity (e.g., Resource or Dock) is unavailable.
     /// - Value Object (immutable, equality by value)
-    /// - Includes start and end time, reason, and unavailability type
+    /// - Includes start and end time, reason, and optionally a kind of unavailability.
     /// </summary>
     public sealed class UnavailabilityWindow : IValueObject, IEquatable<UnavailabilityWindow>
     {
         /// <summary>
-        /// Start date and time of the unavailability.
+        /// Start date and time of the unavailability (UTC).
         /// </summary>
         public DateTime Start { get; }
 
         /// <summary>
-        /// End date and time of the unavailability.
+        /// End date and time of the unavailability (UTC).
         /// </summary>
         public DateTime End { get; }
 
@@ -27,18 +27,19 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
 
         /// <summary>
         /// Type of unavailability (e.g., Maintenance, Weather, Schedule).
+        /// Optional for resources that only use availability state.
         /// </summary>
         public UnavailabilityKind Kind { get; }
 
         /// <summary>
-        /// Creates a new unavailability window with validation.
+        /// Creates a new <see cref="UnavailabilityWindow"/> with all fields specified.
         /// </summary>
-        /// <param name="start">Start date and time.</param>
-        /// <param name="end">End date and time (must be after start).</param>
-        /// <param name="reason">Reason for unavailability (required).</param>
-        /// <param name="kind">Type of unavailability.</param>
-        /// <exception cref="ArgumentException">Thrown if parameters are invalid.</exception>
-        public UnavailabilityWindow(DateTime start, DateTime end, string reason, UnavailabilityKind kind)
+        /// <param name="start">Start date and time (UTC).</param>
+        /// <param name="end">End date and time (UTC) — must be after <paramref name="start"/>.</param>
+        /// <param name="reason">Reason for the unavailability (required).</param>
+        /// <param name="kind">Type of unavailability (default: Other).</param>
+        /// <exception cref="ArgumentException">Thrown if any parameter is invalid.</exception>
+        public UnavailabilityWindow(DateTime start, DateTime end, string reason, UnavailabilityKind kind = UnavailabilityKind.Other)
         {
             if (end <= start)
                 throw new ArgumentException("End must be after start.", nameof(end));
@@ -50,6 +51,18 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
             End = end;
             Reason = reason.Trim();
             Kind = kind;
+        }
+
+        /// <summary>
+        /// Convenience constructor for cases where <see cref="Kind"/> is not relevant.
+        /// Defaults to <see cref="UnavailabilityKind.Other"/>.
+        /// </summary>
+        /// <param name="start">Start date and time (UTC).</param>
+        /// <param name="end">End date and time (UTC).</param>
+        /// <param name="reason">Reason for the unavailability.</param>
+        public UnavailabilityWindow(DateTime start, DateTime end, string reason)
+            : this(start, end, reason, UnavailabilityKind.Other)
+        {
         }
 
         /// <summary>
@@ -67,12 +80,10 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// Checks equality with another value object.
         /// </summary>
         public bool Equals(IValueObject? other)
-        {
-            return other is UnavailabilityWindow o && Equals(o);
-        }
+            => other is UnavailabilityWindow o && Equals(o);
 
         /// <summary>
-        /// Checks equality with another UnavailabilityWindow instance.
+        /// Checks equality with another <see cref="UnavailabilityWindow"/> instance.
         /// </summary>
         public bool Equals(UnavailabilityWindow? other)
         {
@@ -107,17 +118,20 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Equality operator (==).
         /// </summary>
-        public static bool operator ==(UnavailabilityWindow? left, UnavailabilityWindow? right) => Equals(left, right);
+        public static bool operator ==(UnavailabilityWindow? left, UnavailabilityWindow? right)
+            => Equals(left, right);
 
         /// <summary>
         /// Inequality operator (!=).
         /// </summary>
-        public static bool operator !=(UnavailabilityWindow? left, UnavailabilityWindow? right) => !Equals(left, right);
+        public static bool operator !=(UnavailabilityWindow? left, UnavailabilityWindow? right)
+            => !Equals(left, right);
 
         /// <summary>
         /// Returns a readable summary of the unavailability window.
         /// Format: "Start - End : Reason (Kind)".
         /// </summary>
-        public override string ToString() => $"{Start:u} - {End:u} : {Reason} ({Kind})";
+        public override string ToString()
+            => $"{Start:u} - {End:u} : {Reason} ({Kind})";
     }
 }
