@@ -235,13 +235,13 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
             Assert.False(dock.CanAccommodate(vt));
         }
 
-        // -------- Resources (atualizados para o novo modelo) --------
+        // -------- Resources --------
 
         [Fact(DisplayName = "Adds a new Resource if not already present")]
         public void AddResource_AddsUnique()
         {
             var dock = CreateDock();
-            var res = CreateResource(ResourceType.STS_Crane, name: "Crane #1");
+            var res = CreateResource(name: "Crane 1");
 
             dock.AddResource(res);
 
@@ -254,7 +254,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
 
-            var res = CreateResource(ResourceType.STS_Crane, id: "RES-1", name: "Crane #1");
+            var res = CreateResource(id: "RES-1", name: "Crane 1");
             dock.AddResource(res);
             dock.AddResource(res);
 
@@ -265,10 +265,10 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void ReplaceResources_ReplacesSuccessfully()
         {
             var dock = CreateDock();
-            var res1 = CreateResource(ResourceType.STS_Crane, name: "Crane #1");
-            var res2 = CreateResource(ResourceType.Truck,    name: "Truck #1");
+            var res1 = CreateResource(name: "Crane 1");
+            var res2 = CreateResource(ResourceType.Truck,    name: "Truck 1");
 
-            dock.ReplaceResources(new List<Resource> { res1, res2 });
+            dock.ReplaceResources([res1, res2]);
 
             Assert.Equal(2, dock.Resources.Count);
         }
@@ -277,7 +277,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void ReplaceResources_NullElement_Throws()
         {
             var dock = CreateDock();
-            var res1 = CreateResource(ResourceType.STS_Crane, name: "Crane #1");
+            var res1 = CreateResource(name: "Crane 1");
             var resList = new List<Resource?> { res1, null! };
 
             var ex = Assert.Throws<ArgumentException>(() => dock.ReplaceResources(resList!));
@@ -288,11 +288,10 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void ReplaceResources_Duplicates_Throws()
         {
             var dock = CreateDock();
-
-            // dois resources com o MESMO Id para forçar duplicado
+            
             var sameId = "RES-X";
-            var res1 = CreateResource(ResourceType.STS_Crane, id: sameId, name: "Crane #1");
-            var res2 = CreateResource(ResourceType.Truck,    id: sameId, name: "Truck #1");
+            var res1 = CreateResource(id: sameId, name: "Crane 1");
+            var res2 = CreateResource(ResourceType.Truck,    id: sameId, name: "Truck 1");
 
             var list = new List<Resource> { res1, res2 };
 
@@ -304,10 +303,9 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void RemoveResource_ByType_Removes()
         {
             var dock = CreateDock();
-            var res = CreateResource(ResourceType.STS_Crane, name: "Crane #1");
+            var res = CreateResource(name: "Crane 1");
             dock.AddResource(res);
-
-            // requer Dock.RemoveResource(ResourceType)
+            
             dock.RemoveResource(ResourceType.STS_Crane);
 
             Assert.Empty(dock.Resources);
@@ -335,10 +333,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         private static VesselType CreateVesselType(string name)
             => new(new Name($"{name} Vessel"), $"{name} Description",
                    new VesselDimension(100, 20, 30), new TeuCapacity(2000));
-
-        /// <summary>
-        /// Helper para criar Resource alinhado com o novo modelo.
-        /// </summary>
+        
         private static Resource CreateResource(
             ResourceType type = ResourceType.STS_Crane,
             string? id = null,

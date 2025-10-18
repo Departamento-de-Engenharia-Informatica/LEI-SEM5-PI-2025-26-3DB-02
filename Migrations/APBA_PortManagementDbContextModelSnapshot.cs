@@ -159,17 +159,32 @@ namespace APBA_PortManagementAPI.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("varchar(255)");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
+                    b.Property<bool>("Active")
+                        .HasColumnType("tinyint(1)");
 
-                    b.Property<string>("Type")
+                    b.Property<string>("AvailabilityType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("Name");
+
+                    b.Property<string>("ResourceType")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Type");
+                    b.HasIndex("Active");
+
+                    b.HasIndex("AvailabilityType");
+
+                    b.HasIndex("ResourceType");
 
                     b.ToTable("Resources", (string)null);
                 });
@@ -716,6 +731,89 @@ namespace APBA_PortManagementAPI.Migrations
                     b.Navigation("Shifts");
 
                     b.Navigation("UnavailabilityWindows");
+                });
+
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.Resources.Resource", b =>
+                {
+                    b.OwnsOne("APBA_PortManagementAPI.Domain.Resources.OperationalCapacity", "Capacity", b1 =>
+                        {
+                            b1.Property<string>("ResourceId")
+                                .HasColumnType("varchar(255)");
+
+                            b1.Property<float?>("AvgSpeedKmPerHour")
+                                .HasColumnType("float")
+                                .HasColumnName("Cap_AvgSpeedKmPerHour");
+
+                            b1.Property<float?>("ContainersPerHour")
+                                .HasColumnType("float")
+                                .HasColumnName("Cap_ContainersPerHour");
+
+                            b1.Property<float?>("ContainersPerTrip")
+                                .HasColumnType("float")
+                                .HasColumnName("Cap_ContainersPerTrip");
+
+                            b1.HasKey("ResourceId");
+
+                            b1.ToTable("Resources");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ResourceId");
+                        });
+
+                    b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.UnavailabilityWindow", "Unavailability", b1 =>
+                        {
+                            b1.Property<string>("ResourceId")
+                                .HasColumnType("varchar(255)");
+
+                            b1.Property<DateTime>("End")
+                                .HasColumnType("datetime(6)")
+                                .HasColumnName("Unavail_EndUtc");
+
+                            b1.Property<string>("Reason")
+                                .IsRequired()
+                                .HasMaxLength(250)
+                                .HasColumnType("varchar(250)")
+                                .HasColumnName("Unavail_Reason");
+
+                            b1.Property<DateTime>("Start")
+                                .HasColumnType("datetime(6)")
+                                .HasColumnName("Unavail_StartUtc");
+
+                            b1.HasKey("ResourceId");
+
+                            b1.ToTable("Resources");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ResourceId");
+                        });
+
+                    b.OwnsOne("APBA_PortManagementAPI.Domain.Resources.SetupTime", "Setup", b1 =>
+                        {
+                            b1.Property<string>("ResourceId")
+                                .HasColumnType("varchar(255)");
+
+                            b1.Property<string>("Description")
+                                .HasMaxLength(250)
+                                .HasColumnType("varchar(250)")
+                                .HasColumnName("Setup_Description");
+
+                            b1.Property<int>("Minutes")
+                                .HasColumnType("int")
+                                .HasColumnName("Setup_Minutes");
+
+                            b1.HasKey("ResourceId");
+
+                            b1.ToTable("Resources");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ResourceId");
+                        });
+
+                    b.Navigation("Capacity");
+
+                    b.Navigation("Setup");
+
+                    b.Navigation("Unavailability");
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", b =>

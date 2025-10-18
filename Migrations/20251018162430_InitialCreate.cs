@@ -108,9 +108,23 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     Id = table.Column<string>(type: "varchar(255)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Type = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
+                    Name = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Quantity = table.Column<int>(type: "int", nullable: false)
+                    Active = table.Column<bool>(type: "tinyint(1)", nullable: false),
+                    AvailabilityType = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    ResourceType = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Setup_Minutes = table.Column<int>(type: "int", nullable: true),
+                    Setup_Description = table.Column<string>(type: "varchar(250)", maxLength: 250, nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Cap_ContainersPerHour = table.Column<float>(type: "float", nullable: true),
+                    Cap_ContainersPerTrip = table.Column<float>(type: "float", nullable: true),
+                    Cap_AvgSpeedKmPerHour = table.Column<float>(type: "float", nullable: true),
+                    Unavail_StartUtc = table.Column<DateTime>(type: "datetime(6)", nullable: true),
+                    Unavail_EndUtc = table.Column<DateTime>(type: "datetime(6)", nullable: true),
+                    Unavail_Reason = table.Column<string>(type: "varchar(250)", maxLength: 250, nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
                 {
@@ -631,9 +645,19 @@ namespace APBA_PortManagementAPI.Migrations
                 column: "Description");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Resources_Type",
+                name: "IX_Resources_Active",
                 table: "Resources",
-                column: "Type");
+                column: "Active");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Resources_AvailabilityType",
+                table: "Resources",
+                column: "AvailabilityType");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Resources_ResourceType",
+                table: "Resources",
+                column: "ResourceType");
 
             migrationBuilder.CreateIndex(
                 name: "IX_SecurityOfficers_VesselVisitId",

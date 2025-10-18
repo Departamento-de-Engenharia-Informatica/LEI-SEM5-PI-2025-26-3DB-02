@@ -95,12 +95,11 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
 
                         j.HasKey("DockId", "ResourceId");
                     });
-
-            // 👉 Corrige o backing field da navegação Resources
+            
             var skipNav = builder.Metadata.FindSkipNavigation(nameof(Dock.Resources));
             if (skipNav != null)
             {
-                skipNav.SetField("_resources"); // era "Resources" — errado
+                skipNav.SetField("_resources");
                 skipNav.SetPropertyAccessMode(PropertyAccessMode.Field);
             }
 
