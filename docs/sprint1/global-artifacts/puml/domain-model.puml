@@ -42,52 +42,49 @@ package "Vessel Type Aggregate" {
 
 package "Shipping Agent Aggregate" {
 
-    class Address <<value object>> {
-        +street : String
-        +city : String
-        +postalCode : String
-        +country : String
-    }
+  
 
     class ShippingAgentOrg <<entity>> {
         -id: TaxNumber
         +legalName: Name
         +alternativeName: Name
     }
-
-    class ShippingAgentRepresentative <<entity>> {
+  class TaxNumber <<value object>> {
+        +number : String
+    }   
+      class Address <<value object>> {
+            +street : String
+            +city : String
+            +postalCode : String
+            +country : String
+        } 
+}
+class Name <<value object>> {
+        +firstName : String
+        +lastName : String
+    }
+package "Shipping Agent Representative Root" {
+class ShippingAgentRepresentative <<entity>> {
         -citizenId: CitizenIdName
         +nationality: String
         +active: Boolean (Active | Inactive)
     }
-
-    class CitizenId <<value object>> {
-        +number : String
-    }
-
-    class Name <<value object>> {
-        +firstName : String
-        +lastName : String
-    }
-
-    class PhoneNumber <<value object>> {
-        +number : String
-    }
-
-    class TaxNumber <<value object>> {
-        +number : String
-    }
-
-    class Email <<value object>> {
-        +email : String
-    }
-
     class ScalingRequest <<entity>> {
-        -id: String
-        +description: String
-    }
-}
+            -id: String
+            +description: String
+        }
+         class Email <<value object>> {
+                +email : String
+            }
+     class PhoneNumber <<value object>> {
+            +number : String
+        }
+         class CitizenId <<value object>> {
+                +number : String
+            }
 
+}
+    
 enum Status <<enum>> {
     +IN_PROGRESS
     +SUBMITTED

@@ -12,9 +12,9 @@ public class ScalingRequest
     public Status Status { get; init; }
     
     
-    private ScalingRequest() { }
+    public ScalingRequest() { }
     
-    private ScalingRequest(StringId<ScalingRequest> id, String description,  Status status)
+    public ScalingRequest(StringId<ScalingRequest> id, String description,  Status status)
     {
         Id = id;
         Description = description ?? throw new ArgumentNullException(nameof(description));

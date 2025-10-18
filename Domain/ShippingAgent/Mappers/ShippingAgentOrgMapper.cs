@@ -1,7 +1,12 @@
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.ShippingAgent;
 using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
+using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
 using APBA_PortManagementAPI.Domain.Vessels;
+
+using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Infrastructure.ShippingAgent;
 
 namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
 {
@@ -14,7 +19,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
                 address: org.Address,
                 name: org.Name,
                 ownedVessels: org.Vessels.Select(v => v.ToDto()).ToList(),
-                agentReps: org.ShippingAgentReps.Select(r => r.ToDto()).ToList()
+                agentReps: org.AgentReps.Select(r => r.ToDto()).ToList()
             );
 
         public static List<ShippingAgentOrgDto> ToDtoList(this IEnumerable<ShippingAgentOrg> orgs) =>
@@ -29,18 +34,52 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
                 address: dto.Address
             );
 
-            if (dto.AgentReps != null)
-            {
-                foreach (var repDto in dto.AgentReps)
-                {
-                    org.AddRepresentative(repDto); // assumes rep is already a domain entity
-                }
-            }
+           
 
             // Optionally add vessels if needed
             // dto.OwnedVessels?.ForEach(v => org.addVessel(v.ToDomain()));
 
             return org;
         }
+
+
+        public static async Task<ShippingAgentOrg> ToDomainAsync(
+            this ShippingAgentOrgDto dto,
+            IShippingAgentOrgRepository orgRepository,
+            bool updateFields = false)
+        {
+            ArgumentNullException.ThrowIfNull(dto);
+
+            var org = await orgRepository.GetByIdAsync(dto.TaxNumber);
+            if (org is null)
+                throw new InvalidOperationException($"Vessel '{dto.TaxNumber}' not found.");
+
+            if (updateFields)
+            {
+               org.UpdateName(dto.Name);
+               org.UpdateAddress(dto.Address);
+            }
+            return org;
+        }
+    
+        public static async Task<List<ShippingAgentOrg>> ToDomainListAsync(
+            this IEnumerable<ShippingAgentOrgDto> dtos,
+            IShippingAgentOrgRepository orgRepository,
+            bool updateFields = false)
+        {
+            var dtoList = dtos.ToList();
+            var result = new List<ShippingAgentOrg>(dtoList.Count);
+
+            foreach (var dto in dtoList)
+            {
+                var org = await dto.ToDomainAsync(orgRepository, updateFields);
+                result.Add(org);
+            }
+
+            return result;
+        }
+
+        
+      
     }
 }

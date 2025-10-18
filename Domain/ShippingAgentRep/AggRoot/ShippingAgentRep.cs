@@ -4,10 +4,10 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.ShippingAgent
 {
-    public sealed class ShippingAgentRep : Entity<CitizenId>
+    public sealed class ShippingAgentRep : IAggregateRoot<CitizenId>
     {
         
-        public CitizenId CitizenId { get; private set; }
+        public CitizenId Id { get; private set; }
         public Name Name { get; private set; }
         public String Nationality { get; private set; }
         
@@ -17,18 +17,14 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent
         
         public ShippingAgentRep (){}
         public ShippingAgentRep (CitizenId id, Name name, string nationality, ShippingAgentOrg org)
-            : base(id)
+            
         {
+            Id = id ?? throw new ArgumentNullException(nameof(id));
             Name = name ?? throw new ArgumentNullException(nameof(name));
-
             if (string.IsNullOrWhiteSpace(nationality))
                 throw new ArgumentException("Nationality is required.", nameof(nationality));
-
             Nationality = nationality.Trim();
-            
             Org = org ?? throw new ArgumentNullException(nameof(org));
-            
-            
         }
         public override string ToString()
             => $"{Name} ({Nationality}) - Citizen ID: {Id}";

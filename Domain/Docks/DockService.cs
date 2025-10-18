@@ -107,7 +107,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
             var id = new StringId<Dock>(dto.Id);
             var dock = await _dockRepository.GetByIdAsync(id);
             if (dock is null) return null;
-
+            
             _dockRepository.Attach(dock);
             await dock.Update(dto, _vesselTypeRepository);
             await _unitOfWork.CommitAsync();

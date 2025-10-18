@@ -13,16 +13,16 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.DTO
         public Name Name { get; set; }
         public String Nationality { get; set; }
         
-        public ScalingRequest ScalingRequest { get; set; }
+        public ScalingRequestDto ScalingRequest { get; set; }
         
-        public ShippingAgentOrg Org { get; set; }
+        public ShippingAgentOrgDto Org { get; set; }
 
         public ShippingAgentRepDto(
             CitizenId citizenId,
             Name name,
             String nationality,
-            ScalingRequest scalingRequest,
-            ShippingAgentOrg org)
+            ScalingRequestDto scalingRequest,
+            ShippingAgentOrgDto org)
         {
             CitizenId = citizenId;
             Name = name;

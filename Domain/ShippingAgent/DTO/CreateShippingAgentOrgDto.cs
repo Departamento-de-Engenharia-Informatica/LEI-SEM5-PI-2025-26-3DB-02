@@ -10,25 +10,25 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.DTO
     {
         public TaxNumber TaxNumber { get;}
         public Name Name { get;  }
-        public Address Address { get; set; }
+        public Address Address { get;  }
         
-        public List<VesselDto>? OwnedVessels { get; set; }
-        public List<ShippingAgentRep>? AgentReps { get; set; }
+        public List<VesselDto>? Vessels { get; set; }
+        public List<ShippingAgentRepDto>? AgentReps { get; set; }
 
 
         public CreateShippingAgentOrgDto(
             TaxNumber taxNumber,
             Name name,
             Address address,
-            List<VesselDto>? ownedVessels = null,
-            List<ShippingAgentRep>? agentReps = null)
+            List<VesselDto>? vessels = null,
+            List<ShippingAgentRepDto>? agentReps = null)
         {
             if (taxNumber == null) 
                 throw new ArgumentNullException(nameof(taxNumber));      
             TaxNumber = taxNumber;
             Name = name;
             Address = address;
-            OwnedVessels = ownedVessels;
+            Vessels = vessels;
             AgentReps = agentReps;
         }
     }

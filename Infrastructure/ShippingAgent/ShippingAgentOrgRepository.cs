@@ -15,11 +15,11 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
     /// Provides CRUD and query operations for <see cref="Dock"/> aggregates.
     /// Reuses generic logic from <see cref="BaseRepository{T, TId}"/>.
     /// </remarks>
-    public class ShippingAgentRepository : BaseRepository<ShippingAgentOrg, TaxNumber>, IShippingAgentRepository
+    public class ShippingAgentOrgRepository : BaseRepository<ShippingAgentOrg, TaxNumber>, IShippingAgentOrgRepository
     {
         private readonly APBA_PortManagementDbContext _context;
 
-        public ShippingAgentRepository(APBA_PortManagementDbContext context)
+        public ShippingAgentOrgRepository(APBA_PortManagementDbContext context)
             : base(context.ShippingAgentOrgs)
         {
             _context = context;
@@ -36,7 +36,7 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
         {
             return await _context.ShippingAgentOrgs
                 .Include(o => o.Vessels)
-                .Include(o => o.ShippingAgentReps)
+                .Include(o => o.AgentReps)
                     .ThenInclude(rep => rep.ScalingRequest)
                 .AsNoTracking()
                 .ToListAsync();
@@ -49,22 +49,24 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
         {
             return await _context.ShippingAgentOrgs
                 .Include(o => o.Vessels)
-                .Include(o => o.ShippingAgentReps)
+                .Include(o => o.AgentReps)
                     .ThenInclude(rep => rep.ScalingRequest)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(o => o.Id.Equals(id));
         }
+        
+        
 
         /// <summary>
         /// Retrieves multiple shipping agent organizations by their IDs.
         /// </summary>
-        public new async Task<List<ShippingAgentOrg>> GetByIdsAsync(List<TaxNumber> ids)
+        public new async Task<List<ShippingAgentOrg>> GetAllByIdsAsync(List<TaxNumber> ids)
         {
             var idStrings = ids.Select(i => i.AsString()).ToList();
 
             return await _context.ShippingAgentOrgs
                 .Include(o => o.Vessels)
-                .Include(o => o.ShippingAgentReps)
+                .Include(o => o.AgentReps)
                     .ThenInclude(rep => rep.ScalingRequest)
                 .Where(o => idStrings.Contains(o.Id.AsString()))
                 .AsNoTracking()
@@ -83,7 +85,7 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
         /// <summary>
         /// Removes an existing ShippingAgentOrg from the repository.
         /// </summary>
-        public new void Remove(ShippingAgentOrg entity)
+        public new void RemoveOrg(ShippingAgentOrg entity)
         {
             _context.ShippingAgentOrgs.Remove(entity);
         }
@@ -95,13 +97,13 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
         /// <summary>
         /// Retrieves organizations by name (case-insensitive).
         /// </summary>
-        public async Task<List<ShippingAgentOrg>> GetByNameAsync(string name)
+        public async Task<List<ShippingAgentOrg>> GetOrgByNameAsync(string name)
         {
             var nameVO = new Name(name);
 
             return await _context.ShippingAgentOrgs
                 .Include(o => o.Vessels)
-                .Include(o => o.ShippingAgentReps)
+                .Include(o => o.AgentReps)
                     .ThenInclude(rep => rep.ScalingRequest)
                 .Where(o => o.Name.Equals(nameVO))
                 .AsNoTracking()

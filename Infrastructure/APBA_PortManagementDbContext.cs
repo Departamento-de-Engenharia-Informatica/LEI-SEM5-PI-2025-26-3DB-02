@@ -11,6 +11,7 @@ using APBA_PortManagementAPI.Domain.Qualifications;
 using APBA_PortManagementAPI.Domain.OperationalStaffs;
 
 using APBA_PortManagementAPI.Domain.Resources;
+using APBA_PortManagementAPI.Domain.ShippingAgent;
 
 namespace APBA_PortManagementAPI.Infrastructure
 {
@@ -37,7 +38,9 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// </summary>
         public DbSet<VesselType> VesselTypes { get; set; } = null!;
 
-        public DbSet<ShippingAgentOrg> ShippingAgentOrgs { get; set; } = null;
+        public DbSet<ShippingAgentOrg> ShippingAgentOrgs { get; set; } = null!;
+
+        public DbSet<ShippingAgentRep> ShippingAgentReps { get; set; } = null!;
         
         
         /// <summary>
