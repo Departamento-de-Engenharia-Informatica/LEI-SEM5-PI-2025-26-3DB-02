@@ -2,6 +2,7 @@
 POST http://localhost:5263/api/VesselVisit
 Content-Type: application/json
 Accept: application/json
+Authorization: agent@example.com
 
 {
   "id": "Visit-NEO-001",

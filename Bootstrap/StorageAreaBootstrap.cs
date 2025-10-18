@@ -44,11 +44,11 @@ public sealed class StorageAreaBootstrap(APBA_PortManagementDbContext db) : IDat
     /// </summary>
     public async Task BootstrapAsync(CancellationToken ct = default)
     {
-        // Lista de áreas alinhada com as docas definidas no teu DockBootstrap:
+        // List of port areas aligned with the docks defined in your DockBootstrap:
         // - Dock-FDR-1 (Feeder, A01)
         // - Dock-PMX-1 (Panamax, B02)
-        // - Dock-PPX-1 (PostPanamax, C03) [pode estar indisponível]
-        // - Dock-ULC-1 (ULCV, D01)        [pode estar fora de serviço]
+        // - Dock-PPX-1 (PostPanamax, C03) [may be unavailable]
+        // - Dock-ULC-1 (ULCV, D01)        [may be out of service]
         var specs = new List<StorageAreaSpec>
         {
             new(

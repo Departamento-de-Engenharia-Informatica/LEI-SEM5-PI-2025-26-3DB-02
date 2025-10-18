@@ -1,6 +1,8 @@
+using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APBA_PortManagementAPI.Controllers
@@ -34,6 +36,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Retrieves all vessel visits.
         /// </summary>
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetAll()
         {
             var visits = await _service.GetAllAsync();
@@ -50,6 +53,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">The vessel visit identifier as string.</param>
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<VesselVisitDto>> GetById(string id)
         {
             var visit = await _service.GetByIdAsync(new StringId<VesselVisit>(id));
@@ -65,6 +69,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="dto">DTO containing vessel visit creation data.</param>
         [HttpPost]
+        // [Authorize(Roles = nameof(Role.ShippingAgentRepresentative))]
         public async Task<ActionResult<VesselVisitDto>> Create(CreatingVesselVisitDto dto)
         {
             try
@@ -84,6 +89,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">The vessel visit ID to delete.</param>
         [HttpDelete("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult> Delete(string id)
         {
             try
@@ -108,6 +114,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">The vessel visit ID to submit.</param>
         [HttpPut("{id}/submit")]
+        // [Authorize(Roles = nameof(Role.ShippingAgentRepresentative))]
         public async Task<ActionResult<VesselVisitDto>> Submit(string id)
         {
             try

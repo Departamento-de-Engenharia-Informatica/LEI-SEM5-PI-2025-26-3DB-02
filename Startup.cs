@@ -1,6 +1,7 @@
 using System.Data.Common;
 using APBA_PortManagementAPI.Bootstrap;
 using APBA_PortManagementAPI.Bootstrap.Shared;
+using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Domain.Qualifications;
@@ -22,6 +23,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Infrastructure.OperationalStaffs;
 using APBA_PortManagementAPI.Infrastructure.Resources;
+using Microsoft.AspNetCore.Authentication;
 
 namespace APBA_PortManagementAPI
 {
@@ -85,6 +87,84 @@ namespace APBA_PortManagementAPI
         /// <param name="services">The dependency injection container where services are registered.</param>
         public void ConfigureServices(IServiceCollection services)
         {
+            ConfigureDbContext(services);
+            ConfigureMyServices(services);
+            ConfigureAuthAndControllers(services);
+            ConfigureSwaggerGen(services);
+        }
+
+        /// <summary>
+        /// Configures the HTTP request pipeline and enables Swagger and ReDoc UIs.
+        /// </summary>
+        /// <param name="app">Application builder that defines middleware and routing.</param>
+        /// <param name="env">Hosting environment (Development or Production).</param>
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+        {
+            ConfigureEnvironment(app, env);
+            ConfigureCoreMiddleware(app);
+            ConfigureSwaggerUi(app);
+            ConfigureReDocUi(app);
+            ConfigureEndpoints(app);
+        }
+
+        /// <summary>
+        /// Registers domain-specific repositories and services in the dependency injection container.
+        /// </summary>
+        /// <param name="services">The dependency injection container used to register types.</param>
+        private static void ConfigureMyServices(IServiceCollection services)
+        {
+            // Unit of Work
+            services.AddTransient<IUnitOfWork, UnitOfWork>();
+
+            // Vessel services
+            services.AddTransient<IVesselRepository, VesselRepository>();
+            services.AddTransient<VesselService>();
+
+            // Vessel Type services
+            services.AddTransient<IVesselTypeRepository, VesselTypeRepository>();
+            services.AddTransient<VesselTypeService>();
+
+            // Vessel Visit services
+            services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
+            services.AddTransient<VesselVisitService>();
+
+            // Storage Area services
+            services.AddTransient<IStorageAreaRepository, StorageAreaRepository>();
+            services.AddTransient<StorageAreaService>();
+
+            // Dock services
+            services.AddTransient<IDockRepository, DockRepository>();
+            services.AddTransient<DockService>();
+
+            // Qualification services
+            services.AddTransient<IQualificationRepository, QualificationRepository>();
+            services.AddTransient<QualificationService>();
+
+            // Resource services
+            services.AddTransient<IResourceRepository, ResourceRepository>();
+            services.AddTransient<ResourceService>();
+
+            // Operational Staff services
+            services.AddTransient<IOperationalStaffRepository, OperationalStaffRepository>();
+            services.AddTransient<OperationalStaffService>();
+
+            // Bootstrap
+            services.AddScoped<BootstrapOrchestrator>();
+            services.AddScoped<IDataBootstrapper, VesselTypeBootstrap>();
+            services.AddScoped<IDataBootstrapper, DockBootstrap>();
+            services.AddScoped<IDataBootstrapper, StorageAreaBootstrap>();
+            services.AddScoped<IDataBootstrapper, VesselVisitsBootstrap>();
+            services.AddScoped<IDataBootstrapper, RolesBootstrap>();
+        }
+        
+        // Helpers: Services
+        
+        /// <summary>
+        /// Configures the Entity Framework Core DbContext for the application.
+        /// </summary>
+        /// <param name="services">The DI service collection where the DbContext is registered.</param>
+        private void ConfigureDbContext(IServiceCollection services)
+        {
             var provider = Configuration["EFCore:Provider"] ?? "MySql";
 
             if (string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase))
@@ -107,16 +187,39 @@ namespace APBA_PortManagementAPI
                     opt.UseMySql(connectionString, serverVersion)
                         .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
             }
+        }
 
-            // Register domain services and repositories
-            ConfigureMyServices(services);
-
+        /// <summary>
+        /// Registers core web API services such as Authorization and MVC controllers.
+        /// </summary>
+        /// <param name="services">The DI service collection used to register framework services.</param>
+        private static void ConfigureAuthAndControllers(IServiceCollection services)
+        {
+            // Authentication with email in Authorization
+            services.AddAuthentication(options =>
+                {
+                    options.DefaultScheme = AuthHandler.Scheme;
+                    options.DefaultAuthenticateScheme = AuthHandler.Scheme;
+                    options.DefaultChallengeScheme = AuthHandler.Scheme;
+                })
+                .AddScheme<AuthenticationSchemeOptions, AuthHandler>(AuthHandler.Scheme, null);
+            
             // Register Authorization services
             services.AddAuthorization();
 
+            // Roles via BD
+            services.AddScoped<IClaimsTransformation, DbRolesClaimsTransformation>();
+            
             // Register controllers (MVC endpoints)
             services.AddControllers();
+        }
 
+        /// <summary>
+        /// Adds and configures Swagger (OpenAPI) generation services.
+        /// </summary>
+        /// <param name="services">The DI service collection used to register Swagger services.</param>
+        private static void ConfigureSwaggerGen(IServiceCollection services)
+        {
             // Configure Swagger (OpenAPI specification)
             services.AddEndpointsApiExplorer();
             services.AddSwaggerGen(options =>
@@ -129,13 +232,18 @@ namespace APBA_PortManagementAPI
                 });
             });
         }
+        
+        // Helpers: Pipeline
 
         /// <summary>
-        /// Configures the HTTP request pipeline and enables Swagger and ReDoc UIs.
+        /// Applies environment-specific middleware configuration.
+        /// <para>
+        /// In Development, enables the Developer Exception Page. In other environments, enables HSTS.
+        /// </para>
         /// </summary>
-        /// <param name="app">Application builder that defines middleware and routing.</param>
-        /// <param name="env">Hosting environment (Development or Production).</param>
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+        /// <param name="app">The application builder used to compose the middleware pipeline.</param>
+        /// <param name="env">The current hosting environment.</param>
+        private static void ConfigureEnvironment(IApplicationBuilder app, IWebHostEnvironment env)
         {
             // Environment-specific configuration
             if (env.IsDevelopment())
@@ -146,16 +254,35 @@ namespace APBA_PortManagementAPI
             {
                 app.UseHsts();
             }
+        }
 
+        /// <summary>
+        /// Configures core HTTP pipeline middleware required by the API.
+        /// <para>
+        /// Includes HTTPS redirection, routing, authorization, and Swagger JSON generation.
+        /// </para>
+        /// </summary>
+        /// <param name="app">The application builder used to compose the middleware pipeline.</param>
+        private static void ConfigureCoreMiddleware(IApplicationBuilder app)
+        {
             // Core middleware configuration
             app.UseHttpsRedirection();
             app.UseRouting();
 
-            // Enables the built-in authorization middleware
+            // Enables the built-in authentication and authorization middleware
+            app.UseAuthentication();
             app.UseAuthorization();
-            
+
             // Generates the Swagger JSON specification dynamically at runtime
             app.UseSwagger();
+        }
+
+        /// <summary>
+        /// Configures and serves the Swagger UI at the configured route prefix.
+        /// </summary>
+        /// <param name="app">The application builder used to compose the middleware pipeline.</param>
+        private static void ConfigureSwaggerUi(IApplicationBuilder app)
+        {
             app.UseSwaggerUI(options =>
             {
                 // Defines where the Swagger JSON is located
@@ -167,7 +294,14 @@ namespace APBA_PortManagementAPI
                 // Sets the title shown in the browser tab
                 options.DocumentTitle = $"Swagger UI - {ApiTitle}";
             });
+        }
 
+        /// <summary>
+        /// Configures and serves the ReDoc UI at the configured route prefix.
+        /// </summary>
+        /// <param name="app">The application builder used to compose the middleware pipeline.</param>
+        private static void ConfigureReDocUi(IApplicationBuilder app)
+        {
             // ReDoc setup (static-style API documentation for end users)
             app.UseReDoc(options =>
             {
@@ -186,7 +320,18 @@ namespace APBA_PortManagementAPI
                 // Hides the hostname from the documentation header
                 options.HideHostname();
             });
+        }
 
+        /// <summary>
+        /// Configures endpoint routing for controllers and the root redirection.
+        /// <para>
+        /// Redirects <c>"/"</c> to either Swagger or ReDoc based on <c>ApiDocs:DefaultUi</c>
+        /// configuration (defaults to Swagger).
+        /// </para>
+        /// </summary>
+        /// <param name="app">The application builder used to compose the middleware pipeline.</param>
+        private void ConfigureEndpoints(IApplicationBuilder app)
+        {
             // Reads the preferred default UI from appsettings.json or environment variables
             var defaultUi = Configuration["ApiDocs:DefaultUi"] ?? "swagger";
 
@@ -194,7 +339,7 @@ namespace APBA_PortManagementAPI
             var rootTarget = defaultUi.Equals("docs", StringComparison.OrdinalIgnoreCase)
                 ? $"/{ReDocRoutePrefix}"
                 : $"/{SwaggerRoutePrefix}";
-            
+
             // Endpoint configuration
             app.UseEndpoints(endpoints =>
             {
@@ -208,55 +353,6 @@ namespace APBA_PortManagementAPI
                     return Task.CompletedTask;
                 });
             });
-        }
-
-        /// <summary>
-        /// Registers domain-specific repositories and services in the dependency injection container.
-        /// </summary>
-        /// <param name="services">The dependency injection container used to register types.</param>
-        private static void ConfigureMyServices(IServiceCollection services)
-        {
-            // Unit of Work
-            services.AddTransient<IUnitOfWork, UnitOfWork>();
-
-            // Vessel services
-            services.AddTransient<IVesselRepository, VesselRepository>();
-            services.AddTransient<VesselService>();
-
-            // Vessel Type services
-            services.AddTransient<IVesselTypeRepository, VesselTypeRepository>();
-            services.AddTransient<VesselTypeService>();
-            
-            // Vessel Visit services
-            services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
-            services.AddTransient<VesselVisitService>();
-            
-            // Storage Area services
-            services.AddTransient<IStorageAreaRepository, StorageAreaRepository>();
-            services.AddTransient<StorageAreaService>();
-            
-            // Dock services
-            services.AddTransient<IDockRepository, DockRepository>();
-            services.AddTransient<DockService>();
-            
-            // Qualification services
-            services.AddTransient<IQualificationRepository, QualificationRepository>();
-            services.AddTransient<QualificationService>();
-            
-            // Resource services
-            services.AddTransient<IResourceRepository, ResourceRepository>();
-            services.AddTransient<ResourceService>();  
-            
-            // Resource services
-            services.AddTransient<IOperationalStaffRepository, OperationalStaffRepository>();
-            services.AddTransient<OperationalStaffService>(); 
-            
-            // Bootstrap
-            services.AddScoped<BootstrapOrchestrator>();
-            services.AddScoped<IDataBootstrapper, VesselTypeBootstrap>();
-            services.AddScoped<IDataBootstrapper, DockBootstrap>();
-            services.AddScoped<IDataBootstrapper, StorageAreaBootstrap>();
-            services.AddScoped<IDataBootstrapper, VesselVisitsBootstrap>();
         }
     }
 }

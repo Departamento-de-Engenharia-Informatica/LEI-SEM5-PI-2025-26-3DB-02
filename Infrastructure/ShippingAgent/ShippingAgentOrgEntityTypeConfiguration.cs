@@ -22,19 +22,19 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgents
             builder.HasKey(o => o.Id);
 
             builder.Property(o => o.Id)
-                   .HasConversion(id => id.AsString(),
-                                  s => new TaxNumber(s))
-                   .HasColumnName("TaxNumber")
-                   .HasMaxLength(50)
-                   .ValueGeneratedNever();
+                .HasConversion(id => id.AsString(),
+                    s => new TaxNumber(s))
+                .HasColumnName("TaxNumber")
+                .HasMaxLength(50)
+                .ValueGeneratedNever();
 
             // -------- Value Object: Name --------
             builder.Property(o => o.Name)
-                   .HasConversion(n => n.AsString(),
-                                  s => new Name(s))
-                   .HasColumnName("Name")
-                   .HasMaxLength(200)
-                   .IsRequired();
+                .HasConversion(n => n.AsString(),
+                    s => new Name(s))
+                .HasColumnName("Name")
+                .HasMaxLength(200)
+                .IsRequired();
 
             // -------- Owned Value Object: Address --------
             builder.OwnsOne(o => o.Address, addr =>
@@ -45,6 +45,7 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgents
             });
 
             // -------- Navigation: Vessels (Many-to-Many) --------
+            // -------- Navigation: Vessels (Many-to-Many) --------
             builder
                 .HasMany(o => o.Vessels)
                 .WithMany()
@@ -53,7 +54,7 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgents
                     right => right
                         .HasOne<Vessel>()
                         .WithMany()
-                        .HasForeignKey("VesselId")
+                        .HasForeignKey("VesselId") 
                         .HasPrincipalKey(v => v.Id)
                         .OnDelete(DeleteBehavior.Cascade),
                     left => left
@@ -66,15 +67,17 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgents
                     {
                         j.ToTable("ShippingAgentOrgVessels");
 
+                        // OrgTaxNumber (TaxNumber VO) -> string
                         j.Property<TaxNumber>("OrgTaxNumber")
-                         .HasConversion(t => t.AsString(), s => new TaxNumber(s))
-                         .HasMaxLength(50)
-                         .IsRequired();
+                            .HasConversion(t => t.AsString(), s => new TaxNumber(s))
+                            .HasMaxLength(50)
+                            .IsRequired();
 
-                        j.Property<StringId<Vessel>>("VesselId")
-                         .HasConversion(id => id.AsString(), s => new StringId<Vessel>(s))
-                         .HasMaxLength(100)
-                         .IsRequired();
+                        // VesselId (Imo VO)
+                        j.Property<Imo>("VesselId")
+                            .HasConversion(imo => imo.AsString(), s => new Imo(s))
+                            .HasMaxLength(100)
+                            .IsRequired();
 
                         j.HasKey("OrgTaxNumber", "VesselId");
                     });
@@ -111,14 +114,14 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgents
                         j.ToTable("ShippingAgentOrgReps");
 
                         j.Property<TaxNumber>("OrgTaxNumber")
-                         .HasConversion(t => t.AsString(), s => new TaxNumber(s))
-                         .HasMaxLength(50)
-                         .IsRequired();
+                            .HasConversion(t => t.AsString(), s => new TaxNumber(s))
+                            .HasMaxLength(50)
+                            .IsRequired();
 
                         j.Property<CitizenId>("RepCitizenId")
-                         .HasConversion(id => id.AsString(), s => new CitizenId(s))
-                         .HasMaxLength(50)
-                         .IsRequired();
+                            .HasConversion(id => id.AsString(), s => new CitizenId(s))
+                            .HasMaxLength(50)
+                            .IsRequired();
 
                         j.HasKey("OrgTaxNumber", "RepCitizenId");
                     });

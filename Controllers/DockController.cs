@@ -1,5 +1,7 @@
+using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APBA_PortManagementAPI.Controllers
@@ -31,6 +33,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Retrieves all docks in the system.
         /// </summary>
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<DockDto>>> GetAll()
         {
             var docks = await _service.GetAllAsync();
@@ -47,6 +50,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">The dock identifier as a string.</param>
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<DockDto>> GetById(string id)
         {
             var dock = await _service.GetByIdAsync(new StringId<Dock>(id));
@@ -62,6 +66,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="dto">Data Transfer Object containing dock information.</param>
         [HttpPost]
+        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<DockDto>> Create(CreatingDockDto dto)
         {
             try
@@ -82,6 +87,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The dock ID to update.</param>
         /// <param name="dto">The updated dock data.</param>
         [HttpPut("{id}")]
+        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<DockDto>> Update(string id, DockDto dto)
         {
             if (id != dto.Id)
@@ -107,6 +113,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">The dock ID to delete.</param>
         [HttpDelete("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult> Delete(string id)
         {
             try
@@ -128,6 +135,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Retrieves all docks that match (partially) a given name.
         /// </summary>
         [HttpGet("by-name/{name}")]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<DockDto>>> GetByName(string name)
         {
             var docks = await _service.GetByNameAsync(name);
@@ -141,6 +149,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Retrieves all docks that allow a specific vessel type.
         /// </summary>
         [HttpGet("by-vesseltype/{vesselTypeName}")]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<DockDto>>> GetByVesselType(string vesselTypeName)
         {
             var docks = await _service.GetByVesselTypeAsync(vesselTypeName);
@@ -154,6 +163,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Retrieves all docks at a specific terminal and optional berth.
         /// </summary>
         [HttpGet("by-location")]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<DockDto>>> GetByLocation([FromQuery] string terminal, [FromQuery] string berth)
         {
             var docks = await _service.GetByLocationAsync(terminal, berth);

@@ -51,7 +51,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
 
         var specs = new[]
         {
-            // Feeder: terminal A, cais A01 — ativo
+            // Feeder: terminal A, berth A01 — active
             new
             {
                 Id = "Dock-FDR-1",
@@ -63,7 +63,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 Window = (UnavailabilityWindow?)null
             },
 
-            // Panamax: terminal B, cais B02 — ativo
+            // Panamax: terminal B, berth B02 — active
             new
             {
                 Id = "Dock-PMX-1",
@@ -75,7 +75,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 Window = (UnavailabilityWindow?)null
             },
 
-            // Post-Panamax: terminal C, cais C03 — indisponível (manutenção)
+            // Post-Panamax: terminal C, berth C03 — unavailable (under maintenance)
             new
             {
                 Id = "Dock-PPX-1",
@@ -87,7 +87,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 Window = MaintenanceWindow("Scheduled fender replacement", UnavailabilityKind.Maintenance)
             }!,
 
-            // ULCV: terminal D, cais D01 — fora de serviço (obra)
+            // ULCV: terminal D, berth D01 — out of service (construction work)
             new
             {
                 Id = "Dock-ULC-1",
@@ -115,11 +115,11 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 location: s.Loc,
                 availability: s.Availability
             );
-            
+
             if (s.Allowed.Length > 0)
                 dock.ReplaceAllowedVesselTypes(s.Allowed.Cast<VesselType>()
                     .ToList());
-            
+
             if (s.Availability != AvailabilityType.Active && s.Window is not null)
                 dock.SetUnavailabilityWindow(s.Window);
             else

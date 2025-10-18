@@ -1,5 +1,7 @@
+using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.StorageAreas;
 using APBA_PortManagementAPI.Domain.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APBA_PortManagementAPI.Controllers
@@ -30,6 +32,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Retrieves all storage areas.
         /// </summary>
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<StorageAreaDto>>> GetAll()
         {
             var areas = await _service.GetAllAsync();
@@ -45,6 +48,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">The string identifier of the storage area.</param>
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<StorageAreaDto>> GetById(string id)
         {
             var area = await _service.GetByIdAsync(new StringId<StorageArea>(id));
@@ -59,6 +63,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="dto">The DTO containing storage area creation data.</param>
         [HttpPost]
+        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<StorageAreaDto>> Create(CreatingStorageAreaDto dto)
         {
             try
@@ -78,6 +83,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The identifier of the storage area to update.</param>
         /// <param name="dto">The updated storage area data.</param>
         [HttpPut("{id}")]
+        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<StorageAreaDto>> Update(string id, StorageAreaDto dto)
         {
             if (id != dto.Id)
@@ -102,6 +108,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">The string identifier of the storage area to delete.</param>
         [HttpDelete("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult> Delete(string id)
         {
             try

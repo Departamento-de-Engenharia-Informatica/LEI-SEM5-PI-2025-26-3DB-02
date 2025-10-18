@@ -2,6 +2,7 @@
 POST http://localhost:5263/api/StorageArea
 Content-Type: application/json
 Accept: application/json
+Authorization: officer@example.com
 
 {
   "id": "SA-NEO-B-EAST",

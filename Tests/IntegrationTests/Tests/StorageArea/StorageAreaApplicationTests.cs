@@ -116,6 +116,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
                 berth: "Y9",
                 complementaryInfo: "brand new area");
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/storagearea", dto);
             Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
 
@@ -178,6 +180,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
                 berth: "W2",
                 complementaryInfo: "updated info");
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PutAsJsonAsync("/api/storagearea/SA-4", updated);
             resp.EnsureSuccessStatusCode();
 
@@ -232,6 +236,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
                 dockIds: ["D-10", "D-11"],
                 complementaryInfo: "serves two docks");
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/storagearea", dto);
             resp.EnsureSuccessStatusCode();
 
@@ -264,6 +270,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
                 berth: "Y5",
                 complementaryInfo: "same info");
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PutAsJsonAsync("/api/storagearea/SA-7", updated);
             resp.EnsureSuccessStatusCode();
 
@@ -298,6 +306,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
                 berth: "Y2",
                 complementaryInfo: "old");
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PutAsJsonAsync("/api/storagearea/SA-8", updated);
             resp.EnsureSuccessStatusCode();
 
@@ -344,6 +354,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
                         AvailabilityType.Active, null, new(), new())
                 ]);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PutAsJsonAsync("/api/storagearea/SA-9", updated);
             resp.EnsureSuccessStatusCode();
 

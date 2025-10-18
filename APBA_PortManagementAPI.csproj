@@ -4,6 +4,7 @@
         <Compile Remove="obj\**\*.cs" />
         <Compile Remove="**\obj\**\*.cs" />
         <Compile Remove="bin\**\*.cs" />
+        <Compile Remove="Migrations\APBA_PortManagementDbContextModelSnapshot.cs" />
     </ItemGroup>
 
     <PropertyGroup>

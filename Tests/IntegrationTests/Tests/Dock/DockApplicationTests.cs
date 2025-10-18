@@ -98,6 +98,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 maxDraftM: 13
             );
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var response = await _client.PostAsJsonAsync("/api/dock", dto);
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
@@ -126,6 +128,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 depthM: 14,
                 maxDraftM: 12);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/dock", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -145,6 +149,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 depthM: -5,
                 maxDraftM: 0);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/dock", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -165,6 +171,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 availability = "Active"
             };
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/dock", bad);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -185,6 +193,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 availability = "InvalidValue"
             };
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/dock", bad);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -209,6 +219,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 depthM: 15,
                 maxDraftM: 13);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/dock", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -218,6 +230,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var content = new StringContent("{ bad-json ", System.Text.Encoding.UTF8, "application/json");
             var resp = await _client.PostAsync("/api/dock", content);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
@@ -268,6 +282,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 allowedVesselTypes: []
             );
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PutAsJsonAsync("/api/dock/D-4", updated);
             resp.EnsureSuccessStatusCode();
 
@@ -301,6 +317,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 allowedVesselTypes: []
             );
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var resp = await _client.PutAsJsonAsync("/api/dock/D-5", updated);
             resp.EnsureSuccessStatusCode();
 

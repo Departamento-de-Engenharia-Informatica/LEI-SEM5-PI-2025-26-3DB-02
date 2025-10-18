@@ -77,6 +77,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var newType = new CreatingVesselTypeDto(
                 new Name("Tug", "boat"),
                 "Small powerful vessel used for towing",
@@ -140,6 +142,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
                     await db.SaveChangesAsync(cancellationToken);
                 });
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var updated = new VesselTypeDto(
                 new Name("Old", "Tug"),
                 "Updated description",
@@ -190,6 +194,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
                     await db.SaveChangesAsync(ct);
                 });
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+
             var dto = new CreatingVesselTypeDto(
                 new Name("Repeat", "Type"),
                 "another",
@@ -204,6 +210,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
         public async Task Post_Fails_When_Description_Blank()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
 
             var dto = new CreatingVesselTypeDto(
                 new Name("Blank", "Desc"),
@@ -220,6 +228,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var dto = new VesselTypeDto(
                 new Name("Ghost", "Type"),
                 "desc",
@@ -244,6 +254,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
                     await db.SaveChangesAsync(ct);
                 });
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var dto = new VesselTypeDto(
                 new Name("Trim", "Me"),
                 "   new desc   ",
@@ -271,6 +283,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
                     await db.SaveChangesAsync(ct);
                 });
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var dto = new VesselTypeDto(
                 new Name("Update", "Dims"),
                 "after",
@@ -302,6 +316,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
                     await db.SaveChangesAsync(ct);
                 });
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var dto = new VesselTypeDto(
                 new Name("Bad", "Update"),
                 "   ",
@@ -317,6 +333,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var dto = new CreatingVesselTypeDto(
                 new Name("Ultra", "Large"),
                 "ULCV",

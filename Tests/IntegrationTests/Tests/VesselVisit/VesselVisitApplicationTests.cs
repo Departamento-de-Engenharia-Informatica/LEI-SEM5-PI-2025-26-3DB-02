@@ -99,6 +99,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 manifests: [Manifest("M-1")],
                 crew: null);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
 
@@ -125,6 +127,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 manifests: [Manifest("M-G")],
                 crew: null);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var created = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             created.EnsureSuccessStatusCode();
 
@@ -154,6 +158,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 manifests: [Manifest("M-S")],
                 crew: null);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var created = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             created.EnsureSuccessStatusCode();
 
@@ -188,6 +194,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 manifests: [Manifest("M-DEL")],
                 crew: null);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var created = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             created.EnsureSuccessStatusCode();
 
@@ -211,6 +219,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 manifests: [Manifest("M-X")],
                 crew: null);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -233,6 +243,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 manifests: [Manifest("M-ONE")],
                 crew: null);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var first = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             first.EnsureSuccessStatusCode();
             
@@ -261,6 +273,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 manifests: [Manifest("M-T")],
                 crew: null);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -282,6 +296,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 etd: DateTime.UtcNow.AddHours(6),
                 manifests: [],
                 crew: null);
+
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
 
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
@@ -305,6 +321,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 manifests: [Manifest("M-X"), Manifest("M-X")],
                 crew: null);
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -334,6 +352,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 crew: Crew(1, "111111111")
             );
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -357,6 +377,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 crew: Crew(2, "999888777")
             );
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -391,6 +413,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 crew: crew
             );
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -458,6 +482,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 etd: DateTime.UtcNow.AddHours(6),
                 manifests: [Manifest("M-SEED")],
                 crew: null);
+
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
 
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             

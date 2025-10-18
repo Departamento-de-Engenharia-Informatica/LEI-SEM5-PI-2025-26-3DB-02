@@ -2,6 +2,7 @@
 POST http://localhost:5263/api/Dock
 Content-Type: application/json
 Accept: application/json
+Authorization: officer@example.com
 
 {
   "id": "Dock-NEO-1",

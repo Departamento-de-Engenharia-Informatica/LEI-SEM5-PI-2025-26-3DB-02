@@ -1,5 +1,7 @@
+using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APBA_PortManagementAPI.Controllers
@@ -28,6 +30,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <returns>A list of all vessel types.</returns>
         [HttpGet]
+        [AllowAnonymous] 
         public async Task<ActionResult<IEnumerable<VesselTypeDto>>> GetAll()
         {
             var types = await _service.GetAllAsync();
@@ -44,6 +47,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The vessel type identifier (string representation of Name).</param>
         /// <returns>The requested vessel type, or 404 if not found.</returns>
         [HttpGet("{id}")]
+        [AllowAnonymous] 
         public async Task<ActionResult<VesselTypeDto>> GetById(string id)
         {
             var vesselType = await _service.GetByIdAsync(new Name(id));
@@ -57,6 +61,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="description">The vessel type description.</param>
         /// <returns>The requested vessel type, or 404 if not found.</returns>
         [HttpGet("by-description")]
+        [AllowAnonymous]
         public async Task<ActionResult<VesselTypeDto>> GetByDescription(string description)
         {
             if (string.IsNullOrWhiteSpace(description))
@@ -72,6 +77,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="dto">The data transfer object containing vessel type details.</param>
         /// <returns>The created vessel type with a 201 (Created) response.</returns>
         [HttpPost]
+        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselTypeDto>> Create(CreatingVesselTypeDto dto)
         {
             try
@@ -92,6 +98,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="dto">The updated vessel type data.</param>
         /// <returns>The updated vessel type, or an appropriate error response.</returns>
         [HttpPut("{id}")]
+        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselTypeDto>> Update(string id, VesselTypeDto dto)
         {
             if (id != dto.Id.ToString())
@@ -115,6 +122,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The vessel type identifier (string representation of Name).</param>
         /// <returns>The deleted vessel type, or a 404 if not found.</returns>
         [HttpDelete("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<VesselTypeDto>> Delete(string id)
         {
             try

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace APBA_PortManagementAPI.Migrations
 {
     [DbContext(typeof(APBA_PortManagementDbContext))]
-    [Migration("20251017110409_InitialCreate")]
+    [Migration("20251018155740_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -47,6 +47,30 @@ namespace APBA_PortManagementAPI.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("BootstrapHistory");
+                });
+
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.Authentication.UserRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("RoleName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email", "RoleName")
+                        .IsUnique();
+
+                    b.ToTable("UserRoles", (string)null);
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.CargoManifests.CargoManifest", b =>
@@ -156,21 +180,49 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("varchar(255)");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("TaxNumber");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<string>("VesselId")
-                        .HasColumnType("varchar(20)");
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("Name");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("VesselId");
-
                     b.ToTable("ShippingAgentOrgs", (string)null);
+                });
+
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.ShippingAgent.ShippingAgentRep", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("CitizenId");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("Name");
+
+                    b.Property<string>("Nationality")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("OrgTaxNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrgTaxNumber");
+
+                    b.ToTable("ShippingAgentReps", (string)null);
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.StorageAreas.StorageArea", b =>
@@ -258,16 +310,11 @@ namespace APBA_PortManagementAPI.Migrations
                         .HasColumnType("varchar(200)")
                         .HasColumnName("Name");
 
-                    b.Property<string>("ShippingAgentOrgId")
-                        .HasColumnType("varchar(255)");
-
                     b.Property<string>("VesselTypeId")
                         .IsRequired()
                         .HasColumnType("varchar(200)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ShippingAgentOrgId");
 
                     b.HasIndex("VesselTypeId");
 
@@ -325,6 +372,40 @@ namespace APBA_PortManagementAPI.Migrations
                     b.HasIndex("QualificationId");
 
                     b.ToTable("OperationalStaffQualifications", (string)null);
+                });
+
+            modelBuilder.Entity("ShippingAgentOrgReps", b =>
+                {
+                    b.Property<string>("OrgTaxNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("RepCitizenId")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("OrgTaxNumber", "RepCitizenId");
+
+                    b.HasIndex("RepCitizenId");
+
+                    b.ToTable("ShippingAgentOrgReps", (string)null);
+                });
+
+            modelBuilder.Entity("ShippingAgentOrgVessels", b =>
+                {
+                    b.Property<string>("OrgTaxNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("VesselId")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("OrgTaxNumber", "VesselId");
+
+                    b.HasIndex("VesselId");
+
+                    b.ToTable("ShippingAgentOrgVessels", (string)null);
                 });
 
             modelBuilder.Entity("StorageAreaDock", b =>
@@ -488,19 +569,19 @@ namespace APBA_PortManagementAPI.Migrations
 
                             b1.Property<string>("FirstName")
                                 .IsRequired()
-                                .HasColumnType("longtext");
+                                .HasMaxLength(100)
+                                .HasColumnType("varchar(100)")
+                                .HasColumnName("FirstName");
 
                             b1.Property<string>("LastName")
                                 .IsRequired()
-                                .HasColumnType("longtext");
-
-                            b1.Property<string>("Name")
-                                .IsRequired()
-                                .HasMaxLength(200)
-                                .HasColumnType("varchar(200)")
-                                .HasColumnName("Name");
+                                .HasMaxLength(100)
+                                .HasColumnType("varchar(100)")
+                                .HasColumnName("LastName");
 
                             b1.HasKey("OperationalStaffId");
+
+                            b1.HasIndex("FirstName", "LastName");
 
                             b1.ToTable("OperationalStaffs");
 
@@ -642,110 +723,28 @@ namespace APBA_PortManagementAPI.Migrations
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", b =>
                 {
-                    b.HasOne("APBA_PortManagementAPI.Domain.Vessels.Vessel", "Vessel")
-                        .WithMany()
-                        .HasForeignKey("VesselId");
-
-                    b.OwnsMany("APBA_PortManagementAPI.Domain.ShippingAgent.ShippingAgentRep", "ShippingAgentReps", b1 =>
-                        {
-                            b1.Property<string>("Id")
-                                .HasColumnType("varchar(255)");
-
-                            b1.Property<string>("CitizenId")
-                                .IsRequired()
-                                .HasColumnType("longtext");
-
-                            b1.Property<string>("Name")
-                                .IsRequired()
-                                .HasMaxLength(200)
-                                .HasColumnType("varchar(200)");
-
-                            b1.Property<string>("Nationality")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("varchar(50)");
-
-                            b1.Property<string>("OrgId")
-                                .HasColumnType("varchar(255)");
-
-                            b1.Property<string>("ShippingAgentOrgId")
-                                .IsRequired()
-                                .HasColumnType("varchar(255)");
-
-                            b1.HasKey("Id");
-
-                            b1.HasIndex("OrgId");
-
-                            b1.HasIndex("ShippingAgentOrgId");
-
-                            b1.ToTable("ShippingAgentReps", (string)null);
-
-                            b1.HasOne("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", "Org")
-                                .WithMany()
-                                .HasForeignKey("OrgId");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ShippingAgentOrgId");
-
-                            b1.OwnsOne("APBA_PortManagementAPI.Domain.ShippingAgent.ScalingRequest", "ScalingRequest", b2 =>
-                                {
-                                    b2.Property<string>("Id")
-                                        .HasColumnType("varchar(255)");
-
-                                    b2.Property<string>("Description")
-                                        .IsRequired()
-                                        .HasMaxLength(500)
-                                        .HasColumnType("varchar(500)");
-
-                                    b2.Property<string>("ShippingAgentRepId")
-                                        .IsRequired()
-                                        .HasColumnType("varchar(255)");
-
-                                    b2.Property<string>("Status")
-                                        .IsRequired()
-                                        .HasColumnType("longtext");
-
-                                    b2.HasKey("Id");
-
-                                    b2.HasIndex("ShippingAgentRepId")
-                                        .IsUnique();
-
-                                    b2.ToTable("ScalingRequests", (string)null);
-
-                                    b2.WithOwner()
-                                        .HasForeignKey("ShippingAgentRepId");
-                                });
-
-                            b1.Navigation("Org");
-
-                            b1.Navigation("ScalingRequest")
-                                .IsRequired();
-                        });
-
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.Address", "Address", b1 =>
                         {
                             b1.Property<string>("ShippingAgentOrgId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("varchar(50)");
 
                             b1.Property<string>("City")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)");
+                                .HasColumnType("varchar(100)")
+                                .HasColumnName("City");
 
                             b1.Property<string>("Country")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)");
-
-                            b1.Property<string>("PostalCode")
-                                .IsRequired()
-                                .HasMaxLength(20)
-                                .HasColumnType("varchar(20)");
+                                .HasColumnType("varchar(100)")
+                                .HasColumnName("Country");
 
                             b1.Property<string>("Street")
                                 .IsRequired()
                                 .HasMaxLength(200)
-                                .HasColumnType("varchar(200)");
+                                .HasColumnType("varchar(200)")
+                                .HasColumnName("Street");
 
                             b1.HasKey("ShippingAgentOrgId");
 
@@ -757,10 +756,43 @@ namespace APBA_PortManagementAPI.Migrations
 
                     b.Navigation("Address")
                         .IsRequired();
+                });
 
-                    b.Navigation("ShippingAgentReps");
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.ShippingAgent.ShippingAgentRep", b =>
+                {
+                    b.HasOne("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", "Org")
+                        .WithMany()
+                        .HasForeignKey("OrgTaxNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-                    b.Navigation("Vessel");
+                    b.OwnsOne("APBA_PortManagementAPI.Domain.ShippingAgent.ScalingRequest", "ScalingRequest", b1 =>
+                        {
+                            b1.Property<string>("ShippingAgentRepId")
+                                .HasColumnType("varchar(50)");
+
+                            b1.Property<string>("Description")
+                                .IsRequired()
+                                .HasColumnType("longtext");
+
+                            b1.Property<string>("Id")
+                                .HasColumnType("longtext");
+
+                            b1.Property<int>("Status")
+                                .HasColumnType("int");
+
+                            b1.HasKey("ShippingAgentRepId");
+
+                            b1.ToTable("ShippingAgentReps");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ShippingAgentRepId");
+                        });
+
+                    b.Navigation("Org");
+
+                    b.Navigation("ScalingRequest")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.StorageAreas.StorageArea", b =>
@@ -998,10 +1030,6 @@ namespace APBA_PortManagementAPI.Migrations
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.Vessels.Vessel", b =>
                 {
-                    b.HasOne("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", null)
-                        .WithMany("Vessels")
-                        .HasForeignKey("ShippingAgentOrgId");
-
                     b.HasOne("APBA_PortManagementAPI.Domain.VesselTypes.VesselType", "VesselType")
                         .WithMany()
                         .HasForeignKey("VesselTypeId")
@@ -1056,6 +1084,36 @@ namespace APBA_PortManagementAPI.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ShippingAgentOrgReps", b =>
+                {
+                    b.HasOne("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", null)
+                        .WithMany()
+                        .HasForeignKey("OrgTaxNumber")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("APBA_PortManagementAPI.Domain.ShippingAgent.ShippingAgentRep", null)
+                        .WithMany()
+                        .HasForeignKey("RepCitizenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ShippingAgentOrgVessels", b =>
+                {
+                    b.HasOne("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", null)
+                        .WithMany()
+                        .HasForeignKey("OrgTaxNumber")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("APBA_PortManagementAPI.Domain.Vessels.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("VesselId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StorageAreaDock", b =>
                 {
                     b.HasOne("APBA_PortManagementAPI.Domain.Docks.Dock", null)
@@ -1069,11 +1127,6 @@ namespace APBA_PortManagementAPI.Migrations
                         .HasForeignKey("StorageAreaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", b =>
-                {
-                    b.Navigation("Vessels");
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.VesselVisits.VesselVisit", b =>
