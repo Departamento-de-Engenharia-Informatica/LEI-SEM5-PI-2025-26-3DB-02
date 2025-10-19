@@ -7,27 +7,26 @@ using Microsoft.EntityFrameworkCore;
 namespace APBA_PortManagementAPI.Domain.Authentication
 {
     /// <summary>
-    /// Injects role claims into the authenticated <see cref="ClaimsPrincipal"/> 
-    /// based on the user's email and corresponding role assignments stored in the database.
+    /// Enriches an authenticated user principal with role claims retrieved from the database.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// This class implements <see cref="IClaimsTransformation"/> and is automatically invoked
-    /// by the ASP.NET Core authentication pipeline after a user is authenticated.
+    /// This class implements <see cref="IClaimsTransformation"/> and runs automatically after
+    /// authentication succeeds. It adds role claims (<see cref="ClaimTypes.Role"/>) based on
+    /// the user's identity stored in the database (<c>UserRoles</c> table).
     /// </para>
     /// <para>
-    /// It retrieves the user's email from the authentication claims (from either 
-    /// <c>ClaimTypes.Email</c>, <c>"email"</c>, or <see cref="ClaimsIdentity.Name"/>)
-    /// and looks up all roles associated with that email in the database.
+    /// Supports both <b>email-based</b> and <b>username-based</b> authentication:
     /// </para>
+    /// <list type="bullet">
+    ///   <item><description><b>Email:</b> extracted from <c>ClaimTypes.Email</c> or the <c>"email"</c> claim.</description></item>
+    ///   <item><description><b>Username:</b> extracted from the <c>"preferred_username"</c> claim, 
+    ///   or from <see cref="ClaimsIdentity.Name"/> if it’s not an email address.</description></item>
+    /// </list>
     /// <para>
-    /// For each role found, if it is not already present in the user's claims, a new 
-    /// <see cref="Claim"/> of type <see cref="ClaimTypes.Role"/> is added to the identity.
-    /// </para>
-    /// <para>
-    /// This transformation allows authorization attributes such as 
-    /// <c>[Authorize(Roles = "Administrator")]</c> to function properly
-    /// without requiring roles to be included in the authentication token itself.
+    /// Each valid role found in the database is converted into a <see cref="Claim"/> of type 
+    /// <see cref="ClaimTypes.Role"/>, allowing ASP.NET Core authorization attributes such as
+    /// <c>[Authorize(Roles = "Administrator")]</c> to work seamlessly.
     /// </para>
     /// </remarks>
     public class DbRolesClaimsTransformation : IClaimsTransformation
@@ -37,55 +36,93 @@ namespace APBA_PortManagementAPI.Domain.Authentication
         /// <summary>
         /// Initializes a new instance of the <see cref="DbRolesClaimsTransformation"/> class.
         /// </summary>
-        /// <param name="db">The EF Core database context used to query user-role assignments.</param>
+        /// <param name="db">The EF Core database context used to query role assignments.</param>
         public DbRolesClaimsTransformation(APBA_PortManagementDbContext db)
         {
             _db = db;
         }
 
         /// <summary>
-        /// Enriches the authenticated principal with role claims retrieved from the database.
+        /// Transforms the given <see cref="ClaimsPrincipal"/> by appending additional role claims
+        /// retrieved from the <c>UserRoles</c> table, based on the authenticated user's identity.
         /// </summary>
         /// <param name="principal">The authenticated user principal.</param>
         /// <returns>
-        /// A <see cref="ClaimsPrincipal"/> instance containing the same identity plus any additional
-        /// role claims resolved from the database.
+        /// A <see cref="ClaimsPrincipal"/> enriched with role claims if any are found.
         /// </returns>
         public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
         {
-            // Skip if the user is not authenticated
+            // Skip transformation if the user is not authenticated
             if (principal.Identity?.IsAuthenticated != true)
                 return principal;
 
-            // Attempt to resolve the user's email from various claim types
+            // Attempt to read the user's email (from standard claim types)
             var emailStr = principal.FindFirst(ClaimTypes.Email)?.Value
-                           ?? principal.FindFirst("email")?.Value
-                           ?? principal.Identity?.Name;
+                           ?? principal.FindFirst("email")?.Value;
 
-            if (string.IsNullOrWhiteSpace(emailStr))
-                return principal;
+            // Attempt to read the username (from a custom claim)
+            var username = principal.FindFirst("preferred_username")?.Value;
 
-            // Convert the raw email string into a validated Email value object
-            var email = Email.Create(emailStr);
+            // Fallback to the Name property if neither email nor username is explicitly present
+            var name = principal.Identity?.Name;
 
-            // Retrieve all roles assigned to this email from the database
-            var roles = await _db.UserRoles
-                .Where(x => x.Email == email) // ValueConverter handles Email comparison
-                .Select(x => x.RoleName)
-                .ToListAsync();
+            // We'll define a query variable that will later select roles for the identified user
+            IQueryable<string> q;
 
+            // --- Lookup by email ----------------------------------------------
+            if (!string.IsNullOrWhiteSpace(emailStr))
+            {
+                // Convert raw string to strongly typed Email value object
+                var email = Email.Create(emailStr);
+
+                // Query UserRoles table for roles associated with this email
+                q = _db.UserRoles
+                       .Where(x => x.Email == email)
+                       .Select(x => x.RoleName);
+            }
+            
+            // --- Lookup by username -------------------------------------------
+            
+            else
+            {
+                // Determine which username to use:
+                // Prefer the explicit claim, fallback to Name if it looks like a username
+                var effectiveUsername = !string.IsNullOrWhiteSpace(username)
+                    ? username
+                    : (!string.IsNullOrWhiteSpace(name) && !name.Contains('@') ? name : null);
+
+                // If we still don't have a valid username, return the principal unchanged
+                if (string.IsNullOrWhiteSpace(effectiveUsername))
+                    return principal;
+
+                // Query UserRoles table for roles associated with this username
+                q = _db.UserRoles
+                       .Where(x => x.Username == effectiveUsername)
+                       .Select(x => x.RoleName);
+            }
+
+            // Execute query and ensure roles are distinct
+            var roles = await q.Distinct().ToListAsync();
+
+            // If no roles found, nothing to enrich
             if (roles.Count == 0)
                 return principal;
 
-            // Add role claims only if they don't already exist in the identity
+            // Cast the identity to ClaimsIdentity to add new claims
             var identity = (ClaimsIdentity)principal.Identity!;
+
+            // Collect already-existing roles to prevent duplicates
             var existing = identity.FindAll(ClaimTypes.Role)
                                    .Select(c => c.Value)
                                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var role in roles.Where(r => !existing.Contains(r)))
+            // Add each missing role as a new claim
+            foreach (var role in roles.Where(role => !existing.Contains(role)))
+            {
                 identity.AddClaim(new Claim(ClaimTypes.Role, role));
+            }
 
+            // Return the same principal (now enriched with roles)
             return principal;
         }
     }

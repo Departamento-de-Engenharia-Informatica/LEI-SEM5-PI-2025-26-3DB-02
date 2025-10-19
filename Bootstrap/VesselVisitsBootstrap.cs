@@ -22,7 +22,7 @@ namespace APBA_PortManagementAPI.Bootstrap;
 public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
 {
     /// <inheritdoc />
-    public string Name => "v1.3_VesselVisitsBootstrap";
+    public string Name => "v1.4_VesselVisitsBootstrap";
 
     /// <inheritdoc />
     public string Profile => "dev";

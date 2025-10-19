@@ -1,38 +1,42 @@
 using System.Net.Mail;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
 namespace APBA_PortManagementAPI.Domain.Authentication
 {
     /// <summary>
-    /// Development-only authentication handler that authorizes users directly
-    /// via the <c>Authorization</c> HTTP header containing an email address.
+    /// Development-only authentication handler that treats the <c>Authorization</c> header
+    /// as either an email address or a username and authenticates the request accordingly.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// This handler is designed exclusively for development and testing environments,
-    /// allowing developers to impersonate users without going through OAuth or any
-    /// external Identity Provider (IdP).
+    /// This handler is intended for development and testing only, allowing developers to
+    /// impersonate a user without an external IdP. Example usages:
     /// </para>
-    /// <para>
-    /// Example usage:
     /// <code>
     /// Authorization: user@example.com
+    /// Authorization: PortOfficer
     /// </code>
-    /// </para>
     /// <para>
-    /// Roles are not included here; they are loaded from the database through
-    /// <see cref="DbRolesClaimsTransformation"/> after authentication succeeds.
+    /// Claims produced:
+    /// </para>
+    /// <list type="bullet">
+    ///   <item><description><see cref="ClaimTypes.Name"/> — always set to the raw header value.</description></item>
+    ///   <item><description><see cref="ClaimTypes.Email"/> — set only if the value is a valid email.</description></item>
+    ///   <item><description><c>"preferred_username"</c> — set only if the value is a valid username.</description></item>
+    /// </list>
+    /// <para>
+    /// Role claims are not issued here. They are appended by
+    /// <see cref="DbRolesClaimsTransformation"/> based on database records.
     /// </para>
     /// </remarks>
-    public sealed class AuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+    public sealed partial class AuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {
-        /// <summary>
-        /// The authentication scheme name used by this handler.
-        /// </summary>
-        public const string Scheme = "EmailHeader";
+        /// <summary>The authentication scheme name for this handler.</summary>
+        public new const string Scheme = "EmailOrUsernameHeader";
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AuthHandler"/> class.
@@ -44,27 +48,28 @@ namespace APBA_PortManagementAPI.Domain.Authentication
             ISystemClock clock) : base(options, logger, encoder, clock) { }
 
         /// <summary>
-        /// Authenticates the incoming HTTP request by reading the
-        /// <c>Authorization</c> header as an email address.
+        /// Attempts to authenticate by interpreting the <c>Authorization</c> header
+        /// as an email or as a username.
         /// </summary>
-        /// <returns>
-        /// A successful <see cref="AuthenticateResult"/> if the email is valid;
-        /// otherwise, a failure result or <see cref="AuthenticateResult.NoResult"/> if missing.
-        /// </returns>
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
-            var header = Request.Headers.Authorization.ToString();
+            var raw = Request.Headers.Authorization.ToString();
 
-            if (string.IsNullOrWhiteSpace(header))
+            if (string.IsNullOrWhiteSpace(raw))
                 return Task.FromResult(AuthenticateResult.NoResult());
 
-            if (!IsValidEmail(header))
-                return Task.FromResult(AuthenticateResult.Fail("Invalid Authorization header. Expected an email address."));
+            var isEmail = IsValidEmail(raw);
+            var isUsername = !isEmail && IsValidUsername(raw);
 
-            var claims = new[]
+            if (!isEmail && !isUsername)
+                return Task.FromResult(AuthenticateResult.Fail(
+                    "Invalid Authorization header. Provide a valid email or username."));
+
+            var claims = new List<Claim>
             {
-                new Claim(ClaimTypes.Name,  header),
-                new Claim(ClaimTypes.Email, header)
+                new(ClaimTypes.Name, raw),
+                // standard-ish custom claim name for username
+                isEmail ? new Claim(ClaimTypes.Email, raw) : new Claim("preferred_username", raw)
             };
 
             var identity  = new ClaimsIdentity(claims, Scheme);
@@ -75,21 +80,83 @@ namespace APBA_PortManagementAPI.Domain.Authentication
         }
 
         /// <summary>
-        /// Performs a basic validation of the provided email address.
+        /// Writes a JSON body for 401 Unauthorized challenges.
         /// </summary>
-        /// <param name="value">The email address to validate.</param>
-        /// <returns><c>true</c> if the email is valid; otherwise, <c>false</c>.</returns>
+        protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
+        {
+            Response.StatusCode = StatusCodes.Status401Unauthorized;
+            Response.ContentType = "application/json";
+            await Response.WriteAsync("""
+            {
+              "title":"Unauthorized",
+              "status":401,
+              "detail":"Authentication is required to access this resource."
+            }
+            """);
+        }
+
+        /// <summary>
+        /// Writes a JSON body for 403 Forbidden results.
+        /// </summary>
+        protected override async Task HandleForbiddenAsync(AuthenticationProperties properties)
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            Response.ContentType = "application/json";
+            await Response.WriteAsync("""
+            {
+              "title":"Forbidden",
+              "status":403,
+              "detail":"You do not have permission to perform this action."
+            }
+            """);
+        }
+
+        /// <summary>
+        /// Basic email validation using <see cref="MailAddress"/>.
+        /// </summary>
         private static bool IsValidEmail(string value)
         {
-            try
-            {
-                var _ = new MailAddress(value);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
+            try { _ = new MailAddress(value); return true; }
+            catch { return false; }
         }
+
+        /// <summary>
+        /// Username validation: 3–50 chars, letters/digits/., _ and -.
+        /// </summary>
+        private static bool IsValidUsername(string value)
+        {
+            // Adjust the policy as needed
+            return MyRegex().IsMatch(value);
+        }
+
+        /// <summary>
+        /// Provides a compiled regular expression used to validate usernames.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// This method is automatically generated at compile-time by the 
+        /// <see cref="System.Text.RegularExpressions.GeneratedRegexAttribute"/> 
+        /// and returns a precompiled <see cref="Regex"/> instance for efficiency.
+        /// </para>
+        /// <para>
+        /// The expression <c>^[A-Za-z0-9._-]{3,50}$</c> enforces the following rules:
+        /// </para>
+        /// <list type="bullet">
+        ///   <item><description>Allows only uppercase and lowercase letters (<c>A–Z</c>, <c>a–z</c>), digits (<c>0–9</c>), dots (<c>.</c>), underscores (<c>_</c>), and hyphens (<c>-</c>).</description></item>
+        ///   <item><description>Requires a minimum length of <b>3</b> characters and a maximum of <b>50</b>.</description></item>
+        ///   <item><description>Rejects any whitespace or special characters (e.g., spaces, @, #, $, etc.).</description></item>
+        /// </list>
+        /// <para>
+        /// Example of valid usernames:
+        /// <c>"admin_user"</c>, <c>"John.Doe"</c>, <c>"port-operator"</c>.
+        /// Example of invalid usernames:
+        /// <c>"a@"</c>, <c>"A B"</c>, <c>"user!"</c>.
+        /// </para>
+        /// </remarks>
+        /// <returns>
+        /// A compiled <see cref="Regex"/> instance that can be used to validate username strings efficiently.
+        /// </returns>
+        [GeneratedRegex(@"^[A-Za-z0-9._-]{3,50}$")]
+        private static partial Regex MyRegex();
     }
 }

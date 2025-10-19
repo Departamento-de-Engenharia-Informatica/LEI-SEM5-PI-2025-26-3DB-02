@@ -3,6 +3,7 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace APBA_PortManagementAPI.Infrastructure.Authentication
 {
@@ -42,15 +43,22 @@ namespace APBA_PortManagementAPI.Infrastructure.Authentication
             // Primary key configuration
             builder.HasKey(x => x.Id);
 
-            // Map Email (Value Object) to a string column via ValueConverter
+            // Username
+            builder.Property(x => x.Username)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            // Unique username
+            builder.HasIndex(x => x.Username).IsUnique();
+
+            // Email (VO) + comparer
             builder.Property(x => x.Email)
                 .HasConversion(
-                    email => email.Address,        // Convert to DB (string)
-                    value => Email.Create(value))  // Convert from DB (Email Value Object)
+                    email => email.Address,
+                    value => Email.Create(value))
                 .HasMaxLength(255)
                 .IsRequired();
 
-            // Ensure EF Core can correctly compare and track Email value objects
             builder.Property(x => x.Email).Metadata.SetValueComparer(
                 new ValueComparer<Email>(
                     (l, r) => l != null && r != null &&
@@ -58,13 +66,14 @@ namespace APBA_PortManagementAPI.Infrastructure.Authentication
                     v => v.Address.ToLowerInvariant().GetHashCode(),
                     v => Email.Create(v.Address)));
 
-            // Role name column (stored as a string)
+            // Role name (now just a normal required column)
             builder.Property(x => x.RoleName)
                 .HasMaxLength(100)
                 .IsRequired();
 
-            // Composite unique index to prevent duplicate user-role assignments
-            builder.HasIndex(x => new { x.Email, x.RoleName }).IsUnique();
+            // Enforce SINGLE role per identity (email/username)
+            builder.HasIndex(x => x.Email).IsUnique();
+            builder.HasIndex(x => x.Username).IsUnique();
         }
     }
 }

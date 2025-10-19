@@ -36,7 +36,7 @@ namespace APBA_PortManagementAPI.Bootstrap
         /// <summary>
         /// Unique name for this bootstrapper.
         /// </summary>
-        public string Name => "v1.4_RolesBootstrap";
+        public string Name => "v1.5_RolesBootstrap";
 
         /// <summary>
         /// The environment profile in which this bootstrapper applies.
@@ -53,39 +53,40 @@ namespace APBA_PortManagementAPI.Bootstrap
         }
 
         /// <summary>
-        /// Executes the role bootstrap routine by seeding one default user for each role.
+        /// Executes the bootstrap routine to seed default user-role entries.
         /// </summary>
         /// <param name="ct">Optional cancellation token for async operations.</param>
         public async Task BootstrapAsync(CancellationToken ct = default)
         {
             // Default test users for each system role
-            var users = new Dictionary<Role, string>
+            var users = new List<(Role Role, string Email, string Username)>
             {
-                { Role.Administrator, "admin@example.com" },
-                { Role.PortAuthorityOfficer, "officer@example.com" },
-                { Role.ShippingAgentRepresentative, "agent@example.com" },
-                { Role.LogisticsOperator, "operator@example.com" }
+                (Role.Administrator, "admin@example.com", "AdminUser"),
+                (Role.PortAuthorityOfficer, "officer@example.com", "PortOfficer"),
+                (Role.ShippingAgentRepresentative, "agent@example.com", "AgentRep"),
+                (Role.LogisticsOperator, "operator@example.com", "LogOps")
             };
 
-            foreach (var (role, emailStr) in users)
+            foreach (var (role, emailStr, username) in users)
             {
                 var email = Email.Create(emailStr);
-                await Ensure(email, role.ToString(), ct);
+                await Ensure(email, username, role.ToString(), ct);
             }
 
             await _db.SaveChangesAsync(ct);
         }
 
         /// <summary>
-        /// Ensures that a user-role combination exists in the database, inserting it if missing.
+        /// Ensures that a specific user-role combination exists in the database.
         /// </summary>
-        /// <param name="email">The user's validated email address.</param>
-        /// <param name="roleName">The name of the role (as defined in <see cref="Role"/>).</param>
+        /// <param name="email">The user's email address (value object).</param>
+        /// <param name="username">The user's username.</param>
+        /// <param name="roleName">The name of the assigned role.</param>
         /// <param name="ct">Optional cancellation token.</param>
-        private async Task Ensure(Email email, string roleName, CancellationToken ct)
+        private async Task Ensure(Email email, string username, string roleName, CancellationToken ct)
         {
             var exists = await _db.UserRoles
-                .AnyAsync(x => x.Email == email && x.RoleName == roleName, ct);
+                .AnyAsync(x => x.Email == email, ct);
 
             if (!exists)
             {
@@ -93,10 +94,11 @@ namespace APBA_PortManagementAPI.Bootstrap
                 {
                     Id = Guid.NewGuid(),
                     Email = email,
+                    Username = username,
                     RoleName = roleName
                 });
 
-                Console.WriteLine($"Added role '{roleName}' for {email.Address}");
+                Console.WriteLine($"Added user '{username}' ({email.Address}) with role '{roleName}'.");
             }
         }
     }

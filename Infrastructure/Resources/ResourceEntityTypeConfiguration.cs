@@ -71,6 +71,9 @@ namespace APBA_PortManagementAPI.Infrastructure.Resources
                    .HasColumnName("Cap_AvgSpeedKmPerHour");
             });
 
+            // mark navigation as required
+            builder.Navigation(x => x.Capacity).IsRequired();
+            
             // ---------- Owned VO: UnavailabilityWindow (nullable) ----------
             // NOTE: VO properties are Start, End, Reason (no *Utc suffix).
             builder.OwnsOne(r => r.Unavailability, uw =>

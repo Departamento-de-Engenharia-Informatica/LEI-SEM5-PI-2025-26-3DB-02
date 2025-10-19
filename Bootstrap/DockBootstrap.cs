@@ -22,7 +22,7 @@ namespace APBA_PortManagementAPI.Bootstrap;
 public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
 {
     /// <inheritdoc />
-    public string Name => "v1.1_DockBootstrap";
+    public string Name => "v1.2_DockBootstrap";
 
     /// <inheritdoc />
     public string Profile => "dev";

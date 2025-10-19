@@ -151,6 +151,7 @@ namespace APBA_PortManagementAPI
             // Bootstrap
             services.AddScoped<BootstrapOrchestrator>();
             services.AddScoped<IDataBootstrapper, VesselTypeBootstrap>();
+            services.AddScoped<IDataBootstrapper, VesselBootstrap>();
             services.AddScoped<IDataBootstrapper, DockBootstrap>();
             services.AddScoped<IDataBootstrapper, StorageAreaBootstrap>();
             services.AddScoped<IDataBootstrapper, VesselVisitsBootstrap>();
@@ -201,6 +202,7 @@ namespace APBA_PortManagementAPI
                     options.DefaultScheme = AuthHandler.Scheme;
                     options.DefaultAuthenticateScheme = AuthHandler.Scheme;
                     options.DefaultChallengeScheme = AuthHandler.Scheme;
+                    options.DefaultForbidScheme = AuthHandler.Scheme;
                 })
                 .AddScheme<AuthenticationSchemeOptions, AuthHandler>(AuthHandler.Scheme, null);
             

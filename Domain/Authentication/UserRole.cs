@@ -3,22 +3,28 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 namespace APBA_PortManagementAPI.Domain.Authentication
 {
     /// <summary>
-    /// Represents a link between a user's email and an assigned role in the system.
+    /// Represents the association between a user and their assigned role(s) within the system.
     /// </summary>
     public class UserRole
     {
         /// <summary>
-        /// The unique identifier of the user.
+        /// Unique identifier for the user-role record.
         /// </summary>
         public Guid Id { get; set; }
 
         /// <summary>
-        /// The unique email of the user - User email (value object).
+        /// The username associated with this user (maybe used for display or authentication).
+        /// </summary>
+        public string Username { get; set; } = null!;
+        
+        /// <summary>
+        /// The user's email address (value object).
         /// </summary>
         public Email Email { get; set; } = null!;
 
         /// <summary>
-        /// The name of the role (must match a value in the Role enum).
+        /// The name of the role assigned to the user.
+        /// Must correspond to a value from the <see cref="Role"/> enum.
         /// </summary>
         public string RoleName { get; set; } = null!;
     }

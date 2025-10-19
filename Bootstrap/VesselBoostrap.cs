@@ -17,7 +17,7 @@ namespace APBA_PortManagementAPI.Bootstrap;
 /// </remarks>
 public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
 {
-    public string Name => "v1.0_VesselBootstrap";
+    public string Name => "v1.1_VesselBootstrap";
     public string Profile => "dev";
 
     public async Task BootstrapAsync(CancellationToken ct = default)
@@ -38,7 +38,7 @@ public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBoot
                 new Name("Evergreen", "Marine")
             ),
             (
-                new Imo(7654321),
+                new Imo(7654329),
                 new Name("MSC", "Horizon"),
                 "Panamax-class vessel operated by MSC.",
                 new Name("Panamax", "Canal"),
