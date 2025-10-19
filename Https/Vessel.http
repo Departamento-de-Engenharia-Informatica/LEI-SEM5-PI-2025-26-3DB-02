@@ -5,15 +5,36 @@ Accept: application/json
 
 {
   "id": {
-    "number": "1234567"
+    "number": 7894565
   },
   "name": {
-    "firstName": "Ever",
-    "lastName": "Given"
+    "firstName": "Barco",
+    "lastName": "à vela"
   },
-  "description": "Large container ship",
-  "vesselType": "a b"
+  "description": "sei la",
+  "vesselType": {
+    "id": {
+      "firstName": "Feeder",
+      "lastName": "Regional",
+      "entityID": "Feeder Regional"
+    },
+    "description": "Small regional feeder vessel.",
+    "dimension": {
+      "length": 150,
+      "width": 25,
+      "height": 30
+    },
+    "maxCapacity": {
+      "capacity": 500
+    }
+  },
+  "priority": "Normal",
+  "operator": {
+    "firstName": "John",
+    "lastName": "Tesla"
+  }
 }
+
 
 ### Get all vessels
 GET http://localhost:5263/api/Vessel
@@ -22,3 +43,35 @@ Accept: application/json
 ### Get vessel by IMO
 GET http://localhost:5263/api/Vessel/1234567
 Accept: application/json
+
+{
+  "id": {
+    "number": 1234567
+  },
+  "name": {
+    "firstName": "Paulo",
+    "lastName": "Mendes"
+  },
+  "description": "sei la",
+  "vesselType": {
+    "id": {
+      "firstName": "Feeder",
+      "lastName": "Regional",
+      "entityID": "Feeder Regional"
+    },
+    "description": "Small regional feeder vessel.",
+    "dimension": {
+      "length": 150,
+      "width": 25,
+      "height": 30
+    },
+    "maxCapacity": {
+      "capacity": 500
+    }
+  },
+  "priority": 1,
+  "operator": {
+    "firstName": "Paulo",
+    "lastName": "Mendes"
+  }
+}

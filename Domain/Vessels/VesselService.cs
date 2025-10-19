@@ -13,9 +13,6 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         private readonly IVesselTypeRepository _vesselTypeRepository;
         private readonly IUnitOfWork _unitOfWork;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="VesselService"/> class.
-        /// </summary>
         public VesselService(
             IUnitOfWork unitOfWork,
             IVesselRepository vesselRepository,
@@ -28,54 +25,125 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
         // ------------------ Queries ------------------
 
-        /// <summary>
-        /// Retrieves all vessels.
-        /// </summary>
         public async Task<List<VesselDto>> GetAllAsync()
         {
             var vessels = await _vesselRepository.GetAllAsync();
             return vessels.ToDtoList();
         }
 
-        /// <summary>
-        /// Retrieves a vessel by its IMO identifier.
-        /// </summary>
         public async Task<VesselDto?> GetByIdAsync(Imo imo)
         {
-            var vessel = await _vesselRepository.GetByIdWithTypeAsync(imo);
+            var vessel = await _vesselRepository.GetByIdAsync(imo);
             return vessel?.ToDto();
+        }
+
+        public async Task<VesselDto?> GetByNameAsync(Name name)
+        {
+            var vessel = await _vesselRepository.GetByNameAsync(name);
+            return vessel?.ToDto();
+        }
+
+        public async Task<VesselDto> GetByOperatorAsync(Name operatorName)
+        {
+            var vessels = await _vesselRepository.GetByOperatorAsync(operatorName);
+            return vessels.ToDto();
+        }
+
+        public async Task<List<VesselDto>> GetByVesselTypeAsync(Name Type)
+        {
+            var vesselType = await _vesselTypeRepository.GetByIdAsync(Type);
+            var vessels = await _vesselRepository.GetByVesselTypeAsync(vesselType);
+            return vessels.ToDtoList();
         }
 
         // ------------------ Commands ------------------
 
-        /// <summary>
-        /// Creates a new Vessel based on a DTO and persists it.
-        /// </summary>
         public async Task<VesselDto> AddAsync(CreatingVesselDto dto)
         {
-            // Create domain vessel (mapper handles VesselType resolution)
             var vessel = await dto.FromCreatingDtoAsync(_vesselTypeRepository);
-
             await _vesselRepository.AddAsync(vessel);
             await _unitOfWork.CommitAsync();
-
             return vessel.ToDto();
         }
 
-        /// <summary>
-        /// Updates an existing Vessel entity based on the provided DTO.
-        /// </summary>
         public async Task<VesselDto?> UpdateAsync(VesselDto dto)
         {
-            // Retrieve and update vessel (mapper resolves VesselType if needed)
-            var vessel = await dto.ToDomainAsync(
-                _vesselRepository,
-                _vesselTypeRepository,
-                updateFields: true);
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
 
-            // If vessel not found, return null
+            var vessel = await _vesselRepository.GetByIdAsync(dto.Id);
             if (vessel == null) return null;
 
+            _vesselRepository.Attach(vessel);
+
+            vessel.UpdateAsync(dto, _vesselTypeRepository);
+
+            await _unitOfWork.CommitAsync();
+            return vessel.ToDto();
+        }
+
+        public async Task<VesselDto?> UpdateOperatorAsync(Imo imo, Name newOperator)
+        {
+            if (newOperator == null) throw new ArgumentNullException(nameof(newOperator));
+
+            var vessel = await _vesselRepository.GetByIdAsync(imo);
+            if (vessel == null) return null;
+
+            _vesselRepository.Attach(vessel);
+            vessel.ChangeOperator(newOperator);
+
+            await _unitOfWork.CommitAsync();
+            return vessel.ToDto();
+        }
+
+        public async Task<VesselDto?> UpdateVesselTypeAsync(Imo imo, VesselType newType)
+        {
+            var vessel = await _vesselRepository.GetByIdAsync(imo);
+            if (vessel == null) return null;
+
+            _vesselRepository.Attach(vessel);
+
+            var vesselType = await _vesselTypeRepository.GetByIdAsync(newType.Id);
+            if (vesselType == null)
+                throw new InvalidOperationException($"VesselType '{newType.Id}' not found.");
+
+            vessel.ChangeVesselType(vesselType);
+
+            await _unitOfWork.CommitAsync();
+            return vessel.ToDto();
+        }
+
+        public async Task<VesselDto?> UpdateNameAsync(Imo imo, Name newName)
+        {
+            if (newName == null) throw new ArgumentNullException(nameof(newName));
+
+            var vessel = await _vesselRepository.GetByIdAsync(imo);
+            if (vessel == null) return null;
+
+            _vesselRepository.Attach(vessel);
+            vessel.ChangeName(newName);
+
+            await _unitOfWork.CommitAsync();
+            return vessel.ToDto();
+        }
+
+        public async Task<VesselDto?> UpdatePriorityAsync(Imo imo, VesselPriority newPriority)
+        {
+            var vessel = await _vesselRepository.GetByIdAsync(imo);
+            if (vessel == null) return null;
+
+            _vesselRepository.Attach(vessel);
+            vessel.ChangePriority(newPriority);
+
+            await _unitOfWork.CommitAsync();
+            return vessel.ToDto();
+        }
+
+        public async Task<VesselDto?> DeleteAsync(Imo imo)
+        {
+            var vessel = await _vesselRepository.GetByIdAsync(imo);
+            if (vessel == null) return null;
+
+            _vesselRepository.Remove(vessel);
             await _unitOfWork.CommitAsync();
             return vessel.ToDto();
         }

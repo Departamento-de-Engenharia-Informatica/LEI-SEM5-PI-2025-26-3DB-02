@@ -211,7 +211,19 @@ namespace APBA_PortManagementAPI
             services.AddScoped<IClaimsTransformation, DbRolesClaimsTransformation>();
             
             // Register controllers (MVC endpoints)
-            services.AddControllers();
+            services.AddControllers()
+                .AddJsonOptions(options =>
+                {
+                    // Makes property name matching case-insensitive
+                    options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+
+                    // Include private fields if needed
+                    options.JsonSerializerOptions.IncludeFields = true;
+
+                    // Optional: configure enums to be deserialized as strings for easier debugging
+                    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+                });
+
         }
 
         /// <summary>

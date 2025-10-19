@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 
@@ -7,7 +8,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     /// <summary>
     /// Represents a specific vessel registered in the port system.
     /// - Aggregate Root identified by its IMO number (ID)
-    /// - Contains a name, description and vessel type
+    /// - Contains a name, description, vessel type, priority, and operator
     /// </summary>
     public sealed class Vessel : IAggregateRoot<Imo>
     {
@@ -22,26 +23,26 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
         /// <summary>Vessel classification/type (e.g., Container Ship).</summary>
         public VesselType VesselType { get; set; }
-        
+
+        /// <summary>Operational priority level.</summary>
+        public VesselPriority Priority { get; set; }
+
+        /// <summary>Current operator of the vessel (value object).</summary>
+        public Name Operator { get; set; }
+
         /// <summary>
-        /// Creates a new vessel with the specified identity, name, description, and type.
+        /// Creates a new vessel with the specified identity, name, description, type, priority, and operator.
         /// </summary>
-        /// <param name="imo">IMO number (unique vessel identity).</param>
-        /// <param name="name">Official vessel name.</param>
-        /// <param name="description">Descriptive text about the vessel.</param>
-        /// <param name="vesselType">Vessel classification/type.</param>
-        /// <exception cref="ArgumentNullException">Thrown when required parameters are null.</exception>
-        /// <exception cref="ArgumentException">Thrown when description is empty.</exception>
-        public Vessel(Imo imo, Name name, string description, VesselType vesselType)
+        public Vessel(Imo imo, Name name, string description, VesselType vesselType, VesselPriority priority, Name op)
         {
-            Id = imo ?? throw new ArgumentNullException(nameof(imo), "Vessel must have a valid IMO number.");
-            Name = name ?? throw new ArgumentNullException(nameof(name), "Vessel must have a name.");
-            if (string.IsNullOrWhiteSpace(description))
-                throw new ArgumentException("Description is required.", nameof(description));
-            Description = description.Trim();
-            VesselType = vesselType ?? throw new ArgumentNullException(nameof(vesselType), "Vessel type is required.");
+            Id = imo;
+            Name = name;
+            Description = description;
+            VesselType = vesselType;
+            Priority = priority;
+            Operator = op;
         }
-        
+
         /// <summary>
         /// Initializes a new instance of the <see cref="Vessel"/> class.
         /// Required by EF Core for ORM purposes.
@@ -68,7 +69,20 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             VesselType = newVesselType ?? throw new ArgumentNullException(nameof(newVesselType));
         }
 
+        /// <summary>Changes the operational priority.</summary>
+        public void ChangePriority(VesselPriority newPriority)
+        {
+            Priority = newPriority;
+        }
+
+        /// <summary>Changes the vessel operator.</summary>
+        public void ChangeOperator(Name newOperator)
+        {
+            Operator = newOperator ?? throw new ArgumentNullException(nameof(newOperator));
+        }
+
         /// <summary>Readable string representation of the vessel.</summary>
-        public override string ToString() => $"{Name} ({Id}) - {Description} Type: [{VesselType}]";
+        public override string ToString() =>
+            $"{Name} ({Id}) - {Description} | Type: {VesselType} | Priority: {Priority} | Operator: {Operator}";
     }
 }

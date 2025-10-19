@@ -1,4 +1,6 @@
+using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Domain.VesselTypes;
 
 namespace APBA_PortManagementAPI.Domain.Vessels
 {
@@ -9,7 +11,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     /// This repository abstracts data access for vessels, providing asynchronous methods 
     /// for retrieving, listing, and adding vessels to the underlying data store.
     /// </remarks>
-    public interface IVesselRepository
+    public interface IVesselRepository : IRepository<Vessel, Imo>
     {
         /// <summary>
         /// Retrieves a vessel by its unique IMO identifier.
@@ -18,7 +20,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <returns>
         /// A <see cref="Vessel"/> instance if found; otherwise, <c>null</c>.
         /// </returns>
-        Task<Vessel?> GetByIdAsync(string id);
+        Task<Vessel?> GetByIdAsync(Imo id);
 
         /// <summary>
         /// Retrieves all registered vessels from the repository.
@@ -37,6 +39,8 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// </returns>
         Task<Vessel> AddAsync(Vessel vessel);
 
-        Task<Vessel> GetByIdWithTypeAsync(Imo imo);
+        Task<List<Vessel>> GetByVesselTypeAsync(VesselType vesselType);
+        Task<Vessel> GetByOperatorAsync(Name operatorName);
+        Task<Vessel> GetByNameAsync(Name name);
     }
 }

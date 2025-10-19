@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 
@@ -13,35 +14,42 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     /// </remarks>
     public class VesselDto
     {
-        /// <summary>
-        /// The International Maritime Organization (IMO) number uniquely identifying the vessel.
-        /// </summary>
-        public Imo Id { get; set; }
+        /// <summary>Aggregate identifier (IMO number).</summary>
+        public Imo Id { get; private set; }
 
-        /// <summary>
-        /// The vessel's name.
-        /// </summary>
+        /// <summary>Official vessel name (e.g., "Ever Given").</summary>
         public Name Name { get; private set; }
 
-        /// <summary>
-        /// A short description of the vessel (e.g., purpose, characteristics, or notes).
-        /// </summary>
+        /// <summary>Human-readable description.</summary>
         public string Description { get; private set; }
 
-        /// <summary>
-        /// The vessel type to which this vessel belongs (e.g., Container Ship, Oil Tanker).
-        /// </summary>
+        /// <summary>Vessel classification/type (e.g., Container Ship).</summary>
         public VesselType VesselType { get; private set; }
 
+        /// <summary>Operational priority level.</summary>
+        public VesselPriority Priority { get; private set; }
+        
+        /// <summary>Current operator of the vessel (value object).</summary>
+        public Name Operator { get; private set; }
+
+        
         /// <summary>
-        /// Initializes a new instance of VesselDto from primitives.
+        /// Creates a new vessel DTO with all required data.
         /// </summary>
-        public VesselDto(Imo imo, Name name, string description, VesselType vesselType)
+        public VesselDto(
+            Imo imo,
+            Name name,
+            string description,
+            VesselType vesselType,
+            VesselPriority priority,
+            Name op)
         {
             Id = imo;
             Name = name;
             Description = description;
             VesselType = vesselType;
+            Priority = priority;
+            Operator = op;
         }
     }
 }

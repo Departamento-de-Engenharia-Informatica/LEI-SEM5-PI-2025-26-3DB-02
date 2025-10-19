@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using Newtonsoft.Json;
@@ -8,37 +10,43 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     /// Data Transfer Object (DTO) used when creating a new vessel.
     /// </summary>
     /// <remarks>
-    /// This class represents the input data required to register a new vessel in the system.
-    /// It includes identification (IMO number), vessel name, description, and type information.
+    /// Represents the input data required to register a new vessel, including IMO, name, description,
+    /// vessel type, priority (as int), and operator.
     /// </remarks>
     public class CreatingVesselDto
     {
         /// <summary>Aggregate identifier (IMO number).</summary>
-        public Imo Id { get; private set; }
+        public Imo Id { get; set; }
 
         /// <summary>Official vessel name (e.g., "Ever Given").</summary>
-        public Name Name { get; private set; }
+        public Name Name { get; set; }
 
         /// <summary>Human-readable description.</summary>
-        public string Description { get; private set; }
+        public string Description { get; set; }
 
         /// <summary>Vessel classification/type (e.g., Container Ship).</summary>
-        public VesselType VesselType { get; private set; }
+        public VesselType VesselType { get; set; }
 
+        /// <summary>Operational priority level as integer.</summary>
+        public VesselPriority Priority { get; set; }
+    
+        /// <summary>Current operator of the vessel (value object).</summary>
+        public Name Operator { get; set; }
+    
+        // Parameterless constructor for JSON deserialization
+        public CreatingVesselDto() { }
+    
         /// <summary>
-        /// Initializes a new instance of the <see cref="CreatingVesselDto"/> class.
+        /// Creates a new vessel DTO with all required data.
         /// </summary>
-        /// <param name="imo">The vessel's IMO number (7-digit identifier).</param>
-        /// <param name="firstName">The first part of the vessel's name.</param>
-        /// <param name="lastName">The second part of the vessel's name.</param>
-        /// <param name="description">Descriptive text about the vessel.</param>
-        /// <param name="vesselType">The type of vessel being created.</param>
-        public CreatingVesselDto(Imo id, Name name, string description, VesselType vesselType)
+        public CreatingVesselDto(Imo imo, Name name, string description, VesselType vesselType, VesselPriority priority, Name op)
         {
-            Id = id;
+            Id = imo;
             Name = name;
             Description = description;
             VesselType = vesselType;
+            Priority = priority;
+            Operator = op;
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.ValueObjects
@@ -19,6 +20,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// </summary>
         /// <param name="capacity">Total capacity in TEUs (must be &gt; 0).</param>
         /// <exception cref="ArgumentException">Thrown if capacity is not positive.</exception>
+        [JsonConstructor]
         public TeuCapacity(float capacity)
         {
             if (capacity <= 0)

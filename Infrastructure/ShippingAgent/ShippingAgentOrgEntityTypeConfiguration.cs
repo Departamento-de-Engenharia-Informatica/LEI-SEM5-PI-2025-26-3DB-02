@@ -75,9 +75,11 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgents
 
                         // VesselId (Imo VO)
                         j.Property<Imo>("VesselId")
-                            .HasConversion(imo => imo.AsString(), s => new Imo(s))
-                            .HasMaxLength(100)
+                            .HasConversion(
+                                imo => imo.Number,          // store int in database
+                                num => new Imo(num))        // read int and wrap into VO
                             .IsRequired();
+
 
                         j.HasKey("OrgTaxNumber", "VesselId");
                     });

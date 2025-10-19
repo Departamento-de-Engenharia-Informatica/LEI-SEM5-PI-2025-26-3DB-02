@@ -1,7 +1,9 @@
+using System.Text.Json;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 
 namespace APBA_PortManagementAPI.Controllers
 {
@@ -9,10 +11,6 @@ namespace APBA_PortManagementAPI.Controllers
     /// API controller responsible for managing vessels.
     /// Provides endpoints for creating, retrieving, and updating vessel records.
     /// </summary>
-    /// <remarks>
-    /// Vessels are identified by their IMO code, a unique seven-digit number.
-    /// This controller allows clients to perform CRUD operations on vessel entities.
-    /// </remarks>
     [ApiController]
     [Route("api/[controller]")]
     public class VesselController : ControllerBase
@@ -25,38 +23,61 @@ namespace APBA_PortManagementAPI.Controllers
             _service = service;
             _vesselTypeService = vesselTypeService;
         }
-        
-        /// <summary>
-        /// Retrieves all registered vessels.
-        /// </summary>
-        /// <returns>A list of all vessels.</returns>
+
+        // ------------------ Queries ------------------
+
         [HttpGet]
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
         {
             var vessels = await _service.GetAllAsync();
-            
             if (vessels.Count == 0)
-                return NotFound("No Vessel have been registered.");
-            
+                return NotFound("No vessels have been registered.");
             return Ok(vessels);
         }
 
         [HttpGet("{imoCode}")]
         public async Task<ActionResult<VesselDto>> GetById(int imoCode)
         {
-            var vessel = await _service.GetByIdAsync(new Imo(imoCode.ToString()));
+            var vessel = await _service.GetByIdAsync(new Imo(imoCode));
             if (vessel == null) return NotFound();
             return Ok(vessel);
         }
+
+        [HttpGet("name/{name}")]
+        public async Task<ActionResult<VesselDto>> GetByName(string name)
+        {
+            var vessel = await _service.GetByNameAsync(new Name(name));
+            if (vessel == null) return NotFound();
+            return Ok(vessel);
+        }
+
+        [HttpGet("operator/{operatorName}")]
+        public async Task<ActionResult<IEnumerable<VesselDto>>> GetByOperator(string operatorName)
+        {
+            var vessel = await _service.GetByOperatorAsync(new Name(operatorName));
+            if (vessel == null) return NotFound();
+            return Ok(vessel);
+        }
+
+        [HttpGet("vesselType/{typeId}")]
+        public async Task<ActionResult<IEnumerable<VesselDto>>> GetByVesselType(Name typeId)
+        {
+            var type = await _vesselTypeService.GetByIdAsync(typeId);
+            if (type == null) return NotFound($"VesselType '{typeId}' not found.");
+
+            var vessels = await _service.GetByVesselTypeAsync(type.Id);
+            if (vessels.Count == 0) return NotFound("No vessels found for the given type.");
+            return Ok(vessels);
+        }
+
+        // ------------------ Commands ------------------
 
         [HttpPost]
         public async Task<ActionResult<VesselDto>> Create(CreatingVesselDto dto)
         {
             try
             {
-                // Create the vessel with the selected type
                 var vessel = await _service.AddAsync(dto);
-
                 return CreatedAtAction(nameof(GetById), new { imoCode = vessel.Id }, vessel);
             }
             catch (Exception ex)
@@ -64,12 +85,12 @@ namespace APBA_PortManagementAPI.Controllers
                 return BadRequest(new { Message = ex.Message });
             }
         }
-
         
+
         [HttpPut("{imoCode}")]
-        public async Task<ActionResult<VesselDto>> Update(string imoCode, VesselDto dto)
+        public async Task<ActionResult<VesselDto>> Update(int imoCode, VesselDto dto)
         {
-            if (imoCode != dto.Id.AsString())
+            if (imoCode != dto.Id.Number)
                 return BadRequest("IMO in URL does not match DTO IMO.");
 
             try
@@ -82,6 +103,46 @@ namespace APBA_PortManagementAPI.Controllers
             {
                 return BadRequest(new { Message = ex.Message });
             }
+        }
+
+        [HttpPatch("{imoCode}/priority")]
+        public async Task<ActionResult<VesselDto>> UpdatePriority(int imoCode, [FromBody] VesselPriority newPriority)
+        {
+            var vessel = await _service.UpdatePriorityAsync(new Imo(imoCode), newPriority);
+            if (vessel == null) return NotFound();
+            return Ok(vessel);
+        }
+
+        [HttpPatch("{imoCode}/operator")]
+        public async Task<ActionResult<VesselDto>> UpdateOperator(int imoCode, [FromBody] Name newOperator)
+        {
+            var vessel = await _service.UpdateOperatorAsync(new Imo(imoCode), newOperator);
+            if (vessel == null) return NotFound();
+            return Ok(vessel);
+        }
+
+        [HttpPatch("{imoCode}/vesselType")]
+        public async Task<ActionResult<VesselDto>> UpdateVesselType(int imoCode, [FromBody] VesselType newType)
+        {
+            var vessel = await _service.UpdateVesselTypeAsync(new Imo(imoCode), newType);
+            if (vessel == null) return NotFound();
+            return Ok(vessel);
+        }
+
+        [HttpPatch("{imoCode}/name")]
+        public async Task<ActionResult<VesselDto>> UpdateName(int imoCode, [FromBody] Name newName)
+        {
+            var vessel = await _service.UpdateNameAsync(new Imo(imoCode), newName);
+            if (vessel == null) return NotFound();
+            return Ok(vessel);
+        }
+
+        [HttpDelete("{imoCode}")]
+        public async Task<ActionResult<VesselDto>> Delete(int imoCode)
+        {
+            var vessel = await _service.DeleteAsync(new Imo(imoCode));
+            if (vessel == null) return NotFound();
+            return Ok(vessel);
         }
     }
 }

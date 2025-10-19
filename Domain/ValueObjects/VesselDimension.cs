@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Shared;
+using Newtonsoft.Json;
 
 namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
@@ -31,6 +32,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <param name="width">Vessel width in meters (must be &gt; 0).</param>
         /// <param name="height">Vessel height in meters (must be &gt; 0).</param>
         /// <exception cref="ArgumentException">Thrown if any value is non-positive.</exception>
+        [JsonConstructor]
         public VesselDimension(float length, float width, float height)
         {
             if (length <= 0) throw new ArgumentException("Length must be positive.", nameof(length));
