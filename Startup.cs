@@ -155,6 +155,8 @@ namespace APBA_PortManagementAPI
             services.AddScoped<IDataBootstrapper, DockBootstrap>();
             services.AddScoped<IDataBootstrapper, StorageAreaBootstrap>();
             services.AddScoped<IDataBootstrapper, VesselVisitsBootstrap>();
+            services.AddScoped<IDataBootstrapper, QualificationBootstrap>();
+            services.AddScoped<IDataBootstrapper, OperationalStaffBootstrap>();
             services.AddScoped<IDataBootstrapper, RolesBootstrap>();
         }
         
