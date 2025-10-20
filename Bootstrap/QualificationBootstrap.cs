@@ -16,7 +16,7 @@ namespace APBA_PortManagementAPI.Bootstrap
     /// </remarks>
     public sealed class QualificationBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
     {
-        public string Name => "v1.5_QualificationBootstrap";
+        public string Name => "v1.6_QualificationBootstrap";
         
         public string Profile => "dev";
 

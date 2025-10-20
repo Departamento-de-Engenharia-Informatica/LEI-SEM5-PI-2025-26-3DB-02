@@ -38,7 +38,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Retrieves a single resource by its identifier.
         /// </summary>
         /// <param name="id">Resource identifier (string form of StringId&lt;Resource&gt;).</param>
-        [HttpGet("{id}")]
+        [HttpGet("{id}", Name = "GetResourceById")]
         public async Task<ActionResult<ResourceDto>> GetByIdAsync(string id)
         {
             var rid = new StringId<Resource>(id);
@@ -59,8 +59,8 @@ namespace APBA_PortManagementAPI.Controllers
             if (dto is null) return BadRequest("Body payload is required.");
 
             var created = await _service.AddAsync(dto);
-            // created.Id is string (exposed from StringId<Resource>)
-            return CreatedAtAction(nameof(GetByIdAsync), new { id = created.Id }, created);
+            // Use the named route so ASP.NET can resolve the location header correctly.
+            return CreatedAtRoute("GetResourceById", new { id = created.Id }, created);
         }
 
         /// <summary>

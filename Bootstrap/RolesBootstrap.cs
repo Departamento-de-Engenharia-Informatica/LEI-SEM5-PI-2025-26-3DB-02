@@ -36,7 +36,7 @@ namespace APBA_PortManagementAPI.Bootstrap
         /// <summary>
         /// Unique name for this bootstrapper.
         /// </summary>
-        public string Name => "v1.5_RolesBootstrap";
+        public string Name => "v1.7_RolesBootstrap";
 
         /// <summary>
         /// The environment profile in which this bootstrapper applies.
