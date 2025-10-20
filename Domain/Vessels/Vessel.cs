@@ -30,19 +30,23 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
         /// <summary>Current operator of the vessel (value object).</summary>
         public Name Operator { get; private set; }
+        
+        public ShippingAgentOrg Owner { get; private set; }
 
         /// <summary>
         /// Creates a new vessel with the specified identity, name, description, type, priority, and operator.
         /// </summary>
-        public Vessel(Imo imo, Name name, string description, VesselType vesselType, VesselPriority priority, Name op)
+        public Vessel(Imo imo, Name name, string description, VesselType vesselType, VesselPriority priority, Name op, ShippingAgentOrg owner)
         {
-            Id = imo;
-            Name = name;
-            Description = description;
-            VesselType = vesselType;
+            Id = imo ?? throw new ArgumentNullException(nameof(imo));
+            Name = name ?? throw new ArgumentNullException(nameof(name));
+            Description = description ?? throw new ArgumentNullException(nameof(description));
+            VesselType = vesselType ?? throw new ArgumentNullException(nameof(vesselType));
+            Operator = op ?? throw new ArgumentNullException(nameof(op));
+            Owner = owner ?? throw new ArgumentNullException(nameof(owner));
             Priority = priority;
-            Operator = op;
         }
+
 
         /// <summary>
         /// Initializes a new instance of the <see cref="Vessel"/> class.
@@ -81,9 +85,15 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         {
             Operator = newOperator ?? throw new ArgumentNullException(nameof(newOperator));
         }
+        
+        /// <summary>Changes the vessel operator.</summary>
+        public void ChangeOwner(Name newOwner)
+        {
+            Operator = newOwner ?? throw new ArgumentNullException(nameof(newOwner));
+        }
 
         /// <summary>Readable string representation of the vessel.</summary>
         public override string ToString() =>
-            $"{Name} ({Id}) - {Description} | Type: {VesselType} | Priority: {Priority} | Operator: {Operator}";
+            $"{Name} ({Id}) - {Description} | Type: {VesselType} | Priority: {Priority} | Operator: {Operator} | Owner: {Owner}"  ;
     }
 }

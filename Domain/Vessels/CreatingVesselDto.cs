@@ -17,30 +17,37 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     public class CreatingVesselDto
     {
         /// <summary>Aggregate identifier (IMO number).</summary>
-        public Imo Id { get; set; }
+        public Imo Id { get; private set; }
 
         /// <summary>Official vessel name (e.g., "Ever Given").</summary>
-        public Name Name { get; set; }
+        public Name Name { get; private set; }
 
         /// <summary>Human-readable description.</summary>
-        public string Description { get; set; }
+        public string Description { get; private set; }
 
         /// <summary>Vessel classification/type (e.g., Container Ship).</summary>
-        public VesselType VesselType { get; set; }
+        public VesselType VesselType { get; private set; }
 
-        /// <summary>Operational priority level as integer.</summary>
-        public VesselPriority Priority { get; set; }
-    
+        /// <summary>Operational priority level.</summary>
+        public VesselPriority Priority { get; private set; }
+        
         /// <summary>Current operator of the vessel (value object).</summary>
-        public Name Operator { get; set; }
-    
-        // Parameterless constructor for JSON deserialization
-        //public CreatingVesselDto() { }
-    
+        public Name Operator { get; private set; }
+        
+        public ShippingAgentOrg Owner { get; private set; }
+
+        
         /// <summary>
         /// Creates a new vessel DTO with all required data.
         /// </summary>
-        public CreatingVesselDto(Imo id, Name name, string description, VesselType vesselType, VesselPriority priority, Name @operator)
+        public CreatingVesselDto(
+            Imo id,
+            Name name,
+            string description,
+            VesselType vesselType,
+            VesselPriority priority,
+            Name @operator,
+            ShippingAgentOrg owner)
         {
             Id = id;
             Name = name;
@@ -48,6 +55,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             VesselType = vesselType;
             Priority = priority;
             Operator = @operator;
+            Owner = owner;
         }
     }
 }

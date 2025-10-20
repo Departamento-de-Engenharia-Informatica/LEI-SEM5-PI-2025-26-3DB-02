@@ -32,6 +32,21 @@ Accept: application/json
   "operator": {
     "firstName": "John",
     "lastName": "Tesla"
+  },
+  "owner": {
+    "id": {
+      "number": 123456789
+    },
+    "name": {
+      "firstName": "Evergreen",
+      "lastName": "Marine"
+    },
+    "address": {
+      "street": "Demo Street",
+      "city": "Genoa",
+      "postalCode": "16121",
+      "country": "Italy"
+    }
   }
 }
 

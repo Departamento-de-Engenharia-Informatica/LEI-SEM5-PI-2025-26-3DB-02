@@ -1,14 +1,9 @@
-
-
 using System.Text.RegularExpressions;
 using APBA_PortManagementAPI.Domain.Shared;
+using System.Text.Json.Serialization;
 
 namespace APBA_PortManagementAPI.Domain.ValueObjects
 {
-
-
-
-    
     /// <summary>
     /// Represents a Tax Number as an EntityId in DDD.
     /// - Must contain exactly 9 digits.
@@ -23,16 +18,18 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// - \d{9}  → exactly 9 digits
         /// - $      → end of string
         /// </summary>
-        private static readonly Regex ValidNumberRegex =
-            MyRegex();
+        private static readonly Regex ValidNumberRegex = MyRegex();
 
         /// <summary>
         /// Creates a new TaxNumber with validation.
         /// </summary>
         /// <param name="number">The tax number (must be 9 digits).</param>
+        [JsonConstructor]
         public TaxNumber(string number) : base(number)
         {
         }
+
+        private TaxNumber() : base() { } // For ORM
 
         /// <summary>
         /// Validates and normalizes the tax number from string.
@@ -43,9 +40,10 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
                 throw new ArgumentException("Tax number is required.", nameof(text));
 
             var normalized = text.Trim();
-            return !ValidNumberRegex.IsMatch(normalized)
-                ? throw new ArgumentException("Tax number must be exactly 9 digits.", nameof(text))
-                : normalized;
+            if (!ValidNumberRegex.IsMatch(normalized))
+                throw new ArgumentException("Tax number must be exactly 9 digits.", nameof(text));
+
+            return normalized;
         }
 
         /// <summary>
@@ -61,17 +59,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <summary>
         /// Compiled regular expression used to validate a numeric identifier consisting of exactly 9 digits.
         /// </summary>
-        /// <remarks>
-        /// Pattern explanation:
-        /// - <c>^</c> → start of string  
-        /// - <c>\d{9}</c> → exactly 9 digits (0–9)  
-        /// - <c>$</c> → end of string  
-        ///
-        /// Example of a valid value: <c>123456789</c>
-        /// </remarks>
-        /// <returns>A compiled regular expression for validating 9-digit numeric identifiers.</returns>
         [GeneratedRegex(@"^\d{9}$", RegexOptions.Compiled)]
         private static partial Regex MyRegex();
     }
-    }
-
+}

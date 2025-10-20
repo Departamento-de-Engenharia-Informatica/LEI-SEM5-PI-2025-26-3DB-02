@@ -1,5 +1,7 @@
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 
@@ -12,16 +14,19 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     {
         private readonly IVesselRepository _vesselRepository;
         private readonly IVesselTypeRepository _vesselTypeRepository;
+        private readonly IShippingAgentOrgRepository _shippingAgentOrgRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         public VesselService(
             IUnitOfWork unitOfWork,
             IVesselRepository vesselRepository,
-            IVesselTypeRepository vesselTypeRepository)
+            IVesselTypeRepository vesselTypeRepository,
+            IShippingAgentOrgRepository shippingAgentOrgRepository)
         {
             _unitOfWork = unitOfWork;
             _vesselRepository = vesselRepository;
             _vesselTypeRepository = vesselTypeRepository;
+            _shippingAgentOrgRepository = shippingAgentOrgRepository;
         }
 
         // ------------------ Queries ------------------
@@ -61,7 +66,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
         public async Task<VesselDto> AddAsync(CreatingVesselDto dto)
         {
-            var vessel = await dto.FromCreatingDtoAsync(_vesselTypeRepository);
+            var vessel = await dto.FromCreatingDtoAsync(_vesselTypeRepository, _shippingAgentOrgRepository);
             await _vesselRepository.AddAsync(vessel);
             await _unitOfWork.CommitAsync();
             return vessel.ToDto();
@@ -149,5 +154,34 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             await _unitOfWork.CommitAsync();
             return vessel.ToDto();
         }
+        
+        /// <summary>
+        /// Updates the owner (ShippingAgentOrg) of a specific vessel.
+        /// </summary>
+        /// <param name="imo">IMO number of the vessel.</param>
+        /// <param name="newOwner">New ShippingAgentOrg to assign as owner.</param>
+        /// <returns>The updated <see cref="VesselDto"/> or null if vessel not found.</returns>
+        public async Task<VesselDto?> UpdateOwnerAsync(Imo imo, ShippingAgentOrg newOwner)
+        {
+            if (newOwner == null) 
+                throw new ArgumentNullException(nameof(newOwner), "New owner cannot be null.");
+
+            // Retrieve the vessel by IMO
+            var vessel = await _vesselRepository.GetByIdAsync(imo);
+            if (vessel == null) return null;
+
+            // Attach for tracking
+            _vesselRepository.Attach(vessel);
+
+            // Update owner
+            vessel.ChangeOwner(newOwner.Name);
+
+            // Commit transaction
+            await _unitOfWork.CommitAsync();
+
+            // Return updated DTO
+            return vessel.ToDto();
+        }
+
     }
 }

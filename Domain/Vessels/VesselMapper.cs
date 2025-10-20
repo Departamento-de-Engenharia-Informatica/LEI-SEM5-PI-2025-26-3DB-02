@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;
@@ -13,7 +14,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         // ------------------ Domain -> DTO ------------------
 
         public static VesselDto ToDto(this Vessel v) =>
-            new(v.Id, v.Name, v.Description, v.VesselType, v.Priority, v.Operator);
+            new(v.Id, v.Name, v.Description, v.VesselType, v.Priority, v.Operator, v.Owner);
 
         public static List<VesselDto> ToDtoList(this IEnumerable<Vessel> list) =>
             list.Select(ToDto).ToList();
@@ -23,7 +24,8 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
         public static async Task<Vessel> FromCreatingDtoAsync(
             this CreatingVesselDto dto,
-            IVesselTypeRepository vesselTypeRepository)
+            IVesselTypeRepository vesselTypeRepository,
+            IShippingAgentOrgRepository shippingAgentOrgRepository)
         {
             ArgumentNullException.ThrowIfNull(dto);
             ArgumentNullException.ThrowIfNull(vesselTypeRepository);
@@ -32,8 +34,13 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             var vesselType = await vesselTypeRepository.GetByIdAsync(vesselTypeId);
             if (vesselType is null)
                 throw new InvalidOperationException($"VesselType '{vesselTypeId}' not found.");
+            
+            var shippingAgentOrgID = dto.Owner.Id;
+            var shippingAgentOrg = await shippingAgentOrgRepository.GetByIdAsync(shippingAgentOrgID);
+            if (shippingAgentOrg is null)
+                throw new InvalidOperationException($"ShippingAgentOrg '{shippingAgentOrgID}' not found.");
 
-            return new Vessel(dto.Id, dto.Name, dto.Description, vesselType, (VesselPriority)dto.Priority, dto.Operator);
+            return new Vessel(dto.Id, dto.Name, dto.Description, vesselType, (VesselPriority)dto.Priority, dto.Operator, shippingAgentOrg);
         }
 
         // ------------------ DTO -> Domain (resolving existing) ------------------

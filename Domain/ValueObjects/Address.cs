@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using APBA_PortManagementAPI.Domain.Shared;
 
@@ -40,6 +41,8 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// <exception cref="ArgumentException">Thrown when any field is invalid.</exception>
         ///
         public Address (){}
+        
+        [JsonConstructor]
         public Address(string street, string city, string postalCode, string country)
         {
             Street = ValidateNonEmpty(street, nameof(Street));

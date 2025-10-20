@@ -43,11 +43,6 @@ namespace APBA_PortManagementAPI.Infrastructure.Vessels
                 .HasConversion<string>()
                 .IsRequired();
             
-            /*
-            // --- Priority (Enum) ---
-            builder.Property(v => v.Priority)
-                .IsRequired();*/
-            
             // --- Operator as value object ---
             builder.Property(v => v.Operator)
                 .HasConversion(
@@ -60,6 +55,12 @@ namespace APBA_PortManagementAPI.Infrastructure.Vessels
             builder.HasOne(v => v.VesselType)
                 .WithMany()
                 .HasForeignKey("VesselTypeId")
+                .IsRequired();
+            
+            // --- Relationship: Vessel → ShippingAgentOrg ---
+            builder.HasOne(v => v.Owner)
+                .WithMany()
+                .HasForeignKey("ShippingAgentOrgId")
                 .IsRequired();
         }
     }
