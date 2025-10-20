@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
@@ -75,11 +76,12 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
             _vesselRepository.Attach(vessel);
 
-            vessel.UpdateAsync(dto, _vesselTypeRepository);
+            await vessel.UpdateAsync(dto, _vesselTypeRepository);
 
             await _unitOfWork.CommitAsync();
             return vessel.ToDto();
         }
+
 
         public async Task<VesselDto?> UpdateOperatorAsync(Imo imo, Name newOperator)
         {

@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
@@ -37,19 +38,19 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// Creates a new vessel DTO with all required data.
         /// </summary>
         public VesselDto(
-            Imo imo,
+            Imo id,
             Name name,
             string description,
             VesselType vesselType,
             VesselPriority priority,
-            Name op)
+            Name @operator)
         {
-            Id = imo;
+            Id = id;
             Name = name;
             Description = description;
             VesselType = vesselType;
             Priority = priority;
-            Operator = op;
+            Operator = @operator;
         }
     }
 }

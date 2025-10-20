@@ -1,8 +1,8 @@
-﻿namespace APBA_PortManagementAPI.Domain.Vessels;
+﻿namespace APBA_PortManagementAPI.Domain.Enums;
 
 public enum VesselPriority
 {
-    High = 0,
-    Normal = 1,
-    Low = 2
+    High,
+    Normal,
+    Low
 }

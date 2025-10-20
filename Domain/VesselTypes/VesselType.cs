@@ -1,5 +1,6 @@
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
+using Newtonsoft.Json;
 
 namespace APBA_PortManagementAPI.Domain.VesselTypes
 {
@@ -25,6 +26,7 @@ namespace APBA_PortManagementAPI.Domain.VesselTypes
         /// <summary>
         /// Creates a new VesselType with validation.
         /// </summary>
+        [JsonConstructor]
         public VesselType(Name id, string description, VesselDimension dimension, TeuCapacity maxCapacity)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));

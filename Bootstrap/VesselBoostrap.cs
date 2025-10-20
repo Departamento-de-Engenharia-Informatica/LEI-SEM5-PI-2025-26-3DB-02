@@ -1,4 +1,5 @@
 ﻿using APBA_PortManagementAPI.Bootstrap.Shared;
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.Vessels;

@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;

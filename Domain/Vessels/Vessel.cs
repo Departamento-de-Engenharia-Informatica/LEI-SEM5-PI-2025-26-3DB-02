@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ValueObjects;
@@ -13,22 +14,22 @@ namespace APBA_PortManagementAPI.Domain.Vessels
     public sealed class Vessel : IAggregateRoot<Imo>
     {
         /// <summary>Aggregate identifier (IMO number).</summary>
-        public Imo Id { get; set; }
+        public Imo Id { get; private set; }
 
         /// <summary>Official vessel name (e.g., "Ever Given").</summary>
-        public Name Name { get; set; }
+        public Name Name { get; private set; }
 
         /// <summary>Human-readable description.</summary>
-        public string Description { get; set; }
+        public string Description { get; private set; }
 
         /// <summary>Vessel classification/type (e.g., Container Ship).</summary>
-        public VesselType VesselType { get; set; }
+        public VesselType VesselType { get; private set; }
 
         /// <summary>Operational priority level.</summary>
-        public VesselPriority Priority { get; set; }
+        public VesselPriority Priority { get; private set; }
 
         /// <summary>Current operator of the vessel (value object).</summary>
-        public Name Operator { get; set; }
+        public Name Operator { get; private set; }
 
         /// <summary>
         /// Creates a new vessel with the specified identity, name, description, type, priority, and operator.

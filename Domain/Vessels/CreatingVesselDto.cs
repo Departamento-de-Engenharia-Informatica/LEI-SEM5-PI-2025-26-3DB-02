@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
@@ -34,19 +35,19 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         public Name Operator { get; set; }
     
         // Parameterless constructor for JSON deserialization
-        public CreatingVesselDto() { }
+        //public CreatingVesselDto() { }
     
         /// <summary>
         /// Creates a new vessel DTO with all required data.
         /// </summary>
-        public CreatingVesselDto(Imo imo, Name name, string description, VesselType vesselType, VesselPriority priority, Name op)
+        public CreatingVesselDto(Imo id, Name name, string description, VesselType vesselType, VesselPriority priority, Name @operator)
         {
-            Id = imo;
+            Id = id;
             Name = name;
             Description = description;
             VesselType = vesselType;
             Priority = priority;
-            Operator = op;
+            Operator = @operator;
         }
     }
 }

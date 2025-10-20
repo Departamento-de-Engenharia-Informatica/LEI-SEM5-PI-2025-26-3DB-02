@@ -39,8 +39,14 @@ namespace APBA_PortManagementAPI.Infrastructure.Vessels
                 .HasMaxLength(500);
             
             // --- Priority (Enum) ---
-            builder.Property(v => v.Priority)
+            builder.Property(d => d.Priority)
+                .HasConversion<string>()
                 .IsRequired();
+            
+            /*
+            // --- Priority (Enum) ---
+            builder.Property(v => v.Priority)
+                .IsRequired();*/
             
             // --- Operator as value object ---
             builder.Property(v => v.Operator)
