@@ -1,5 +1,5 @@
 @startuml
-title Nível 3 — Vista Lógica (Dock Management) • Onion Architecture
+title Nível 3 — Vista Lógica (Dock Management)
 
 skinparam backgroundColor white
 skinparam shadowing false
@@ -28,78 +28,81 @@ skinparam interface {
 
 left to right direction
 
+() "Dock API" as DOCK_API
+
 rectangle "<<component>>\n<<container (C4)>>\nDock Management" as DOCK {
-  
-  ' ========= LAYER 1: Frameworks & Drivers =========
+
   rectangle "Frameworks and Drivers Layer" as L_FW #CCF7F7 {
     top to bottom direction
-    component "<<component>>\nRouting"            as Routing
-    component "<<component>>\nPersistence"        as PersistDrv
-    component "<<component>>\nHTTP Client (VesselType)" as VT_HttpDrv
+    component "<<component>>\nRouting"                      as Routing
+    component "<<component>>\nEF Core DbContext"            as DbCtx
+    component "<<component>>\nPersistence"                  as Persistence
   }
 
-  ' ========= LAYER 2: Interface Adapters =========
+  DOCK_API -- Routing
+
   rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
     top to bottom direction
-    component "<<component>>\nController" as DockController
-    component "<<component>>\nRepository" as DockRepo
-    component "<<component>>\nVesselType Adapter" as VT_Adapter
+    component "<<component>>\nController"              as DockController
+    component "<<component>>\nDTO"                     as DockDTO
+    component "<<component>>\nDock Repository"         as DockRepo
+    component "<<component>>\nVesselType Repository"   as VTRepo
+    component "<<component>>\nResource Repository"     as ResRepo
   }
 
-  ' ========= LAYER 3: Application Business Rules =========
   rectangle "Application Business Rules" as L_APP #FFD2D2 {
     top to bottom direction
-    component "<<component>>\nDTO" as DockDTO
-    component "<<component>>\nApplication Service" as DockApp
+    component "<<component>>\nApplication Service"     as DockApp
   }
 
-  ' ========= LAYER 4: Enterprise Business Rules =========
   rectangle "Enterprise Business Rules" as L_DOM #FFE6C8 {
     top to bottom direction
-    component "<<component>>\nDomain Model (DDD)" as DockDomain
+    component "<<component>>\nDomain Model (DDD)"      as DockDomain
   }
 
-  ' ======== INTERFACES (Ports) ========
-  () "Controller API" as I_Controller
-  () "DTO API" as I_DTO
-  () "App Service API" as I_App
-  () "Repo API" as I_Repo
-  () "Model API" as I_Model
-  () "Data Model API" as I_DM
-  () "Persistence API" as I_Persist
-  () "VesselType Port" as I_VT_Port
-  () "VesselType Driver API" as I_VT_Drv
+  () "Controller API"   as I_Controller
+  () "DTO API"          as I_DTO
+  () "Repo API"         as I_Repo
+  () "App Service API"  as I_App
+  () "Model API"        as I_Model
+  () "Persistence API"  as I_Persist
+  () "UnitOfWork API"   as I_UoW
 
-  ' ======== Ligações por camada ========
-  Routing -- DockController
-  VT_HttpDrv-(0)-I_VT_Drv
-  PersistDrv-(0)-I_Persist
+  Routing -(0)- I_Controller
+  Persistence -(0)- I_Persist
+  DbCtx -(0)- I_UoW
 
-  DockController-(0)-I_Controller
-  DockRepo-(0)-I_Repo
-  VT_Adapter-(0)-I_VT_Drv
-  VT_Adapter-(0)-I_VT_Port
+  DockController -(0)- I_Controller
+  DockController -(0)- I_App
+  DockController -(0)- I_DTO
 
-  DockDTO-(0)-I_DTO
-  DockApp-(0)-I_App
-  DockApp-(0)-I_Repo
-  DockApp-(0)-I_VT_Port
-  DockApp-(0)-I_Model
+  DockDTO -(0)- I_DTO
 
-  DockDomain-(0)-I_Model
-  DockRepo-(0)-I_Persist
+  DockRepo -(0)- I_Repo
+  VTRepo -(0)- I_Repo
+  ResRepo -(0)- I_Repo
 
-  ' ======== Hidden alignment helpers ========
-  Routing-[hidden]->DockController
-  DockController-[hidden]->DockDTO
-  DockDTO-[hidden]->DockApp
-  DockApp-[hidden]->DockDomain
+  DockRepo -(0)- I_Persist
+  VTRepo -(0)- I_Persist
+  ResRepo -(0)- I_Persist
+
+  DockApp -(0)- I_App
+  DockApp -(0)- I_Repo
+  DockApp -(0)- I_Model
+  DockApp -(0)- I_UoW
+
+  DockDomain -(0)- I_Model
+  DockRepo -(0)- I_Model
+  VTRepo -(0)- I_Model
+  ResRepo -(0)- I_Model
+
+  Routing -[hidden]-> DockController
+  DockController -[hidden]-> DockDTO
+  DockDTO -[hidden]-> DockRepo
+  DockRepo -[hidden]-> VTRepo
+  VTRepo -[hidden]-> ResRepo
+  ResRepo -[hidden]-> DockApp
+  DockApp -[hidden]-> DockDomain
 }
-
-note right of DockApp
-  Valida Dock contra Vessel Types permitidos:
-  • DockApp usa a porta "VesselType Query Port"
-  • Adapter chama o driver HTTP externo
-end note
 
 @enduml

@@ -1,0 +1,115 @@
+@startuml
+actor "Port Authority Officer" as Officer
+participant "VesselTypeController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "VesselTypeAppService" as App
+participant "VesselTypeRepository" as VTRepo
+participant "UnitOfWork" as UoW
+participant "Mapper" as Map
+
+group Registar VesselType
+  Officer -> Ctrl: POST /vessel-types {name, description, dimension{L,W,H}, maxCapacity{teus}}
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+  Ctrl -> Map: DTO -> Command
+  Map --> Ctrl: comando válido/erros
+  alt inválido
+    Ctrl --> Officer: 400 {errors}
+    deactivate Ctrl
+  else válido
+    Ctrl -> App: registerVesselType(comando)
+    activate App
+    App -> App: construir VOs (Name, VesselDimension, TeuCapacity)
+    alt erro VO
+      App --> Ctrl: validation error
+      deactivate App
+      Ctrl --> Officer: 400 {errors}
+      deactivate Ctrl
+    else ok
+      App -> VTRepo: existsById(name)
+      VTRepo --> App: true/false
+      alt já existe
+        App --> Ctrl: duplicado
+        deactivate App
+        Ctrl --> Officer: 409 Conflict
+        deactivate Ctrl
+      else novo
+        App -> VTRepo: add(VesselType.Create(name, desc, dim, teu))
+        App -> UoW: commit()
+        UoW --> App: ok
+        App -> VTRepo: getById(name)
+        VTRepo --> App: vesselType
+        App --> Ctrl: vesselType
+        deactivate App
+        Ctrl -> Map: Domain -> DTO
+        Map --> Ctrl: vesselTypeDTO
+        Ctrl --> Officer: 201 {vesselTypeDTO}
+        deactivate Ctrl
+      end
+    end
+  end
+end
+
+group Atualizar VesselType
+  Officer -> Ctrl: PUT /vessel-types/{name} {description?, dimension?, maxCapacity?}
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+  Ctrl -> Map: DTO -> Command
+  Map --> Ctrl: comando válido/erros
+  alt inválido
+    Ctrl --> Officer: 400 {errors}
+    deactivate Ctrl
+  else válido
+    Ctrl -> App: updateVesselType(comando)
+    activate App
+    App -> VTRepo: getById(name)
+    VTRepo --> App: vesselType/null
+    alt não encontrado
+      App --> Ctrl: 404
+      deactivate App
+      Ctrl --> Officer: 404 Not Found
+      deactivate Ctrl
+    else encontrado
+      alt description presente
+        App -> App: vesselType.UpdateDescription(desc)
+        alt erro
+          App --> Ctrl: validation error
+          deactivate App
+          Ctrl --> Officer: 400 {errors}
+          deactivate Ctrl
+        end
+      end
+      alt dimension presente
+        App -> App: vesselType.UpdateDimension(dim)
+        alt erro
+          App --> Ctrl: validation error
+          deactivate App
+          Ctrl --> Officer: 400 {errors}
+          deactivate Ctrl
+        end
+      end
+      alt maxCapacity presente
+        App -> App: vesselType.UpdateMaxCapacity(teu)
+        alt erro
+          App --> Ctrl: validation error
+          deactivate App
+          Ctrl --> Officer: 400 {errors}
+          deactivate Ctrl
+        end
+      end
+      App -> UoW: commit()
+      UoW --> App: ok
+      App -> VTRepo: getById(name)
+      VTRepo --> App: vesselType
+      App --> Ctrl: vesselType
+      deactivate App
+      Ctrl -> Map: Domain -> DTO
+      Map --> Ctrl: vesselTypeDTO
+      Ctrl --> Officer: 200 {vesselTypeDTO}
+      deactivate Ctrl
+    end
+  end
+end
+@enduml

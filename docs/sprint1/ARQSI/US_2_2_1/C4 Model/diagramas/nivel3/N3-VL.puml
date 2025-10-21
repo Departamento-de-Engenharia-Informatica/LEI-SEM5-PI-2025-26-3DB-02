@@ -1,0 +1,94 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam interface {
+  BackgroundColor white
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+() "VesselType API" as VT_API
+
+rectangle "<<component>>\n<<container (C4)>>\nVesselType Management" as VTYPE {
+
+  rectangle "Frameworks and Drivers Layer" as L_FW #CCF7F7 {
+    top to bottom direction
+    component "<<component>>\nRouting"                   as Routing
+    component "<<component>>\nEF Core DbContext"         as DbCtx
+    component "<<component>>\nPersistence"               as Persistence
+  }
+
+  VT_API -- Routing
+
+  rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
+    top to bottom direction
+    component "<<component>>\nController"                as VTController
+    component "<<component>>\nDTO"                       as VtDTO
+    component "<<component>>\nVesselType Repository"     as VTRepo
+  }
+
+  rectangle "Application Business Rules" as L_APP #FFD2D2 {
+    top to bottom direction
+    component "<<component>>\nApplication Service"        as VTApp
+  }
+
+  rectangle "Enterprise Business Rules" as L_DOM #FFE6C8 {
+    top to bottom direction
+    component "<<component>>\nDomain Model (DDD)"         as VTDomain
+  }
+
+  () "Controller API"   as I_Controller
+  () "DTO API"          as I_DTO
+  () "Repo API"         as I_Repo
+  () "App Service API"  as I_App
+  () "Model API"        as I_Model
+  () "Persistence API"  as I_Persist
+  () "UnitOfWork API"   as I_UoW
+
+  Routing -(0)- I_Controller
+  Persistence -(0)- I_Persist
+  DbCtx -(0)- I_UoW
+
+  VTController -(0)- I_Controller
+  VTController -(0)- I_App
+  VTController -(0)- I_DTO
+
+  VtDTO -(0)- I_DTO
+
+  VTRepo -(0)- I_Repo
+  VTRepo -(0)- I_Persist
+
+  VTApp -(0)- I_App
+  VTApp -(0)- I_Repo
+  VTApp -(0)- I_Model
+  VTApp -(0)- I_UoW
+
+  VTDomain -(0)- I_Model
+
+  Routing -[hidden]-> VTController
+  VTController -[hidden]-> VtDTO
+  VtDTO -[hidden]-> VTRepo
+  VTRepo -[hidden]-> VTApp
+  VTApp -[hidden]-> VTDomain
+}
+
+@enduml

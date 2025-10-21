@@ -1,0 +1,59 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+
+skinparam node {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam cloud {
+  BackgroundColor #E5F6FF
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+cloud "Port Authority Network" as PA {
+  node "Port Authority Officer\n(Frontend / Swagger / API Client)" as Officer
+}
+
+node "Application Server\n(Dock API — .NET 8)" as API {
+  node "Container: Web Host\n(Kestrel + Controllers)" as WebHost
+  node "Container: Application Layer\n(Services, DTOs, Mappers)" as AppLayer
+  node "Container: Domain Layer\n(Entities, Policies, Value Objects)" as DomainLayer
+}
+
+database "DockDB\n(MySQL)" as DockDB
+database "VesselTypeDB\n(MySQL)" as VTDB
+database "ResourceDB\n(MySQL)" as RDB
+
+cloud "External Port Systems" as EXT {
+  node "Port Operations Service" as OpsSvc
+  node "Authentication Provider (OIDC)" as AuthSvc
+}
+
+Officer --> WebHost : HTTPS (REST / JSON)
+WebHost --> AppLayer : In-Process Calls
+AppLayer --> DomainLayer : Domain Logic Calls
+
+AppLayer --> DockDB : EF Core ORM (TCP/3306)
+AppLayer --> RDB : EF Core ORM (TCP/3306)
+AppLayer --> VTDB : EF Core ORM (TCP/3306)
+
+WebHost --> AuthSvc : Token Validation (HTTPS/OIDC)
+AppLayer --> OpsSvc : HTTP Client (Dock Operations API)
+
+@enduml

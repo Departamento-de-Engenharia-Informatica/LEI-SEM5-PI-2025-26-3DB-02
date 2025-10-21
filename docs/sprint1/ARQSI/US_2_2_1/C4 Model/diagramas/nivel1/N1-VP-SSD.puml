@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+participant "<<process>>\nUI Process" as UI
+participant "<<system (C4)>>\nPort Management System" as PMS
+
+UI -> PMS : 1: HTTP Request (GET / POST / PUT / DELETE)\nBody: JSON (opcional)
+activate PMS
+
+alt Sucesso
+  PMS --> UI : 1.1: HTTP 200 / 201 (JSON response)
+else Pedido Inválido
+  PMS --> UI : 1.1: HTTP 400 (erros de validação)
+else Não Autorizado
+  PMS --> UI : 1.1: HTTP 401 / 403
+else Erro Interno
+  PMS --> UI : 1.1: HTTP 500 (problem+json)
+end
+
+deactivate PMS
+@enduml
