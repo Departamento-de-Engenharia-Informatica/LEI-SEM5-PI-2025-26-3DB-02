@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Domain.Resources.Dtos;
-using APBA_PortManagementAPI.Domain.Shared; // StringId<T>
+using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Controllers
 {
@@ -57,10 +57,23 @@ namespace APBA_PortManagementAPI.Controllers
         public async Task<ActionResult<ResourceDto>> CreateAsync([FromBody] CreatingResourceDto dto)
         {
             if (dto is null) return BadRequest("Body payload is required.");
+            if (string.IsNullOrWhiteSpace(dto.Name)) return BadRequest("Name is required.");
+            if (string.IsNullOrWhiteSpace(dto.ResourceType)) return BadRequest("ResourceType is required.");
 
-            var created = await _service.AddAsync(dto);
-            // Use the named route so ASP.NET can resolve the location header correctly.
-            return CreatedAtRoute("GetResourceById", new { id = created.Id }, created);
+            try
+            {
+                var created = await _service.AddAsync(dto);
+                // Use the named route so ASP.NET can resolve the location header correctly.
+                return CreatedAtRoute("GetResourceById", new { id = created.Id }, created);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         /// <summary>
@@ -74,13 +87,27 @@ namespace APBA_PortManagementAPI.Controllers
             if (dto is null) return BadRequest("Body payload is required.");
             if (!string.Equals(id, dto.Id, StringComparison.Ordinal))
                 return BadRequest("ID mismatch between URL and body.");
+            if (string.IsNullOrWhiteSpace(dto.Name)) return BadRequest("Name is required.");
+            if (string.IsNullOrWhiteSpace(dto.ResourceType)) return BadRequest("ResourceType is required.");
+            if (string.IsNullOrWhiteSpace(dto.Availability)) return BadRequest("Availability is required.");
 
-            var rid = new StringId<Resource>(id);
-            var updated = await _service.UpdateAsync(rid, dto);
-            if (updated is null)
-                return NotFound($"Resource with ID '{id}' not found.");
+            try
+            {
+                var rid = new StringId<Resource>(id);
+                var updated = await _service.UpdateAsync(rid, dto);
+                if (updated is null)
+                    return NotFound($"Resource with ID '{id}' not found.");
 
-            return Ok(updated);
+                return Ok(updated);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         /// <summary>

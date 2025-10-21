@@ -1,0 +1,260 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Domain.Resources;
+using APBA_PortManagementAPI.Domain.Resources.Dtos;
+using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
+using WebApi.IntegrationTests.Helpers;
+using Xunit;
+
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
+{
+    /// <summary>
+    /// Lean integration tests targeting the Resource aggregate (Service + Repo + EF + SQLite in-memory).
+    /// </summary>
+    public class ResourceAggregateLeanTests
+        : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
+    {
+        private readonly IntegrationTestsWebApplicationFactory<Program> _factory;
+
+        public ResourceAggregateLeanTests(IntegrationTestsWebApplicationFactory<Program> factory)
+        {
+            _factory = factory;
+        }
+
+        // CREATE -> Active (no unavailability window)
+        [Fact(DisplayName = "[Resource/Aggregate] Create Active with no Unavailability")]
+        public async Task Create_Active_No_Unavailability()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+            using var scope = _factory.Services.CreateScope();
+            var svc  = scope.ServiceProvider.GetRequiredService<ResourceService>();
+            var repo = scope.ServiceProvider.GetRequiredService<IResourceRepository>();
+
+            var dto = new CreatingResourceDto
+            {
+                Id           = "RES-ACT-01",
+                Name         = "STS Crane01",
+                ResourceType = ResourceType.STS_Crane.ToString(),
+                Availability = AvailabilityType.Active.ToString(),
+                Active       = true,
+                SetupMinutes = 10
+            };
+
+            var created  = await svc.AddAsync(dto);
+            var reloaded = await repo.GetByIdAsync(new StringId<Resource>(created.Id));
+
+            Assert.NotNull(reloaded);
+            Assert.Equal(AvailabilityType.Active, reloaded!.AvailabilityType);
+            Assert.True(reloaded.Active);
+            Assert.Null(reloaded.Unavailability);
+            Assert.Equal("STS Crane01", reloaded.Name.AsString());
+        }
+
+        // CREATE -> Unavailable with window
+        [Fact(DisplayName = "[Resource/Aggregate] Create Unavailable with Unavailability window")]
+        public async Task Create_Unavailable_With_Window()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+            using var scope = _factory.Services.CreateScope();
+            var svc  = scope.ServiceProvider.GetRequiredService<ResourceService>();
+            var repo = scope.ServiceProvider.GetRequiredService<IResourceRepository>();
+
+            var start = DateTime.UtcNow.AddHours(1);
+            var end   = start.AddHours(2);
+
+            var dto = new CreatingResourceDto
+            {
+                Id                = "RES-UNV-01",
+                Name              = "Terminal Tractor12",
+                ResourceType      = ResourceType.Terminal_Tractor.ToString(),
+                Availability      = AvailabilityType.Unavailable.ToString(),
+                Active            = true,
+                ContainersPerTrip = 1,
+                AvgSpeedKmPerHour = 25,
+                UnavailStartUtc   = start,
+                UnavailEndUtc     = end,
+                UnavailReason     = "Maintenance"
+            };
+
+            await svc.AddAsync(dto);
+            var r = await repo.GetByIdAsync(new StringId<Resource>("RES-UNV-01"));
+
+            Assert.NotNull(r);
+            Assert.Equal(AvailabilityType.Unavailable, r!.AvailabilityType);
+            Assert.NotNull(r.Unavailability);
+            Assert.Equal(start, r.Unavailability!.Start);
+            Assert.Equal(end,   r.Unavailability!.End);
+            Assert.Equal("Maintenance", r.Unavailability!.Reason);
+        }
+
+        // UPDATE -> setting Active must clear window
+        [Fact(DisplayName = "[Resource/Aggregate] Update to Active clears Unavailability")]
+        public async Task Update_ToActive_Clears_Window()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var agg = new Resource(
+                        id: "RES-UP-CLR",
+                        name: new Name("Yard", "Crane10"),
+                        resourceType: ResourceType.Yard_Crane,
+                        setup: new SetupTime(5, "Warmup"),
+                        capacity: new OperationalCapacity(20, 1, null),
+                        availabilityType: AvailabilityType.Unavailable,
+                        active: true);
+                    agg.PutUnavailability(new UnavailabilityWindow(
+                        DateTime.UtcNow.AddHours(1),
+                        DateTime.UtcNow.AddHours(3),
+                        "Inspection"));
+                    db.Resources.Add(agg);
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var svc  = scope.ServiceProvider.GetRequiredService<ResourceService>();
+            var repo = scope.ServiceProvider.GetRequiredService<IResourceRepository>();
+
+            var dto = new ResourceDto
+            {
+                Id           = "RES-UP-CLR",
+                Name         = "Yard Crane10",
+                ResourceType = ResourceType.Yard_Crane.ToString(),
+                Availability = AvailabilityType.Active.ToString(),
+                Active       = true
+            };
+
+            await svc.UpdateAsync(new StringId<Resource>(dto.Id), dto);
+            var r = await repo.GetByIdAsync(new StringId<Resource>(dto.Id));
+
+            Assert.NotNull(r);
+            Assert.Equal(AvailabilityType.Active, r!.AvailabilityType);
+            Assert.Null(r.Unavailability);
+        }
+
+        // UPDATE -> change core fields and switch to Unavailable with window
+        [Fact(DisplayName = "[Resource/Aggregate] Update core fields and set Unavailable with window")]
+        public async Task Update_Core_And_Window()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var agg = new Resource(
+                        id: "RES-UP-SET",
+                        name: new Name("Truck", "Internal12"),
+                        resourceType: ResourceType.Truck,
+                        setup: null,
+                        capacity: new OperationalCapacity(null, 1, 30),
+                        availabilityType: AvailabilityType.Active,
+                        active: true);
+                    db.Resources.Add(agg);
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var svc  = scope.ServiceProvider.GetRequiredService<ResourceService>();
+            var repo = scope.ServiceProvider.GetRequiredService<IResourceRepository>();
+
+            var start = DateTime.UtcNow.AddHours(2);
+            var end   = start.AddHours(1);
+
+            var dto = new ResourceDto
+            {
+                Id                = "RES-UP-SET",
+                Name              = "Terminal Tractor99",
+                ResourceType      = ResourceType.Terminal_Tractor.ToString(),
+                Availability      = AvailabilityType.Unavailable.ToString(),
+                Active            = true,
+                SetupMinutes      = 6,
+                SetupDescription  = "Safety",
+                ContainersPerTrip = 1,
+                AvgSpeedKmPerHour = 26,
+                UnavailStartUtc   = start,
+                UnavailEndUtc     = end,
+                UnavailReason     = "Downtime"
+            };
+
+            await svc.UpdateAsync(new StringId<Resource>(dto.Id), dto);
+            var r = await repo.GetByIdAsync(new StringId<Resource>(dto.Id));
+
+            Assert.NotNull(r);
+            Assert.Equal(new Name("Terminal", "Tractor99").AsString(), r!.Name.AsString());
+            Assert.Equal(ResourceType.Terminal_Tractor, r.ResourceType);
+            Assert.Equal(AvailabilityType.Unavailable, r.AvailabilityType);
+            Assert.NotNull(r.Unavailability);
+            Assert.Equal(start, r.Unavailability!.Start);
+            Assert.Equal(end,   r.Unavailability!.End);
+            Assert.Equal("Downtime", r.Unavailability!.Reason);
+            Assert.NotNull(r.Setup);
+            Assert.Equal(6, r.Setup!.Minutes);
+        }
+
+        // DELETE -> removes from store
+        [Fact(DisplayName = "[Resource/Aggregate] Delete removes from store")]
+        public async Task Delete_Removes()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    db.Resources.Add(new Resource(
+                        id: "RES-DEL-01",
+                        name: new Name("Aux", "Truck01"),
+                        resourceType: ResourceType.Truck,
+                        setup: null,
+                        capacity: new OperationalCapacity(null, 1, 28),
+                        availabilityType: AvailabilityType.Active,
+                        active: true));
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var svc  = scope.ServiceProvider.GetRequiredService<ResourceService>();
+            var repo = scope.ServiceProvider.GetRequiredService<IResourceRepository>();
+
+            var deleted = await svc.DeleteAsync(new StringId<Resource>("RES-DEL-01"));
+            Assert.NotNull(deleted);
+
+            var still = await repo.GetByIdAsync(new StringId<Resource>("RES-DEL-01"));
+            Assert.Null(still);
+        }
+
+        // GET ALL -> returns seeded items
+        [Fact(DisplayName = "[Resource/Aggregate] GetAll returns items after seed")]
+        public async Task GetAll_Returns_Items()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    db.Resources.Add(new Resource(
+                        id: "RES-LST-01",
+                        name: new Name("Yard", "Crane10"),
+                        resourceType: ResourceType.Yard_Crane,
+                        setup: null,
+                        capacity: new OperationalCapacity(20, 1, null),
+                        availabilityType: AvailabilityType.Active,
+                        active: true));
+                    db.Resources.Add(new Resource(
+                        id: "RES-LST-02",
+                        name: new Name("Terminal", "Tractor10"),
+                        resourceType: ResourceType.Terminal_Tractor,
+                        setup: null,
+                        capacity: new OperationalCapacity(null, 1, 25),
+                        availabilityType: AvailabilityType.Active,
+                        active: true));
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var svc = scope.ServiceProvider.GetRequiredService<ResourceService>();
+
+            var list = await svc.GetAllAsync();
+            Assert.True(list.Count >= 2);
+            Assert.Contains(list, x => x.Id == "RES-LST-01");
+            Assert.Contains(list, x => x.Id == "RES-LST-02");
+        }
+    }
+}
