@@ -44,7 +44,7 @@ rectangle "<<component>>\n<<container (C4)>>\nDock Management" as DOCK {
   rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
     top to bottom direction
     component "<<component>>\nController"              as DockController
-    component "<<component>>\nDTO"                     as DockDTO
+    component "<<component>>\nDTOs\n(VesselTypeDto, \nResourceDto, \nDockDto, \nCreatingDockDto)"                     as DockDTO
     component "<<component>>\nDock Repository"         as DockRepo
     component "<<component>>\nVesselType Repository"   as VTRepo
     component "<<component>>\nResource Repository"     as ResRepo
@@ -52,12 +52,12 @@ rectangle "<<component>>\n<<container (C4)>>\nDock Management" as DOCK {
 
   rectangle "Application Business Rules" as L_APP #FFD2D2 {
     top to bottom direction
-    component "<<component>>\nApplication Service"     as DockApp
+    component "<<component>>\nApplication Service\n(DockService)"     as DockApp
   }
 
   rectangle "Enterprise Business Rules" as L_DOM #FFE6C8 {
     top to bottom direction
-    component "<<component>>\nDomain Model (DDD)"      as DockDomain
+    component "<<component>>\nDomain Model (DDD)\n(Dock, VesselType, Resources)"      as DockDomain
   }
 
   () "Controller API"   as I_Controller

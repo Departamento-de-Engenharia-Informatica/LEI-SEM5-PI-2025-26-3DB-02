@@ -42,18 +42,18 @@ rectangle "<<component>>\n<<container (C4)>>\nVesselType Management" as VTYPE {
   rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
     top to bottom direction
     component "<<component>>\nController"                as VTController
-    component "<<component>>\nDTO"                       as VtDTO
+    component "<<component>>\nDTOs\n(VesselTypeDto,\nCreatingVesselTypeDto)"                       as VtDTO
     component "<<component>>\nVesselType Repository"     as VTRepo
   }
 
   rectangle "Application Business Rules" as L_APP #FFD2D2 {
     top to bottom direction
-    component "<<component>>\nApplication Service"        as VTApp
+    component "<<component>>\nApplication Service\n(VesselTypeService)"        as VTApp
   }
 
   rectangle "Enterprise Business Rules" as L_DOM #FFE6C8 {
     top to bottom direction
-    component "<<component>>\nDomain Model (DDD)"         as VTDomain
+    component "<<component>>\nDomain Model (DDD)\n(VesselType)"         as VTDomain
   }
 
   () "Controller API"   as I_Controller

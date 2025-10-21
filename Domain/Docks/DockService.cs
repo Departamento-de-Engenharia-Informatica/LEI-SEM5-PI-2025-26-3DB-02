@@ -74,7 +74,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
                     var vesselTypeName = vtId.Id;
                     var vt = await _vesselTypeRepository.GetByIdAsync(vesselTypeName);
                     if (vt is null)
-                        throw new InvalidOperationException($"VesselType '{vtId}' not found.");
+                        throw new InvalidOperationException($"VesselType '{vtId.Id}' not found.");
 
                     dock.AddAllowedVesselType(vt);
                 }

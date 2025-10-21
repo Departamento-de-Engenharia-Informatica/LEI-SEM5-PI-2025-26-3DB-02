@@ -154,6 +154,31 @@ namespace APBA_PortManagementAPI.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
+                name: "ShippingAgentReps",
+                columns: table => new
+                {
+                    CitizenId = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Name = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Nationality = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    ScalingRequestId = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    ScalingRequestDescription = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    ScalingRequestStatus = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    OrgTaxNumber = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ShippingAgentReps", x => x.CitizenId);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
                 name: "StorageAreas",
                 columns: table => new
                 {
@@ -345,36 +370,6 @@ namespace APBA_PortManagementAPI.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "ShippingAgentReps",
-                columns: table => new
-                {
-                    CitizenId = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Name = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Nationality = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    ScalingRequest_Id = table.Column<string>(type: "longtext", nullable: true)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    ScalingRequest_Description = table.Column<string>(type: "longtext", nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    ScalingRequest_Status = table.Column<int>(type: "int", nullable: false),
-                    OrgTaxNumber = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ShippingAgentReps", x => x.CitizenId);
-                    table.ForeignKey(
-                        name: "FK_ShippingAgentReps_ShippingAgentOrgs_OrgTaxNumber",
-                        column: x => x.OrgTaxNumber,
-                        principalTable: "ShippingAgentOrgs",
-                        principalColumn: "TaxNumber",
-                        onDelete: ReferentialAction.Restrict);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
-
-            migrationBuilder.CreateTable(
                 name: "StorageAreaDock",
                 columns: table => new
                 {
@@ -439,13 +434,22 @@ namespace APBA_PortManagementAPI.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     VesselTypeId = table.Column<string>(type: "varchar(200)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Priority = table.Column<int>(type: "int", nullable: false),
+                    Priority = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
                     Operator = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    ShippingAgentOrgId = table.Column<string>(type: "varchar(50)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Vessels", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Vessels_ShippingAgentOrgs_ShippingAgentOrgId",
+                        column: x => x.ShippingAgentOrgId,
+                        principalTable: "ShippingAgentOrgs",
+                        principalColumn: "TaxNumber",
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_Vessels_VesselTypes_VesselTypeId",
                         column: x => x.VesselTypeId,
@@ -526,59 +530,6 @@ namespace APBA_PortManagementAPI.Migrations
                         name: "FK_SecurityOfficers_VesselVisits_VesselVisitId",
                         column: x => x.VesselVisitId,
                         principalTable: "VesselVisits",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
-
-            migrationBuilder.CreateTable(
-                name: "ShippingAgentOrgReps",
-                columns: table => new
-                {
-                    OrgTaxNumber = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    RepCitizenId = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ShippingAgentOrgReps", x => new { x.OrgTaxNumber, x.RepCitizenId });
-                    table.ForeignKey(
-                        name: "FK_ShippingAgentOrgReps_ShippingAgentOrgs_OrgTaxNumber",
-                        column: x => x.OrgTaxNumber,
-                        principalTable: "ShippingAgentOrgs",
-                        principalColumn: "TaxNumber",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ShippingAgentOrgReps_ShippingAgentReps_RepCitizenId",
-                        column: x => x.RepCitizenId,
-                        principalTable: "ShippingAgentReps",
-                        principalColumn: "CitizenId",
-                        onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
-
-            migrationBuilder.CreateTable(
-                name: "ShippingAgentOrgVessels",
-                columns: table => new
-                {
-                    OrgTaxNumber = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    VesselId = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ShippingAgentOrgVessels", x => new { x.OrgTaxNumber, x.VesselId });
-                    table.ForeignKey(
-                        name: "FK_ShippingAgentOrgVessels_ShippingAgentOrgs_OrgTaxNumber",
-                        column: x => x.OrgTaxNumber,
-                        principalTable: "ShippingAgentOrgs",
-                        principalColumn: "TaxNumber",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ShippingAgentOrgVessels_Vessels_VesselId",
-                        column: x => x.VesselId,
-                        principalTable: "Vessels",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 })
@@ -668,21 +619,6 @@ namespace APBA_PortManagementAPI.Migrations
                 column: "VesselVisitId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ShippingAgentOrgReps_RepCitizenId",
-                table: "ShippingAgentOrgReps",
-                column: "RepCitizenId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ShippingAgentOrgVessels_VesselId",
-                table: "ShippingAgentOrgVessels",
-                column: "VesselId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ShippingAgentReps_OrgTaxNumber",
-                table: "ShippingAgentReps",
-                column: "OrgTaxNumber");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_StorageAreaDock_StorageAreaId",
                 table: "StorageAreaDock",
                 column: "StorageAreaId");
@@ -698,6 +634,11 @@ namespace APBA_PortManagementAPI.Migrations
                 table: "UserRoles",
                 column: "Username",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Vessels_ShippingAgentOrgId",
+                table: "Vessels",
+                column: "ShippingAgentOrgId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Vessels_VesselTypeId",
@@ -741,16 +682,16 @@ namespace APBA_PortManagementAPI.Migrations
                 name: "SecurityOfficers");
 
             migrationBuilder.DropTable(
-                name: "ShippingAgentOrgReps");
-
-            migrationBuilder.DropTable(
-                name: "ShippingAgentOrgVessels");
+                name: "ShippingAgentReps");
 
             migrationBuilder.DropTable(
                 name: "StorageAreaDock");
 
             migrationBuilder.DropTable(
                 name: "UserRoles");
+
+            migrationBuilder.DropTable(
+                name: "Vessels");
 
             migrationBuilder.DropTable(
                 name: "CargoManifests");
@@ -765,25 +706,19 @@ namespace APBA_PortManagementAPI.Migrations
                 name: "OperationalStaffs");
 
             migrationBuilder.DropTable(
-                name: "ShippingAgentReps");
-
-            migrationBuilder.DropTable(
-                name: "Vessels");
-
-            migrationBuilder.DropTable(
                 name: "Docks");
 
             migrationBuilder.DropTable(
                 name: "StorageAreas");
 
             migrationBuilder.DropTable(
-                name: "VesselVisits");
-
-            migrationBuilder.DropTable(
                 name: "ShippingAgentOrgs");
 
             migrationBuilder.DropTable(
                 name: "VesselTypes");
+
+            migrationBuilder.DropTable(
+                name: "VesselVisits");
         }
     }
 }
