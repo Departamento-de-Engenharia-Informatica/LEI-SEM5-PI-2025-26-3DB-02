@@ -47,20 +47,19 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
             ArgumentNullException.ThrowIfNull(dto);
 
             // Check if representative already exists
-            var existing = await _repRepository.GetByIdAsync(dto.CitizenId);
+            var existing = await _repRepository.GetByIdAsync(new CitizenId(dto.CitizenId));
             if (existing != null)
                 throw new InvalidOperationException($"Representative '{dto.CitizenId}' already exists.");
 
             // Fetch the organization
-            var org = await _orgRepository.GetByIdAsync(dto.Org.TaxNumber);
+            var org = await _orgRepository.GetByIdAsync(new TaxNumber(dto.Org));
             if (org == null)
-                throw new InvalidOperationException($"Organization '{dto.Org.TaxNumber}' not found.");
+                throw new InvalidOperationException($"Organization '{dto.Org}' not found.");
 
             var rep = dto.FromCreatingDto(org);
 
             await _repRepository.AddAsync(rep);
             await _unitOfWork.CommitAsync();
-            org.AgentReps.Add(rep);
 
             return rep.ToDto();
         }
@@ -80,8 +79,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
         {
             var rep = await _repRepository.GetByIdAsync(id);
             if (rep == null) return null;
-            var org = await _orgRepository.GetByIdAsync(rep.Org.Id);
-            org.AgentReps.Remove(rep);
+            var org = await _orgRepository.GetByIdAsync(rep.OrgTaxNumber);
             _repRepository.RemoveRep(rep);
             await _unitOfWork.CommitAsync();
 

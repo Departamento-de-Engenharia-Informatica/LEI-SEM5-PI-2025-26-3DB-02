@@ -1,0 +1,19 @@
+### Create a new Shipping Agent Representative
+POST http://localhost:5263/api/ShippingAgentRep
+Content-Type: application/json
+Accept: application/json
+
+{
+  "citizenId": "123456789",
+  "name": {
+    "firstName": "Diogo",
+    "lastName": "Novo"
+  },
+  "nationality": "Português",
+  "scalingRequest": {
+    "id": "1",
+    "description": "Requisito para pedir permissão",
+    "status": "InProgress"
+  },
+  "org": "123456789"
+}

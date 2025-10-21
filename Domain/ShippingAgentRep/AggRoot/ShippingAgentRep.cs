@@ -13,10 +13,10 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent
         
         public ScalingRequest ScalingRequest { get;  set; }
         
-        public ShippingAgentOrg Org { get; private set; }
+        public TaxNumber OrgTaxNumber { get; private set; }
         
         public ShippingAgentRep (){}
-        public ShippingAgentRep (CitizenId id, Name name, string nationality, ShippingAgentOrg org)
+        public ShippingAgentRep (CitizenId id, Name name, string nationality, ScalingRequest scalingRequest, TaxNumber org)
             
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
@@ -24,8 +24,10 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent
             if (string.IsNullOrWhiteSpace(nationality))
                 throw new ArgumentException("Nationality is required.", nameof(nationality));
             Nationality = nationality.Trim();
-            Org = org ?? throw new ArgumentNullException(nameof(org));
+            ScalingRequest = scalingRequest ?? throw new ArgumentNullException(nameof(scalingRequest));
+            OrgTaxNumber = org ?? throw new ArgumentNullException(nameof(org));
         }
+        
         public override string ToString()
             => $"{Name} ({Nationality}) - Citizen ID: {Id}";
     }

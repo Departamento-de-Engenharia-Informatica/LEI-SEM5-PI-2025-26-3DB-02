@@ -9,20 +9,20 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.DTO
 {
     public class ShippingAgentRepDto
     {
-        public CitizenId CitizenId { get; set; }
+        public string CitizenId { get; set; }
         public Name Name { get; set; }
         public String Nationality { get; set; }
         
         public ScalingRequestDto ScalingRequest { get; set; }
         
-        public ShippingAgentOrgDto Org { get; set; }
+        public TaxNumber Org { get; set; }
 
         public ShippingAgentRepDto(
-            CitizenId citizenId,
+            string citizenId,
             Name name,
-            String nationality,
+            string nationality,
             ScalingRequestDto scalingRequest,
-            ShippingAgentOrgDto org)
+            TaxNumber org)
         {
             CitizenId = citizenId;
             Name = name;

@@ -13,20 +13,13 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
     public class ShippingAgentOrgService
     {
         private readonly IShippingAgentOrgRepository _shippingAgentOrgRepository;
-        private readonly IVesselRepository _vesselRepository;
         private readonly IUnitOfWork _unitOfWork;
 
-
-
-
-        public ShippingAgentOrgService(IUnitOfWork unitOfWork, IShippingAgentOrgRepository shippingAgentOrgRepository,
-            IVesselRepository vesselRepository)
+        public ShippingAgentOrgService(IUnitOfWork unitOfWork, IShippingAgentOrgRepository shippingAgentOrgRepository)
         {
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
             _shippingAgentOrgRepository = shippingAgentOrgRepository ??
                                           throw new ArgumentNullException(nameof(shippingAgentOrgRepository));
-            _vesselRepository = vesselRepository ?? throw new ArgumentNullException(nameof(vesselRepository));
-
         }
 
         public async Task<List<ShippingAgentOrgDto>> GetAllAsync() =>
@@ -39,11 +32,13 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
         public async Task<ShippingAgentOrgDto> AddAsync(CreateShippingAgentOrgDto dto, CreateShippingAgentRepDto repDto)
         {
             ArgumentNullException.ThrowIfNull(dto);
-            var id = new TaxNumber(dto.TaxNumber.ToString());
+            var id = new TaxNumber(dto.TaxNumber);
             var existing = await _shippingAgentOrgRepository.GetByIdAsync(id);
             if (existing != null)
                 throw new InvalidOperationException($"Organization '{dto.TaxNumber}' already exists.");
             var org = dto.FromCreatingDto();
+            
+            
             
             await _shippingAgentOrgRepository.AddAsync(org);
             await _unitOfWork.CommitAsync();

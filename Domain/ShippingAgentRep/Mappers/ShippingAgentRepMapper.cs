@@ -18,14 +18,14 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         // ------------------------------------------------------------------------
         public static ShippingAgentRepDto ToDto(this ShippingAgentRep rep)
         {
-            if (rep == null) throw new ArgumentNullException(nameof(rep));
+            ArgumentNullException.ThrowIfNull(rep);
 
             return new ShippingAgentRepDto(
-                citizenId: rep.Id,
+                citizenId: rep.Id.ToString(),
                 name: rep.Name,
                 nationality: rep.Nationality,
-                org: rep.Org.ToDto(),
-                scalingRequest: rep.ScalingRequest?.ToDto()
+                org: rep.OrgTaxNumber,
+                scalingRequest: rep.ScalingRequest.ToDto()
             );
         }
 
@@ -43,10 +43,11 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
             ArgumentNullException.ThrowIfNull(org);
 
             return new ShippingAgentRep(
-                id: dto.CitizenId,
+                id: new CitizenId(dto.CitizenId),
                 name: dto.Name,
                 nationality: dto.Nationality,
-                org: org
+                scalingRequest: dto.ScalingRequest.ToDomain(),
+                org: new TaxNumber(dto.Org)
             );
         }
 
@@ -61,7 +62,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         {
             ArgumentNullException.ThrowIfNull(dto);
 
-            var rep = await repRepository.GetByIdAsync(dto.CitizenId);
+            var rep = await repRepository.GetByIdAsync(new CitizenId(dto.CitizenId));
             if (rep is null)
                 throw new InvalidOperationException($"Representative '{dto.CitizenId}' not found.");
 
@@ -76,15 +77,15 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
                     rep.GetType().GetProperty(nameof(rep.Nationality))!
                         .SetValue(rep, dto.Nationality);
 
-                if (dto.Org.TaxNumber != null && !dto.Org.TaxNumber.Equals(rep.Org.Id))
+                if (dto.Org != null && !dto.Org.Equals(rep.OrgTaxNumber))
                 {
-                    var org = await orgRepository.GetByIdAsync(dto.Org.TaxNumber);
+                    var org = await orgRepository.GetByIdAsync(dto.Org);
                     if (org is null)
-                        throw new InvalidOperationException($"Organization '{dto.Org.TaxNumber}' not found.");
-                    rep.Org.AgentReps.Remove(rep);
-                    rep.GetType().GetProperty(nameof(rep.Org))!
+                        throw new InvalidOperationException($"Organization '{dto.Org}' not found.");
+                   
+                    rep.GetType().GetProperty(nameof(rep.OrgTaxNumber))!
                         .SetValue(rep, org);
-                    rep.Org.AgentReps.Add(rep);
+                  
                 }
 
                 if (dto.ScalingRequest != null)
@@ -120,7 +121,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         {
             if (sr == null) return null!;
             return new ScalingRequestDto(
-                id: sr.Id,
+                id: sr.Id.ToString(),
                 description: sr.Description,
                 status: sr.Status
             );
@@ -130,7 +131,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         {
             if (dto == null) return null!;
             return new ScalingRequest(
-                id: dto.Id,
+                id: new StringId<ScalingRequest>(dto.Id),
                 description: dto.Description,
                 status: dto.Status
             );

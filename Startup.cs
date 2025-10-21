@@ -21,7 +21,7 @@ using APBA_PortManagementAPI.Infrastructure.VesselTypes;
 using APBA_PortManagementAPI.Infrastructure.VesselVisits;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using APBA_PortManagementAPI.Domain.Resources;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Domain.ShippingAgent;
 using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
 using APBA_PortManagementAPI.Domain.ShippingAgent.Services;
 using APBA_PortManagementAPI.Infrastructure.OperationalStaffs;
@@ -151,11 +151,15 @@ namespace APBA_PortManagementAPI
             // Operational Staff services
             services.AddTransient<IOperationalStaffRepository, OperationalStaffRepository>();
             services.AddTransient<OperationalStaffService>();
-            
-            // Operational Staff services
+           
+            // Shipping Agent Organization services
             services.AddTransient<IShippingAgentOrgRepository, ShippingAgentOrgRepository>();
             services.AddTransient<ShippingAgentOrgService>();
-
+            
+            // Shipping Agent Representative services
+            services.AddTransient<IShippingAgentRepRepository, ShippingAgentRepRepository>();
+            services.AddTransient<ShippingAgentRepService>();
+            
             // Bootstrap
             services.AddScoped<BootstrapOrchestrator>();
             services.AddScoped<IDataBootstrapper, VesselTypeBootstrap>();

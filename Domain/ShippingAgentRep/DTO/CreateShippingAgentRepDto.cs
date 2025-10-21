@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
@@ -7,21 +8,21 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Nested
 {
     public class CreateShippingAgentRepDto
     {
-        public CitizenId CitizenId { get;  }
-        public Name Name { get;  }
-        public String Nationality { get; }
+        public string CitizenId { get; private set; }
+        public Name Name { get; private set; }
+        public string Nationality { get; private set; }
         
-        public ScalingRequestDto ScalingRequest { get;  }
+        public ScalingRequestDto ScalingRequest { get; private set; }
         
-        public ShippingAgentOrgDto Org { get;  }
+        public string Org { get; private set; }
 
 
         public CreateShippingAgentRepDto(
-            CitizenId citizenId,
+            string citizenId,
             Name name,
-            String nationality,
+            string nationality,
             ScalingRequestDto scalingRequest,
-            ShippingAgentOrgDto org)
+            string org)
         {
             CitizenId = citizenId;
             Name = name;

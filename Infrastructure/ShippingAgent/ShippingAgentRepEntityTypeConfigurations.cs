@@ -1,11 +1,10 @@
+using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ShippingAgent;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using APBA_PortManagementAPI.Domain.ShippingAgent;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Infrastructure.ShippingAgents
+namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
 {
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="ShippingAgentRep"/> aggregate root.
@@ -40,24 +39,36 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgents
                    .HasMaxLength(100)
                    .IsRequired();
 
-            // -------- Navigation: Org (many reps to one org) --------
-            builder.HasOne(r => r.Org)
-                   .WithMany()
-                   .HasForeignKey("OrgTaxNumber")
-                   .HasPrincipalKey(o => o.Id)
-                   .OnDelete(DeleteBehavior.Restrict);
+            // -------- Value Object: OrgTaxNumber --------
+            builder.Property(r => r.OrgTaxNumber)
+                .HasConversion(t => t.AsString(),
+                    s => new TaxNumber(s))
+                .HasColumnName("OrgTaxNumber")
+                .HasMaxLength(100)
+                .IsRequired();
 
-            // Explicit FK column for Org
-            builder.Property<TaxNumber>("OrgTaxNumber")
-                   .HasConversion(t => t.AsString(), s => new TaxNumber(s))
-                   .HasMaxLength(50)
-                   .IsRequired();
-
-            // -------- Navigation: ScalingRequest (Owned VO if needed) --------
+            
+            // -------- Navigation: ScalingRequest (Owned VO) --------
             builder.OwnsOne(r => r.ScalingRequest, sr =>
             {
-                
+                // Map the ID of ScalingRequest
+                sr.Property(s => s.Id)
+                    .HasConversion(id => id.AsString(),
+                        s => new StringId<ScalingRequest>(s))
+                    .HasColumnName("ScalingRequestId")
+                    .IsRequired();
+
+                // Map other properties if needed
+                sr.Property(s => s.Description)
+                    .HasColumnName("ScalingRequestDescription")
+                    .HasMaxLength(500);
+
+                sr.Property(s => s.Status)
+                    .HasColumnName("ScalingRequestStatus")
+                    .HasConversion<string>()
+                    .IsRequired();
             });
+
         }
     }
 }
