@@ -1,0 +1,105 @@
+@startuml
+title Nível 3 — Vista Lógica (Dock Management) • Onion Architecture
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam interface {
+  BackgroundColor white
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+rectangle "<<component>>\n<<container (C4)>>\nDock Management" as DOCK {
+  
+  ' ========= LAYER 1: Frameworks & Drivers =========
+  rectangle "Frameworks and Drivers Layer" as L_FW #CCF7F7 {
+    top to bottom direction
+    component "<<component>>\nRouting"            as Routing
+    component "<<component>>\nPersistence"        as PersistDrv
+    component "<<component>>\nHTTP Client (VesselType)" as VT_HttpDrv
+  }
+
+  ' ========= LAYER 2: Interface Adapters =========
+  rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
+    top to bottom direction
+    component "<<component>>\nController" as DockController
+    component "<<component>>\nRepository" as DockRepo
+    component "<<component>>\nVesselType Adapter" as VT_Adapter
+  }
+
+  ' ========= LAYER 3: Application Business Rules =========
+  rectangle "Application Business Rules" as L_APP #FFD2D2 {
+    top to bottom direction
+    component "<<component>>\nDTO" as DockDTO
+    component "<<component>>\nApplication Service" as DockApp
+  }
+
+  ' ========= LAYER 4: Enterprise Business Rules =========
+  rectangle "Enterprise Business Rules" as L_DOM #FFE6C8 {
+    top to bottom direction
+    component "<<component>>\nDomain Model (DDD)" as DockDomain
+  }
+
+  ' ======== INTERFACES (Ports) ========
+  () "Controller API" as I_Controller
+  () "DTO API" as I_DTO
+  () "App Service API" as I_App
+  () "Repo API" as I_Repo
+  () "Model API" as I_Model
+  () "Data Model API" as I_DM
+  () "Persistence API" as I_Persist
+  () "VesselType Port" as I_VT_Port
+  () "VesselType Driver API" as I_VT_Drv
+
+  ' ======== Ligações por camada ========
+  Routing -- DockController
+  VT_HttpDrv-(0)-I_VT_Drv
+  PersistDrv-(0)-I_Persist
+
+  DockController-(0)-I_Controller
+  DockRepo-(0)-I_Repo
+  VT_Adapter-(0)-I_VT_Drv
+  VT_Adapter-(0)-I_VT_Port
+
+  DockDTO-(0)-I_DTO
+  DockApp-(0)-I_App
+  DockApp-(0)-I_Repo
+  DockApp-(0)-I_VT_Port
+  DockApp-(0)-I_Model
+
+  DockDomain-(0)-I_Model
+  DockRepo-(0)-I_Persist
+
+  ' ======== Hidden alignment helpers ========
+  Routing-[hidden]->DockController
+  DockController-[hidden]->DockDTO
+  DockDTO-[hidden]->DockApp
+  DockApp-[hidden]->DockDomain
+}
+
+note right of DockApp
+  Valida Dock contra Vessel Types permitidos:
+  • DockApp usa a porta "VesselType Query Port"
+  • Adapter chama o driver HTTP externo
+end note
+
+@enduml

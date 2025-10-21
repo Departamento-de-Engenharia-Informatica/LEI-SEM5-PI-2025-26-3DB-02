@@ -1,0 +1,87 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+skinparam actor {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+skinparam usecase {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+left to right direction
+
+rectangle {
+  actor "Port Authority Officer" as PAO
+}
+rectangle {
+  actor "Shipping Agent Representative" as SAR
+}
+rectangle {
+  actor "Logistics Operator" as LO
+}
+
+rectangle "Vessel Management" {
+  usecase "Create and update Vessel Types" as UC1
+  PAO --> UC1
+
+  usecase "Register and update Vessels  " as UC2
+  PAO --> UC2
+}
+
+rectangle "Port Infrastructure" {
+  usecase "Register and update Docks" as UC3
+  PAO --> UC3
+
+  usecase "Register and update Storage Areas" as UC4
+  PAO --> UC4
+}
+
+rectangle "Shipping Agent Organization" {
+  usecase "Register new Shipping Agent Organizations" as UC5
+  PAO --> UC5
+
+  usecase "Register and manage Shipping Agent Organization Representatives" as UC6
+  PAO --> UC6
+}
+
+rectangle "Vessel Visit Management" {
+  usecase "Review and decide to approve or reject Vessel Visit Notifications" as UC7
+  PAO --> UC7
+
+  usecase "Create / Submit Vessel Visit Notifications" as UC8
+  SAR --> UC8
+
+  usecase "Update or complete in-progress Vessel Visit Notifications" as UC9
+  SAR --> UC9
+
+  usecase "View status of my submitted Vessel Visit Notifications" as UC10
+  SAR --> UC10
+}
+
+rectangle "Operations Management" {
+  usecase "Register and manage Operating Staff Members" as UC11
+  LO --> UC11
+
+  usecase "Register and manage Physical Resources" as UC12
+  LO --> UC12
+
+  usecase "Register and manage Qualifications" as UC13
+  LO --> UC13
+}
+@enduml
