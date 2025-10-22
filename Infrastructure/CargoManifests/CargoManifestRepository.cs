@@ -1,5 +1,4 @@
 using APBA_PortManagementAPI.Domain.CargoManifests;
-using APBA_PortManagementAPI.Domain.OperationalStaff;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Infrastructure.Shared;
 using Microsoft.EntityFrameworkCore;

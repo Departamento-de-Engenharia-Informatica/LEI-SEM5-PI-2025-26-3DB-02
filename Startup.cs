@@ -2,6 +2,7 @@ using System.Data.Common;
 using APBA_PortManagementAPI.Bootstrap;
 using APBA_PortManagementAPI.Bootstrap.Shared;
 using APBA_PortManagementAPI.Domain.Authentication;
+using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Domain.Qualifications;
@@ -24,6 +25,7 @@ using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Domain.ShippingAgent;
 using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
 using APBA_PortManagementAPI.Domain.ShippingAgent.Services;
+using APBA_PortManagementAPI.Infrastructure.CargoManifests;
 using APBA_PortManagementAPI.Infrastructure.OperationalStaffs;
 using APBA_PortManagementAPI.Infrastructure.Resources;
 using APBA_PortManagementAPI.Infrastructure.ShippingAgent;
@@ -128,6 +130,8 @@ namespace APBA_PortManagementAPI
             services.AddTransient<IVesselTypeRepository, VesselTypeRepository>();
             services.AddTransient<VesselTypeService>();
 
+            services.AddTransient<ICargoManifestRepository, CargoManifestRepository>();
+            
             // Vessel Visit services
             services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
             services.AddTransient<VesselVisitService>();
@@ -160,7 +164,6 @@ namespace APBA_PortManagementAPI
             services.AddTransient<IShippingAgentRepRepository, ShippingAgentRepRepository>();
             services.AddTransient<ShippingAgentRepService>();
             services.AddScoped<IShippingAgentRepService, ShippingAgentRepService>();
-
             
             // Bootstrap
             services.AddScoped<BootstrapOrchestrator>();
