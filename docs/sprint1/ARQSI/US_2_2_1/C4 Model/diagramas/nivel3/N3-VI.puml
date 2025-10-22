@@ -3,7 +3,6 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam roundcorner 20
-
 skinparam rectangle {
   BackgroundColor #80C7E5
   BorderColor black
@@ -12,43 +11,41 @@ skinparam rectangle {
   BorderThickness 2
 }
 
-left to right direction
-
 rectangle "<<container (C4)>>\nVessel Type Management" as SYS {
-
-  rectangle "Infrastructure" as INF {
-    rectangle "Routing\n(API Endpoints, Swagger, Auth)" as Routes
-    rectangle "Persistence\n(EF Core DbContext, Migrations)" as Persistence
-    rectangle "Mapping Profiles\n(AutoMapper / Mapster)" as Mappers
-  }
-
-  rectangle "Interface Adapters" as ADP {
-    rectangle "Controllers\n(VesselTypeController)" as Controllers
-    rectangle "Repositories\n(VesselTypeRepository)" as Repos
-    rectangle "DTOs\n(Request/Response Models)" as DTOs
-  }
-
-  rectangle "Application Services / Use Case Services" as APP {
-    rectangle "App Services\n(VesselTypeService)" as AppServices
-  }
-
-  rectangle "Entities / Core / Domain" as DOM {
-    rectangle "Aggregates\n(VesselType)" as Aggregates
-    rectangle "Value Objects\n(VesselDimension, \nTeuCapacity, Name)" as ValueObjects
-    rectangle "Domain Services\n(VesselTypeDomainService)" as DomServices
-  }
+rectangle "Infrastructure" as INF {
+  rectangle "Routes" as Routes
+  rectangle "Persistence\n(EF Core DbContext,\nMigrations, \nUnitOfWork)" as Persistence
+  rectangle "Mapping Profiles\n(AutoMapper / Mapster)" as Mappers
 }
 
-Routes --> Controllers
-Controllers --> AppServices
-DTOs --> AppServices
-AppServices --> Repos
-AppServices --> Aggregates
-AppServices --> DomServices
-Repos --> Persistence
-Repos --> Mappers
-Persistence --> Aggregates
-DomServices --> Aggregates
-Aggregates --> ValueObjects
+rectangle "Interface Adapters" as ADP {
+  rectangle "Controllers\n(VesselTypeController)" as Controllers
+  rectangle "Repositories\n(IVesselTypeRepository,\nVesselTypeRepository)" as Repositories
+  rectangle "DTOs\n(CreatingVesselTypeDto,\nVesselTypeDto)" as DTOs
+}
+
+rectangle "Application Services / Use Case Services" as APP {
+  rectangle "VesselTypeService\n(App Service)" as AppServices
+}
+
+rectangle "Entities / Core / Domain" as DOM {
+  rectangle "Aggregate\n(VesselType)" as Aggregate
+  rectangle "Value Objects\n(Name, VesselDimension,\nTeuCapacity)" as VOs
+  rectangle "Domain Services / Policies\n(VesselTypeDomainService)" as DomServices
+}
+}
+Routes --down-> Controllers
+Controllers --down-> AppServices
+DTOs --down-> AppServices
+
+AppServices --down-> Aggregate
+AppServices --down-> VOs
+AppServices --down-> DomServices
+AppServices --down-> Repositories
+
+Repositories --up-> Persistence
+Mappers --up-> Repositories
+Mappers --down-> DTOs
+Persistence --down-> Aggregate
 
 @enduml

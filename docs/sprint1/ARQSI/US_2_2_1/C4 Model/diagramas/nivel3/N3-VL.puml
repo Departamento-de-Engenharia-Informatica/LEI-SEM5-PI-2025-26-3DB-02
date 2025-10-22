@@ -41,9 +41,10 @@ rectangle "<<component>>\n<<container (C4)>>\nVesselType Management" as VTYPE {
 
   rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
     top to bottom direction
-    component "<<component>>\nController"                as VTController
+    component "<<component>>\nController\n(VesselTypeController)"                as VTController
     component "<<component>>\nDTOs\n(VesselTypeDto,\nCreatingVesselTypeDto)"                       as VtDTO
-    component "<<component>>\nVesselType Repository"     as VTRepo
+    component "<<component>>\nRepositories\nVesselTypeRepository"     as VTRepo
+    component "<<component>>\nMappers\n(AutoMapper / Mapster Profiles)" as VtMapper
   }
 
   rectangle "Application Business Rules" as L_APP #FFD2D2 {
@@ -74,13 +75,17 @@ rectangle "<<component>>\n<<container (C4)>>\nVesselType Management" as VTYPE {
 
   VtDTO -(0)- I_DTO
 
-  VTRepo -(0)- I_Repo
+VTRepo -(0)- I_Model
+  VTRepo -(0)-- I_Repo
   VTRepo -(0)- I_Persist
 
   VTApp -(0)- I_App
-  VTApp -(0)- I_Repo
+  VTApp --(0)-- I_Repo
   VTApp -(0)- I_Model
-  VTApp -(0)- I_UoW
+  VTApp -(0)-- I_UoW
+  VTApp -(0)-- I_DTO
+  VtDTO -(0)- VtMapper
+    VtMapper -(0)- VTRepo
 
   VTDomain -(0)- I_Model
 

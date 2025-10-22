@@ -18,50 +18,74 @@ skinparam database {
   FontColor black
   BorderThickness 2
 }
+skinparam component {
+  BackgroundColor #A8D5E2
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 1
+}
 
 left to right direction
 
-rectangle "<<process>>\nPort Authority Officer UI" as UI #white
+rectangle "<<process>>\nPort Authority Officer UI" as UI
 
-rectangle "<<system (C4)>>\nDock Management" as PMS {
+rectangle "<<system (C4)>>\nDock Management" as DM {
 
-  rectangle "<<process>>\nAPI Layer (HTTP/JSON)" as API
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)\n(DockController)" as API
+  rectangle "<<process>>\nMapper / DTOs\n(Request & Response)" as MAP
+  rectangle "<<process>>\nApplication Layer\n(DockAppService)" as APP
 
-  rectangle "<<process>>\nP1 — Register / Update Docks"     as P1
-  rectangle "<<process>>\nP2 — Manage Dock Availability and Resources" as P2
-  rectangle "<<process>>\nP3 — Manage Allowed Vessel Types" as P3
-  rectangle "<<process>>\nP4 — Search / List Docks"          as P4
+  rectangle "<<process>>\nDomain / Repository Layer\n(Dock, IDockRepository, DockRepository,\nVesselTypeRepository, ResourceRepository, UoW)" as REPO
 
-  database "DockDB"       as S_Dock
-  database "VesselTypeDB" as S_VType
-  database "ResourceDB"   as S_Res
+  rectangle "<<process>>\nP1 — Register / Update Docks"                as P1
+  rectangle "<<process>>\nP2 — Manage Availability & Unavailability"    as P2
+  rectangle "<<process>>\nP3 — Manage Allowed Vessel Types & Resources" as P3
+  rectangle "<<process>>\nP4 — Search / List Docks"                     as P4
+
+  database "DockDB"       as DB_Dock
+  database "VesselTypeDB" as DB_VType
+  database "ResourceDB"   as DB_Res
 }
 
-UI --> API : HTTP request / JSON
-API --> UI : HTTP response / JSON
+UI  --> API : HTTP request (JSON)
+API --> MAP : converter DTO → Command
+MAP --> APP : chamar casos de uso
+APP --> REPO : regras domínio / persistência
+REPO --> DB_Dock : read/write
+REPO --> DB_VType : read (refs)
+REPO --> DB_Res   : read/write (resources)
+DB_Dock --> REPO
+DB_VType --> REPO
+DB_Res   --> REPO
+REPO --> APP : entidades/erros
+APP  --> MAP : mapear para DTO
+MAP  --> API : resposta formatada
+API  --> UI  : HTTP response (JSON)
 
-API --> P1
-API --> P2
-API --> P3
-API --> P4
+API --> P1 : Criar/Atualizar Docks
+API --> P2 : Disponibilidade / Janela
+API --> P3 : Allowed Vessel Types / Resources
+API --> P4 : Listar / Pesquisar
 
-' Process interactions
-P1 --> S_Dock : create/update
-P1 --> S_VType : read allowed types
+P1 --> DB_Dock : create/update
+P1 --> DB_VType : read allowed types
+P1 --> DB_Res : read available resources
 
-P2 --> S_Dock : update availability, unavailabilityWindow
-P2 --> S_Res : read/write resources
+P2 --> DB_Dock : update availability/unavailabilityWindow
 
-P3 --> S_Dock : update allowed types
-P3 --> S_VType : read vessel type ref
+P3 --> DB_Dock  : update links
+P3 --> DB_VType : read vessel types
+P3 --> DB_Res   : read/write resources
 
-P4 --> S_Dock : read/search
+P4 --> DB_Dock : read/search
 
 UI -[hidden]-> API
-API -[hidden]-> P1
-P1 -[hidden]-> P2
-P2 -[hidden]-> P3
-P3 -[hidden]-> P4
-P4 -[hidden]-> S_Dock
+API -[hidden]-> MAP
+MAP -[hidden]-> APP
+APP -[hidden]-> REPO
+REPO -[hidden]-> DB_Dock
+DB_Dock -[hidden]-> DB_VType
+DB_VType -[hidden]-> DB_Res
 
 @enduml

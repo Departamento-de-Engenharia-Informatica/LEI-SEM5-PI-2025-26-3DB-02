@@ -1,115 +1,124 @@
 @startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
 actor "Port Authority Officer" as Officer
 participant "VesselTypeController" as Ctrl
+participant "VesselType Management\n(Module)" as Mgmt
 participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(CreatingVesselTypeDto,\nVesselTypeDto)" as DTOs
+participant "Mapper" as Map
 participant "VesselTypeAppService" as App
+participant "IVesselTypeRepository\n(interface)" as IVTRepo
 participant "VesselTypeRepository" as VTRepo
 participant "UnitOfWork" as UoW
-participant "Mapper" as Map
 
-group Registar VesselType
-  Officer -> Ctrl: POST /vessel-types {name, description, dimension{L,W,H}, maxCapacity{teus}}
-  activate Ctrl
-  Ctrl -> Auth: validar sessão/perfil
-  Auth --> Ctrl: ok
+== Registar VesselType ==
+Officer -> Ctrl: POST /vessel-types {CreatingVesselTypeDto}
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+Auth --> Ctrl: ok
+Ctrl -> DTOs: validar schema de entrada
+DTOs --> Ctrl: ok/erros
+
+alt inválido
+  Ctrl --> Officer: 400 {errors}
+  deactivate Ctrl
+else válido
   Ctrl -> Map: DTO -> Command
-  Map --> Ctrl: comando válido/erros
-  alt inválido
+  Map --> Ctrl: comando
+  Ctrl -> Mgmt: encaminhar para módulo VesselType
+  activate Mgmt
+  Mgmt -> App: registerVesselType(comando)
+  activate App
+  App -> App: construir VOs (Name, VesselDimension, TeuCapacity)
+
+  alt erro VO
+    App --> Mgmt: validation error
+    deactivate App
+    Mgmt --> Ctrl: 400 {errors}
+    deactivate Mgmt
     Ctrl --> Officer: 400 {errors}
     deactivate Ctrl
-  else válido
-    Ctrl -> App: registerVesselType(comando)
-    activate App
-    App -> App: construir VOs (Name, VesselDimension, TeuCapacity)
-    alt erro VO
-      App --> Ctrl: validation error
+  else ok
+    App -> VTRepo : existsById(name)
+    VTRepo --> App: true/false
+    alt já existe
+      App --> Mgmt: duplicado
+      Mgmt --> Ctrl: 409 Conflict
       deactivate App
-      Ctrl --> Officer: 400 {errors}
+      deactivate Mgmt
+      Ctrl --> Officer: 409 Conflict
       deactivate Ctrl
-    else ok
-      App -> VTRepo: existsById(name)
-      VTRepo --> App: true/false
-      alt já existe
-        App --> Ctrl: duplicado
-        deactivate App
-        Ctrl --> Officer: 409 Conflict
-        deactivate Ctrl
-      else novo
-        App -> VTRepo: add(VesselType.Create(name, desc, dim, teu))
-        App -> UoW: commit()
-        UoW --> App: ok
-        App -> VTRepo: getById(name)
-        VTRepo --> App: vesselType
-        App --> Ctrl: vesselType
-        deactivate App
-        Ctrl -> Map: Domain -> DTO
-        Map --> Ctrl: vesselTypeDTO
-        Ctrl --> Officer: 201 {vesselTypeDTO}
-        deactivate Ctrl
-      end
-    end
-  end
-end
-
-group Atualizar VesselType
-  Officer -> Ctrl: PUT /vessel-types/{name} {description?, dimension?, maxCapacity?}
-  activate Ctrl
-  Ctrl -> Auth: validar sessão/perfil
-  Auth --> Ctrl: ok
-  Ctrl -> Map: DTO -> Command
-  Map --> Ctrl: comando válido/erros
-  alt inválido
-    Ctrl --> Officer: 400 {errors}
-    deactivate Ctrl
-  else válido
-    Ctrl -> App: updateVesselType(comando)
-    activate App
-    App -> VTRepo: getById(name)
-    VTRepo --> App: vesselType/null
-    alt não encontrado
-      App --> Ctrl: 404
-      deactivate App
-      Ctrl --> Officer: 404 Not Found
-      deactivate Ctrl
-    else encontrado
-      alt description presente
-        App -> App: vesselType.UpdateDescription(desc)
-        alt erro
-          App --> Ctrl: validation error
-          deactivate App
-          Ctrl --> Officer: 400 {errors}
-          deactivate Ctrl
-        end
-      end
-      alt dimension presente
-        App -> App: vesselType.UpdateDimension(dim)
-        alt erro
-          App --> Ctrl: validation error
-          deactivate App
-          Ctrl --> Officer: 400 {errors}
-          deactivate Ctrl
-        end
-      end
-      alt maxCapacity presente
-        App -> App: vesselType.UpdateMaxCapacity(teu)
-        alt erro
-          App --> Ctrl: validation error
-          deactivate App
-          Ctrl --> Officer: 400 {errors}
-          deactivate Ctrl
-        end
-      end
+    else novo
+      App -> VTRepo: add(VesselType.Create(...))
       App -> UoW: commit()
       UoW --> App: ok
       App -> VTRepo: getById(name)
       VTRepo --> App: vesselType
-      App --> Ctrl: vesselType
+      App --> Mgmt: vesselType
       deactivate App
+      Mgmt --> Ctrl: vesselType
+      deactivate Mgmt
       Ctrl -> Map: Domain -> DTO
-      Map --> Ctrl: vesselTypeDTO
-      Ctrl --> Officer: 200 {vesselTypeDTO}
+      Map --> DTOs: mapear para VesselTypeDto
+      DTOs --> Ctrl: VesselTypeDto
+      Ctrl --> Officer: 201 {VesselTypeDto}
       deactivate Ctrl
     end
+  end
+end
+
+== Atualizar VesselType ==
+Officer -> Ctrl: PUT /vessel-types/{name} {VesselTypeDto?}
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+Auth --> Ctrl: ok
+Ctrl -> DTOs: validar schema de entrada
+DTOs --> Ctrl: ok/erros
+
+alt inválido
+  Ctrl --> Officer: 400 {errors}
+  deactivate Ctrl
+else válido
+  Ctrl -> Map: DTO -> Command
+  Map --> Ctrl: comando
+  Ctrl -> Mgmt: encaminhar para módulo VesselType
+  activate Mgmt
+  Mgmt -> App: updateVesselType(comando)
+  activate App
+  App -> VTRepo: getById(name)
+  VTRepo --> App: vesselType/null
+
+  alt não encontrado
+    App --> Mgmt: 404
+    Mgmt --> Ctrl: 404 Not Found
+    deactivate App
+    deactivate Mgmt
+    Ctrl --> Officer: 404 Not Found
+    deactivate Ctrl
+  else encontrado
+    App -> App: aplicar updates válidos\n(desc?/dim?/maxCapacity?)
+    App -> UoW: commit()
+    UoW --> App: ok
+    App -> VTRepo: getById(name)
+    VTRepo --> App: vesselType
+    App --> Mgmt: vesselType
+    deactivate App
+    Mgmt --> Ctrl: vesselType
+    deactivate Mgmt
+    Ctrl -> Map: Domain -> DTO
+    Map --> DTOs: mapear para VesselTypeDto
+    DTOs --> Ctrl: VesselTypeDto
+    Ctrl --> Officer: 200 {VesselTypeDto}
+    deactivate Ctrl
   end
 end
 @enduml

@@ -41,10 +41,10 @@ rectangle "<<component>>\n<<container (C4)>>\nVessel Visit Management" as VV {
 
   rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
     top to bottom direction
-    component "<<component>>\nController"                as VVController
+    component "<<component>>\nController\n(VesselVisitController)"  as VVController
     component "<<component>>\nDTOs\n(VesselVisitDto,\nCreatingVesselVisitDto \nCrewInformationDto \nCargoManifestDto)"      as VVDTO
-    component "<<component>>\nVessel Visit Repository"   as VVRepo
-    component "<<component>>\nCargo Manifest Repository" as CMRepo
+    component "<<component>>\nMappers\n(AutoMapper / Mapster Profiles)" as VtMapper
+     component "<<component>>\nRepositories\n(VesselVisitRepository,\nCargoManifestRepository)" as Repo
   }
 
   rectangle "Application Business Rules" as L_APP #FFD2D2 {
@@ -76,12 +76,11 @@ rectangle "<<component>>\n<<container (C4)>>\nVessel Visit Management" as VV {
 
   VVDTO -(0)- I_DTO
 
-  VVRepo -(0)- I_Repo
-  CMRepo -(0)- I_Repo
-
-  VVRepo -(0)- I_Persist
-  CMRepo -(0)- I_Persist
-
+  Repo -(0)- I_Repo
+    VVDTO -(0)- VtMapper
+      VtMapper -(0)- Repo
+  Repo -(0)- I_Persist
+I_Model -(0)- Repo
   VVApp -(0)- I_App
   VVApp -(0)- I_Repo
   VVApp -(0)- I_Model
@@ -93,9 +92,8 @@ rectangle "<<component>>\n<<container (C4)>>\nVessel Visit Management" as VV {
 
   Routing -[hidden]-> VVController
   VVController -[hidden]-> VVDTO
-  VVDTO -[hidden]-> VVRepo
-  VVRepo -[hidden]-> CMRepo
-  CMRepo -[hidden]-> VVApp
+  VVDTO -[hidden]-> Repo
+  Repo -[hidden]-> VVApp
   VVApp -[hidden]-> VVDomain
 }
 

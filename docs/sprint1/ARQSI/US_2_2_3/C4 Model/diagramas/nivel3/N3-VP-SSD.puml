@@ -1,156 +1,199 @@
 @startuml
-title Nível 3 — SSD Dock Management (com Resources)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
 
 actor "Port Authority Officer" as Officer
 participant "DockController" as Ctrl
+participant "Dock Management\n(Module)" as Mgmt
 participant "AuthN/AuthZ" as Auth
-participant "DockAppService" as App
-participant "VesselTypeRepository" as VTRepo
-participant "ResourceRepository" as ResRepo
-participant "DockRepository" as DockRepo
-participant "UnitOfWork" as UoW
+participant "DTOs\n(CreatingDockDto,\nDockDto)" as DTOs
 participant "Mapper" as Map
+participant "DockAppService" as App
+participant "IDockRepository\n(interface)" as IDockRepo
+participant "DockRepository" as DockRepo
+participant "IVesselTypeRepository\n(interface)" as IVTRepo
+participant "VesselTypeRepository" as VTRepo
+participant "IResourceRepository\n(interface)" as IResRepo
+participant "ResourceRepository" as ResRepo
+participant "UnitOfWork" as UoW
 
-group Registar Doca
-  Officer -> Ctrl: POST /docks {id, name, lengthM, depthM, maxDraftM, location, availability,\nunavailabilityWindow?, allowedVesselTypes[], resources[]}
-  activate Ctrl
-  Ctrl -> Auth: validar sessão/perfil
-  Auth --> Ctrl: ok
+== Registar Doca ==
+Officer -> Ctrl: POST /docks {CreatingDockDto}
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+Auth --> Ctrl: ok
+Ctrl -> DTOs: validar schema de entrada
+DTOs --> Ctrl: ok/erros
+
+alt inválido
+  Ctrl --> Officer: 400 {errors}
+  deactivate Ctrl
+else válido
   Ctrl -> Map: DTO -> Command
-  Map --> Ctrl: comando válido/erros
-  alt inválido
-    Ctrl --> Officer: 400 {errors}
+  Map --> Ctrl: comando
+  Ctrl -> Mgmt: encaminhar para módulo Dock
+  activate Mgmt
+  Mgmt -> App: registerDock(comando)
+  activate App
+
+  App -> App: validar dimensões (maxDraftM <= depthM)\nvalidar disponibilidade/janela
+  alt regra violada
+    App --> Mgmt: 400 {ruleViolation}
+    deactivate App
+    Mgmt --> Ctrl: 400 {ruleViolation}
+    deactivate Mgmt
+    Ctrl --> Officer: 400 {ruleViolation}
     deactivate Ctrl
-  else válido
-    Ctrl -> App: registerDock(cmd)
-    activate App
-    App -> App: validar dimensões (maxDraftM <= depthM)
-    alt violação dimensões
-      App --> Ctrl: 400 {dimensionRuleViolation}
+  else ok
+    App -> IVTRepo: getByIdsOrNames(allowedVesselTypes[])
+    IVTRepo -> VTRepo: getByIdsOrNames(allowedVesselTypes[])
+    VTRepo --> IVTRepo: vesselTypesFound[]/missing
+    IVTRepo --> App: vesselTypesFound[]/missing
+    alt vessel type inexistente
+      App --> Mgmt: 422 {invalidVesselTypes}
+      Mgmt --> Ctrl: 422 {invalidVesselTypes}
       deactivate App
-      Ctrl --> Officer: 400 {dimensionRuleViolation}
+      deactivate Mgmt
+      Ctrl --> Officer: 422 {invalidVesselTypes}
       deactivate Ctrl
     else ok
-      App -> App: validar disponibilidade/janela
-      alt janela inválida
-        App --> Ctrl: 400 {availabilityWindowRuleViolation}
+      App -> IResRepo: getByIds(resources[])
+      IResRepo -> ResRepo: getByIds(resources[])
+      ResRepo --> IResRepo: resourcesFound[]/missing
+      IResRepo --> App: resourcesFound[]/missing
+      alt recurso inexistente
+        App --> Mgmt: 422 {invalidResources}
+        Mgmt --> Ctrl: 422 {invalidResources}
         deactivate App
-        Ctrl --> Officer: 400 {availabilityWindowRuleViolation}
+        deactivate Mgmt
+        Ctrl --> Officer: 422 {invalidResources}
         deactivate Ctrl
       else ok
-        App -> VTRepo: getByIdsOrNames(allowedVesselTypes[])
-        VTRepo --> App: vesselTypesFound[]
-        alt algum vessel type inexistente
-          App --> Ctrl: 422 {invalidVesselTypes}
+        App -> IDockRepo: existsById(id)
+        IDockRepo -> DockRepo: existsById(id)
+        DockRepo --> IDockRepo: true/false
+        IDockRepo --> App: true/false
+        alt já existe
+          App --> Mgmt: 409 Conflict
+          Mgmt --> Ctrl: 409 Conflict
           deactivate App
-          Ctrl --> Officer: 422 {invalidVesselTypes}
+          deactivate Mgmt
+          Ctrl --> Officer: 409 Conflict
           deactivate Ctrl
-        else ok
-          App -> ResRepo: getByIds(resources[])
-          ResRepo --> App: resourcesFound[]
-          alt algum recurso inexistente
-            App --> Ctrl: 422 {invalidResources}
-            deactivate App
-            Ctrl --> Officer: 422 {invalidResources}
-            deactivate Ctrl
-          else ok
-            App -> DockRepo: existsById(id)
-            DockRepo --> App: true/false
-            alt já existe
-              App --> Ctrl: 409 Conflict
-              deactivate App
-              Ctrl --> Officer: 409 Conflict
-              deactivate Ctrl
-            else novo
-              App -> DockRepo: add(Dock(id, name, lengthM, depthM, maxDraftM, location, availability))
-              App -> App: aplicar janela se fornecida
-              App -> App: ReplaceAllowedVesselTypes(vesselTypesFound)
-              App -> App: ReplaceResources(resourcesFound)
-              App -> UoW: commit()
-              UoW --> App: ok
-              App -> DockRepo: getById(id)
-              DockRepo --> App: dock
-              App --> Ctrl: dock
-              deactivate App
-              Ctrl -> Map: Domain -> DTO
-              Map --> Ctrl: dockDTO
-              Ctrl --> Officer: 201 {dockDTO}
-              deactivate Ctrl
-            end
-          end
+        else novo
+          App -> IDockRepo: add(Dock(...))
+          IDockRepo -> DockRepo: add(entity)
+          DockRepo --> IDockRepo: ok
+          IDockRepo --> App: ok
+          App -> UoW: commit()
+          UoW --> App: ok
+          App -> IDockRepo: getById(id)
+          IDockRepo -> DockRepo: getById(id)
+          DockRepo --> IDockRepo: dock
+          IDockRepo --> App: dock
+          App --> Mgmt: dock
+          deactivate App
+          Mgmt --> Ctrl: dock
+          deactivate Mgmt
+          Ctrl -> Map: Domain -> DockDto
+          Map --> DTOs: mapear para DockDto
+          DTOs --> Ctrl: DockDto
+          Ctrl --> Officer: 201 {DockDto}
+          deactivate Ctrl
         end
       end
     end
   end
 end
 
-group Atualizar Doca
-  Officer -> Ctrl: PUT /docks/{id} {name?, lengthM?, depthM?, maxDraftM?, location?, availability?,\nunavailabilityWindow?, allowedVesselTypes?, resources?}
-  activate Ctrl
-  Ctrl -> Auth: validar sessão/perfil
-  Auth --> Ctrl: ok
+== Atualizar Doca ==
+Officer -> Ctrl: PUT /docks/{id} {DockDto?}
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+Auth --> Ctrl: ok
+Ctrl -> DTOs: validar schema de entrada
+DTOs --> Ctrl: ok/erros
+
+alt inválido
+  Ctrl --> Officer: 400 {errors}
+  deactivate Ctrl
+else válido
   Ctrl -> Map: DTO -> Command
-  Map --> Ctrl: comando válido/erros
-  alt inválido
-    Ctrl --> Officer: 400 {errors}
+  Map --> Ctrl: comando
+  Ctrl -> Mgmt: encaminhar para módulo Dock
+  activate Mgmt
+  Mgmt -> App: updateDock(comando)
+  activate App
+
+  App -> IDockRepo: getById(id)
+  IDockRepo -> DockRepo: getById(id)
+  DockRepo --> IDockRepo: dock/null
+  IDockRepo --> App: dock/null
+
+  alt não encontrada
+    App --> Mgmt: 404 Not Found
+    Mgmt --> Ctrl: 404 Not Found
+    deactivate App
+    deactivate Mgmt
+    Ctrl --> Officer: 404 Not Found
     deactivate Ctrl
-  else válido
-    Ctrl -> App: updateDock(cmd)
-    activate App
-    App -> DockRepo: getById(id)
-    DockRepo --> App: dock/null
-    alt não encontrada
-      App --> Ctrl: 404 Not Found
-      deactivate App
-      Ctrl --> Officer: 404 Not Found
-      deactivate Ctrl
-    else encontrada
-      alt alterar propriedades básicas
-        App -> App: dock.UpdateName(name)
-        App -> App: dock.UpdateDimensions(lengthM, depthM, maxDraftM)
-        App -> App: dock.UpdateLocation(location)
+  else encontrada
+    App -> App: aplicar updates válidos\n(name?/dimensions?/location?/availability?/window?)
+    alt substituir allowedVesselTypes?
+      App -> IVTRepo: getByIdsOrNames(allowedVesselTypes[])
+      IVTRepo -> VTRepo: getByIdsOrNames(allowedVesselTypes[])
+      VTRepo --> IVTRepo: vesselTypesFound[]/missing
+      IVTRepo --> App: vesselTypesFound[]/missing
+      alt algum inexistente
+        App --> Mgmt: 422 {invalidVesselTypes}
+        Mgmt --> Ctrl: 422 {invalidVesselTypes}
+        deactivate App
+        deactivate Mgmt
+        Ctrl --> Officer: 422 {invalidVesselTypes}
+        deactivate Ctrl
+      else ok
+        App -> App: dock.ReplaceAllowedVesselTypes(vesselTypesFound)
       end
-      alt alterar disponibilidade
-        App -> App: dock.SetAvailability(availability)
-      end
-      alt definir janela de indisponibilidade
-        App -> App: dock.SetUnavailabilityWindow(unavailabilityWindow)
-      end
-      alt substituir allowedVesselTypes
-        App -> VTRepo: getByIdsOrNames(allowedVesselTypes[])
-        VTRepo --> App: vesselTypesFound[]
-        alt algum inexistente
-          App --> Ctrl: 422 {invalidVesselTypes}
-          deactivate App
-          Ctrl --> Officer: 422 {invalidVesselTypes}
-          deactivate Ctrl
-        else ok
-          App -> App: dock.ReplaceAllowedVesselTypes(vesselTypesFound)
-        end
-      end
-      alt substituir resources
-        App -> ResRepo: getByIds(resources[])
-        ResRepo --> App: resourcesFound[]
-        alt algum inexistente
-          App --> Ctrl: 422 {invalidResources}
-          deactivate App
-          Ctrl --> Officer: 422 {invalidResources}
-          deactivate Ctrl
-        else ok
-          App -> App: dock.ReplaceResources(resourcesFound)
-        end
-      end
-      App -> UoW: commit()
-      UoW --> App: ok
-      App -> DockRepo: getById(id)
-      DockRepo --> App: dock
-      App --> Ctrl: dock
-      deactivate App
-      Ctrl -> Map: Domain -> DTO
-      Map --> Ctrl: dockDTO
-      Ctrl --> Officer: 200 {dockDTO}
-      deactivate Ctrl
     end
+    alt substituir resources?
+      App -> IResRepo: getByIds(resources[])
+      IResRepo -> ResRepo: getByIds(resources[])
+      ResRepo --> IResRepo: resourcesFound[]/missing
+      IResRepo --> App: resourcesFound[]/missing
+      alt algum inexistente
+        App --> Mgmt: 422 {invalidResources}
+        Mgmt --> Ctrl: 422 {invalidResources}
+        deactivate App
+        deactivate Mgmt
+        Ctrl --> Officer: 422 {invalidResources}
+        deactivate Ctrl
+      else ok
+        App -> App: dock.ReplaceResources(resourcesFound)
+      end
+    end
+
+    App -> UoW: commit()
+    UoW --> App: ok
+    App -> IDockRepo: getById(id)
+    IDockRepo -> DockRepo: getById(id)
+    DockRepo --> IDockRepo: dock
+    IDockRepo --> App: dock
+    App --> Mgmt: dock
+    deactivate App
+    Mgmt --> Ctrl: dock
+    deactivate Mgmt
+    Ctrl -> Map: Domain -> DockDto
+    Map --> DTOs: mapear para DockDto
+    DTOs --> Ctrl: DockDto
+    Ctrl --> Officer: 200 {DockDto}
+    deactivate Ctrl
   end
 end
 @enduml

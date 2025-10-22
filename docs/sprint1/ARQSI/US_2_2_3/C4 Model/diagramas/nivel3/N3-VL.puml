@@ -1,6 +1,4 @@
 @startuml
-title Nível 3 — Vista Lógica (Dock Management)
-
 skinparam backgroundColor white
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -43,11 +41,10 @@ rectangle "<<component>>\n<<container (C4)>>\nDock Management" as DOCK {
 
   rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
     top to bottom direction
-    component "<<component>>\nController"              as DockController
+    component "<<component>>\nController\n(DockController)"              as DockController
     component "<<component>>\nDTOs\n(VesselTypeDto, \nResourceDto, \nDockDto, \nCreatingDockDto)"                     as DockDTO
-    component "<<component>>\nDock Repository"         as DockRepo
-    component "<<component>>\nVesselType Repository"   as VTRepo
-    component "<<component>>\nResource Repository"     as ResRepo
+    component "<<component>>\nRepositories\n(DockRepository,\nVesselTypeRepository, \nResourceRepository)"         as Repo
+    component "<<component>>\nMappers\n(AutoMapper / Mapster Profiles)" as VtMapper
   }
 
   rectangle "Application Business Rules" as L_APP #FFD2D2 {
@@ -77,14 +74,13 @@ rectangle "<<component>>\n<<container (C4)>>\nDock Management" as DOCK {
   DockController -(0)- I_DTO
 
   DockDTO -(0)- I_DTO
+  I_DTO -(0)- DockApp
+  Repo -(0)- I_Repo
 
-  DockRepo -(0)- I_Repo
-  VTRepo -(0)- I_Repo
-  ResRepo -(0)- I_Repo
-
-  DockRepo -(0)- I_Persist
-  VTRepo -(0)- I_Persist
+  Repo -(0)- I_Persist
   ResRepo -(0)- I_Persist
+    DockDTO -(0)- VtMapper
+      VtMapper -(0)- Repo
 
   DockApp -(0)- I_App
   DockApp -(0)- I_Repo
@@ -92,15 +88,13 @@ rectangle "<<component>>\n<<container (C4)>>\nDock Management" as DOCK {
   DockApp -(0)- I_UoW
 
   DockDomain -(0)- I_Model
-  DockRepo -(0)- I_Model
-  VTRepo -(0)- I_Model
-  ResRepo -(0)- I_Model
+  Repo -(0)- I_Model
 
   Routing -[hidden]-> DockController
   DockController -[hidden]-> DockDTO
-  DockDTO -[hidden]-> DockRepo
-  DockRepo -[hidden]-> VTRepo
-  VTRepo -[hidden]-> ResRepo
+  DockDTO -[hidden]-> Repo
+  Repo -[hidden]-> Repo
+  Repo -[hidden]-> ResRepo
   ResRepo -[hidden]-> DockApp
   DockApp -[hidden]-> DockDomain
 }

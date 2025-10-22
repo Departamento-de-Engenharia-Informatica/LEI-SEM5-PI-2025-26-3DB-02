@@ -44,6 +44,7 @@ rectangle "<<component>>\n<<container (C4)>>\nStorage Area Management" as STORAG
     component "<<component>>\nController\n(StorageAreaController)"  as SAController
     component "<<component>>\nDTOs\n(StorageAreaDto,\nCreatingStorageAreaDto)"  as SADTO
     component "<<component>>\nRepositories\n(StorageAreaRepository,\nDockRepository)" as SARepo
+    component "<<component>>\nMappers\n(AutoMapper / Mapster Profiles)" as VtMapper
   }
 
   rectangle "Application Business Rules" as L_APP #FFD2D2 {
@@ -64,7 +65,6 @@ rectangle "<<component>>\n<<container (C4)>>\nStorage Area Management" as STORAG
   () "Persistence API"  as I_Persist
   () "UnitOfWork API"   as I_UoW
 
-  ' --- Ligações entre as camadas ---
   Routing -(0)- I_Controller
   Persistence -(0)- I_Persist
   DbCtx -(0)- I_UoW
@@ -82,10 +82,12 @@ rectangle "<<component>>\n<<container (C4)>>\nStorage Area Management" as STORAG
   SAApp -(0)- I_Repo
   SAApp -(0)- I_Model
   SAApp -(0)- I_UoW
+    SADTO -(0)- VtMapper
+      VtMapper -(0)- SARepo
+      I_Model -(0)- SARepo
 
   SADomain -(0)- I_Model
 
-  ' --- Layout oculto para manter alinhamento ---
   Routing -[hidden]-> SAController
   SAController -[hidden]-> SADTO
   SADTO -[hidden]-> SARepo

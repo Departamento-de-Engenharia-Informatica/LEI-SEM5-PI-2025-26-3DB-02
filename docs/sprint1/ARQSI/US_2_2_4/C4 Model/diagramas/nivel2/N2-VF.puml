@@ -41,17 +41,17 @@ node "localhost:443\nClient Host" as CLIENT {
 
 node "server1:443\nAPI Host (.NET 8)" as S1 {
     top to bottom direction
-    component "<<component>>\nDock" as ApiDock
-    component "<<component>>\nVessel" as ApiVessel
-    component "<<component>>\nVessel Type" as ApiVType
-    component "<<component>>\nVessel Visit" as ApiVVisit
-    component "<<component>>\nStorage Area" as ApiStorage
+    component "<<component>>\nDock \nManagement" as ApiDock
+    component "<<component>>\nVessel \nManagement" as ApiVessel
+    component "<<component>>\nVessel Type \nManagement" as ApiVType
+    component "<<component>>\nVessel Visit \nManagement" as ApiVVisit
+    component "<<component>>\nStorage Area \nManagement" as ApiStorage
 
-    component "<<component>>\nOperational Staff" as ApiStaff
-    component "<<component>>\nQualification" as ApiQual
-    component "<<component>>\nResource" as ApiRes
-    component "<<component>>\nShipping Agent Org" as ApiSAOrg
-    component "<<component>>\nShipping Agent Rep" as ApiSARep
+    component "<<component>>\nOperational Staff \nManagement" as ApiStaff
+    component "<<component>>\nQualification \nManagement" as ApiQual
+    component "<<component>>\nResource \nManagement" as ApiRes
+    component "<<component>>\nShipping Agent Org \nManagement" as ApiSAOrg
+    component "<<component>>\nShipping Agent Rep \nManagement" as ApiSARep
 }
 
 node "server2:3306\nDatabase Host" as S2 {

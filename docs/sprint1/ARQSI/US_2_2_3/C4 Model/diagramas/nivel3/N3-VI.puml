@@ -1,11 +1,8 @@
 @startuml
-title Nível 3 — Vista Lógica (Dock Management)
-
 skinparam backgroundColor white
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam roundcorner 20
-
 skinparam rectangle {
   BackgroundColor #80C7E5
   BorderColor black
@@ -14,50 +11,50 @@ skinparam rectangle {
   BorderThickness 2
 }
 
-left to right direction
-
 rectangle "<<container (C4)>>\nDock Management" as SYS {
 
-  rectangle "Infrastructure Layer" as INF {
-    rectangle "Routing\n(API Endpoints, Swagger, Auth)" as Routes
-    rectangle "Persistence\n(EF Core DbContext, UnitOfWork, Migrations)" as Persistence
+  rectangle "Infrastructure" as INF {
+    rectangle "Routes" as Routes
+    rectangle "Persistence\n(EF Core DbContext, UnitOfWork,\nMigrations)" as Persistence
     rectangle "Mapping Profiles\n(AutoMapper / Mapster)" as Mappers
   }
 
-  rectangle "Interface Adapters Layer" as ADP {
+  rectangle "Interface Adapters" as ADP {
     rectangle "Controllers\n(DockController)" as Controllers
-    rectangle "Repositories\n(DockRepository, ResourceRepository,\nVesselTypeRepository)" as Repos
-    rectangle "DTOs\n(Request / Response Models)" as DTOs
+    rectangle "Repositories\n(IDockRepository, DockRepository,\nIResourceRepository, ResourceRepository,\nIVesselTypeRepository, VesselTypeRepository)" as Repositories
+    rectangle "DTOs\n(CreatingDockDto, DockDto)" as DTOs
   }
 
-  rectangle "Application Layer" as APP {
-    rectangle "Application Services\n(DockAppService)" as AppServices
-    rectangle "Validation & Commands\n(RegisterDockCommand, UpdateDockCommand,\nValidators, Handlers)" as Commands
+  rectangle "Application Services / Use Case Services" as APP {
+    rectangle "DockAppService\n(App Service)" as AppServices
   }
 
-  rectangle "Domain Layer" as DOM {
-    rectangle "Aggregates\n(Dock)" as Aggregates
-    rectangle "Entities\n(Resource, VesselType)" as Entities
-    rectangle "Value Objects\n(StringId, Name, Location,\nAvailabilityType, UnavailabilityWindow)" as ValueObjects
-    rectangle "Domain Services\n(DockDomainService, AvailabilityService)" as DomServices
+  rectangle "Entities / Core / Domain" as DOM {
+    rectangle "Aggregate Root\n(Dock)" as Aggregate
+    rectangle "Entities\n(Dock, Resource, VesselType)" as Entities
+    rectangle "Value Objects\n(DockId, Name, Location,\nAvailabilityType, UnavailabilityWindow,\nDockDimensions)" as VOs
+    rectangle "Domain Services / Policies\n(DockDomainService,\nAvailabilityService,\nUnavailabilityWindowService)" as DomServices
   }
 }
 
-' Relationships
-Routes --> Controllers
-Controllers --> DTOs
-Controllers --> AppServices
-DTOs --> AppServices
-AppServices --> Commands
-AppServices --> Repos
-AppServices --> Aggregates
-AppServices --> DomServices
-Repos --> Persistence
-Repos --> Mappers
-Persistence --> Aggregates
-DomServices --> Aggregates
-Aggregates --> Entities
-Aggregates --> ValueObjects
-Entities --> ValueObjects
+Routes --down-> Controllers
+Controllers --down-> DTOs
+Controllers --down-> AppServices
+DTOs --down-> AppServices
+
+AppServices --down-> Aggregate
+AppServices --down-> VOs
+AppServices --down-> DomServices
+AppServices --down-> Repositories
+
+Repositories --up-> Persistence
+Mappers --up-> Repositories
+Mappers --down-> DTOs
+Persistence --down-> Aggregate
+
+DomServices --down-> Aggregate
+Aggregate --down-> Entities
+Aggregate --down-> VOs
+Entities --down-> VOs
 
 @enduml
