@@ -159,6 +159,8 @@ namespace APBA_PortManagementAPI
             // Shipping Agent Representative services
             services.AddTransient<IShippingAgentRepRepository, ShippingAgentRepRepository>();
             services.AddTransient<ShippingAgentRepService>();
+            services.AddScoped<IShippingAgentRepService, ShippingAgentRepService>();
+
             
             // Bootstrap
             services.AddScoped<BootstrapOrchestrator>();

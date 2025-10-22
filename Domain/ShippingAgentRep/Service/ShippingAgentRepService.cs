@@ -8,7 +8,7 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
 {
-    public class ShippingAgentRepService
+    public class ShippingAgentRepService : IShippingAgentRepService
     {
         private readonly IShippingAgentRepRepository _repRepository;
         private readonly IShippingAgentOrgRepository _orgRepository;

@@ -13,13 +13,15 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
     public class ShippingAgentOrgService
     {
         private readonly IShippingAgentOrgRepository _shippingAgentOrgRepository;
+        private readonly IShippingAgentRepService _shippingAgentRepService;
         private readonly IUnitOfWork _unitOfWork;
 
-        public ShippingAgentOrgService(IUnitOfWork unitOfWork, IShippingAgentOrgRepository shippingAgentOrgRepository)
+        public ShippingAgentOrgService(IUnitOfWork unitOfWork, IShippingAgentOrgRepository shippingAgentOrgRepository, IShippingAgentRepService shippingAgentRepService)
         {
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
             _shippingAgentOrgRepository = shippingAgentOrgRepository ??
                                           throw new ArgumentNullException(nameof(shippingAgentOrgRepository));
+            _shippingAgentRepService = shippingAgentRepService ??  throw new ArgumentNullException(nameof(shippingAgentRepService));
         }
 
         public async Task<List<ShippingAgentOrgDto>> GetAllAsync() =>
@@ -32,6 +34,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
         public async Task<ShippingAgentOrgDto> AddAsync(CreateShippingAgentOrgDto dto, CreateShippingAgentRepDto repDto)
         {
             ArgumentNullException.ThrowIfNull(dto);
+            ArgumentNullException.ThrowIfNull(repDto);
             var id = new TaxNumber(dto.TaxNumber);
             var existing = await _shippingAgentOrgRepository.GetByIdAsync(id);
             if (existing != null)
@@ -42,6 +45,12 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
             
             await _shippingAgentOrgRepository.AddAsync(org);
             await _unitOfWork.CommitAsync();
+
+            await _shippingAgentRepService.AddAsync(repDto);
+            await _unitOfWork.CommitAsync();
+
+            
+            
             return org.ToDto();
         }
 
