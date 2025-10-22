@@ -1,50 +1,87 @@
 @startuml
-title APBA Smart Port – Use Case Diagram
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
 
-actor "Port Authority Officer" as PAO
-actor "Shipping Agent Representative" as SAR
-actor "Logistics Operator" as LO
-actor "Administrator" as ADM
-
-rectangle "APBA Smart Port System" {
-  usecase "Register Vessel Type" as UC_VT
-  usecase "Register/Update Vessel" as UC_V
-  usecase "Submit Vessel Visit Notification" as UC_SVVN
-  usecase "Update In-Progress Notification" as UC_UPD_VVN
-  usecase "View Notification Status" as UC_VIEW_STATUS
-  usecase "Review & Approve/Reject Notification\n(assign dock)" as UC_REVIEW
-  usecase "Manage Docks" as UC_DOCKS
-  usecase "Manage Storage Areas" as UC_STORAGE
-
-  usecase "Manage Operating Staff\n(create/update/deactivate)" as UC_STAFF
-  usecase "Manage Physical Resources\n(cranes, trucks, equipment)" as UC_RES
-  usecase "Manage Qualifications" as UC_QUAL
-  usecase "Plan & Schedule Operations\n(resource/staff allocation, sequencing)" as UC_SCHEDULE
-
-  usecase "Administer Users & Roles" as UC_ADMIN
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
 }
 
-' Shipping Agent Representative
-SAR --> UC_SVVN
-SAR --> UC_UPD_VVN
-SAR --> UC_VIEW_STATUS
+skinparam actor {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
 
-' Port Authority Officer
-PAO --> UC_VT
-PAO --> UC_V
-PAO --> UC_REVIEW
-PAO --> UC_DOCKS
-PAO --> UC_STORAGE
-PAO --> UC_VIEW_STATUS
+skinparam usecase {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
 
-' Logistics Operator
-LO --> UC_STAFF
-LO --> UC_RES
-LO --> UC_QUAL
-LO --> UC_SCHEDULE
-LO --> UC_VIEW_STATUS
+left to right direction
 
-' Administrator
-ADM --> UC_ADMIN
+rectangle {
+  actor "Port Authority Officer" as PAO
+}
+rectangle {
+  actor "Shipping Agent Representative" as SAR
+}
+rectangle {
+  actor "Logistics Operator" as LO
+}
 
+rectangle "Vessel Management" {
+  usecase "Create and update Vessel Types" as UC1
+  PAO --> UC1
+
+  usecase "Register and update Vessels  " as UC2
+  PAO --> UC2
+}
+
+rectangle "Port Infrastructure" {
+  usecase "Register and update Docks" as UC3
+  PAO --> UC3
+
+  usecase "Register and update Storage Areas" as UC4
+  PAO --> UC4
+}
+
+rectangle "Shipping Agent Organization" {
+  usecase "Register new Shipping Agent Organizations" as UC5
+  PAO --> UC5
+
+  usecase "Register and manage Shipping Agent Organization Representatives" as UC6
+  PAO --> UC6
+}
+
+rectangle "Vessel Visit Management" {
+  usecase "Review and decide to approve or reject Vessel Visit Notifications" as UC7
+  PAO --> UC7
+
+  usecase "Create / Submit Vessel Visit Notifications" as UC8
+  SAR --> UC8
+
+  usecase "Update or complete in-progress Vessel Visit Notifications" as UC9
+  SAR --> UC9
+
+  usecase "View status of my submitted Vessel Visit Notifications" as UC10
+  SAR --> UC10
+}
+
+rectangle "Operations Management" {
+  usecase "Register and manage Operating Staff Members" as UC11
+  LO --> UC11
+
+  usecase "Register and manage Physical Resources" as UC12
+  LO --> UC12
+
+  usecase "Register and manage Qualifications" as UC13
+  LO --> UC13
+}
 @enduml

@@ -1,0 +1,161 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 20
+
+skinparam package {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+  PackageStyle rectangle
+}
+
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+
+skinparam interface {
+  BackgroundColor #F5F5F5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+package "User Interfaces/ Apps\n(Frontend / Swagger / API Clients)" as UI_Group #white {
+  top to bottom direction
+  () "Dock UI" as UIDock
+  () "Vessel UI" as UIVessel
+  () "Vessel Type UI" as UIVType
+  () "Vessel Visit UI" as UIVVisit
+  () "Qualification UI" as UIQual
+  () "Resource UI" as UIRes
+  () "Operational Staff UI" as UIStaff
+  () "Storage Area UI" as UIStorage
+  () "Shipping Agent Org UI" as UISAOrg
+  () "Shipping Agent Rep UI" as UISARep
+}
+
+rectangle "<<component>>\n<<system (C4)>>\nPort Management System" as PMS {
+  top to bottom direction
+
+  package "Vista Lógica — Nível 2" as LV {
+    component "<<component>>\n<<container (C4)>>\nVisualização (UI)" as UI
+    component "<<component>>\nAPI Hub (Logical)" as API_HUB
+
+    () "Dock API"               as API_Dock
+    () "Vessel API"             as API_Vessel
+    () "Vessel Type API"        as API_VType
+    () "Vessel Visit API"       as API_VVisit
+    () "Qualification API"      as API_Qual
+    () "Resource API"           as API_Res
+    () "Operational Staff API"  as API_Staff
+    () "Storage Area API"       as API_Storage
+    () "Shipping Agent Org API" as API_SAOrg
+    () "Shipping Agent Rep API" as API_SARep
+
+    component "<<component>>\nDock Management"               as C_Dock
+    component "<<component>>\nVessel Management"             as C_Vessel
+    component "<<component>>\nVessel Type \nManagement"        as C_VType
+    component "<<component>>\nVessel Visit Management"       as C_VVisit
+    component "<<component>>\nQualification \nManagement"      as C_Qual
+    component "<<component>>\nResource \nManagement"           as C_Res
+    component "<<component>>\nOperational Staff \nManagement"  as C_Staff
+    component "<<component>>\nStorage Area \nManagement"       as C_Storage
+    component "<<component>>\nShipping Agent \nOrg Management" as C_SAOrg
+    component "<<component>>\nShipping Agent \nRep Management" as C_SARep
+  }
+
+  package "Vista de Implementação — Nível 2" as IV {
+    left to right direction
+
+    package "<<project>>\nAPI Layer" as Api {
+      component "Controllers / Endpoints\n(OpenAPI, Auth, Filters)" as ApiControllers
+      component "DTOs & Mappers\n(Request/Response, JSON)" as ApiDtos
+    }
+
+    package "<<project>>\nApplication Layer" as App {
+      component "Use Cases / Services\n(Orchestrators, Validators)" as AppServices
+    }
+
+    package "<<ports>>\nInterfaces (Ports)" as Ports #F5F5F5 {
+      interface "Repositories\n(IRepository<T> / I*Repository)" as IRepos
+      interface "IUnitOfWork" as IUnit
+      interface "IMapping" as IMapPort
+    }
+
+    package "Core Layer" {
+      package "<<project>>\nDomain" as Domain {
+        component "Entities & Value Objects"   as DomEntities
+        component "Domain Services / Policies" as DomServices
+      }
+      package "<<project>>\nInfrastructure" as Infra {
+        component "EF Core DbContext" as DbCtx
+        component "Repositories (EF Core)" as EfRepos
+        component "Mapping Profiles\n(AutoMapper/Mapster)" as InfraMappers
+      }
+    }
+  }
+}
+
+UI_Group -(0)- UI
+UI -(0)- API_HUB
+
+API_Dock -(0)- C_Dock
+API_Vessel -(0)- C_Vessel
+API_VType -(0)- C_VType
+API_VVisit -(0)- C_VVisit
+API_Qual -(0)- C_Qual
+API_Res -(0)- C_Res
+API_Staff -(0)- C_Staff
+API_Storage -(0)- C_Storage
+API_SAOrg -(0)- C_SAOrg
+API_SARep -(0)- C_SARep
+
+C_Vessel ..> C_VType
+C_VVisit  ..> C_Vessel
+C_VVisit  ..> C_Dock
+C_SAOrg   ..> C_SARep
+C_Storage ..> C_Dock
+C_Staff   ..> C_Qual
+C_Res     ..> C_Qual
+C_Dock   ..> C_VType
+C_SARep   ..> C_VVisit
+
+UI_Group --> ApiControllers : HTTP / JSON (REST)
+ApiControllers --> AppServices : chama casos de uso
+ApiDtos --> AppServices
+
+AppServices --> DomServices
+AppServices --> DomEntities
+
+AppServices --> IRepos
+AppServices --> IUnit
+AppServices --> IMapPort
+
+EfRepos ..> IRepos : implementa
+DbCtx   ..> IUnit : implementa
+InfraMappers ..> IMapPort : implementa
+Infra --> DomEntities : ORM / Mapeamento
+
+API_HUB ..> ApiControllers : APIs lógicas → Controllers
+C_Dock    ..> AppServices
+C_Vessel  ..> AppServices
+C_VType   ..> AppServices
+C_VVisit  ..> AppServices
+C_Qual    ..> AppServices
+C_Res     ..> AppServices
+C_Staff   ..> AppServices
+C_Storage ..> AppServices
+C_SAOrg   ..> AppServices
+C_SARep   ..> AppServices
+@enduml

@@ -1,0 +1,60 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 18
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+rectangle "<<actor>>\nShipping Agent Representative UI" as UI #white
+
+rectangle "<<system (C4)>>\nVessel Visit Management" as SYS {
+
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)" as API
+
+  rectangle "<<process>>\nP1 — Register Vessel Visit"     as P1
+  rectangle "<<process>>\nP2 — Manage Cargo Manifest"      as P2
+  rectangle "<<process>>\nP3 — Manage Crew Information"    as P3
+  rectangle "<<process>>\nP4 — Submit / List Vessel Visits" as P4
+
+  database "VesselVisitDB\n(VesselVisit + CrewInformation + CrewMembers)" as S_VVisit
+  database "CargoManifestDB\n(CargoManifest + Containers)" as S_Cargo
+}
+
+UI --> API : HTTP Request (JSON)
+API --> UI : HTTP Response (JSON)
+
+API --> P1 : POST /vessel-visits
+API --> P2 : PUT /vessel-visits/{id}/cargo-manifests
+API --> P3 : PUT /vessel-visits/{id}/crew
+API --> P4 : PUT /vessel-visits/{id}/submit\nGET /vessel-visits / {query}
+
+P1 --> S_VVisit : create / read
+P2 --> S_Cargo : insert / update manifests
+P3 --> S_VVisit : update CrewInformation
+P4 --> S_VVisit : read / update status
+P4 --> S_Cargo : read manifests
+
+UI -[hidden]-> API
+API -[hidden]-> P1
+P1 -[hidden]-> P2
+P2 -[hidden]-> P3
+P3 -[hidden]-> P4
+P4 -[hidden]-> S_VVisit
+
+@enduml

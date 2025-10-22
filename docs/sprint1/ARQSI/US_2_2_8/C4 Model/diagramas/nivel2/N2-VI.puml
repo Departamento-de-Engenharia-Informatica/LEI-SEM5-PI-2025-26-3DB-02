@@ -1,0 +1,91 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 20
+
+skinparam package {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+  PackageStyle rectangle
+}
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam interface {
+  BackgroundColor #F5F5F5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+package "User Interfaces" as UI_Group #white {
+  () "UI Web / Apps\n(Frontend / Swagger / API Clients)" as UIClient
+}
+
+package "<<system (C4)>>\nPort Management System" as PMS {
+  top to bottom direction
+  package "<<project>>\nAPI Layer" as Api {
+    component "Controllers / Endpoints\n(OpenAPI, Auth, Filters)" as ApiControllers
+    component "DTOs & Mappers\n(Request/Response, JSON)" as ApiDtos
+  }
+
+  package "<<project>>\nApplication Layer" as App {
+    component "Use Cases / Services\n(Orchestrators, Validators)" as AppServices
+  }
+
+  package "<<ports>>\nInterfaces (Ports)" as Ports #F5F5F5 {
+    interface "Repositories\n(IRepository<T> / I*Repository)" as IRepos
+    interface "IUnitOfWork" as IUnit
+    interface "IMapping" as IMapPort
+  }
+  
+  package "Core Layer" {
+  top to bottom direction
+    package "<<project>>\nDomain" as Domain {
+      component "Entities & Value Objects" as DomEntities
+      component "Domain Services / Policies" as DomServices
+      component "Domain Events" as DomEvents
+    }
+    
+    package "<<project>>\nInfrastructure" as Infra {
+      component "EF Core DbContext" as DbCtx
+      component "Repositories (EF Core)" as EfRepos
+      component "Mapping Profiles\n(AutoMapper/Mapster)" as InfraMappers
+      component "Migrations" as EfMigrations
+    }
+  }
+}
+
+UIClient -[hidden]-> Api
+Api -[hidden]-> App
+App -[hidden]-> Ports
+Ports -[hidden]-> Infra
+App -[hidden]-> Domain
+Infra -[hidden]-> Domain
+
+UIClient --> ApiControllers : HTTP / JSON (REST)
+ApiControllers --> AppServices : chama casos de uso
+ApiDtos --> AppServices : transfere DTOs
+ApiDtos --> Ports : implementa
+
+AppServices --> DomServices : regras de negócio
+AppServices --> DomEntities : entidades de domínio
+App ..> Infra : dependência indireta (através de ports)
+
+EfRepos ..> IRepos : implementa
+DbCtx   ..> IUnit : implementa
+InfraMappers ..> IMapPort : implementa
+
+Infra --> DomEntities : ORM / Mapeamento
+@enduml

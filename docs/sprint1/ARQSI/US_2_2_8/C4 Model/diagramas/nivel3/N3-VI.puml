@@ -1,0 +1,59 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+
+left to right direction
+
+rectangle "<<container (C4)>>\nVessel Visit Management" as SYS {
+
+  rectangle "Infrastructure" as INF {
+    rectangle "Routing\n(API Endpoints, Swagger, Auth)" as Routes
+    rectangle "Persistence\n(EF Core DbContext, Migrations)" as Persistence
+    rectangle "Mapping Profiles\n(AutoMapper / Mapster)" as Mappers
+  }
+
+  rectangle "Interface Adapters" as ADP {
+    rectangle "Controllers\n(VesselVisitController)" as Controllers
+    rectangle "Repositories\n(VesselVisitRepository,\nCargoManifestRepository)" as Repos
+    rectangle "DTOs\n(Request/Response Models)" as DTOs
+  }
+
+  rectangle "Application Services / Use Case Services" as APP {
+    rectangle "App Services\n(VesselVisitAppService)" as AppServices
+    rectangle "Policies\n(CrewRequiredPolicy)" as Policies
+  }
+
+  rectangle "Entities / Core / Domain" as DOM {
+    rectangle "Aggregates\n(VesselVisit)" as Aggregates
+    rectangle "Entities\n(CargoManifest, CrewMember)" as Entities
+    rectangle "Value Objects\n(CrewInformation, ETA, ETD,\nAssignedDock, CargoType)" as ValueObjects
+    rectangle "Domain Services\n(VesselVisitDomainService)" as DomServices
+  }
+}
+
+Routes --> Controllers
+Controllers --> AppServices
+DTOs --> AppServices
+AppServices --> Repos
+AppServices --> Policies
+AppServices --> Aggregates
+AppServices --> DomServices
+Repos --> Persistence
+Repos --> Mappers
+Persistence --> Aggregates
+Policies --> Entities
+DomServices --> Aggregates
+Aggregates --> Entities
+Entities --> ValueObjects
+
+@enduml

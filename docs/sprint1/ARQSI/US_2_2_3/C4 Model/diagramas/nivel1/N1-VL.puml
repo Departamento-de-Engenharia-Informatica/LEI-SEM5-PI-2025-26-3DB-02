@@ -1,0 +1,56 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontSize 16
+  FontStyle bold
+}
+
+skinparam interface {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontSize 14
+  FontStyle bold
+}
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+}
+
+skinparam defaultFontName Arial
+
+' ==============================
+'  Sistema principal
+' ==============================
+component "<<component>>\n<<system (C4)>>\nPort Management System" as PortManagement
+
+() "UI Dock" as UIDock
+() "UI Qualification" as UIQualification
+() "UI Resource" as UIResource
+() "UI ShippingAgentOrg" as UIShippingAgentOrg
+() "UI ShippingAgentRep" as UIShippingAgentRep
+() "UI OperationalStaff" as UIOperationalStaff
+() "UI StorageArea" as UIStorageArea
+() "UI Vessel" as UIVessel
+() "UI VesselType" as UIVesselType
+() "UI VesselVisit" as UIVesselVisit
+
+
+UIDock -- PortManagement
+UIQualification -- PortManagement
+UIResource -- PortManagement
+UIShippingAgentOrg -- PortManagement
+UIShippingAgentRep -- PortManagement
+UIOperationalStaff -- PortManagement
+UIStorageArea -- PortManagement
+UIVessel -- PortManagement
+UIVesselType -- PortManagement
+UIVesselVisit -- PortManagement
+
+@enduml

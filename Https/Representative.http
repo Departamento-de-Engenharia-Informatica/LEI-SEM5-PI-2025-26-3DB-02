@@ -17,3 +17,11 @@ Accept: application/json
   },
   "org": "123456789"
 }
+
+### Get all Representatives
+GET http://localhost:5263/api/ShippingAgentRep
+Accept: application/json
+
+### Get Representative by ID
+GET http://localhost:5263/api/ShippingAgentRep/123456789
+Accept: application/json

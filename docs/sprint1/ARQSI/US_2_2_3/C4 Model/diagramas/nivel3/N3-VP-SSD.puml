@@ -1,0 +1,156 @@
+@startuml
+title Nível 3 — SSD Dock Management (com Resources)
+
+actor "Port Authority Officer" as Officer
+participant "DockController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "DockAppService" as App
+participant "VesselTypeRepository" as VTRepo
+participant "ResourceRepository" as ResRepo
+participant "DockRepository" as DockRepo
+participant "UnitOfWork" as UoW
+participant "Mapper" as Map
+
+group Registar Doca
+  Officer -> Ctrl: POST /docks {id, name, lengthM, depthM, maxDraftM, location, availability,\nunavailabilityWindow?, allowedVesselTypes[], resources[]}
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+  Ctrl -> Map: DTO -> Command
+  Map --> Ctrl: comando válido/erros
+  alt inválido
+    Ctrl --> Officer: 400 {errors}
+    deactivate Ctrl
+  else válido
+    Ctrl -> App: registerDock(cmd)
+    activate App
+    App -> App: validar dimensões (maxDraftM <= depthM)
+    alt violação dimensões
+      App --> Ctrl: 400 {dimensionRuleViolation}
+      deactivate App
+      Ctrl --> Officer: 400 {dimensionRuleViolation}
+      deactivate Ctrl
+    else ok
+      App -> App: validar disponibilidade/janela
+      alt janela inválida
+        App --> Ctrl: 400 {availabilityWindowRuleViolation}
+        deactivate App
+        Ctrl --> Officer: 400 {availabilityWindowRuleViolation}
+        deactivate Ctrl
+      else ok
+        App -> VTRepo: getByIdsOrNames(allowedVesselTypes[])
+        VTRepo --> App: vesselTypesFound[]
+        alt algum vessel type inexistente
+          App --> Ctrl: 422 {invalidVesselTypes}
+          deactivate App
+          Ctrl --> Officer: 422 {invalidVesselTypes}
+          deactivate Ctrl
+        else ok
+          App -> ResRepo: getByIds(resources[])
+          ResRepo --> App: resourcesFound[]
+          alt algum recurso inexistente
+            App --> Ctrl: 422 {invalidResources}
+            deactivate App
+            Ctrl --> Officer: 422 {invalidResources}
+            deactivate Ctrl
+          else ok
+            App -> DockRepo: existsById(id)
+            DockRepo --> App: true/false
+            alt já existe
+              App --> Ctrl: 409 Conflict
+              deactivate App
+              Ctrl --> Officer: 409 Conflict
+              deactivate Ctrl
+            else novo
+              App -> DockRepo: add(Dock(id, name, lengthM, depthM, maxDraftM, location, availability))
+              App -> App: aplicar janela se fornecida
+              App -> App: ReplaceAllowedVesselTypes(vesselTypesFound)
+              App -> App: ReplaceResources(resourcesFound)
+              App -> UoW: commit()
+              UoW --> App: ok
+              App -> DockRepo: getById(id)
+              DockRepo --> App: dock
+              App --> Ctrl: dock
+              deactivate App
+              Ctrl -> Map: Domain -> DTO
+              Map --> Ctrl: dockDTO
+              Ctrl --> Officer: 201 {dockDTO}
+              deactivate Ctrl
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+group Atualizar Doca
+  Officer -> Ctrl: PUT /docks/{id} {name?, lengthM?, depthM?, maxDraftM?, location?, availability?,\nunavailabilityWindow?, allowedVesselTypes?, resources?}
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+  Ctrl -> Map: DTO -> Command
+  Map --> Ctrl: comando válido/erros
+  alt inválido
+    Ctrl --> Officer: 400 {errors}
+    deactivate Ctrl
+  else válido
+    Ctrl -> App: updateDock(cmd)
+    activate App
+    App -> DockRepo: getById(id)
+    DockRepo --> App: dock/null
+    alt não encontrada
+      App --> Ctrl: 404 Not Found
+      deactivate App
+      Ctrl --> Officer: 404 Not Found
+      deactivate Ctrl
+    else encontrada
+      alt alterar propriedades básicas
+        App -> App: dock.UpdateName(name)
+        App -> App: dock.UpdateDimensions(lengthM, depthM, maxDraftM)
+        App -> App: dock.UpdateLocation(location)
+      end
+      alt alterar disponibilidade
+        App -> App: dock.SetAvailability(availability)
+      end
+      alt definir janela de indisponibilidade
+        App -> App: dock.SetUnavailabilityWindow(unavailabilityWindow)
+      end
+      alt substituir allowedVesselTypes
+        App -> VTRepo: getByIdsOrNames(allowedVesselTypes[])
+        VTRepo --> App: vesselTypesFound[]
+        alt algum inexistente
+          App --> Ctrl: 422 {invalidVesselTypes}
+          deactivate App
+          Ctrl --> Officer: 422 {invalidVesselTypes}
+          deactivate Ctrl
+        else ok
+          App -> App: dock.ReplaceAllowedVesselTypes(vesselTypesFound)
+        end
+      end
+      alt substituir resources
+        App -> ResRepo: getByIds(resources[])
+        ResRepo --> App: resourcesFound[]
+        alt algum inexistente
+          App --> Ctrl: 422 {invalidResources}
+          deactivate App
+          Ctrl --> Officer: 422 {invalidResources}
+          deactivate Ctrl
+        else ok
+          App -> App: dock.ReplaceResources(resourcesFound)
+        end
+      end
+      App -> UoW: commit()
+      UoW --> App: ok
+      App -> DockRepo: getById(id)
+      DockRepo --> App: dock
+      App --> Ctrl: dock
+      deactivate App
+      Ctrl -> Map: Domain -> DTO
+      Map --> Ctrl: dockDTO
+      Ctrl --> Officer: 200 {dockDTO}
+      deactivate Ctrl
+    end
+  end
+end
+@enduml

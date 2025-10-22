@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using APBA_PortManagementAPI.Domain.Resources.Dtos;
-using APBA_PortManagementAPI.Domain.Shared;   // IUnitOfWork, StringId<T>
+using APBA_PortManagementAPI.Domain.Shared; 
 
 namespace APBA_PortManagementAPI.Domain.Resources
 {
@@ -26,10 +26,6 @@ namespace APBA_PortManagementAPI.Domain.Resources
             _repository = repository ?? throw new System.ArgumentNullException(nameof(repository));
         }
 
-        // ---------------------------------------------------------------------
-        // Queries
-        // ---------------------------------------------------------------------
-
         /// <summary>
         /// Retrieves all resources as read-model DTOs.
         /// </summary>
@@ -43,9 +39,6 @@ namespace APBA_PortManagementAPI.Domain.Resources
         public async Task<ResourceDto?> GetByIdAsync(StringId<Resource> id)
             => (await _repository.GetByIdAsync(id))?.ToDto();
 
-        // ---------------------------------------------------------------------
-        // Commands
-        // ---------------------------------------------------------------------
 
         /// <summary>
         /// Registers a new resource using a Creating DTO.
@@ -54,8 +47,7 @@ namespace APBA_PortManagementAPI.Domain.Resources
         public async Task<ResourceDto> AddAsync(CreatingResourceDto dto)
         {
             if (dto is null) throw new System.ArgumentNullException(nameof(dto));
-
-            // Mapper builds a proper Resource aggregate (parsing enums, building value-objects, etc.)
+            
             var resource = dto.FromCreatingDto();
 
             await _repository.AddAsync(resource);
@@ -76,10 +68,9 @@ namespace APBA_PortManagementAPI.Domain.Resources
 
             var resource = await _repository.GetByIdAsync(id);
             if (resource is null) return null;
-
-            // Ensure EF tracks changes and let the mapper call the domain Update(..) to enforce invariants.
+            
             _repository.Attach(resource);
-            resource.Update(dto); // extension method in ResourceMapper (Update(this Resource r, ResourceDto dto))
+            resource.Update(dto);
 
             await _unitOfWork.CommitAsync();
             return resource.ToDto();

@@ -1,0 +1,74 @@
+@startuml
+actor "Shipping Agent Representative" as Agent
+participant "VesselVisitController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "VesselVisitAppService" as App
+participant "VesselVisitRepository" as VVRepo
+participant "CargoManifestRepository" as CMRepo
+participant "UnitOfWork" as UoW
+participant "Mapper" as Map
+participant "CrewRequiredPolicy" as Policy
+
+group Registar Vessel Visit
+  Agent -> Ctrl: POST /vessel-visits {eta, etd, assignedDock, crewInfo?, cargoManifests?}
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil (ShippingAgent)
+  Auth --> Ctrl: ok
+  Ctrl -> Map: DTO -> Command
+  Map --> Ctrl: comando válido/erros
+  alt inválido
+    Ctrl --> Agent: 400 {errors}
+    deactivate Ctrl
+  else válido
+    Ctrl -> App: registerVesselVisit(cmd)
+    activate App
+
+    App -> App: validar horários (ETA < ETD)
+    alt horário inválido
+      App --> Ctrl: 400 {invalidSchedule}
+      deactivate App
+      Ctrl --> Agent: 400 {invalidSchedule}
+      deactivate Ctrl
+    else ok
+      App -> Policy: checkCrewRequirement(crewInfo, cargoManifests)
+      activate Policy
+
+      Policy -> CMRepo: analyzeCargoTypes(cargoManifests)
+      CMRepo --> Policy: list<CargoType> (hazardous, general, etc.)
+
+      Policy -> Policy: aplicar regras de negócio\n(se cargo contém tipo perigoso)
+      alt cargo perigoso OU flag sensível
+        Policy -> Policy: requer CrewInformation completo \n(com segurança)
+        alt crewInfo ausente OU incompleto
+          Policy --> App: error {crewRequiredMissing}
+          deactivate Policy
+          App --> Ctrl: 400 {crewRequirementViolation}
+          deactivate App
+          Ctrl --> Agent: 400 {crewRequirementViolation}
+          deactivate Ctrl
+        else crew ok
+          Policy --> App: ok
+          deactivate Policy
+        end
+      else nenhum risco
+        Policy --> App: ok
+        deactivate Policy
+      end
+
+      else ok
+        App -> App: criar aggregate VesselVisit\n(Status = IN_PROGRESS)
+        App -> VVRepo: add(VesselVisit)
+        App -> UoW: commit()
+        UoW --> App: ok
+        App -> VVRepo: getById(id)
+        VVRepo --> App: vesselVisit
+        App --> Ctrl: vesselVisit
+        deactivate App
+        Ctrl -> Map: Domain -> DTO
+        Map --> Ctrl: vesselVisitDTO
+        Ctrl --> Agent: 201 {vesselVisitDTO}
+        deactivate Ctrl
+      end
+    end
+  end
+@enduml

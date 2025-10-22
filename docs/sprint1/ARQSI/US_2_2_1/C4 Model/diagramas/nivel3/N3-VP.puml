@@ -1,0 +1,54 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 18
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+rectangle "<<process>>\nPort Authority Officer UI" as UI #white
+
+rectangle "<<system (C4)>>\nVessel Type Management" as PMS {
+
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)" as API
+
+  rectangle "<<process>>\nP1 — Register / Update Vessel Types"     as P1
+  rectangle "<<process>>\nP2 — Manage Vessel Type Attributes"       as P2
+  rectangle "<<process>>\nP3 — Search / List Vessel Types"          as P3
+
+  database "VesselTypeDB" as S_VType
+}
+
+UI --> API : HTTP request/JSON
+API --> UI : HTTP response/JSON
+
+API --> P1
+API --> P2
+API --> P3
+
+P1 --> S_VType : write/read
+P2 --> S_VType : update/read
+P3 --> S_VType : read
+
+UI -[hidden]-> API
+API -[hidden]-> P1
+P1 -[hidden]-> P2
+P2 -[hidden]-> P3
+P3 -[hidden]-> S_VType
+
+@enduml

@@ -1,0 +1,125 @@
+@startuml
+title System Sequence Diagram — Create & Update Storage Area
+
+actor "Port Authority Officer" as Officer
+participant "StorageAreaController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "StorageAreaService" as App
+participant "StorageAreaRepository" as SARepo
+participant "DockRepository" as DockRepo
+participant "UnitOfWork" as UoW
+participant "Mapper" as Map
+
+' ==========================
+' CREATE STORAGE AREA
+' ==========================
+group Criar Storage Area
+  Officer -> Ctrl: POST /storage-areas {id, type, maxTeu, occTeu, location, info?, dockIds?}
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+  Ctrl -> Map: DTO → Command
+  Map --> Ctrl: comando válido/erros
+  alt inválido
+    Ctrl --> Officer: 400 {errors}
+    deactivate Ctrl
+  else válido
+    Ctrl -> App: registerStorageArea(cmd)
+    activate App
+    App -> SARepo: existsById(id)
+    SARepo --> App: false
+    alt dockIds presentes
+      App -> DockRepo: getByIds(dockIds)
+      DockRepo --> App: docks[]
+      alt algum não encontrado
+        App --> Ctrl: 422 {invalidDockIds}
+        deactivate App
+        Ctrl --> Officer: 422 {invalidDockIds}
+        deactivate Ctrl
+      else ok
+        App -> App: validar capacidade (occ ≤ max)
+        alt violação
+          App --> Ctrl: 400 {capacityViolation}
+          deactivate App
+          Ctrl --> Officer: 400 {capacityViolation}
+          deactivate Ctrl
+        else ok
+          App -> SARepo: add(StorageArea.Create(...))
+          App -> UoW: commit()
+          UoW --> App: ok
+          App -> SARepo: getById(id)
+          SARepo --> App: storageArea
+          App --> Ctrl: storageArea
+          deactivate App
+          Ctrl -> Map: Domain → DTO
+          Map --> Ctrl: storageAreaDTO
+          Ctrl --> Officer: 201 {storageAreaDTO}
+          deactivate Ctrl
+        end
+      end
+    else sem docks
+      App -> App: validar capacidade (occ ≤ max)
+      App -> SARepo: add(StorageArea.Create(...))
+      App -> UoW: commit()
+      UoW --> App: ok
+      App -> SARepo: getById(id)
+      SARepo --> App: storageArea
+      App --> Ctrl: storageArea
+      deactivate App
+      Ctrl -> Map: Domain → DTO
+      Map --> Ctrl: storageAreaDTO
+      Ctrl --> Officer: 201 {storageAreaDTO}
+      deactivate Ctrl
+    end
+  end
+end
+
+group Atualizar Storage Area
+  Officer -> Ctrl: PUT /storage-areas/{id} {type?, maxTeu?, occTeu?, location?, info?, dockIds?}
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+  Ctrl -> Map: DTO → Command
+  Map --> Ctrl: comando válido/erros
+  alt inválido
+    Ctrl --> Officer: 400 {errors}
+    deactivate Ctrl
+  else válido
+    Ctrl -> App: updateStorageArea(cmd)
+    activate App
+    App -> SARepo: getById(id)
+    SARepo --> App: storageArea/null
+    alt não encontrado
+      App --> Ctrl: 404 Not Found
+      deactivate App
+      Ctrl --> Officer: 404 Not Found
+      deactivate Ctrl
+    else encontrado
+      App -> App: aplicar alterações (type, capacity, location, info)
+      alt dockIds fornecidos
+        App -> DockRepo: getByIds(dockIds)
+        DockRepo --> App: docks[]
+        App -> App: storageArea.SetDocks(docks)
+      end
+      App -> App: validar capacidade (occ ≤ max)
+      alt violação
+        App --> Ctrl: 400 {capacityViolation}
+        deactivate App
+        Ctrl --> Officer: 400 {capacityViolation}
+        deactivate Ctrl
+      else ok
+        App -> UoW: commit()
+        UoW --> App: ok
+        App -> SARepo: getById(id)
+        SARepo --> App: storageArea
+        App --> Ctrl: storageArea
+        deactivate App
+        Ctrl -> Map: Domain → DTO
+        Map --> Ctrl: storageAreaDTO
+        Ctrl --> Officer: 200 {storageAreaDTO}
+        deactivate Ctrl
+      end
+    end
+  end
+end
+@enduml
