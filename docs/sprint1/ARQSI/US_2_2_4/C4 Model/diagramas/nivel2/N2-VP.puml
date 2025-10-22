@@ -21,11 +21,11 @@ skinparam database {
 
 left to right direction
 
-rectangle "<<process>>\nUI Process" as UI #white
+rectangle "<<process>>\nUI Process" as UI
 
 rectangle "<<system (C4)>>\nPort Management System" as PMS {
 
-  rectangle "<<process>>\nAPI Layer (HTTP/JSON)" as API
+  rectangle "<<system (C4)>>\nPort Management \nAPI Layer (HTTP/JSON)" as API
 
   rectangle "<<process>>\nDock Management"          as P_Dock
   rectangle "<<process>>\nVessel Management"        as P_Vessel
@@ -38,6 +38,7 @@ rectangle "<<system (C4)>>\nPort Management System" as PMS {
   rectangle "<<process>>\nShipping Agent Org Management"        as P_SAOrg
   rectangle "<<process>>\nShipping Agent Rep Management"        as P_SARep
 
+rectangle "<<system (C4)>> \nPortManagementDB\n(shared schema)" as DB{
   database "DockBD"          as S_Dock
   database "VesselBD"        as S_Vessel
   database "VesselTypeBD"    as S_VType
@@ -48,6 +49,7 @@ rectangle "<<system (C4)>>\nPort Management System" as PMS {
   database "StorageAreaBD"   as S_Storage
   database "ShippingAgentOrgBD"         as S_SAOrg
   database "ShippingAgentRepBD"         as S_SARep
+}
 }
 
 API -[hidden]-> P_Vessel

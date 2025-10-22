@@ -25,11 +25,8 @@ skinparam rectangle {
 
 skinparam defaultFontName Arial
 
-' ==============================
-'  Sistema principal
-' ==============================
-component "<<component>>\n<<system (C4)>>\nPort Management System" as PortManagement
-
+rectangle "<<process>>\nUI Processes" as UI_Group {
+  top to bottom direction
 () "UI Dock" as UIDock
 () "UI Qualification" as UIQualification
 () "UI Resource" as UIResource
@@ -40,6 +37,8 @@ component "<<component>>\n<<system (C4)>>\nPort Management System" as PortManage
 () "UI Vessel" as UIVessel
 () "UI VesselType" as UIVesselType
 () "UI VesselVisit" as UIVesselVisit
+}
+component "<<component>>\n<<system (C4)>>\nPort Management System" as PortManagement
 
 
 UIDock -- PortManagement

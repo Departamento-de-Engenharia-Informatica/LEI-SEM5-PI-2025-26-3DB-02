@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace APBA_PortManagementAPI.Migrations
 {
     [DbContext(typeof(APBA_PortManagementDbContext))]
-    [Migration("20251021172021_InitialCreate")]
+    [Migration("20251022155107_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />

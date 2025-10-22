@@ -16,13 +16,13 @@
             - [Data Flow Diagram](#dfd---data-flow-diagram)
         - [Vista de Implementação](#vista-de-implementação)
         - [Vista de Lógica x Implementação](#vista-lógica-x-implementação)
+        - [Vista Física](#vista-física)
     - [Nível 3](#nível-3)
         - [Vista Lógica](#vista-lógica-2)
         - [Vista de Processos](#vista-de-processos-1)
             - [System Sequence Diagram](#ssd---system-sequence-diagram)
             - [Data Flow Diagram](#dfd---data-flow-diagram)
         - [Vista de Implementação](#vista-de-implementação)
-        - [Vista Física](#vista-física)
 
 ## Introduction
 A arquitetura do **Port Management System** é documentada combinando os modelos **C4** e **4+1**, de forma a representar o sistema em diferentes níveis de detalhe e perspetivas complementares.
@@ -31,7 +31,7 @@ O modelo **4+1** [[Krutchen-1995]](References.md#Kruchten-1995) é usado para de
 
 - **Vista lógica:** descreve a estrutura funcional do sistema e os principais módulos de negócio;
 - **Vista de processos:** representa o fluxo de dados e interações entre componentes em tempo de execução;
-- **Vista de desenvolvimento:** mostra a organização do software no ambiente de implementação;
+- **Vista de desenvolvimento:** mostra a organização do ‘software’ no ambiente de implementação;
 - **Vista física:** define onde cada componente é executado (infraestrutura e deployment);
 - **Vista de cenários:** ilustra casos de utilização reais que validam as restantes vistas.
 
@@ -43,7 +43,7 @@ Em complemento, o modelo **C4** [[Brown-2020]](References.md#Brown-2020) [[C4-20
 - **Nível 4 — Código:** detalhes de implementação (não incluído neste documento).
 
 A combinação destes dois modelos permite representar o Port Management System **de forma coerente e multiescala**, oferecendo uma visão global (C4) e simultaneamente centrada em diferentes perspetivas de análise (4+1).  
-Os diagramas são representados utilizando **UML** [[UML-2020]](References.md#UML-2020) [[UMLDiagrams-2020]](References.md#UMLDiagrams-2020), refletindo tanto a estrutura implementada como as decisões arquiteturais consideradas.
+Os diagramas são representados utilizando **UML** [[PUML-2020]](References.md#PUML-2020) [[PUMLDiagrams-2020]](References.md#PUMLDiagrams-2020), refletindo tanto a estrutura implementada como as decisões arquiteturais consideradas.
 
 ## Nível 1
 ### Vista Lógica
@@ -76,6 +76,9 @@ Os diagramas são representados utilizando **UML** [[UML-2020]](References.md#UM
 ### Vista Lógica x Implementação
 ![N2-VLxVI](diagramas/nivel2/N2-VLxVI.png)
 
+### Vista Física
+![N2-VF](diagramas/nivel2/N2-VF.png)
+
 ## Nível 3
 ### Vista Lógica
 ![N3-VL](diagramas/nivel3/N3-VL.png)
@@ -90,5 +93,3 @@ Os diagramas são representados utilizando **UML** [[UML-2020]](References.md#UM
 ### Vista de Implementação
 ![N3-VI](diagramas/nivel3/N3-VI.png)
 
-### Vista Física
-![N3-VF](diagramas/nivel3/N3-VF.png)

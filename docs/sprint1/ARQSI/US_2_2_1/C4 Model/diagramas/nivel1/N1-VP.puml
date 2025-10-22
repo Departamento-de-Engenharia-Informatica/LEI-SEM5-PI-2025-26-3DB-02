@@ -14,46 +14,14 @@ skinparam rectangle {
 
 left to right direction
 
-rectangle "<<process>>\nUI Process" as UI #white
+rectangle "<<process>>\nUI Process" as UI
 
 rectangle "<<system (C4)>>\nPort Management System" as PMS {
 
   rectangle "<<process>>\nAPI Layer (HTTP/JSON)" as API
-
-  rectangle "<<process>>\nDock Management"          as DockManagement
-  rectangle "<<process>>\nQualification Management" as QualificationManagement
-  rectangle "<<process>>\nResource Management"      as ResourceManagement
-  rectangle "<<process>>\nShipping Agent Org Management" as ShippingAgentOrgManagement
-  rectangle "<<process>>\nShipping Agent Rep Management" as ShippingAgentRepManagement
-  rectangle "<<process>>\nOperational Staff Management"   as OperationalStaffManagement
-  rectangle "<<process>>\nStorage Area Management" as StorageAreaManagement
-  rectangle "<<process>>\nVessel Management"       as VesselManagement
-  rectangle "<<process>>\nVessel Type Management"  as VesselTypeManagement
-  rectangle "<<process>>\nVessel Visit Management" as VesselVisitManagement
 }
 
-UI ..> API : HTTP Request (JSON)
-UI <.. API : HTTP Response (JSON)
-
-API ..> DockManagement
-API ..> QualificationManagement
-API ..> ResourceManagement
-API ..> ShippingAgentOrgManagement
-API ..> ShippingAgentRepManagement
-API ..> OperationalStaffManagement
-API ..> StorageAreaManagement
-API ..> VesselManagement
-API ..> VesselTypeManagement
-API ..> VesselVisitManagement
-
-VesselManagement ..> VesselTypeManagement
-DockManagement ..> VesselTypeManagement
-VesselVisitManagement ..> VesselManagement
-VesselVisitManagement ..> DockManagement
-OperationalStaffManagement ..> QualificationManagement
-ResourceManagement ..> QualificationManagement
-ShippingAgentOrgManagement ..> ShippingAgentRepManagement
-StorageAreaManagement ..> DockManagement
-ShippingAgentRepManagement ..> VesselVisitManagement
+UI <-- API : HTTP Response (JSON)
+UI -> API : HTTP Request (GET / POST / PUT / DELETE)\nJSON Payload
 
 @enduml

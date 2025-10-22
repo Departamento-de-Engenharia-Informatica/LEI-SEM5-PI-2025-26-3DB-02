@@ -3,7 +3,7 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam linetype straightline
-skinparam roundcorner 20
+skinparam roundcorner 5
 
 skinparam package {
   BackgroundColor #80C7E5
@@ -20,72 +20,43 @@ skinparam component {
   FontStyle bold
   BorderThickness 2
 }
-skinparam interface {
-  BackgroundColor #F5F5F5
-  BorderColor black
-  FontColor black
-  BorderThickness 2
-}
 
 left to right direction
 
-package "User Interfaces" as UI_Group #white {
-  () "UI Web / Apps\n(Frontend / Swagger / API Clients)" as UIClient
-}
-
 package "<<system (C4)>>\nPort Management System" as PMS {
   top to bottom direction
-  package "<<project>>\nAPI Layer" as Api {
-    component "Controllers / Endpoints\n(OpenAPI, Auth, Filters)" as ApiControllers
-    component "DTOs & Mappers\n(Request/Response, JSON)" as ApiDtos
-  }
-
-  package "<<project>>\nApplication Layer" as App {
-    component "Use Cases / Services\n(Orchestrators, Validators)" as AppServices
-  }
-
-  package "<<ports>>\nInterfaces (Ports)" as Ports #F5F5F5 {
-    interface "Repositories\n(IRepository<T> / I*Repository)" as IRepos
-    interface "IUnitOfWork" as IUnit
-    interface "IMapping" as IMapPort
-  }
-  
-  package "Core Layer" {
-  top to bottom direction
-    package "<<project>>\nDomain" as Domain {
-      component "Entities & Value Objects" as DomEntities
-      component "Domain Services / Policies" as DomServices
-      component "Domain Events" as DomEvents
-    }
-    
-    package "<<project>>\nInfrastructure" as Infra {
-      component "EF Core DbContext" as DbCtx
-      component "Repositories (EF Core)" as EfRepos
-      component "Mapping Profiles\n(AutoMapper/Mapster)" as InfraMappers
-      component "Migrations" as EfMigrations
-    }
-  }
+  package "UI" as UI
+  package "Dock Management"
+  package "Vessel Management"
+  package "Vessel Type Management"
+  package "Vessel Visit Management"
+  package "Storage Area Management"
+  package "Resource Management"
+  package "Qualification Management" 
+  package "Operational Staff Management"
+  package "Shipping Agent Org Management"
+  package "Shipping Agent Rep Management"
 }
 
-UIClient -[hidden]-> Api
-Api -[hidden]-> App
-App -[hidden]-> Ports
-Ports -[hidden]-> Infra
-App -[hidden]-> Domain
-Infra -[hidden]-> Domain
+UI -.-right-> "Dock Management"
+UI -.-right-> "Vessel Management"
+UI -.-right-> "Vessel Type Management"   
+UI -.-right-> "Vessel Visit Management"
+UI -.-right-> "Storage Area Management"
+UI -.-right-> "Resource Management"
+UI -.-right-> "Qualification Management"
+UI -.-right-> "Operational Staff Management"
+UI -.-right-> "Shipping Agent Org Management"
+UI -.-right-> "Shipping Agent Rep Management"
 
-UIClient --> ApiControllers : HTTP / JSON (REST)
-ApiControllers --> AppServices : chama casos de uso
-ApiDtos --> AppServices : transfere DTOs
-ApiDtos --> Ports : implementa
+"Vessel Visit Management" -.-down-> "Vessel Management"
+"Vessel Visit Management" -.-down-> "Dock Management"
+"Storage Area Management" -.-down-> "Dock Management"
+"Dock Management" -.-down-> "Vessel Type Management"
+"Vessel Management" -.-down-> "Vessel Type Management"
+"Resource Management" -.-down-> "Qualification Management"
+"Operational Staff Management" -.-down-> "Qualification Management"
+"Shipping Agent Org Management" -.-down-> "Shipping Agent Rep Management"
+"Shipping Agent Rep Management" -.-down-> "Vessel Visit Management"
 
-AppServices --> DomServices : regras de negócio
-AppServices --> DomEntities : entidades de domínio
-App ..> Infra : dependência indireta (através de ports)
-
-EfRepos ..> IRepos : implementa
-DbCtx   ..> IUnit : implementa
-InfraMappers ..> IMapPort : implementa
-
-Infra --> DomEntities : ORM / Mapeamento
 @enduml

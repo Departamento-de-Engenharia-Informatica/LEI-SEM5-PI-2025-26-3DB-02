@@ -1,6 +1,11 @@
+using System;
+using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Domain.ValueObjects;
@@ -338,13 +343,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
             // Remove com body num DELETE
             var removeReq = new HttpRequestMessage(HttpMethod.Delete, "/api/operationalstaff/0000000700/shifts")
             {
-                Content = JsonContent.Create(new
-                {
-                    start = s1.start,
-                    end   = s1.end,
-                    until = (DateTime?)null,
-                    recurrence = "None"
-                })
+                Content = JsonContent.Create(s1 with { until = null, recurrence = "None" })
             };
             var del = await _client.SendAsync(removeReq);
             del.EnsureSuccessStatusCode();
