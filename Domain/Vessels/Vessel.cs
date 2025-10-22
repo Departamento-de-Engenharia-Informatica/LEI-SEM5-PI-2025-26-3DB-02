@@ -87,9 +87,9 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         }
         
         /// <summary>Changes the vessel operator.</summary>
-        public void ChangeOwner(Name newOwner)
+        public void ChangeOwner(ShippingAgentOrg newOwner)
         {
-            Operator = newOwner ?? throw new ArgumentNullException(nameof(newOwner));
+            Owner = newOwner ?? throw new ArgumentNullException(nameof(newOwner));
         }
 
         /// <summary>Readable string representation of the vessel.</summary>

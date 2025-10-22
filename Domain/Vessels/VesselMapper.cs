@@ -14,7 +14,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         // ------------------ Domain -> DTO ------------------
 
         public static VesselDto ToDto(this Vessel v) =>
-            new(v.Id, v.Name, v.Description, v.VesselType, v.Priority, v.Operator, v.Owner);
+            new(v.Id, v.Name, v.Description, v.VesselType, v.Priority, v.Operator, v.Owner.Id.ToString());
 
         public static List<VesselDto> ToDtoList(this IEnumerable<Vessel> list) =>
             list.Select(ToDto).ToList();
@@ -35,10 +35,9 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             if (vesselType is null)
                 throw new InvalidOperationException($"VesselType '{vesselTypeId}' not found.");
             
-            var shippingAgentOrgID = dto.Owner.Id;
-            var shippingAgentOrg = await shippingAgentOrgRepository.GetByIdAsync(shippingAgentOrgID);
+            var shippingAgentOrg = await shippingAgentOrgRepository.GetByIdAsync(new TaxNumber(dto.OwnerId));
             if (shippingAgentOrg is null)
-                throw new InvalidOperationException($"ShippingAgentOrg '{shippingAgentOrgID}' not found.");
+                throw new InvalidOperationException($"ShippingAgentOrg '{dto.OwnerId}' not found.");
 
             return new Vessel(dto.Id, dto.Name, dto.Description, vesselType, (VesselPriority)dto.Priority, dto.Operator, shippingAgentOrg);
         }
@@ -80,7 +79,8 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         public static async Task UpdateAsync(
             this Vessel vessel,
             VesselDto dto,
-            IVesselTypeRepository vesselTypeRepository)
+            IVesselTypeRepository vesselTypeRepository,
+            IShippingAgentOrgRepository shippingAgentOrgRepository)
         {
             ArgumentNullException.ThrowIfNull(vessel);
             ArgumentNullException.ThrowIfNull(dto);
@@ -98,6 +98,15 @@ namespace APBA_PortManagementAPI.Domain.Vessels
                     throw new InvalidOperationException($"VesselType '{dto.VesselType.Id}' not found.");
 
                 vessel.ChangeVesselType(vesselType);
+            }
+
+            if (dto.OwnerId != null)
+            {
+                var shippingAgentOrg = await shippingAgentOrgRepository.GetByIdAsync(new TaxNumber(dto.OwnerId));
+                if (shippingAgentOrg == null)
+                    throw new InvalidOperationException($"ShippingAgentOrg '{dto.OwnerId}' not found.");
+
+                vessel.ChangeOwner(shippingAgentOrg);
             }
 
             // Update remaining properties

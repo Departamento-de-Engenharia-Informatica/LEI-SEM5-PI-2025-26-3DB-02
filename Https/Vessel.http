@@ -33,21 +33,7 @@ Accept: application/json
     "firstName": "John",
     "lastName": "Tesla"
   },
-  "owner": {
-    "id": {
-      "number": 123456789
-    },
-    "name": {
-      "firstName": "Evergreen",
-      "lastName": "Marine"
-    },
-    "address": {
-      "street": "Demo Street",
-      "city": "Genoa",
-      "postalCode": "16121",
-      "country": "Italy"
-    }
-  }
+  "ownerId": "123456789"
 }
 
 
@@ -57,6 +43,120 @@ Accept: application/json
 
 ### Get vessel by IMO
 GET http://localhost:5263/api/Vessel/1234567
+Accept: application/json
+
+### Get vessel by name
+GET http://localhost:5263/api/Vessel/name/Barco%20%C3%A0%20vela
+Accept: application/json
+
+### Get vessels by operator
+GET http://localhost:5263/api/Vessel/operator/John%20Tesla
+Accept: application/json
+
+### Get vessels by vessel type
+GET http://localhost:5263/api/Vessel/vesselType/Feeder%20Regional
+Accept: application/json
+
+### Get owner of a vessel
+GET http://localhost:5263/api/Vessel/1234567/owner
+Accept: application/json
+
+### Update vessel
+PUT http://localhost:5263/api/Vessel/7894565
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": {
+    "number": 7894565
+  },
+  "name": {
+    "firstName": "Barco",
+    "lastName": "a motor"
+  },
+  "description": "Updated description",
+  "vesselType": {
+    "id": {
+      "firstName": "Feeder",
+      "lastName": "Regional",
+      "entityID": "Feeder Regional"
+    },
+    "description": "Small regional feeder vessel.",
+    "dimension": {
+      "length": 150,
+      "width": 25,
+      "height": 30
+    },
+    "maxCapacity": {
+      "capacity": 500
+    }
+  },
+  "priority": "High",
+  "operator": {
+    "firstName": "Paulo",
+    "lastName": "Mendes"
+  },
+  "ownerId": "123456789"
+}
+
+### Update vessel priority
+PATCH http://localhost:5263/api/Vessel/1234567/priority
+Content-Type: application/json
+Accept: application/json
+
+"High"
+
+### Update vessel operator
+PATCH http://localhost:5263/api/Vessel/1234567/operator
+Content-Type: application/json
+Accept: application/json
+
+{
+  "firstName": "Elon",
+  "lastName": "Musk"
+}
+
+### Update vessel name
+PATCH http://localhost:5263/api/Vessel/1234567/name
+Content-Type: application/json
+Accept: application/json
+
+{
+  "firstName": "Titan",
+  "lastName": "Explorer"
+}
+
+### Update vessel type
+PATCH http://localhost:5263/api/Vessel/1234567/vesselType
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": { 
+    "firstName": "PostPanamax", 
+    "lastName": "Wide", 
+    "entityID": "PostPanamax Wide"
+  },
+  "description": "Post-Panamax vessel (wider beam requirements).",
+  "dimension": { 
+    "length": 336, 
+    "width": 42, 
+    "height": 60
+  },
+  "maxCapacity": { 
+    "capacity": 8000
+  }
+}
+
+### Update vessel owner
+PATCH http://localhost:5263/api/Vessel/1234567/owner
+Content-Type: application/json
+Accept: application/json
+
+"123456789"
+
+### Delete a vessel
+DELETE http://localhost:5263/api/Vessel/1234567
 Accept: application/json
 
 {

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;
@@ -80,7 +81,7 @@ namespace APBA_PortManagementAPI.Controllers
         {
             var vessel = await _service.GetByIdAsync(new Imo(imoCode));
             if (vessel == null) return NotFound();
-            return Ok(vessel.Owner);
+            return Ok(vessel.OwnerId);
         }
 
         // ------------------ Commands ------------------
@@ -154,7 +155,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Updates the owner (ShippingAgentOrg) of a specific vessel.
         /// </summary>
         [HttpPatch("{imoCode}/owner")]
-        public async Task<ActionResult<VesselDto>> UpdateOwner(int imoCode, [FromBody] ShippingAgentOrg newOwner)
+        public async Task<ActionResult<VesselDto>> UpdateOwner(int imoCode, [FromBody] string newOwner)
         {
             if (newOwner == null) return BadRequest("New owner cannot be null.");
 

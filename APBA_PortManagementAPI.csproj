@@ -134,6 +134,10 @@
       <_ContentIncludedByDefault Remove="Tests\bin\Debug\net9.0\Tests\obj\Debug\net9.0\MvcTestingAppManifest.json" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="OUTPUT\" />
+    </ItemGroup>
+
     <PropertyGroup>
         <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
     </PropertyGroup>

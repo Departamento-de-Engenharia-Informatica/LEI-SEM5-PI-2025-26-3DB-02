@@ -1,6 +1,7 @@
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
 using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
@@ -81,7 +82,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
             _vesselRepository.Attach(vessel);
 
-            await vessel.UpdateAsync(dto, _vesselTypeRepository);
+            await vessel.UpdateAsync(dto, _vesselTypeRepository, _shippingAgentOrgRepository);
 
             await _unitOfWork.CommitAsync();
             return vessel.ToDto();
@@ -144,6 +145,41 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             await _unitOfWork.CommitAsync();
             return vessel.ToDto();
         }
+        
+        /// <summary>
+        /// Updates the owner (ShippingAgentOrg) of a specific vessel.
+        /// </summary>
+        /// <param name="imo">IMO number of the vessel.</param>
+        /// <param name="newOwner">New ShippingAgentOrg to assign as owner.</param>
+        /// <returns>The updated <see cref="VesselDto"/> or null if vessel not found.</returns>
+        public async Task<VesselDto?> UpdateOwnerAsync(Imo imo, string newOwner)
+        {
+            if (newOwner == null) 
+                throw new ArgumentNullException(nameof(newOwner), "New owner cannot be null.");
+
+            // Retrieve the vessel by IMO
+            var vessel = await _vesselRepository.GetByIdAsync(imo);
+            if (vessel == null)
+                throw new ArgumentNullException(nameof(imo), $"The vessel with IMO '{imo}' couldnt be found.");
+            
+            
+            // Retrieve the ShippingAgentOrg by TaxNumber
+            var shippingAgentOrg = await _shippingAgentOrgRepository.GetByIdAsync(new TaxNumber(newOwner));
+            if (shippingAgentOrg == null)
+                throw new ArgumentNullException(nameof(newOwner), $"The new owner with tax number'{newOwner}' couldnt be found.");
+            
+            // Attach for tracking
+            _vesselRepository.Attach(vessel);
+
+            // Update owner
+            vessel.ChangeOwner(shippingAgentOrg);
+
+            // Commit transaction
+            await _unitOfWork.CommitAsync();
+
+            // Return updated DTO
+            return vessel.ToDto();
+        }
 
         public async Task<VesselDto?> DeleteAsync(Imo imo)
         {
@@ -152,34 +188,6 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
             _vesselRepository.Remove(vessel);
             await _unitOfWork.CommitAsync();
-            return vessel.ToDto();
-        }
-        
-        /// <summary>
-        /// Updates the owner (ShippingAgentOrg) of a specific vessel.
-        /// </summary>
-        /// <param name="imo">IMO number of the vessel.</param>
-        /// <param name="newOwner">New ShippingAgentOrg to assign as owner.</param>
-        /// <returns>The updated <see cref="VesselDto"/> or null if vessel not found.</returns>
-        public async Task<VesselDto?> UpdateOwnerAsync(Imo imo, ShippingAgentOrg newOwner)
-        {
-            if (newOwner == null) 
-                throw new ArgumentNullException(nameof(newOwner), "New owner cannot be null.");
-
-            // Retrieve the vessel by IMO
-            var vessel = await _vesselRepository.GetByIdAsync(imo);
-            if (vessel == null) return null;
-
-            // Attach for tracking
-            _vesselRepository.Attach(vessel);
-
-            // Update owner
-            vessel.ChangeOwner(newOwner.Name);
-
-            // Commit transaction
-            await _unitOfWork.CommitAsync();
-
-            // Return updated DTO
             return vessel.ToDto();
         }
 

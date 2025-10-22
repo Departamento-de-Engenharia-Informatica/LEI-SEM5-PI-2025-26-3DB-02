@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.ShippingAgent.DTO

@@ -34,7 +34,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         /// <summary>Current operator of the vessel (value object).</summary>
         public Name Operator { get; private set; }
         
-        public ShippingAgentOrg Owner { get; private set; }
+        public string OwnerId { get; private set; }
 
         
         /// <summary>
@@ -47,7 +47,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             VesselType vesselType,
             VesselPriority priority,
             Name @operator,
-            ShippingAgentOrg owner)
+            string ownerId)
         {
             Id = id;
             Name = name;
@@ -55,7 +55,7 @@ namespace APBA_PortManagementAPI.Domain.Vessels
             VesselType = vesselType;
             Priority = priority;
             Operator = @operator;
-            Owner = owner;
+            OwnerId = ownerId;
         }
     }
 }

@@ -24,6 +24,7 @@ namespace APBA_PortManagementAPI.Domain.ValueObjects
         /// Creates a new TaxNumber with validation.
         /// </summary>
         /// <param name="number">The tax number (must be 9 digits).</param>
+        [JsonConstructor]
         public TaxNumber(string number) : base(number)
         {
         }
