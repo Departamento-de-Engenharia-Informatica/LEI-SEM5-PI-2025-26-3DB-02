@@ -22,9 +22,11 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         // Creating DTO -> Domain
         public static ShippingAgentOrg FromCreatingDto(this CreateShippingAgentOrgDto dto)
         {
+            var orgName = new Name(dto.MainName, dto.AlternativeName);
+            
             var org = new ShippingAgentOrg(
                 id: new TaxNumber(dto.TaxNumber),
-                name: dto.Name,
+                name: orgName,
                 address: dto.Address
             );
 
