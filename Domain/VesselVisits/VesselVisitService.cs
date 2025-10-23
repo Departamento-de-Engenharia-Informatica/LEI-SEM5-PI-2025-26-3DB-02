@@ -1,8 +1,10 @@
+using System.Linq;
 using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits
 {
@@ -92,8 +94,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// Validates that the vessel visit identifier does not exist in the database.
         /// Throws if the ID is already taken.
         /// </summary>
-        /// <param name="visit">The vessel visit to validate.</param>
-        /// <exception cref="InvalidOperationException">Thrown when the visit ID already exists.</exception>
         private async Task EnsureVisitIdDoesNotExistAsync(VesselVisit visit)
         {
             var exists = await _repository.GetByIdAsync(visit.Id) != null;
@@ -105,12 +105,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
 
         /// <summary>
         /// Validates that each cargo manifest has a non-empty ID and that all manifest IDs
-        /// are unique within the given visit. Throws with details if any issue is found.
+        /// are unique within the given visit.
         /// </summary>
-        /// <param name="visit">The vessel visit whose manifests will be validated.</param>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown when there are empty IDs or duplicates within the visit.
-        /// </exception>
         private static void ValidateManifestsAndIdsUniqueWithinVisit(VesselVisit visit)
         {
             if (visit.CargoManifests == null || visit.CargoManifests.Count == 0)
@@ -139,10 +135,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// Validates that there are no duplicate crew members (by CitizenId)
         /// within the same vessel visit.
         /// </summary>
-        /// <param name="visit">The vessel visit whose crew information will be validated.</param>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown when one or more crew members are duplicated within the visit.
-        /// </exception>
         private static void EnsureNoDuplicateCrewMembers(VesselVisit visit)
         {
             var ci = visit.CrewInformation;
@@ -161,10 +153,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// (Optional) Validates that container IDs are non-empty and unique per manifest.
         /// Throws with details when violations are found.
         /// </summary>
-        /// <param name="visit">The vessel visit whose manifests' containers will be validated.</param>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown when a manifest contains empty or duplicate container IDs.
-        /// </exception>
         private static void ValidateContainersUniquePerManifest(VesselVisit visit)
         {
             var allErrors = new List<string>();
@@ -190,8 +178,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Deletes a vessel visit by string ID.
         /// </summary>
-        /// <param name="id">Visit ID as string.</param>
-        /// <returns>The deleted visit as DTO if it existed; otherwise, <c>null</c>.</returns>
         public async Task<VesselVisitDto?> DeleteAsync(string id)
         {
             var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
@@ -206,8 +192,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Submits a vessel visit for approval.
         /// </summary>
-        /// <param name="id">Visit ID as string.</param>
-        /// <returns>The updated visit as DTO if found; otherwise, <c>null</c>.</returns>
         public async Task<VesselVisitDto?> SubmitAsync(string id)
         {
             var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
@@ -222,9 +206,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Approves a vessel visit and assigns a dock.
         /// </summary>
-        /// <param name="id">Visit ID as string.</param>
-        /// <param name="dockId">Dock ID to assign.</param>
-        /// <returns>The updated visit as DTO if found; otherwise, <c>null</c>.</returns>
         public async Task<VesselVisitDto?> ApproveAsync(string id, string dockId)
         {
             var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
@@ -239,9 +220,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Rejects a vessel visit with a justification.
         /// </summary>
-        /// <param name="id">Visit ID as string.</param>
-        /// <param name="justification">Reason for rejection.</param>
-        /// <returns>The updated visit as DTO if found; otherwise, <c>null</c>.</returns>
         public async Task<VesselVisitDto?> RejectAsync(string id, string justification)
         {
             var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
@@ -256,9 +234,6 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Cancels a vessel visit with an optional reason.
         /// </summary>
-        /// <param name="id">Visit ID as string.</param>
-        /// <param name="reason">Optional reason for cancellation.</param>
-        /// <returns>The updated visit as DTO if found; otherwise, <c>null</c>.</returns>
         public async Task<VesselVisitDto?> CancelAsync(string id, string? reason)
         {
             var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
@@ -267,6 +242,88 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             visit.Cancel(reason);
             await _unitOfWork.CommitAsync();
 
+            return visit.ToDto();
+        }
+
+        /// <summary>
+        /// Applies partial updates to a VesselVisit while it is IN_PROGRESS.
+        /// Only supplied fields are updated; Id and Status are never modified here.
+        /// </summary>
+        /// <param name="id">Visit Id as string.</param>
+        /// <param name="dto">Partial update payload.</param>
+        /// <returns>Updated visit DTO, or null if not found.</returns>
+        public async Task<VesselVisitDto?> EditInProgressAsync(string id, UpdatingVesselVisitDto dto)
+        {
+            var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
+            if (visit is null) return null;
+
+            // Map CrewInfo (optional)
+            CrewInformation? newCrew = null;
+            if (dto.CrewInfo is not null)
+            {
+                var crewMembers = (dto.CrewInfo.CrewMembers ?? new())
+                    .Select(cm => new CrewMember(
+                        new CitizenId(cm.CitizenId),
+                        new Name(cm.Name.FirstName, cm.Name.LastName),
+                        cm.Nationality
+                    ))
+                    .ToList();
+
+                var officers = dto.CrewInfo.SecurityOfficers ?? new();
+
+                newCrew = CrewInformation.Create(
+                    dto.CrewInfo.CaptainName,
+                    dto.CrewInfo.CrewMembersNumber,
+                    crewMembers,
+                    officers
+                );
+            }
+
+            // Map Manifests (optional full replacement)
+            IEnumerable<CargoManifest>? manifests = null;
+            if (dto.Manifests is not null)
+            {
+                manifests = dto.Manifests.Select(mDto =>
+                {
+                    var manifest = new CargoManifest(
+                        new StringId<CargoManifest>(mDto.Id),
+                        mDto.Description,
+                        mDto.CargoType
+                    );
+
+                    // null-safe + fully qualified to avoid type conflicts
+                    var containers = (mDto.Containers ?? Enumerable.Empty<APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerDto>())
+                        .Select(cDto =>
+                        {
+                            var space = new APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerSpaceStruct(
+                                row: cDto.Space.Row,
+                                bay: cDto.Space.Bay,
+                                tier: cDto.Space.Tier
+                            );
+
+                            return APBA_PortManagementAPI.Domain.CargoManifests.Containers.Container.Create(
+                                containerId: cDto.Id,
+                                description: cDto.Description,
+                                space: space
+                            );
+                        })
+                        .ToList();
+
+                    manifest.ReplaceContainers(containers);
+                    return manifest;
+                })
+                .ToList();
+            }
+
+            // Apply changes on the aggregate (keeps invariants and remains InProgress)
+            visit.UpdateInProgress(
+                newEta: dto.EtaUtc,
+                newEtd: dto.EtdUtc,
+                newCrewInfo: newCrew,
+                replaceManifests: manifests
+            );
+
+            await _unitOfWork.CommitAsync();
             return visit.ToDto();
         }
     }

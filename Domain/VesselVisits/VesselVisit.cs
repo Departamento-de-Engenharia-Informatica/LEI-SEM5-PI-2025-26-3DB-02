@@ -281,5 +281,42 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             return $"{Id.AsString()} [{Status}] ETA {ETA:yyyy-MM-dd HH:mm} ETD {ETD:yyyy-MM-dd HH:mm} " +
                    $"Dock={(AssignedDock?.AsString() ?? "-")} Manifests={CargoManifests.Count} Crew={crewCount}";
         }
+        
+        /// <summary>
+        /// Updates mutable fields of the visit while it is still editable (IN_PROGRESS).
+        /// This method never changes the Id nor the Status. Invariants/validations are preserved.
+        /// </summary>
+        /// <param name="newEta">New ETA (optional).</param>
+        /// <param name="newEtd">New ETD (optional).</param>
+        /// <param name="newCrewInfo">New crew information (optional).</param>
+        /// <param name="replaceManifests">Full replacement set of manifests (optional).</param>
+        /// <exception cref="InvalidOperationException">Thrown if the visit is not IN_PROGRESS.</exception>
+        public void UpdateInProgress(
+            DateTime? newEta = null,
+            DateTime? newEtd = null,
+            CrewInformation? newCrewInfo = null,
+            IEnumerable<CargoManifest>? replaceManifests = null)
+        {
+            if (Status != Status.InProgress)
+                throw new InvalidOperationException("Only IN_PROGRESS visits can be edited.");
+        
+            // Schedule (validates ETA/ETD ordering via SetSchedule)
+            var eta = newEta ?? ETA;
+            var etd = newEtd ?? ETD;
+            SetSchedule(eta, etd);
+        
+            // Crew
+            if (newCrewInfo is not null)
+                CrewInformation = newCrewInfo;
+        
+            // Manifests
+            if (replaceManifests is not null)
+                ReplaceManifests(replaceManifests);
+        
+            // Re-validate aggregate invariants after changes
+            EnsureCrewConsistency();
+            EnsureStateInvariants();
+        }
+
     }
 }

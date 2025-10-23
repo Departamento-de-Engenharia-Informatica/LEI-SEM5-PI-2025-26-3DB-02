@@ -199,5 +199,44 @@ namespace APBA_PortManagementAPI.Controllers
                 return BadRequest(new { ex.Message });
             }
         }
+        
+        /// <summary>
+        /// PUT: api/VesselVisit/{id}
+        /// Partially updates a Vessel Visit while it is IN_PROGRESS (Id/Status are never changed).
+        /// </summary>
+        /// <param name="id">The vessel visit Id.</param>
+        /// <param name="dto">Partial update payload.</param>
+        [HttpPut("{id}")]
+        public async Task<ActionResult<VesselVisitDto>> EditInProgress(string id, [FromBody] UpdatingVesselVisitDto dto)
+        {
+            if (dto is null)
+                return BadRequest("Body is required.");
+
+            // Se nenhum campo atualizável foi enviado, recusar
+            var noFields =
+                dto.EtaUtc is null &&
+                dto.EtdUtc is null &&
+                dto.CrewInfo is null &&
+                (dto.Manifests is null || dto.Manifests.Count == 0);
+
+            if (noFields)
+                return BadRequest("Provide at least one updatable field (etaUtc, etdUtc, crewInfo, manifests).");
+
+            try
+            {
+                var updated = await _service.EditInProgressAsync(id, dto);
+                if (updated is null)
+                    return NotFound($"Vessel visit with ID '{id}' not found.");
+
+                return Ok(updated);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // p.ex. state != InProgress → 409
+                return Conflict(ex.Message);
+            }
+        }
+
+
     }
 }

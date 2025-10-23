@@ -5,6 +5,8 @@
         <Compile Remove="**\obj\**\*.cs" />
         <Compile Remove="bin\**\*.cs" />
         <Compile Remove="Migrations\APBA_PortManagementDbContextModelSnapshot.cs" />
+        <Compile Remove="Tests\obj\**" />
+        <Compile Remove="Migrations\**" />
     </ItemGroup>
 
     <PropertyGroup>
@@ -132,6 +134,21 @@
       <_ContentIncludedByDefault Remove="Tests\bin\Debug\net9.0\Tests\bin\Debug\net9.0\Tests\obj\Debug\net9.0\Tests.sourcelink.json" />
       <_ContentIncludedByDefault Remove="Tests\bin\Debug\net9.0\Tests\bin\Debug\net9.0\Tests\obj\project.packagespec.json" />
       <_ContentIncludedByDefault Remove="Tests\bin\Debug\net9.0\Tests\obj\Debug\net9.0\MvcTestingAppManifest.json" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <EmbeddedResource Remove="Tests\obj\**" />
+      <EmbeddedResource Remove="Migrations\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Content Remove="Tests\obj\**" />
+      <Content Remove="Migrations\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Remove="Tests\obj\**" />
+      <None Remove="Migrations\**" />
     </ItemGroup>
 
     <PropertyGroup>
