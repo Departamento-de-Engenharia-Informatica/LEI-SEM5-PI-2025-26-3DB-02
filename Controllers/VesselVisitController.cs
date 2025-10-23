@@ -204,15 +204,14 @@ namespace APBA_PortManagementAPI.Controllers
         /// PUT: api/VesselVisit/{id}
         /// Partially updates a Vessel Visit while it is IN_PROGRESS (Id/Status are never changed).
         /// </summary>
-        /// <param name="id">The vessel visit Id.</param>
+        /// <param name="id">The vessel visit ID.</param>
         /// <param name="dto">Partial update payload.</param>
         [HttpPut("{id}")]
         public async Task<ActionResult<VesselVisitDto>> EditInProgress(string id, [FromBody] UpdatingVesselVisitDto dto)
         {
             if (dto is null)
                 return BadRequest("Body is required.");
-
-            // Se nenhum campo atualizável foi enviado, recusar
+            
             var noFields =
                 dto.EtaUtc is null &&
                 dto.EtdUtc is null &&
@@ -236,7 +235,5 @@ namespace APBA_PortManagementAPI.Controllers
                 return Conflict(ex.Message);
             }
         }
-
-
     }
 }

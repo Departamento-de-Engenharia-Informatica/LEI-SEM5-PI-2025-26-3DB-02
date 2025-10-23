@@ -2,6 +2,7 @@ using System.Linq;
 using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
 using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
 using APBA_PortManagementAPI.Domain.ValueObjects;
@@ -204,18 +205,44 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         }
 
         /// <summary>
-        /// Approves a vessel visit and assigns a dock.
+        /// Approves a visit and assigns a dock, validating state, dock existence and schedule conflicts.
         /// </summary>
         public async Task<VesselVisitDto?> ApproveAsync(string id, string dockId)
         {
             var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
             if (visit is null) return null;
 
-            visit.Approve(new StringId<Dock>(dockId));
+            if (visit.Status == Status.Approved)
+                throw new InvalidOperationException($"The vessel visit '{id}' has already been approved.");
+            
+            if (visit.Status != Status.Submitted)
+                throw new InvalidOperationException("Only SUBMITTED visits can be approved.");
+
+            var dock = await _dockRepository.GetByIdAsync(new StringId<Dock>(dockId))
+                       ?? throw new ArgumentException($"Dock '{dockId}' not found.", nameof(dockId));
+            
+            var approvedOnDock = await _repository.FindApprovedByDockAsync(dock.Id);
+            
+            var clash = approvedOnDock.FirstOrDefault(v =>
+                v.AssignedDock.Equals(dock.Id) &&
+                IntervalsOverlap(visit.ETA, visit.ETD, v.ETA, v.ETD));
+
+            if (clash is not null)
+                throw new InvalidOperationException(
+                    $"Dock '{dockId}' is already occupied by visit '{clash.Id}' between {clash.ETA:o} and {clash.ETD:o}.");
+
+            visit.Approve(dock.Id);
             await _unitOfWork.CommitAsync();
 
             return visit.ToDto();
         }
+
+        /// <summary>
+        /// Returns <c>true</c> if the half-open intervals [<paramref name="aStart"/>, <paramref name="aEnd"/>)
+        /// and [<paramref name="bStart"/>, <paramref name="bEnd"/> ) overlap.
+        /// </summary>
+        private static bool IntervalsOverlap(DateTime aStart, DateTime aEnd, DateTime bStart, DateTime bEnd)
+            => aStart < bEnd && bStart < aEnd; // [aStart, aEnd) intersects [bStart, bEnd)
 
         /// <summary>
         /// Rejects a vessel visit with a justification.
@@ -284,35 +311,37 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             if (dto.Manifests is not null)
             {
                 manifests = dto.Manifests.Select(mDto =>
-                {
-                    var manifest = new CargoManifest(
-                        new StringId<CargoManifest>(mDto.Id),
-                        mDto.Description,
-                        mDto.CargoType
-                    );
+                    {
+                        var manifest = new CargoManifest(
+                            new StringId<CargoManifest>(mDto.Id),
+                            mDto.Description,
+                            mDto.CargoType
+                        );
 
-                    // null-safe + fully qualified to avoid type conflicts
-                    var containers = (mDto.Containers ?? Enumerable.Empty<APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerDto>())
-                        .Select(cDto =>
-                        {
-                            var space = new APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerSpaceStruct(
-                                row: cDto.Space.Row,
-                                bay: cDto.Space.Bay,
-                                tier: cDto.Space.Tier
-                            );
+                        // null-safe + fully qualified to avoid type conflicts
+                        var containers = (mDto.Containers ?? Enumerable
+                                .Empty<APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerDto>())
+                            .Select(cDto =>
+                            {
+                                var space =
+                                    new APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerSpaceStruct(
+                                        row: cDto.Space.Row,
+                                        bay: cDto.Space.Bay,
+                                        tier: cDto.Space.Tier
+                                    );
 
-                            return APBA_PortManagementAPI.Domain.CargoManifests.Containers.Container.Create(
-                                containerId: cDto.Id,
-                                description: cDto.Description,
-                                space: space
-                            );
-                        })
-                        .ToList();
+                                return APBA_PortManagementAPI.Domain.CargoManifests.Containers.Container.Create(
+                                    containerId: cDto.Id,
+                                    description: cDto.Description,
+                                    space: space
+                                );
+                            })
+                            .ToList();
 
-                    manifest.ReplaceContainers(containers);
-                    return manifest;
-                })
-                .ToList();
+                        manifest.ReplaceContainers(containers);
+                        return manifest;
+                    })
+                    .ToList();
             }
 
             // Apply changes on the aggregate (keeps invariants and remains InProgress)

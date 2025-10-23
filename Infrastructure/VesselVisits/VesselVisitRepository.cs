@@ -1,3 +1,5 @@
+using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Infrastructure.Shared;
@@ -91,6 +93,15 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
         public new void Remove(VesselVisit entity)
         {
             _context.VesselVisits.Remove(entity);
+        }
+        
+        public async Task<List<VesselVisit>> FindApprovedByDockAsync(StringId<Dock> dockId)
+        {
+            var ct = CancellationToken.None;
+            return await _context.VesselVisits
+                .AsNoTracking()
+                .Where(v => v.Status == Status.Approved && v.AssignedDock == dockId)
+                .ToListAsync(ct);
         }
     }
 }

@@ -1,3 +1,5 @@
+using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits
@@ -57,5 +59,10 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <see cref="VesselVisit"/> entity after successful addition.
         /// </returns>
         new Task<VesselVisit> AddAsync(VesselVisit vesselVisit);
+        
+        /// <summary>
+        /// Returns all visits that are already <see cref="Status.Approved"/> for the given dock.
+        /// </summary>
+        Task<List<VesselVisit>> FindApprovedByDockAsync(StringId<Dock> dockId);
     }
 }
