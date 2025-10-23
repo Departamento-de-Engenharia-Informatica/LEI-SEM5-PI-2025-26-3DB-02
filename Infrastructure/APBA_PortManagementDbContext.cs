@@ -16,37 +16,70 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APBA_PortManagementAPI.Infrastructure
 {
-    /// <summary>EF Core DbContext.</summary>
+    /// <summary>
+    /// Entity Framework Core database context for the APBA Port Management domain.
+    /// </summary>
     public class APBA_PortManagementDbContext : DbContext
     {
+        /// <summary>Vessel aggregate set.</summary>
         public DbSet<Vessel> Vessels { get; set; } = null!;
+
+        /// <summary>Vessel type catalog.</summary>
         public DbSet<VesselType> VesselTypes { get; set; } = null!;
+
+        /// <summary>Shipping Agent organizations (owners/operators).</summary>
         public DbSet<ShippingAgentOrg> ShippingAgentOrgs { get; set; } = null!;
+
+        /// <summary>Shipping Agent representatives (contacts / users).</summary>
         public DbSet<ShippingAgentRep> ShippingAgentReps { get; set; } = null!;
+
+        /// <summary>Storage areas within the port.</summary>
         public DbSet<StorageArea> StorageAreas { get; set; } = null!;
+
+        /// <summary>Dock (berth) aggregates.</summary>
         public DbSet<Dock> Docks { get; set; } = null!;
+
+        /// <summary>Vessel visits (port calls).</summary>
         public DbSet<VesselVisit> VesselVisits { get; set; } = null!;
+
+        /// <summary>Worker/asset qualifications catalog.</summary>
         public DbSet<Qualification> Qualifications { get; set; } = null!;
+
+        /// <summary>Cargo manifests associated with visits and movements.</summary>
         public DbSet<CargoManifest> CargoManifests { get; set; } = null!;
+
+        /// <summary>Operational resources (cranes, tractors, trucks, etc.).</summary>
         public DbSet<Resource> Resources { get; set; } = null!;
 
-        // IMPORTANT: keep the explicit join as a real entity tracked by EF.
+        /// <summary>
+        /// Typed join entity for the many-to-many between <see cref="Resource"/> and <see cref="Qualification"/>.
+        /// Kept as a concrete entity for full EF tracking and configuration.
+        /// </summary>
         public DbSet<ResourceQualification> ResourceQualifications { get; set; } = null!;
 
+        /// <summary>Bootstrap execution history for reproducible seeding.</summary>
         public DbSet<BootstrapHistory> BootstrapHistory => Set<BootstrapHistory>();
+
+        /// <summary>Operational staff (humans) registered in the system.</summary>
         public DbSet<OperationalStaff> OperationalStaffs { get; set; } = null!;
+
+        /// <summary>Application user roles resolved from the database.</summary>
         public DbSet<UserRole> UserRoles => Set<UserRole>();
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class.
+        /// </summary>
+        /// <param name="options">The EF Core context configuration options.</param>
         public APBA_PortManagementDbContext(DbContextOptions<APBA_PortManagementDbContext> options)
             : base(options) { }
 
+        /// <summary>
+        /// Applies model configurations for all aggregates and value objects.
+        /// </summary>
+        /// <param name="modelBuilder">The model builder used to configure EF Core mappings.</param>
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Pick up every IEntityTypeConfiguration<> (Resource, ResourceQualification, Dock, etc.)
-            modelBuilder.ApplyConfigurationsFromAssembly(typeof(APBA_PortManagementDbContext).Assembly);
-
-            // Do NOT add UsingEntity("...") here. The many-to-many is mapped in ResourceEntityTypeConfiguration
-            // using the typed join entity ResourceQualification.
+                 modelBuilder.ApplyConfigurationsFromAssembly(typeof(APBA_PortManagementDbContext).Assembly);
         }
     }
 }

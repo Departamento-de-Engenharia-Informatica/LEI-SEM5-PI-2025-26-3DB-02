@@ -9,14 +9,16 @@ using APBA_PortManagementAPI.Domain.VesselTypes;
 namespace APBA_PortManagementAPI.Infrastructure.Docks
 {
     /// <summary>
-    /// EF Core configuration for the <see cref="Dock"/> aggregate.
-    /// Configura propriedades escalares, VOs agregados e a relação 1:N para Resources via shadow FK.
+    /// Entity Framework Core configuration for the <see cref="Dock"/> aggregate.
+    /// Configures keys, scalar properties, value objects (owned types), and relationships:
+    /// - 1:N <c>Dock → Resource</c> via a shadow foreign key.
+    /// - M:N <c>Dock ↔ VesselType</c> via an explicit join table.
     /// </summary>
     internal class DockEntityTypeConfiguration : IEntityTypeConfiguration<Dock>
     {
         public void Configure(EntityTypeBuilder<Dock> builder)
         {
-            // ---------- PK ----------
+            // ---------- Primary Key ----------
             builder.HasKey(d => d.Id);
 
             builder.Property(d => d.Id)
@@ -24,7 +26,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                                   s  => new StringId<Dock>(s))
                    .ValueGeneratedNever();
 
-            // ---------- Scalars ----------
+            // ---------- Scalar properties ----------
             builder.Property(d => d.LengthM).IsRequired();
             builder.Property(d => d.DepthM).IsRequired();
             builder.Property(d => d.MaxDraftM).IsRequired();
@@ -33,7 +35,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                    .HasConversion<string>()
                    .IsRequired();
 
-            // ---------- VO: Name ----------
+            // ---------- Value Object: Name ----------
             builder.Property(d => d.Name)
                    .HasConversion(n => n.AsString(),
                                   s => new Name(s))
@@ -41,14 +43,14 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                    .HasMaxLength(200)
                    .IsRequired();
 
-            // ---------- Owned VO: Location ----------
+            // ---------- Owned Value Object: Location ----------
             builder.OwnsOne(d => d.Location, loc =>
             {
                 loc.Property(l => l.TerminalName).HasColumnName("Terminal").HasMaxLength(100).IsRequired();
                 loc.Property(l => l.BerthCode).   HasColumnName("Berth").   HasMaxLength(100).IsRequired();
             });
 
-            // ---------- Owned VO: UnavailabilityWindow ----------
+            // ---------- Owned Value Object: UnavailabilityWindow ----------
             builder.OwnsOne(d => d.UnavailabilityWindow, uw =>
             {
                 uw.Property(u => u.Start). HasColumnName("Unavail_StartUtc");
@@ -61,8 +63,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
 
             // =====================================================================
             // 1:N Dock -> Resources
-            // - Resource usa shadow FK "DockId" (StringId<Dock>) mapeado na config de Resource.
-            // - Sem navegação em Resource (WithOne()).
+            // - Resource uses a shadow FK named "DockId" (type: StringId<Dock>), mapped in the Resource configuration.
+            // - No navigation on Resource (WithOne()).
             // =====================================================================
             builder.HasMany(d => d.Resources)
                    .WithOne()
@@ -70,7 +72,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                    .OnDelete(DeleteBehavior.Restrict)
                    .HasConstraintName("FK_Resources_Docks_DockId");
 
-            // Backing field + field access para a coleção
+            // Backing field + field access for the collection
             var nav = builder.Metadata.FindNavigation(nameof(Dock.Resources));
             nav?.SetField("_resources");
             nav?.SetPropertyAccessMode(PropertyAccessMode.Field);

@@ -12,18 +12,31 @@ using Microsoft.EntityFrameworkCore;
 namespace APBA_PortManagementAPI.Domain.Resources
 {
     /// <summary>
-    /// Application service for Resource CRUD.
-    /// Supports attaching qualifications via:
-    ///   "qualifications": [{ "id": "...", "description": "..." }, ...]
-    ///
-    /// Rules:
-    /// - A Resource MUST have at least one Qualification. If none are provided or resolved,
-    ///   an ArgumentException is thrown (mapped to 400 in the Controller).
-    ///
-    /// Policy for missing Qualification entities (by ID):
-    /// - Auto-create if not found, using "description" when provided; otherwise, the ID is used as description.
-    ///   If you prefer strict validation, replace auto-create with a 400 Bad Request in the controller.
+    /// Application service for CRUD operations on <see cref="Resource"/> aggregates.
+    /// Supports attaching qualifications via the <c>"qualifications"</c> array in the request:
+    /// <code>
+    /// "qualifications": [
+    ///   { "id": "Q-RTG-OP", "description": "RTG Crane Operator" }
+    /// ]
+    /// </code>
     /// </summary>
+    /// <remarks>
+    /// <para><b>Invariants</b></para>
+    /// <list type="bullet">
+    ///   <item>
+    ///     <description>
+    ///     Every <see cref="Resource"/> must have at least one <see cref="Qualification"/>.
+    ///     If none are provided (or resolvable), an <see cref="ArgumentException"/> is thrown
+    ///     (mapped to HTTP 400 by the controller).
+    ///     </description>
+    ///   </item>
+    /// </list>
+    ///
+    /// <para><b>Missing Qualification policy</b></para>
+    /// If a qualification referenced by <c>id</c> does not exist, it is <i>auto-created</i> using
+    /// the provided <c>description</c> when present; otherwise the <c>id</c> is reused as description.
+    /// If you prefer strict validation, replace this auto-create behavior with a 400 response in the controller.
+    /// </remarks>
     public sealed class ResourceService
     {
         private readonly IUnitOfWork _uow;
@@ -37,18 +50,25 @@ namespace APBA_PortManagementAPI.Domain.Resources
             _db = db ?? throw new ArgumentNullException(nameof(db));
         }
 
-        /// <summary>Returns all resources as DTOs (includes qualifications via repository Include).</summary>
+        /// <summary>
+        /// Returns all resources as DTOs. Qualifications are included by the repository using eager loading.
+        /// </summary>
         public async Task<List<ResourceDto>> GetAllAsync()
             => (await _resources.GetAllAsync()).ToDtoList();
 
-        /// <summary>Returns a resource by its ID as DTO (or null if not found).</summary>
+        /// <summary>
+        /// Returns a resource by its ID as a DTO, or <c>null</c> if it does not exist.
+        /// </summary>
         public async Task<ResourceDto?> GetByIdAsync(StringId<Resource> id)
             => (await _resources.GetByIdAsync(id))?.ToDto();
 
         /// <summary>
-        /// Creates a Resource and attaches qualifications from the DTO (required).
-        /// Only "qualifications" (array of objects) is supported.
+        /// Creates a new <see cref="Resource"/> and attaches qualifications from the DTO.
+        /// Only the <c>qualifications</c> array is supported for qualification input.
         /// </summary>
+        /// <exception cref="ArgumentException">
+        /// Thrown when no qualifications are provided/resolved for the new resource.
+        /// </exception>
         public async Task<ResourceDto> AddAsync(CreatingResourceDto dto)
         {
             ArgumentNullException.ThrowIfNull(dto);
@@ -87,23 +107,26 @@ namespace APBA_PortManagementAPI.Domain.Resources
                 }
             }
 
-            // Enforce at least one qualification
+            // Enforce at least one qualification.
             if (attachedCount == 0)
                 throw new ArgumentException("At least one qualification is required for a Resource.");
 
-            // Persist everything (resource + any new qualifications + join rows).
+            // Persist aggregate + any newly created qualifications + join rows.
             await _resources.AddAsync(res);
             await _uow.CommitAsync();
 
-            // Reload with navigations to ensure the DTO comes back populated.
+            // Reload with navigations so the returned DTO is fully populated.
             var reloaded = await _resources.GetByIdAsync(res.Id);
             return (reloaded ?? res).ToDto();
         }
 
         /// <summary>
-        /// Updates scalar/value-object fields of a Resource. Does not change qualifications.
-        /// Consider adding dedicated endpoints for qualification management if needed.
+        /// Updates scalar/value-object fields of an existing <see cref="Resource"/>.
+        /// This method does <b>not</b> modify qualifications.
         /// </summary>
+        /// <returns>
+        /// The updated resource as DTO, or <c>null</c> if no resource with the given ID exists.
+        /// </returns>
         public async Task<ResourceDto?> UpdateAsync(StringId<Resource> id, ResourceDto dto)
         {
             ArgumentNullException.ThrowIfNull(dto);
@@ -120,7 +143,12 @@ namespace APBA_PortManagementAPI.Domain.Resources
             return res.ToDto();
         }
 
-        /// <summary>Deletes a Resource and returns its DTO (or null if not found).</summary>
+        /// <summary>
+        /// Deletes a resource by ID and returns its DTO.
+        /// </summary>
+        /// <returns>
+        /// The deleted resource as DTO, or <c>null</c> if it did not exist.
+        /// </returns>
         public async Task<ResourceDto?> DeleteAsync(StringId<Resource> id)
         {
             var res = await _resources.GetByIdAsync(id);
@@ -132,9 +160,9 @@ namespace APBA_PortManagementAPI.Domain.Resources
         }
 
         /// <summary>
-        /// Parses one element of the "qualifications" array.
-        /// Accepts objects with at least an "id" property (case-insensitive), and
-        /// optionally a "description" property. Returns null if parsing fails.
+        /// Parses a single element of the <c>qualifications</c> array.
+        /// Accepts JSON objects with at least an <c>"id"</c> (case-insensitive) and
+        /// an optional <c>"description"</c>. Returns <c>null</c> if parsing fails.
         /// </summary>
         private static (string id, string? description)? TryParseQualificationElement(JsonElement elem)
         {

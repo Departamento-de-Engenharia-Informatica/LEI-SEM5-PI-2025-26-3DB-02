@@ -7,21 +7,28 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace APBA_PortManagementAPI.Infrastructure.Resources
 {
     /// <summary>
-    /// Explicit join entity config for Resource &lt;-&gt; Qualification.
-    /// This config only sets the table, PK, converters and FKs.
-    /// The association itself is wired from ResourceEntityTypeConfiguration via UsingEntity&lt;ResourceQualification&gt;.
+    /// EF Core configuration for the explicit join entity between
+    /// <see cref="Resource"/> and <see cref="Qualification"/>.
     /// </summary>
+    /// <remarks>
+    /// The many-to-many association is configured from
+    /// <c>ResourceEntityTypeConfiguration</c> using
+    /// <c>UsingEntity&lt;ResourceQualification&gt;</c>. This configuration
+    /// sets the table name, composite key, value conversions for strongly-typed
+    /// IDs, foreign keys, and indexes.
+    /// </remarks>
     public sealed class ResourceQualificationEntityTypeConfiguration
         : IEntityTypeConfiguration<ResourceQualification>
     {
         public void Configure(EntityTypeBuilder<ResourceQualification> builder)
         {
+            // Table
             builder.ToTable("ResourceQualifications");
 
-            // Composite PK
+            // Composite primary key
             builder.HasKey(x => new { x.ResourceId, x.QualificationId });
 
-            // Strongly-typed IDs (StringId<T>) conversions
+            // Strongly-typed ID (StringId<T>) conversions
             builder.Property(x => x.ResourceId)
                    .HasConversion(id => id.AsString(), s => new StringId<Resource>(s))
                    .HasColumnName("ResourceId")
@@ -34,18 +41,19 @@ namespace APBA_PortManagementAPI.Infrastructure.Resources
                    .HasMaxLength(100)
                    .IsRequired();
 
-            // FK -> Resource (no back-collection here; the collection lives on Resource.Qualifications)
+            // FK → Resource (collection lives on Resource.Qualifications)
             builder.HasOne(x => x.Resource)
                    .WithMany()
                    .HasForeignKey(x => x.ResourceId)
                    .OnDelete(DeleteBehavior.Cascade);
 
-            // FK -> Qualification (no back-collection needed)
+            // FK → Qualification
             builder.HasOne(x => x.Qualification)
                    .WithMany()
                    .HasForeignKey(x => x.QualificationId)
                    .OnDelete(DeleteBehavior.Cascade);
 
+            // Supporting index
             builder.HasIndex(x => x.QualificationId);
         }
     }

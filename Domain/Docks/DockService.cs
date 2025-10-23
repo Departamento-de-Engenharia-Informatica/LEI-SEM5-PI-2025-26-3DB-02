@@ -1,12 +1,15 @@
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
-using APBA_PortManagementAPI.Domain.Resources.Dtos; // ResourceDto e SimpleQualificationDto
+using APBA_PortManagementAPI.Domain.Resources.Dtos; 
 using System.Linq;
 
 namespace APBA_PortManagementAPI.Domain.Docks
 {
-    /// <summary>Service that manages dock creation, updates, and retrieval.</summary>
+    /// <summary>
+    /// Application service for <see cref="Dock"/>: queries, create/update/delete,
+    /// and targeted field updates. Persists changes through <see cref="IUnitOfWork"/>.
+    /// </summary>
     public class DockService
     {
         private readonly IDockRepository _dockRepository;
@@ -27,7 +30,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
 
         public async Task<List<DockDto>> GetAllAsync()
         {
-            // Repo já carrega Resources + Qualifications + AllowedVesselTypes
+            // Repository already includes Resources + Qualifications + AllowedVesselTypes.
             var docks = await _dockRepository.GetAllAsync();
             return docks.Select(Map).ToList();
         }
@@ -70,6 +73,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
             var terminal = dto.Location.TerminalName;
             var berth    = dto.Location.BerthCode;
 
+            // Enforce uniqueness per (Terminal, Berth).
             var clashes = await _dockRepository.GetByTerminalAndBerthAsync(terminal, berth);
             if (clashes.Count > 0)
             {
@@ -80,6 +84,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
 
             var dock = dto.FromCreatingDto();
 
+            // Resolve and attach allowed vessel types (distinct by ID).
             if (dto.AllowedVesselTypes is not null)
             {
                 foreach (var vtDto in dto.AllowedVesselTypes.DistinctBy(x => x.Id.AsString()))
@@ -193,7 +198,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
                     UnavailEndUtc = r.Unavailability?.End,
                     UnavailReason = r.Unavailability?.Reason,
 
-                    // ✅ Pull straight from Resource.Qualifications
+                    // Project directly from Resource.Qualifications (id + description).
                     Qualifications = r.Qualifications
                         .Select(q => new SimpleQualificationDto
                         {

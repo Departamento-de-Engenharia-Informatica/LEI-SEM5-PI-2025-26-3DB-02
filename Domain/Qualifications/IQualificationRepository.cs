@@ -2,49 +2,55 @@ using APBA_PortManagementAPI.Domain.Shared;
 
 namespace APBA_PortManagementAPI.Domain.Qualifications
 {
-
+    /// <summary>
+    /// Repository contract for accessing and managing <see cref="Qualification"/> aggregates.
+    /// Provides query methods, existence checks, and basic persistence operations.
+    /// </summary>
     public interface IQualificationRepository
     {
         /// <summary>
         /// Retrieves all qualifications.
         /// </summary>
-        /// <returns>A list of all Qualification entities.</returns>
+        /// <returns>A list of all <see cref="Qualification"/> entities.</returns>
         Task<List<Qualification>> GetAllAsync();
 
         /// <summary>
-        /// Retrieves a qualification by its strongly-typed ID.
+        /// Retrieves a qualification by its strongly-typed identifier.
         /// </summary>
-        /// <param name="id">The ID of the qualification.</param>
-        /// <returns>The qualification entity or null if not found.</returns>
+        /// <param name="id">The strongly-typed ID of the qualification.</param>
+        /// <returns>
+        /// The matching <see cref="Qualification"/> if found; otherwise, <c>null</c>.
+        /// </returns>
         Task<Qualification?> GetByIdAsync(StringId<Qualification> id);
         
         /// <summary>
-        /// Retrieves a specific qualification by its description.
+        /// Retrieves a qualification by its exact description.
         /// </summary>
-        /// <param name="description">The description of the qualification to search for.</param>
+        /// <param name="description">The description to search for.</param>
         /// <returns>
-        /// A <see cref="Qualification"/> instance if found; otherwise, <c>null</c>.
+        /// The matching <see cref="Qualification"/> if found; otherwise, <c>null</c>.
         /// </returns>
         new Task<Qualification?> GetByDescriptionAsync(string description);
 
         /// <summary>
-        /// Verifies if a qualification with the same description already exists
+        /// Determines whether a qualification with the given description already exists.
         /// </summary>
-        /// <param name="description"></param>
-        /// <returns></returns>
+        /// <param name="description">The description to check for duplicates.</param>
+        /// <returns>
+        /// <c>true</c> if a qualification with the same description exists; otherwise, <c>false</c>.
+        /// </returns>
         Task<bool> ExistsByDescriptionAsync(string description);
         
         /// <summary>
         /// Adds a new qualification to the repository.
         /// </summary>
-        /// <param name="qualification">The qualification entity to add.</param>
+        /// <param name="qualification">The <see cref="Qualification"/> entity to add.</param>
         Task AddAsync(Qualification qualification);
 
         /// <summary>
-        /// Removes a qualification from the repository.
+        /// Removes an existing qualification from the repository.
         /// </summary>
-        /// <param name="qualification">The qualification entity to remove.</param>
+        /// <param name="qualification">The <see cref="Qualification"/> entity to remove.</param>
         void Remove(Qualification qualification);
     }
-
 }

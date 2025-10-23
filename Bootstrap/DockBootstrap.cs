@@ -11,14 +11,14 @@ using Microsoft.EntityFrameworkCore;
 namespace APBA_PortManagementAPI.Bootstrap;
 
 /// <summary>
-/// Development/demo bootstrapper that inserts a baseline of <see cref="Dock"/> aggregates,
-/// links them to existing <see cref="VesselType"/>s, and (importantly) attaches sample
-/// <see cref="Resource"/>s to each dock via the 1:N relationship (Resource has a DockId FK).
+/// Development/demo bootstrapper that seeds a baseline set of <see cref="Dock"/> aggregates,
+/// links them with existing <see cref="VesselType"/> entities, and attaches sample
+/// <see cref="Resource"/> instances to each dock (1:N).
 /// </summary>
 /// <remarks>
-/// - Idempotent: if an entity already exists by Id, it won't be duplicated.
-/// - Runs under the <c>dev</c> profile.
-/// - Relationship model: One Dock → Many Resources; each Resource belongs to exactly one Dock.
+/// - Idempotent: if an entity already exists by its Id, it will not be duplicated.<br/>
+/// - Scope: Runs under the <c>dev</c> profile only.<br/>
+/// - Relationship model: one <see cref="Dock"/> → many <see cref="Resource"/>; each <see cref="Resource"/> belongs to exactly one dock (via FK).
 /// </remarks>
 public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
 {
@@ -29,12 +29,14 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
     public string Profile => "dev";
 
     /// <summary>
-    /// Inserts a sample set of docks (Feeder, Panamax, Post-Panamax, ULCV) if missing.
-    /// Each dock is linked to allowed <see cref="VesselType"/>s and gets example resources.
+    /// Inserts a small catalog of docks (Feeder, Panamax, Post-Panamax, ULCV) if they are missing.
+    /// Each dock is optionally linked to allowed <see cref="VesselType"/>s and is provisioned
+    /// with example <see cref="Resource"/>s. Unavailability windows are applied where appropriate.
     /// </summary>
+    /// <param name="ct">Cancellation token.</param>
     public async Task BootstrapAsync(CancellationToken ct = default)
     {
-        // Resolve a few vessel types by well-known Name keys
+        // Resolve well-known vessel type identifiers used by the sample docks
         var feederId      = new Name("Feeder", "Regional");
         var panamaxId     = new Name("Panamax", "Canal");
         var postPanamaxId = new Name("PostPanamax", "Wide");
@@ -49,7 +51,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
         vtMap.TryGetValue(postPanamaxId.AsString(), out var postPanamaxVt);
         vtMap.TryGetValue(ulcvId.AsString(), out var ulcvVt);
 
-        // Dock specifications + sample resources to attach
+        // Dock specifications (including example resources to attach)
         var specs = new[]
         {
             // Feeder: terminal A, berth A01 — Active
@@ -152,7 +154,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
             db.Docks.Add(dock);
             await db.SaveChangesAsync(ct); // Persist to enable FK assignment on resources
 
-            // 2) For each resource in spec: create or reuse, then set the FK (DockId)
+            // 2) For each resource in the spec: create or reuse, then set the FK (DockId)
             foreach (var res in s.Resources)
             {
                 var rid = new StringId<Resource>(res.Id.AsString());
@@ -160,7 +162,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
 
                 if (existing is null)
                 {
-                    // New resource → set shadow FK as StringId<Dock> (NOT string)
+                    // New resource → set shadow FK as StringId<Dock> (typed, not a plain string)
                     db.Entry(res).Property("DockId").CurrentValue = dock.Id;
                     db.Resources.Add(res);
                 }
@@ -180,7 +182,9 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
             await db.SaveChangesAsync(ct);
         return;
 
-        /// <summary>Helper: builds a maintenance unavailability window.</summary>
+        /// <summary>
+        /// Builds a standard maintenance <see cref="UnavailabilityWindow"/> for sample data.
+        /// </summary>
         static UnavailabilityWindow MaintenanceWindow(string reason, UnavailabilityKind kind) =>
             new(
                 start: DateTime.UtcNow.AddDays(1).Date.AddHours(6),
@@ -189,7 +193,9 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 kind:   kind
             );
 
-        /// <summary>Helper: creates a <see cref="Resource"/> with optional setup/capacity.</summary>
+        /// <summary>
+        /// Creates a <see cref="Resource"/> with optional setup and capacity value objects.
+        /// </summary>
         static Resource BuildRes(
             string id,
             Name name,

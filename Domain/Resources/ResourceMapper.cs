@@ -8,10 +8,14 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.Resources
 {
-    /// <summary>Mapper entre o agregado <see cref="Resource"/> e os seus DTOs.</summary>
+    /// <summary>
+    /// Mapper between the <see cref="Resource"/> aggregate and its DTOs.
+    /// </summary>
     public static class ResourceMapper
     {
-        /// <summary>Agregado -> DTO (inclui Qualifications expandido).</summary>
+        /// <summary>
+        /// Aggregate → DTO (includes expanded Qualifications).
+        /// </summary>
         public static ResourceDto ToDto(this Resource r)
         {
             var dto = new ResourceDto
@@ -50,11 +54,15 @@ namespace APBA_PortManagementAPI.Domain.Resources
             return dto;
         }
 
-        /// <summary>Agregado* -> lista DTO.</summary>
+        /// <summary>
+        /// Aggregate* → list of DTOs.
+        /// </summary>
         public static List<ResourceDto> ToDtoList(this IEnumerable<Resource> resources)
             => resources.Select(ToDto).ToList();
 
-        /// <summary>Creating DTO -> agregado (sem anexar qualificações).</summary>
+        /// <summary>
+        /// Creating DTO → aggregate (does not attach qualifications).
+        /// </summary>
         public static Resource FromCreatingDto(this CreatingResourceDto dto)
         {
             var id = string.IsNullOrWhiteSpace(dto.Id)
@@ -75,7 +83,7 @@ namespace APBA_PortManagementAPI.Domain.Resources
                     ? null
                     : new OperationalCapacity(dto.ContainersPerHour, dto.ContainersPerTrip, dto.AvgSpeedKmPerHour);
 
-            // Usa sobrecarga (DateTime, DateTime, string)
+            // Uses overload (DateTime, DateTime, string)
             UnavailabilityWindow? uw =
                 (dto.UnavailStartUtc is null && dto.UnavailEndUtc is null && string.IsNullOrWhiteSpace(dto.UnavailReason))
                     ? null
@@ -91,7 +99,7 @@ namespace APBA_PortManagementAPI.Domain.Resources
                 setup: setup,
                 capacity: cap,
                 availabilityType: availability,
-                active: dto.Active   // <-- dto.Active é bool não-null
+                active: dto.Active // dto.Active is a non-nullable bool
             );
 
             if (availability != AvailabilityType.Active && uw is not null)
@@ -100,7 +108,9 @@ namespace APBA_PortManagementAPI.Domain.Resources
             return res;
         }
 
-        /// <summary>Aplica alterações parciais do DTO ao agregado.</summary>
+        /// <summary>
+        /// Applies partial DTO changes to the aggregate.
+        /// </summary>
         public static void Update(this Resource r, ResourceDto dto)
         {
             if (!string.IsNullOrWhiteSpace(dto.Name))

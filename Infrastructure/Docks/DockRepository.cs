@@ -10,17 +10,11 @@ using Microsoft.EntityFrameworkCore;
 namespace APBA_PortManagementAPI.Infrastructure.Docks
 {
     /// <summary>
-    /// Entity Framework Core implementation of <see cref="IDockRepository"/>.
-    /// Handles all queries related to docks, including their associated resources,
-    /// allowed vessel types, and nested resource qualifications.
+    /// EF Core repository for <see cref="Dock"/> aggregates.
+    /// Loads associated <c>Resources</c> (1:N), their <c>Qualifications</c> (M:N),
+    /// and <c>AllowedVesselTypes</c> (M:N). Uses <see cref="EntityFrameworkQueryableExtensions.AsSplitQuery{TEntity}(IQueryable{TEntity})"/>
+    /// to avoid Cartesian product issues when including multiple collections.
     /// </summary>
-    /// <remarks>
-    /// Always loads:
-    ///  - d.Resources (1:N, via FK DockId)
-    ///  - r.Qualifications (M:N)
-    ///  - d.AllowedVesselTypes (M:N)
-    /// Uses AsSplitQuery() to avoid Cartesian explosions when loading multiple collections.
-    /// </remarks>
     public sealed class DockRepository : BaseRepository<Dock, StringId<Dock>>, IDockRepository
     {
         private readonly APBA_PortManagementDbContext _context;
@@ -36,8 +30,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         // ------------------------------------------------------------
 
         /// <summary>
-        /// Base query for read-only scenarios (no tracking), including
-        /// Resources with Qualifications and AllowedVesselTypes.
+        /// Base query for read scenarios (no tracking), including:
+        /// Resources → Qualifications, and AllowedVesselTypes.
         /// </summary>
         private IQueryable<Dock> QueryWithIncludesNoTracking() =>
             _context.Docks
@@ -48,8 +42,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                 .AsNoTracking();
 
         /// <summary>
-        /// Base query for tracked (update) scenarios, including
-        /// Resources with Qualifications and AllowedVesselTypes.
+        /// Base query for update scenarios (tracked), including:
+        /// Resources → Qualifications, and AllowedVesselTypes.
         /// </summary>
         private IQueryable<Dock> QueryWithIncludesTracking() =>
             _context.Docks
@@ -63,14 +57,13 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         // ------------------------------------------------------------
 
         /// <summary>
-        /// Returns all docks with their resources (and qualifications),
-        /// and allowed vessel types (no tracking).
+        /// Gets all docks with resources (and their qualifications) and allowed vessel types.
         /// </summary>
         public new async Task<List<Dock>> GetAllAsync()
             => await QueryWithIncludesNoTracking().ToListAsync().ConfigureAwait(false);
 
         /// <summary>
-        /// Returns a dock by its ID (no tracking), or null if not found.
+        /// Gets a dock by its ID (no tracking). Returns <c>null</c> if not found.
         /// </summary>
         public new async Task<Dock?> GetByIdAsync(StringId<Dock> id)
             => await QueryWithIncludesNoTracking()
@@ -78,7 +71,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                 .ConfigureAwait(false);
 
         /// <summary>
-        /// Returns a dock by its ID (tracking mode) — useful for update operations.
+        /// Gets a dock by its ID in tracking mode (intended for updates).
         /// </summary>
         public new async Task<Dock?> GetDockIdAsync(StringId<Dock> id)
             => await QueryWithIncludesTracking()
@@ -86,7 +79,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                 .ConfigureAwait(false);
 
         /// <summary>
-        /// Returns docks that match any of the provided IDs (no tracking).
+        /// Gets all docks whose IDs match the provided list (no tracking).
         /// </summary>
         public new async Task<List<Dock>> GetByIdsAsync(List<StringId<Dock>> ids)
         {
@@ -98,7 +91,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         }
 
         /// <summary>
-        /// Adds a new dock entity to the context.
+        /// Adds a new dock to the context.
         /// </summary>
         public new async Task<Dock> AddAsync(Dock dock)
         {
@@ -107,12 +100,12 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         }
 
         /// <summary>
-        /// Removes the specified dock entity from the context.
+        /// Removes the specified dock from the context.
         /// </summary>
         public new void Remove(Dock entity) => _context.Docks.Remove(entity);
 
         /// <summary>
-        /// Returns docks whose name equals the specified string (exact match).
+        /// Gets docks whose name equals the provided text (exact match).
         /// </summary>
         public Task<List<Dock>> GetByNameAsync(string name)
         {
@@ -123,7 +116,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
         }
 
         /// <summary>
-        /// Returns docks that allow vessels of the specified type.
+        /// Gets docks that allow vessels of the specified vessel type identifier.
         /// </summary>
         public Task<List<Dock>> GetByVesselTypeIdAsync(Name vesselTypeId)
             => QueryWithIncludesNoTracking()
@@ -131,7 +124,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                 .ToListAsync();
 
         /// <summary>
-        /// Returns docks located at a specific terminal and berth.
+        /// Gets docks located at the given terminal and berth (exact match).
         /// </summary>
         public Task<List<Dock>> GetByTerminalAndBerthAsync(string terminal, string berth)
         {

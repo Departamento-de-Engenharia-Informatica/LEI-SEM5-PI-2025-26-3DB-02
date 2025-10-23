@@ -13,7 +13,9 @@ using MySqlConnector;
 namespace APBA_PortManagementAPI.Controllers
 {
     /// <summary>
-    /// HTTP API for managing port resources.
+    /// API controller for managing <see cref="Resource"/> aggregates.
+    /// Provides endpoints to list, retrieve, create, update (scalars/VOs), and delete resources.
+    /// The POST endpoint accepts qualifications via <c>"qualifications"</c> payload items.
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
@@ -30,7 +32,8 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         /// <summary>
-        /// Lists all resources (DTO includes Qualifications).
+        /// Returns all resources.
+        /// The returned DTO expands the resource’s qualifications (id + description).
         /// </summary>
         [HttpGet]
         [ProducesResponseType(typeof(List<ResourceDto>), StatusCodes.Status200OK)]
@@ -38,8 +41,9 @@ namespace APBA_PortManagementAPI.Controllers
             => Ok(await _service.GetAllAsync());
 
         /// <summary>
-        /// Gets a single resource by its identifier.
+        /// Returns a single resource by its identifier.
         /// </summary>
+        /// <param name="id">Resource identifier (StringId&lt;Resource&gt; string).</param>
         [HttpGet("{id}", Name = GetByIdRouteName)]
         [ProducesResponseType(typeof(ResourceDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -52,8 +56,10 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>
         /// Creates a new resource.
-        /// Accepts qualifications only via "qualifications": [{ "id": "...", "description": "..." }].
+        /// Qualifications are accepted only through the <c>qualifications</c> array:
+        /// <c>[{ "id": "Q-RTG-OP", "description": "RTG Crane Operator" }]</c>.
         /// </summary>
+        /// <param name="dto">Creation payload.</param>
         [HttpPost]
         [Consumes("application/json")]
         [ProducesResponseType(typeof(ResourceDto), StatusCodes.Status201Created)]
@@ -116,7 +122,7 @@ namespace APBA_PortManagementAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                // Includes: "At least one qualification is required for a Resource."
+                // Example: "At least one qualification is required for a Resource."
                 return BadRequest(new ProblemDetails
                 {
                     Title = "Validation error",
@@ -127,9 +133,11 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         /// <summary>
-        /// Full update of scalar/value-object fields for a resource.
-        /// Note: this endpoint does NOT modify qualifications.
+        /// Replaces scalar and value-object fields of an existing resource.
+        /// This endpoint does not modify qualifications.
         /// </summary>
+        /// <param name="id">Resource identifier (from route).</param>
+        /// <param name="dto">Updated resource data.</param>
         [HttpPut("{id}")]
         [Consumes("application/json")]
         [ProducesResponseType(typeof(ResourceDto), StatusCodes.Status200OK)]
@@ -163,8 +171,9 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         /// <summary>
-        /// Deletes a resource by id.
+        /// Deletes an existing resource by its identifier.
         /// </summary>
+        /// <param name="id">Resource identifier (StringId&lt;Resource&gt; string).</param>
         [HttpDelete("{id}")]
         [ProducesResponseType(typeof(ResourceDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

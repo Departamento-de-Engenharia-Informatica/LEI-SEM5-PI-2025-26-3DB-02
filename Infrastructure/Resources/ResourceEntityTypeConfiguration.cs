@@ -9,25 +9,29 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APBA_PortManagementAPI.Infrastructure.Resources
 {
-    /// <summary>EF configuration for Resource, including the N:N with Qualification via ResourceQualification.</summary>
+    /// <summary>
+    /// EF Core configuration for the <see cref="Resource"/> aggregate.
+    /// Maps scalar properties, value objects, the optional 1:N association to <see cref="Dock"/>,
+    /// and the explicit M:N association to <see cref="Qualification"/> via the join entity <see cref="ResourceQualification"/>.
+    /// </summary>
     internal sealed class ResourceEntityTypeConfiguration : IEntityTypeConfiguration<Resource>
     {
         public void Configure(EntityTypeBuilder<Resource> builder)
         {
-            // Key
+            // ---------- Key ----------
             builder.HasKey(r => r.Id);
             builder.Property(r => r.Id)
                    .HasConversion(id => id.AsString(), s => new StringId<Resource>(s))
                    .ValueGeneratedNever();
 
-            // Name (VO)
+            // ---------- Name (Value Object) ----------
             builder.Property(r => r.Name)
                    .HasConversion(n => n.AsString(), s => new Name(s))
                    .HasColumnName("Name")
                    .HasMaxLength(200)
                    .IsRequired();
 
-            // Flags/enums
+            // ---------- Flags / Enums ----------
             builder.Property(r => r.Active).IsRequired();
 
             builder.Property(r => r.ResourceType)
@@ -40,7 +44,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Resources
                    .HasMaxLength(30)
                    .IsRequired();
 
-            // Owned VOs
+            // ---------- Owned Value Objects ----------
             builder.OwnsOne(r => r.Setup, st =>
             {
                 st.Property(x => x.Minutes).HasColumnName("Setup_Minutes");
@@ -61,7 +65,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Resources
                 uw.Property(x => x.Reason).HasColumnName("Unavail_Reason").HasMaxLength(250);
             });
 
-            // 1:N Dock
+            // ---------- Optional 1:N: Dock -> Resources ----------
+            // Resource stores an optional FK (DockId) to the owning Dock aggregate.
             builder.Property(r => r.DockId)
                    .HasConversion(id => id!.AsString(), s => new StringId<Dock>(s))
                    .HasColumnName("DockId")
@@ -75,26 +80,25 @@ namespace APBA_PortManagementAPI.Infrastructure.Resources
                    .OnDelete(DeleteBehavior.Restrict)
                    .HasConstraintName("FK_Resources_Docks_DockId");
 
-            // -------------------------
-            // N:N Resource <-> Qualification via explicit join entity
-            // -------------------------
+            // ---------- M:N: Resource <-> Qualification (explicit join entity) ----------
+            // Keep this in sync with ResourceQualificationEntityTypeConfiguration.
             builder
                 .HasMany(r => r.Qualifications)
                 .WithMany() // no inverse collection on Qualification
                 .UsingEntity<ResourceQualification>(
-                    // join -> Qualification
+                    // Join -> Qualification
                     j => j.HasOne(rq => rq.Qualification)
                           .WithMany()
                           .HasForeignKey(rq => rq.QualificationId)
                           .OnDelete(DeleteBehavior.Cascade),
 
-                    // join -> Resource
+                    // Join -> Resource
                     j => j.HasOne(rq => rq.Resource)
                           .WithMany()
                           .HasForeignKey(rq => rq.ResourceId)
                           .OnDelete(DeleteBehavior.Cascade),
 
-                    // join entity mapping (keep in sync with ResourceQualificationEntityTypeConfiguration)
+                    // Join entity mapping
                     j =>
                     {
                         j.ToTable("ResourceQualifications");
@@ -115,7 +119,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Resources
                         j.HasIndex(x => x.QualificationId);
                     });
 
-            // Table + common indexes
+            // ---------- Table & Common Indexes ----------
             builder.ToTable("Resources");
             builder.HasIndex(r => r.ResourceType);
             builder.HasIndex(r => r.AvailabilityType);

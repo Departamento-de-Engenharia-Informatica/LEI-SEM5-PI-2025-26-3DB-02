@@ -16,17 +16,28 @@ using Microsoft.EntityFrameworkCore;
 namespace APBA_PortManagementAPI.Bootstrap
 {
     /// <summary>
-    /// Seeds/updates Resources and attaches Qualifications.
-    /// Important:
-    /// - Never instantiate ResourceQualification manually; always use Resource.AddQualification().
-    /// - To sync DockId without loading Dock, use Entry(...).Property(...).CurrentValue.
-    /// - Every Resource MUST end with at least one Qualification; missing ones will be created and attached.
+    /// Development bootstrapper that seeds/updates <see cref="Resource"/> entities and attaches
+    /// the appropriate <see cref="Qualification"/> entries.
     /// </summary>
+    /// <remarks>
+    /// - Never instantiate <see cref="ResourceQualification"/> directly; always use <see cref="Resource.AddQualification(Qualification)"/>.<br/>
+    /// - To set <c>DockId</c> without loading the <see cref="Dock"/> aggregate, assign the shadow FK via
+    ///   <c>Entry(resource).Property(...).CurrentValue</c>.<br/>
+    /// - Every resource must end up with at least one qualification. Missing ones are created and attached.
+    /// </remarks>
     public sealed class ResourceBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
     {
+        /// <inheritdoc />
         public string Name    => "v1.6_ResourceBootstrap";
+
+        /// <inheritdoc />
         public string Profile => "dev";
 
+        /// <summary>
+        /// Ensures a baseline set of resources exists, updates existing rows, and guarantees
+        /// every resource has at least one qualification.
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
         public async Task BootstrapAsync(CancellationToken ct = default)
         {
             Console.WriteLine("[BOOT][Resource] starting…");
@@ -41,7 +52,7 @@ namespace APBA_PortManagementAPI.Bootstrap
                     ? null
                     : new OperationalCapacity(cph, cpt, spd);
 
-            // Canonical qualification codes (ensure they exist)
+            // Canonical qualification codes to ensure baseline coverage
             var canonicalCodes = new[] { "Q-STS-OP", "Q-RTG-OP", "Q-TRK-DRV", "Q-TUG-MST", "Q-SLG-RIG", "Q-FST-AID1" };
             var canonicalIds   = canonicalCodes.Select(c => new StringId<Qualification>(c)).ToArray();
 
@@ -61,17 +72,17 @@ namespace APBA_PortManagementAPI.Bootstrap
                 }
             }
 
-            // Default qualification by resource type; fallback to Q-FST-AID1
+            // Default qualification per resource type (fallback to First Aid if unknown)
             string MapDefaultQual(ResourceType type) => type switch
             {
-                ResourceType.STS_Crane       => "Q-STS-OP",
-                ResourceType.Yard_Crane      => "Q-RTG-OP",
-                ResourceType.Truck           => "Q-TRK-DRV",
-                ResourceType.Terminal_Tractor=> "Q-TUG-MST",
-                _                            => "Q-FST-AID1"
+                ResourceType.STS_Crane        => "Q-STS-OP",
+                ResourceType.Yard_Crane       => "Q-RTG-OP",
+                ResourceType.Truck            => "Q-TRK-DRV",
+                ResourceType.Terminal_Tractor => "Q-TUG-MST",
+                _                             => "Q-FST-AID1"
             };
 
-            // Declarative specs (EXAMPLES) — all have at least one qualification
+            // Declarative sample specs — each includes at least one qualification
             var specs = new[]
             {
                 new {
@@ -115,12 +126,12 @@ namespace APBA_PortManagementAPI.Bootstrap
                     Availability = AvailabilityType.Active,
                     Setup = (SetupTime?)null,
                     Cap   = (OperationalCapacity?)null,
-                    Quals = new[] { "Q-SLG-RIG" }, // was empty; now at least one
+                    Quals = new[] { "Q-SLG-RIG" },
                     PreferredDockId = ""
                 }
             };
 
-            // Existing resource ids to decide insert vs update
+            // Cache existing resource IDs to choose between insert vs update
             var existingIds = await db.Resources.AsNoTracking()
                 .Select(r => r.Id.AsString())
                 .ToListAsync(ct);
@@ -156,7 +167,7 @@ namespace APBA_PortManagementAPI.Bootstrap
                         active: s.Active
                     );
 
-                    // Set FK DockId without loading Dock
+                    // Set Dock FK without loading the dock aggregate
                     if (!string.IsNullOrWhiteSpace(s.PreferredDockId))
                     {
                         var dk = new StringId<Dock>(s.PreferredDockId);
@@ -190,12 +201,12 @@ namespace APBA_PortManagementAPI.Bootstrap
                 }
                 else
                 {
-                    // UPDATE path: load the entity with its collection (tracking)
+                    // Update path: load tracked entity including qualifications
                     var existing = await db.Resources
                         .Include(r => r.Qualifications)
                         .FirstAsync(r => r.Id == rid, ct);
 
-                    // Scalars & VOs
+                    // Update scalar/VO fields
                     existing.UpdateName(s.Name);
                     existing.ChangeType(s.Type);
                     existing.PutSetup(s.Setup);
@@ -207,7 +218,7 @@ namespace APBA_PortManagementAPI.Bootstrap
                         else existing.Deactivate();
                     }
 
-                    // Optionally sync Dock FK (don’t throw if null/empty)
+                    // Optionally sync Dock FK (ignore when empty)
                     if (!string.IsNullOrWhiteSpace(s.PreferredDockId))
                     {
                         var dockId = new StringId<Dock>(s.PreferredDockId);
@@ -217,7 +228,7 @@ namespace APBA_PortManagementAPI.Bootstrap
                         }
                     }
 
-                    // Sync qualifications to match exactly the spec (add missing, remove extra)
+                    // Make qualifications match the spec (add missing, remove extra)
                     var have = existing.Qualifications.Select(q => q.Id.AsString())
                         .ToHashSet(StringComparer.Ordinal);
 
@@ -240,9 +251,7 @@ namespace APBA_PortManagementAPI.Bootstrap
             if (toInsert.Count > 0)
                 await db.Resources.AddRangeAsync(toInsert, ct);
 
-            // ---------- GLOBAL BACKFILL ----------
-            // After handling specs, ensure EVERY existing resource in DB has >= 1 qualification.
-            // This will also fix legacy rows not included in specs (like RES-FDR-STS-01, etc.).
+            // Global backfill: ensure every resource in the DB has at least one qualification
             var allWithoutQuals = await db.Resources
                 .Include(r => r.Qualifications)
                 .Where(r => !r.Qualifications.Any())

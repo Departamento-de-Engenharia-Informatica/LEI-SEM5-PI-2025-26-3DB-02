@@ -5,41 +5,43 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APBA_PortManagementAPI.Bootstrap
 {
-
     /// <summary>
-    /// Bootstrapper that ensures a baseline of <see cref="Qualification"/>
-    /// for development/demo environments.
+    /// Bootstrapper that ensures a baseline set of <see cref="Qualification"/> entries
+    /// exists for development/demo environments.
     /// </summary>
     /// <remarks>
-    /// Idempotent: if the qualification already exists (by ID or Description), it's not inserted again.
+    /// Idempotent: if a qualification already exists (by ID or Description), it will not be inserted again.
     /// Runs under the <c>dev</c> profile.
     /// </remarks>
     public sealed class QualificationBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
     {
+        /// <inheritdoc />
         public string Name => "v1.5_QualificationBootstrap";
-        
+
+        /// <inheritdoc />
         public string Profile => "dev";
 
         /// <summary>
-        /// Insert qualifications which are common on portuary operations, if they don't already exist.
-        /// Usa o ID como 'code' e Description como nome legível (e.g., "STS Crane Operator").
+        /// Inserts common port-operations qualifications if they do not already exist.
+        /// Uses the ID as a code (e.g., "Q-STS-OP") and the Description as the human-readable name
+        /// (e.g., "STS Crane Operator").
         /// </summary>
+        /// <param name="ct">Cancellation token.</param>
         public async Task BootstrapAsync(CancellationToken ct = default)
         {
-
             var specs = new (string id, string description)[]
             {
-                ("Q-STS-OP", "STS Crane Operator"),
-                ("Q-RTG-OP", "RTG Crane Operator"),
-                ("Q-TRK-DRV", "Truck Driver"),
-                ("Q-TUG-MST", "Tug Master"),
-                ("Q-SLG-RIG", "Slinging & Rigging"),
+                ("Q-STS-OP",   "STS Crane Operator"),
+                ("Q-RTG-OP",   "RTG Crane Operator"),
+                ("Q-TRK-DRV",  "Truck Driver"),
+                ("Q-TUG-MST",  "Tug Master"),
+                ("Q-SLG-RIG",  "Slinging & Rigging"),
                 ("Q-FST-AID1", "First Aid Level 1"),
-                ("Q-IMDG", "IMDG Dangerous Goods Handling"),
+                ("Q-IMDG",     "IMDG Dangerous Goods Handling"),
                 ("Q-REACH-OP", "Reach Stacker Operator")
             };
-            
-            // Para evitar múltiplas queries por item, carregamos IDs e descrições existentes
+
+            // Load existing IDs and descriptions once to avoid per-item queries
             var existing = await db.Qualifications
                 .AsNoTracking()
                 .Select(q => new { q.Id, q.Description })
@@ -56,23 +58,21 @@ namespace APBA_PortManagementAPI.Bootstrap
             foreach (var (id, description) in specs)
             {
                 var normDesc = (description ?? string.Empty).Trim().ToLower();
-                
-                // Se já existir por ID OU por descrição (case-insensitive), salta.
+
+                // Skip if it already exists by ID OR by (case-insensitive) description
                 if (existingIds.Contains(id) || existingDescs.Contains(normDesc))
                     continue;
 
                 var qualification = Qualification.Create(id, description);
                 db.Qualifications.Add(qualification);
 
-                // Atualiza caches locais para prevenir duplicações dentro do mesmo run
+                // Update local caches to prevent duplicates within the same run
                 existingIds.Add(id);
                 existingDescs.Add(normDesc);
             }
-            
+
             if (db.ChangeTracker.HasChanges())
                 await db.SaveChangesAsync(ct);
-            
         }
     }
-
 }
