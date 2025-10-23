@@ -1,5 +1,6 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using APBA_PortManagementAPI.Domain.Enums;
@@ -14,23 +15,51 @@ using Xunit;
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
 {
     /// <summary>
-    /// Lean integration tests targeting the Resource aggregate (Service + Repo + EF + SQLite in-memory).
+    /// Lean integration tests for the <see cref="Resource"/> aggregate (no HTTP layer).
+    /// <para>
+    /// <b>SUT</b>: Application + Infrastructure + EF Core + Domain.
+    /// </para>
+    /// <para>
+    /// Call chain per test:
+    /// ResourceService (Application)
+    ///   → IResourceRepository / IUnitOfWork (Infrastructure abstractions)
+    ///     → APBA_PortManagementDbContext (EF Core, SQLite in-memory)
+    ///       → Domain Aggregate (<see cref="Resource"/>)
+    /// </para>
+    /// <para>
+    /// <b>Data setup</b>: <see cref="Utilities.ReinitializeDbForTestsAsync"/> resets the in-memory DB,
+    /// runs bootstrappers for the selected profile (use "dev" to preload Qualifications),
+    /// and allows inline seeding within the same context.
+    /// </para>
     /// </summary>
-    public class ResourceAggregateLeanTests
+    public class ResourceAggregateTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
     {
         private readonly IntegrationTestsWebApplicationFactory<Program> _factory;
 
-        public ResourceAggregateLeanTests(IntegrationTestsWebApplicationFactory<Program> factory)
+        public ResourceAggregateTests(IntegrationTestsWebApplicationFactory<Program> factory)
         {
             _factory = factory;
         }
 
-        // CREATE -> Active (no unavailability window)
+        /// <summary>
+        /// Builds a <see cref="JsonElement"/> in the exact shape expected by the service:
+        /// { "id": "...", "description": "..." }. The returned element is cloned to remain valid.
+        /// </summary>
+        private static JsonElement Qual(string id, string description)
+        {
+            using var doc = JsonDocument.Parse($$"""
+            { "id": "{{id}}", "description": "{{description}}" }
+            """);
+            return doc.RootElement.Clone();
+        }
+
         [Fact(DisplayName = "[Resource/Aggregate] Create Active with no Unavailability")]
         public async Task Create_Active_No_Unavailability()
         {
-            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+            // Use "dev" so bootstrap adds baseline qualifications (Q-STS-OP, etc.)
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev");
+
             using var scope = _factory.Services.CreateScope();
             var svc  = scope.ServiceProvider.GetRequiredService<ResourceService>();
             var repo = scope.ServiceProvider.GetRequiredService<IResourceRepository>();
@@ -42,7 +71,12 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 ResourceType = ResourceType.STS_Crane.ToString(),
                 Availability = AvailabilityType.Active.ToString(),
                 Active       = true,
-                SetupMinutes = 10
+                SetupMinutes = 10,
+                // IMPORTANT: policy requires at least one qualification
+                Qualifications = new List<JsonElement>
+                {
+                    Qual("Q-STS-OP", "STS Crane Operator")
+                }
             };
 
             var created  = await svc.AddAsync(dto);
@@ -55,11 +89,11 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             Assert.Equal("STS Crane01", reloaded.Name.AsString());
         }
 
-        // CREATE -> Unavailable with window
         [Fact(DisplayName = "[Resource/Aggregate] Create Unavailable with Unavailability window")]
         public async Task Create_Unavailable_With_Window()
         {
-            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev");
+
             using var scope = _factory.Services.CreateScope();
             var svc  = scope.ServiceProvider.GetRequiredService<ResourceService>();
             var repo = scope.ServiceProvider.GetRequiredService<IResourceRepository>();
@@ -78,7 +112,12 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 AvgSpeedKmPerHour = 25,
                 UnavailStartUtc   = start,
                 UnavailEndUtc     = end,
-                UnavailReason     = "Maintenance"
+                UnavailReason     = "Maintenance",
+                // IMPORTANT: include at least one qualification
+                Qualifications    = new List<JsonElement>
+                {
+                    Qual("Q-TRK-DRV", "Truck Driver")
+                }
             };
 
             await svc.AddAsync(dto);
@@ -92,10 +131,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             Assert.Equal("Maintenance", r.Unavailability!.Reason);
         }
 
-        // UPDATE -> setting Active must clear window
         [Fact(DisplayName = "[Resource/Aggregate] Update to Active clears Unavailability")]
         public async Task Update_ToActive_Clears_Window()
         {
+            // Seed one aggregate directly for the update scenario.
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
@@ -136,7 +175,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             Assert.Null(r.Unavailability);
         }
 
-        // UPDATE -> change core fields and switch to Unavailable with window
         [Fact(DisplayName = "[Resource/Aggregate] Update core fields and set Unavailable with window")]
         public async Task Update_Core_And_Window()
         {
@@ -193,7 +231,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             Assert.Equal(6, r.Setup!.Minutes);
         }
 
-        // DELETE -> removes from store
         [Fact(DisplayName = "[Resource/Aggregate] Delete removes from store")]
         public async Task Delete_Removes()
         {
@@ -222,7 +259,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             Assert.Null(still);
         }
 
-        // GET ALL -> returns seeded items
         [Fact(DisplayName = "[Resource/Aggregate] GetAll returns items after seed")]
         public async Task GetAll_Returns_Items()
         {

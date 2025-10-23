@@ -6,6 +6,15 @@ using Xunit;
 
 namespace APBA_PortManagementAPI.Domain.Tests.Resources
 {
+    /// <summary>
+    /// Unit tests for the <see cref="Resource"/> aggregate.
+    /// SUT = Domain aggregate only (pure in-memory, no EF or repositories).
+    /// Focus:
+    /// - Construction invariants
+    /// - State transitions (activate/deactivate, availability)
+    /// - Value Object setters (setup, capacity, unavailability)
+    /// - Basic string formatting
+    /// </summary>
     public class ResourceTests
     {
         // ------------------------------------------------------------
@@ -39,7 +48,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
         {
             var r = new Resource(
                 id: "RES-TRK-1",
-                name: new Name("Internal", "Fleet12"), // corrigido: sem '#'
+                name: new Name("Internal", "Fleet12"),
                 resourceType: ResourceType.Truck,
                 setup: null,
                 capacity: null,
@@ -54,7 +63,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
             Assert.Null(r.Unavailability);
         }
 
-        [Theory(DisplayName = "Ctor: bad id (null/empty/whitespace) lança ArgumentNullException")]
+        [Theory(DisplayName = "Ctor: bad id (null/empty/whitespace) throws ArgumentNullException")]
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
@@ -68,7 +77,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
         // Active flag
         // ------------------------------------------------------------
 
-        [Fact(DisplayName = "Activate/Deactivate alteram o estado Active")]
+        [Fact(DisplayName = "Activate/Deactivate toggles Active state")]
         public void Activate_Deactivate_Toggle()
         {
             var r = CreateResource(initiallyActive: false);
@@ -82,7 +91,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
         // Name / Type
         // ------------------------------------------------------------
 
-        [Fact(DisplayName = "UpdateName substitui o VO Name")]
+        [Fact(DisplayName = "UpdateName replaces the Name VO")]
         public void UpdateName_Updates()
         {
             var r = CreateResource();
@@ -91,14 +100,14 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
             Assert.Same(newName, r.Name);
         }
 
-        [Fact(DisplayName = "UpdateName com null lança ArgumentNullException")]
+        [Fact(DisplayName = "UpdateName with null throws ArgumentNullException")]
         public void UpdateName_Null_Throws()
         {
             var r = CreateResource();
             Assert.Throws<ArgumentNullException>(() => r.UpdateName(null!));
         }
 
-        [Fact(DisplayName = "ChangeType altera o ResourceType")]
+        [Fact(DisplayName = "ChangeType updates ResourceType")]
         public void ChangeType_Updates()
         {
             var r = CreateResource(type: ResourceType.Truck);
@@ -110,7 +119,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
         // Setup / Capacity
         // ------------------------------------------------------------
 
-        [Fact(DisplayName = "PutSetup aceita null ou VO válido")]
+        [Fact(DisplayName = "PutSetup accepts null or valid VO")]
         public void PutSetup_SetsOrClears()
         {
             var r = CreateResource();
@@ -120,7 +129,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
             Assert.Null(r.Setup);
         }
 
-        [Fact(DisplayName = "PutCapacity aceita null ou VO válido")]
+        [Fact(DisplayName = "PutCapacity accepts null or valid VO")]
         public void PutCapacity_SetsOrClears()
         {
             var r = CreateResource();
@@ -134,7 +143,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
         // Availability + Unavailability
         // ------------------------------------------------------------
 
-        [Fact(DisplayName = "SetAvailability: ao passar para Active remove Unavailability")]
+        [Fact(DisplayName = "SetAvailability: switching to Active clears Unavailability")]
         public void SetAvailability_Active_ClearsUnavailability()
         {
             var r = CreateResource(initialAvailability: AvailabilityType.Unavailable);
@@ -148,7 +157,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
             Assert.Null(r.Unavailability);
         }
 
-        [Fact(DisplayName = "PutUnavailability: só é permitido quando Unavailable/OutOfService")]
+        [Fact(DisplayName = "PutUnavailability is allowed when not Active")]
         public void PutUnavailability_WhenNotActive_Succeeds()
         {
             var r = CreateResource(initialAvailability: AvailabilityType.Unavailable);
@@ -159,7 +168,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
             Assert.Same(win, r.Unavailability);
         }
 
-        [Fact(DisplayName = "PutUnavailability: limpar (null) é sempre permitido")]
+        [Fact(DisplayName = "PutUnavailability: clearing with null is always allowed")]
         public void PutUnavailability_Clear_WithNull_AlwaysAllowed()
         {
             var r = CreateResource(initialAvailability: AvailabilityType.Active);
@@ -167,7 +176,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
             Assert.Null(r.Unavailability);
         }
 
-        [Fact(DisplayName = "PutUnavailability: em Active lança InvalidOperationException")]
+        [Fact(DisplayName = "PutUnavailability while Active throws InvalidOperationException")]
         public void PutUnavailability_WhileActive_Throws()
         {
             var r = CreateResource(initialAvailability: AvailabilityType.Active);
@@ -179,7 +188,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
         // ToString
         // ------------------------------------------------------------
 
-        [Fact(DisplayName = "ToString contém Id, Name, Type e Availability")]
+        [Fact(DisplayName = "ToString includes Id, Type and Availability")]
         public void ToString_Includes_KeyFields()
         {
             var r = CreateResource(id: "RES-YRD-1", type: ResourceType.Yard_Crane, initialAvailability: AvailabilityType.Unavailable);
@@ -201,7 +210,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Resources
         {
             return new Resource(
                 id: id,
-                name: new Name("Tractor", "Link03"), // corrigido: sem '#'
+                name: new Name("Tractor", "Link03"),
                 resourceType: type,
                 setup: null,
                 capacity: null,

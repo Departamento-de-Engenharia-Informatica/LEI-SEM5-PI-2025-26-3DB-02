@@ -10,7 +10,6 @@ using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Domain.Resources.Dtos;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using WebApi.IntegrationTests.Helpers;
@@ -19,7 +18,23 @@ using Xunit;
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
 {
     /// <summary>
-    /// Integration tests for Resource endpoints at the Application (HTTP) level.
+    /// Integration tests for Resource HTTP endpoints (Application level over HTTP).
+    /// <para>
+    /// <b>SUT</b>: Application (black-box) exposed via HTTP.
+    /// </para>
+    /// <para>
+    /// Request path:
+    /// HttpClient (TestServer)
+    ///   → ASP.NET Routing
+    ///     → ResourceController (Web/API)
+    ///       → ResourceService (Application)
+    ///         → IResourceRepository / IUnitOfWork (Infrastructure)
+    ///           → APBA_PortManagementDbContext (EF Core, SQLite in-memory)
+    /// </para>
+    /// <para>
+    /// <b>Data setup</b>: <see cref="Utilities.ReinitializeDbForTestsAsync"/> resets the DB and may run bootstrappers.
+    /// We use profile "dev" whenever a test depends on baseline qualifications.
+    /// </para>
     /// </summary>
     public class ResourceApplicationTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
@@ -59,7 +74,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
         [Fact(DisplayName = "GET /api/resource → returns a JSON array (can be empty if no seed)")]
         public async Task Get_All_Resources_Returns_Array()
         {
-            // Reset database to a clean state with no records
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
             var resp = await _client.GetAsync("/api/resource");
@@ -97,18 +111,23 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
         [Fact(DisplayName = "POST /api/resource → creates a new resource")]
         public async Task Post_Adds_Resource()
         {
-            // Start from a clean DB
-            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+            // Use "dev" to ensure baseline qualifications exist.
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev");
 
-            var dto = new CreatingResourceDto
+            var dto = new
             {
-                // Id is omitted so the system can generate one automatically
-                Name = "Truck Internal12",
-                ResourceType = "Truck",
-                Availability = "Active",
-                Active = true,
-                ContainersPerTrip = 1,
-                AvgSpeedKmPerHour = 35
+                name = "Truck Internal12",
+                resourceType = "Truck",
+                availability = "Active",
+                active = true,
+                containersPerTrip = 1,
+                avgSpeedKmPerHour = 35,
+
+                // New: pass at least one qualification in the request payload.
+                qualifications = new[]
+                {
+                    new { id = "Q-TRK-DRV", description = "Truck Driver" }
+                }
             };
 
             var resp = await _client.PostAsJsonAsync("/api/resource", dto);
@@ -124,12 +143,14 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
         [Fact(DisplayName = "POST /api/resource → fails when Name is blank (400)")]
         public async Task Post_Fails_When_Name_Blank()
         {
-            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev");
 
-            var dto = new CreatingResourceDto
+            var dto = new
             {
-                Name = "   ",               // invalid (blank name)
-                ResourceType = "Truck"
+                name = "   ",
+                resourceType = "Truck",
+                // Even with a qualification, blank name must fail.
+                qualifications = new[] { new { id = "Q-TRK-DRV", description = "Truck Driver" } }
             };
 
             var resp = await _client.PostAsJsonAsync("/api/resource", dto);
@@ -141,7 +162,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
         {
             var rid = "RES-UPD-" + Guid.NewGuid().ToString("N")[..8];
 
-            // Seed a Resource for updating
+            // Seed a Resource for updating (created directly in DB).
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
@@ -204,7 +225,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 Id = rid,
                 Name = "Terminal Tractor01",
                 Active = true,
-                Availability = "Active",       // should clear Unavailability
+                Availability = "Active",
                 ResourceType = "Terminal_Tractor",
                 UnavailStartUtc = null,
                 UnavailEndUtc = null,
@@ -258,27 +279,29 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
 
             var resp = await _client.DeleteAsync($"/api/resource/{rid}");
             resp.EnsureSuccessStatusCode();
-            
-            // Confirm resource no longer exists
+
             var get = await _client.GetAsync($"/api/resource/{rid}");
             Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
         }
-        
+
+        /// <summary>
+        /// Helper to build a sample <see cref="Resource"/> for direct seeding,
+        /// with a capacity that matches the resource type.
+        /// </summary>
         private static Resource SampleResource(string id, Name name, ResourceType type)
         {
-            // Optional setup/capacity; default availability = Active
             var res = new Resource(
                 id: id,
-                name: name,                  
+                name: name,
                 resourceType: type,
                 setup: null,
                 capacity: type switch
                 {
-                    ResourceType.STS_Crane       => new OperationalCapacity(30, 1, null),
-                    ResourceType.Yard_Crane      => new OperationalCapacity(22, 1, null),
-                    ResourceType.Terminal_Tractor=> new OperationalCapacity(null, 1, 28),
-                    ResourceType.Truck           => new OperationalCapacity(null, 1, 35),
-                    _                            => null
+                    ResourceType.STS_Crane        => new OperationalCapacity(30, 1, null),
+                    ResourceType.Yard_Crane       => new OperationalCapacity(22, 1, null),
+                    ResourceType.Terminal_Tractor => new OperationalCapacity(null, 1, 28),
+                    ResourceType.Truck            => new OperationalCapacity(null, 1, 35),
+                    _                             => null
                 },
                 availabilityType: AvailabilityType.Active,
                 active: true

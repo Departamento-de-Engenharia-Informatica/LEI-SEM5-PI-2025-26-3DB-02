@@ -1,98 +1,122 @@
+using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Domain.Qualifications;
 using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using APBA_PortManagementAPI.Domain.ValueObjects; 
-using APBA_PortManagementAPI.Domain.Enums;        
 
 namespace APBA_PortManagementAPI.Infrastructure.Resources
 {
-    /// <summary>
-    /// EF Core configuration for <see cref="Resource"/>.
-    /// Maps strong-typed ID, enums as strings, and owned value objects.
-    /// </summary>
-    internal class ResourceEntityTypeConfiguration : IEntityTypeConfiguration<Resource>
+    /// <summary>EF configuration for Resource, including the N:N with Qualification via ResourceQualification.</summary>
+    internal sealed class ResourceEntityTypeConfiguration : IEntityTypeConfiguration<Resource>
     {
         public void Configure(EntityTypeBuilder<Resource> builder)
         {
-            // ---------- Primary Key (strong-typed) ----------
+            // Key
             builder.HasKey(r => r.Id);
-
             builder.Property(r => r.Id)
-                   .HasConversion(
-                       id => id.AsString(),
-                       s  => new StringId<Resource>(s))
+                   .HasConversion(id => id.AsString(), s => new StringId<Resource>(s))
                    .ValueGeneratedNever();
 
-            // ---------- Name (Value Object) ----------
+            // Name (VO)
             builder.Property(r => r.Name)
-                   .HasConversion(n => n.AsString(),
-                                  s => new Name(s))
+                   .HasConversion(n => n.AsString(), s => new Name(s))
                    .HasColumnName("Name")
                    .HasMaxLength(200)
                    .IsRequired();
 
-            // ---------- System flag ----------
-            builder.Property(r => r.Active)
-                   .IsRequired();
+            // Flags/enums
+            builder.Property(r => r.Active).IsRequired();
 
-            // ---------- Enums as strings ----------
             builder.Property(r => r.ResourceType)
-                   .HasConversion<string>()              // e.g., "STS_CRANE"
+                   .HasConversion<string>()
                    .HasMaxLength(50)
                    .IsRequired();
 
             builder.Property(r => r.AvailabilityType)
-                   .HasConversion<string>()              // "Active", "Unavailable", "OutOfService"
+                   .HasConversion<string>()
                    .HasMaxLength(30)
                    .IsRequired();
 
-            // ---------- Owned VO: SetupTime (nullable) ----------
+            // Owned VOs
             builder.OwnsOne(r => r.Setup, st =>
             {
-                st.Property(x => x.Minutes)
-                  .HasColumnName("Setup_Minutes");
-
-                st.Property(x => x.Description)
-                  .HasColumnName("Setup_Description")
-                  .HasMaxLength(250);
+                st.Property(x => x.Minutes).HasColumnName("Setup_Minutes");
+                st.Property(x => x.Description).HasColumnName("Setup_Description").HasMaxLength(250);
             });
 
-            // ---------- Owned VO: OperationalCapacity (nullable) ----------
             builder.OwnsOne(r => r.Capacity, cap =>
             {
-                cap.Property(x => x.ContainersPerHour)
-                   .HasColumnName("Cap_ContainersPerHour");
-
-                cap.Property(x => x.ContainersPerTrip)
-                   .HasColumnName("Cap_ContainersPerTrip");
-
-                cap.Property(x => x.AvgSpeedKmPerHour)
-                   .HasColumnName("Cap_AvgSpeedKmPerHour");
+                cap.Property(x => x.ContainersPerHour).HasColumnName("Cap_ContainersPerHour");
+                cap.Property(x => x.ContainersPerTrip).HasColumnName("Cap_ContainersPerTrip");
+                cap.Property(x => x.AvgSpeedKmPerHour).HasColumnName("Cap_AvgSpeedKmPerHour");
             });
 
-            // mark navigation as required
-            builder.Navigation(x => x.Capacity).IsRequired();
-            
-            // ---------- Owned VO: UnavailabilityWindow (nullable) ----------
-            // NOTE: VO properties are Start, End, Reason (no *Utc suffix).
             builder.OwnsOne(r => r.Unavailability, uw =>
             {
-                uw.Property(x => x.Start)
-                  .HasColumnName("Unavail_StartUtc");   // keep column name if you want the suffix in DB
-
-                uw.Property(x => x.End)
-                  .HasColumnName("Unavail_EndUtc");
-
-                uw.Property(x => x.Reason)
-                  .HasColumnName("Unavail_Reason")
-                  .HasMaxLength(250);
+                uw.Property(x => x.Start).HasColumnName("Unavail_StartUtc");
+                uw.Property(x => x.End).HasColumnName("Unavail_EndUtc");
+                uw.Property(x => x.Reason).HasColumnName("Unavail_Reason").HasMaxLength(250);
             });
 
-            // ---------- Table ----------
-            builder.ToTable("Resources");
+            // 1:N Dock
+            builder.Property(r => r.DockId)
+                   .HasConversion(id => id!.AsString(), s => new StringId<Dock>(s))
+                   .HasColumnName("DockId")
+                   .HasMaxLength(100);
 
-            // ---------- Helpful indexes for filtering ----------
+            builder.HasIndex(r => r.DockId);
+
+            builder.HasOne(r => r.Dock)
+                   .WithMany(d => d.Resources)
+                   .HasForeignKey(r => r.DockId)
+                   .OnDelete(DeleteBehavior.Restrict)
+                   .HasConstraintName("FK_Resources_Docks_DockId");
+
+            // -------------------------
+            // N:N Resource <-> Qualification via explicit join entity
+            // -------------------------
+            builder
+                .HasMany(r => r.Qualifications)
+                .WithMany() // no inverse collection on Qualification
+                .UsingEntity<ResourceQualification>(
+                    // join -> Qualification
+                    j => j.HasOne(rq => rq.Qualification)
+                          .WithMany()
+                          .HasForeignKey(rq => rq.QualificationId)
+                          .OnDelete(DeleteBehavior.Cascade),
+
+                    // join -> Resource
+                    j => j.HasOne(rq => rq.Resource)
+                          .WithMany()
+                          .HasForeignKey(rq => rq.ResourceId)
+                          .OnDelete(DeleteBehavior.Cascade),
+
+                    // join entity mapping (keep in sync with ResourceQualificationEntityTypeConfiguration)
+                    j =>
+                    {
+                        j.ToTable("ResourceQualifications");
+                        j.HasKey(x => new { x.ResourceId, x.QualificationId });
+
+                        j.Property(x => x.ResourceId)
+                         .HasConversion(id => id.AsString(), s => new StringId<Resource>(s))
+                         .HasColumnName("ResourceId")
+                         .HasMaxLength(100)
+                         .IsRequired();
+
+                        j.Property(x => x.QualificationId)
+                         .HasConversion(id => id.AsString(), s => new StringId<Qualification>(s))
+                         .HasColumnName("QualificationId")
+                         .HasMaxLength(100)
+                         .IsRequired();
+
+                        j.HasIndex(x => x.QualificationId);
+                    });
+
+            // Table + common indexes
+            builder.ToTable("Resources");
             builder.HasIndex(r => r.ResourceType);
             builder.HasIndex(r => r.AvailabilityType);
             builder.HasIndex(r => r.Active);

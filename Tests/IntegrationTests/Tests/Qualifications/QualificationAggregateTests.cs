@@ -11,20 +11,18 @@ using Xunit;
 
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
 {
-
-
     /// <summary>
-    /// Integration tests for the Qualification API at the **Aggregate level**.
+    /// Integration tests for the Qualification API at the <b>Aggregate level</b>.
     /// SUT = Aggregate (black-box) through the Application Service.
     ///
     /// Layers per test:
     /// QualificationService (Application)
-    ///   → IQualificationRepository / IOperationalStaffRepository / IUnitOfWork (Infra abstractions)
+    ///   → IQualificationRepository / IOperationalStaffRepository / IUnitOfWork (Infrastructure abstractions)
     ///     → APBA_PortManagementDbContext (EF Core)
-    ///       → Domain Aggregate (Qualification) and relations (OperationalStaff)
-    ///         → SQLite in-memory DB (configured by IntegrationTestsWebApplicationFactory)
+    ///       → Domain Aggregate (<see cref="Qualification"/>) and relation to <see cref="OperationalStaff"/>
+    ///         → SQLite in-memory DB (configured by <see cref="IntegrationTestsWebApplicationFactory{TEntryPoint}"/>)
     ///
-    /// Data setup uses Utilities.ReinitializeDbForTestsAsync:
+    /// Data setup uses <see cref="Utilities.ReinitializeDbForTestsAsync"/>:
     ///   - Runs BootstrapOrchestrator for the selected profile ("dev" recommended here)
     ///   - Allows additional manual seed within the same in-memory context
     /// </summary>
@@ -46,7 +44,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         [Fact(DisplayName = "[Qualification/Aggregate] AddAsync persists and trims a NEW (non-bootstrap) description")]
         public async Task AddAsync_Persists_And_Trims()
         {
-            // Only bootstrap dev (no extra seeds)
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev");
 
             using var scope = _factory.Services.CreateScope();
@@ -67,7 +64,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             Assert.Equal("Reefer Electrical Specialist", reloaded!.Description);
         }
 
-        [Fact(DisplayName = "[Qualification/Aggregate] AddAsync fails when description already exists (uses bootstrap data)")]
+        [Fact(DisplayName = "[Qualification/Aggregate] AddAsync fails when description already exists (bootstrap)")]
         public async Task AddAsync_Duplicate_Description_Throws()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev");
@@ -75,7 +72,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             using var scope = _factory.Services.CreateScope();
             var app = scope.ServiceProvider.GetRequiredService<QualificationService>();
 
-            // "STS Crane Operator" already exists in dev bootstrap
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => app.AddAsync(new CreatingQualificationDto("STS Crane Operator")));
         }
@@ -98,7 +94,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             Assert.Null(miss);
         }
 
-        
         [Fact(DisplayName = "[Qualification/Aggregate] GetAllAsync returns at least the bootstrap qualifications")]
         public async Task GetAllAsync_Returns_Bootstrap()
         {
@@ -110,7 +105,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             var list = await app.GetAllAsync();
 
             Assert.NotNull(list);
-            // Check a couple of known ones to be safe
             Assert.Contains(list, q => q.Id == "Q-STS-OP");
             Assert.Contains(list, q => q.Id == "Q-RTG-OP");
         }
@@ -125,7 +119,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             var app = sp.GetRequiredService<QualificationService>();
             var repo = sp.GetRequiredService<IQualificationRepository>();
 
-            // Update existing "Q-IMDG" to a unique, non-conflicting description
             var dto = new QualificationDto(id: "Q-IMDG", description: "IMDG Dangerous Goods Handling (TEST)");
             var updated = await app.UpdateAsync(dto);
 
@@ -136,9 +129,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             Assert.NotNull(reloaded);
             Assert.Equal("IMDG Dangerous Goods Handling (TEST)", reloaded!.Description);
         }
-        
 
-        [Fact(DisplayName = "[Qualification/Aggregate] UpdateAsync rejects duplicate target description (bootstrap -> bootstrap)")]
+        [Fact(DisplayName = "[Qualification/Aggregate] UpdateAsync rejects duplicate target description (bootstrap → bootstrap)")]
         public async Task UpdateAsync_Duplicate_Target_Description_Throws()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev");
@@ -146,12 +138,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             using var scope = _factory.Services.CreateScope();
             var app = scope.ServiceProvider.GetRequiredService<QualificationService>();
 
-            // Try to set Q-REACH-OP's description to an existing one (e.g., "STS Crane Operator")
             var dto = new QualificationDto(id: "Q-REACH-OP", description: "STS Crane Operator");
-
             await Assert.ThrowsAsync<InvalidOperationException>(() => app.UpdateAsync(dto));
         }
-        
 
         [Fact(DisplayName = "[Qualification/Aggregate] DeleteIfUnused removes a NEW qualification not referenced by staff")]
         public async Task DeleteIfUnused_Removes_When_Not_In_Use()
@@ -163,7 +152,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             var app  = sp.GetRequiredService<QualificationService>();
             var repo = sp.GetRequiredService<IQualificationRepository>();
 
-            // Create a fresh qualification (not assigned to any staff)
             var created = await app.AddAsync(new CreatingQualificationDto("Temp Qual For Delete (TEST)"));
 
             var deleted = await app.DeleteIfUnusedAsync(new StringId<Qualification>(created.Id));
@@ -181,10 +169,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             using var scope = _factory.Services.CreateScope();
             var app = scope.ServiceProvider.GetRequiredService<QualificationService>();
 
-            // "Q-STS-OP" is assigned to staff in OperationalStaff bootstrap (dev)
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 app.DeleteIfUnusedAsync(new StringId<Qualification>("Q-STS-OP")));
         }
     }
-
 }

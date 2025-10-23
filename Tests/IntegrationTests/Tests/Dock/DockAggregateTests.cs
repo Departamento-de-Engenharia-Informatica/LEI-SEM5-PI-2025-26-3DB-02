@@ -16,21 +16,17 @@ using Xunit;
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
 {
     /// <summary>
-    /// Integration tests for the Dock API endpoints at the **Aggregate level**.
-    /// SUT = Aggregate (black-box).
-    /// 
-    /// Layers involved per test:
-    /// DockService (Application Layer)
-    ///   → IDockRepository / IVesselTypeRepository / IUnitOfWork (Infrastructure Abstractions)
+    /// Integration tests for the Dock aggregate (no HTTP).
+    /// SUT = Application + Infrastructure + EF Core + Domain (black-box without controllers).
+    ///
+    /// Stack per test:
+    /// DockService (Application)
+    ///   → IDockRepository / IVesselTypeRepository / IUnitOfWork (Infra)
     ///     → APBA_PortManagementDbContext (EF Core)
-    ///       → Domain Aggregate (Dock, Value Objects, relations to VesselType/Resource)
-    ///         → SQLite in-memory database (configured via IntegrationTestsWebApplicationFactory)
-    /// 
-    /// Data setup:
-    /// Utilities.Initialize/ReinitializeDbForTestsAsync
-    ///   → BootstrapOrchestrator
-    ///     → Registered IDataBootstrappers for the selected profile (e.g., "dev" or "test")
-    ///     → Optional manual seeders executed within the same in-memory context
+    ///       → Domain Aggregate (<see cref="Dock"/>), VOs and relations
+    ///         → SQLite in-memory database
+    ///
+    /// Data setup: <see cref="Utilities.ReinitializeDbForTestsAsync"/>.
     /// </summary>
     public class DockAggregateTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
@@ -336,7 +332,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             Assert.NotNull(reloaded);
             Assert.Contains(reloaded.AllowedVesselTypes, vt => vt.Id.Equals(new Name("Cargo", "Ship")));
         }
-        
+
         [Fact(DisplayName = "[Dock] AddAsync fails if an allowed VesselType does not exist")]
         public async Task AddAsync_Unknown_Allowed_VesselType_Throws()
         {
@@ -361,7 +357,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             Assert.Contains("not found", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
 
-        // Helpers
+        // Helpers (DTO builders)
         private static CreatingDockDto BuildCreatingDockDto(
             string id,
             string nameFirst,
@@ -408,7 +404,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
         {
             var name = new Name(nameFirst, nameLast);
             var location = new Location(terminal, berth);
-            
+
             var allowed = allowedVesselTypeNames.Distinct()
                 .Select(n =>
                     new VesselTypeDto(

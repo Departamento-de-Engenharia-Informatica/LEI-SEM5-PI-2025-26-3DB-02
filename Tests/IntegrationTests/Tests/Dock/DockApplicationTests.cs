@@ -15,22 +15,19 @@ using Xunit;
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
 {
     /// <summary>
-    /// Integration tests for the Dock API endpoints at the **Application level**.
-    /// SUT = Application (black-box).
+    /// Integration tests for Dock HTTP endpoints (Application level).
+    /// SUT = Application (black-box) via HTTP.
     ///
-    /// Layers involved per request:
+    /// Path per request:
     /// HttpClient (TestServer)
     ///   → ASP.NET Routing
-    ///     → DockController (Web/API layer)
-    ///       → DockService (Application layer)
-    ///         → IDockRepository / IVesselTypeRepository / IUnitOfWork (Infrastructure abstraction)
+    ///     → DockController (Web/API)
+    ///       → DockService (Application)
+    ///         → IDockRepository / IVesselTypeRepository / IUnitOfWork (Infra abstraction)
     ///           → APBA_PortManagementDbContext (EF Core)
     ///             → SQLite in-memory (via IntegrationTestsWebApplicationFactory)
     ///
-    /// Data setup:
-    /// Utilities.Initialize/ReinitializeDbForTestsAsync
-    ///   → BootstrapOrchestrator
-    ///     → Registered IDataBootstrappers (profile "dev"/"test")
+    /// Data setup: <see cref="Utilities.ReinitializeDbForTestsAsync"/>.
     /// </summary>
     public class DockApplicationTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
@@ -64,9 +61,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-1"), new Name("Main", "Berth"), 
+                    db.Docks.Add(new Dock(new StringId<Dock>("D-1"), new Name("Main", "Berth"),
                         100, 12, 10, new Location("T1", "B1")));
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-2"), new Name("East", "Quay"),  
+                    db.Docks.Add(new Dock(new StringId<Dock>("D-2"), new Name("East", "Quay"),
                         120, 14, 12, new Location("T2", "B3")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -99,7 +96,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             );
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
+
             var response = await _client.PostAsJsonAsync("/api/dock", dto);
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
@@ -107,7 +104,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             Assert.Equal("D-NEW", json.RootElement.GetProperty("id").GetString());
             Assert.Equal(130, json.RootElement.GetProperty("lengthM").GetInt32());
         }
-        
+
         [Fact(DisplayName = "POST /api/dock → fails when Id already exists")]
         public async Task Post_Fails_When_Id_Duplicate()
         {
@@ -129,7 +126,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 maxDraftM: 12);
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
+
             var resp = await _client.PostAsJsonAsync("/api/dock", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -150,7 +147,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 maxDraftM: 0);
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
+
             var resp = await _client.PostAsJsonAsync("/api/dock", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -172,7 +169,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             };
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
+
             var resp = await _client.PostAsJsonAsync("/api/dock", bad);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -194,7 +191,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             };
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
+
             var resp = await _client.PostAsJsonAsync("/api/dock", bad);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -220,7 +217,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                 maxDraftM: 13);
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
+
             var resp = await _client.PostAsJsonAsync("/api/dock", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -231,7 +228,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
+
             var content = new StringContent("{ bad-json ", System.Text.Encoding.UTF8, "application/json");
             var resp = await _client.PostAsync("/api/dock", content);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
@@ -243,7 +240,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-3"), new Name("North", "Pier"), 
+                    db.Docks.Add(new Dock(new StringId<Dock>("D-3"), new Name("North", "Pier"),
                         90, 10, 9, new Location("T1", "B7")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -283,7 +280,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             );
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
+
             var resp = await _client.PutAsJsonAsync("/api/dock/D-4", updated);
             resp.EnsureSuccessStatusCode();
 
@@ -303,7 +300,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
                         120, 14, 12, new Location("T1", "B3")));
                     await db.SaveChangesAsync(ct);
                 });
-            
+
             var updated = new DockDto(
                 id: "D-5",
                 name: new Name("Move", "Me"),
@@ -318,13 +315,13 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             );
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
+
             var resp = await _client.PutAsJsonAsync("/api/dock/D-5", updated);
             resp.EnsureSuccessStatusCode();
 
             var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
             var loc = json.RootElement.GetProperty("location");
-            
+
             Assert.Equal("T2", loc.GetProperty("terminalName").GetString());
             Assert.Equal("B8", loc.GetProperty("berthCode").GetString());
         }
@@ -335,7 +332,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-DEL"), new Name("To", "Delete"), 
+                    db.Docks.Add(new Dock(new StringId<Dock>("D-DEL"), new Name("To", "Delete"),
                         80, 9, 8, new Location("T2", "B9")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -346,7 +343,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             var body = await response.Content.ReadAsStringAsync();
             Assert.Contains("D-DEL", body);
         }
-        
+
         // Helpers
         private static CreatingDockDto BuildCreatingDockDto(
             string id,
@@ -361,7 +358,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             var name = new Name(nameFirst, nameLast);
             var location = new Location(terminal, berth);
 
-            // Sem unavailability/resources/allowed para o happy-path
             return new CreatingDockDto(
                 id: id,
                 name: name,

@@ -10,6 +10,15 @@ using Xunit;
 
 namespace APBA_PortManagementAPI.Domain.Tests.Docks
 {
+    /// <summary>
+    /// Unit tests for the <see cref="Dock"/> aggregate.
+    /// SUT = Domain aggregate only (no EF).
+    /// Covers:
+    /// - Construction and invariants (dimensions, required params)
+    /// - Updates (name, dimensions, location)
+    /// - Availability + unavailability window consistency
+    /// - Associations: allowed vessel types, resources
+    /// </summary>
     public class DockTests
     {
         [Fact(DisplayName = "Creates a Dock with valid parameters and default Active availability")]
@@ -64,9 +73,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             var newName = new Name("Updated Dock Name");
-
             dock.UpdateName(newName);
-
             Assert.Same(newName, dock.Name);
         }
 
@@ -82,9 +89,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void UpdateDimensions_Valid_Updates()
         {
             var dock = CreateDock();
-
             dock.UpdateDimensions(400, 20, 12);
-
             Assert.Equal(400, dock.LengthM);
             Assert.Equal(20, dock.DepthM);
             Assert.Equal(12, dock.MaxDraftM);
@@ -107,9 +112,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             var newLoc = new Location("Terminal B","West");
-
             dock.UpdateLocation(newLoc);
-
             Assert.Same(newLoc, dock.Location);
         }
 
@@ -144,7 +147,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
                 DateTime.Today, DateTime.Today.AddDays(1), "We need to test the program", UnavailabilityKind.Other);
 
             dock.SetUnavailabilityWindow(window);
-
             Assert.Same(window, dock.UnavailabilityWindow);
         }
 
@@ -165,9 +167,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             var vt = CreateVesselType("Container Ship");
-
             dock.AddAllowedVesselType(vt);
-
             Assert.Single(dock.AllowedVesselTypes);
             Assert.Contains(vt, dock.AllowedVesselTypes);
         }
@@ -179,7 +179,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
             var vt = CreateVesselType("Container Ship");
             dock.AddAllowedVesselType(vt);
             dock.AddAllowedVesselType(vt);
-
             Assert.Single(dock.AllowedVesselTypes);
         }
 
@@ -189,9 +188,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
             var dock = CreateDock();
             var vt = CreateVesselType("Container Ship");
             dock.AddAllowedVesselType(vt);
-
             dock.RemoveAllowedVesselType(vt);
-
             Assert.Empty(dock.AllowedVesselTypes);
         }
 
@@ -200,9 +197,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             var types = new List<VesselType> { CreateVesselType("A"), CreateVesselType("B") };
-
             dock.ReplaceAllowedVesselTypes(types);
-
             Assert.Equal(2, dock.AllowedVesselTypes.Count);
         }
 
@@ -211,7 +206,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             var types = new List<VesselType?> { CreateVesselType("A"), null! };
-
             var ex = Assert.Throws<ArgumentException>(() => dock.ReplaceAllowedVesselTypes(types!));
             Assert.Equal("types", ex.ParamName);
         }
@@ -222,7 +216,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
             var dock = CreateDock();
             var vt = CreateVesselType("Container Ship");
             dock.AddAllowedVesselType(vt);
-
             Assert.True(dock.CanAccommodate(vt));
         }
 
@@ -231,7 +224,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             var vt = CreateVesselType("Bulk Carrier");
-
             Assert.False(dock.CanAccommodate(vt));
         }
 
@@ -242,9 +234,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             var res = CreateResource(name: "Crane 1");
-
             dock.AddResource(res);
-
             Assert.Single(dock.Resources);
             Assert.Contains(res, dock.Resources);
         }
@@ -253,11 +243,9 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void AddResource_Duplicate_NoEffect()
         {
             var dock = CreateDock();
-
             var res = CreateResource(id: "RES-1", name: "Crane 1");
             dock.AddResource(res);
             dock.AddResource(res);
-
             Assert.Single(dock.Resources);
         }
 
@@ -266,10 +254,8 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             var res1 = CreateResource(name: "Crane 1");
-            var res2 = CreateResource(ResourceType.Truck,    name: "Truck 1");
-
+            var res2 = CreateResource(ResourceType.Truck, name: "Truck 1");
             dock.ReplaceResources([res1, res2]);
-
             Assert.Equal(2, dock.Resources.Count);
         }
 
@@ -279,7 +265,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
             var dock = CreateDock();
             var res1 = CreateResource(name: "Crane 1");
             var resList = new List<Resource?> { res1, null! };
-
             var ex = Assert.Throws<ArgumentException>(() => dock.ReplaceResources(resList!));
             Assert.Equal("resources", ex.ParamName);
         }
@@ -288,13 +273,10 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         public void ReplaceResources_Duplicates_Throws()
         {
             var dock = CreateDock();
-            
             var sameId = "RES-X";
             var res1 = CreateResource(id: sameId, name: "Crane 1");
-            var res2 = CreateResource(ResourceType.Truck,    id: sameId, name: "Truck 1");
-
+            var res2 = CreateResource(ResourceType.Truck, id: sameId, name: "Truck 1");
             var list = new List<Resource> { res1, res2 };
-
             var ex = Assert.Throws<ArgumentException>(() => dock.ReplaceResources(list));
             Assert.Equal("resources", ex.ParamName);
         }
@@ -305,9 +287,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
             var dock = CreateDock();
             var res = CreateResource(name: "Crane 1");
             dock.AddResource(res);
-            
             dock.RemoveResource(ResourceType.STS_Crane);
-
             Assert.Empty(dock.Resources);
         }
 
@@ -316,7 +296,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         {
             var dock = CreateDock();
             var str = dock.ToString();
-
             Assert.Contains("Dock", str);
             Assert.Contains(dock.Name.ToString(), str);
             Assert.Contains(dock.Availability.ToString(), str);
@@ -333,7 +312,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.Docks
         private static VesselType CreateVesselType(string name)
             => new(new Name($"{name} Vessel"), $"{name} Description",
                    new VesselDimension(100, 20, 30), new TeuCapacity(2000));
-        
+
         private static Resource CreateResource(
             ResourceType type = ResourceType.STS_Crane,
             string? id = null,

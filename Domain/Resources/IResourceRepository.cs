@@ -7,12 +7,12 @@ namespace APBA_PortManagementAPI.Domain.Resources
     /// <summary>
     /// Repository contract for managing <see cref="Resource"/> aggregates.
     /// Uses <see cref="StringId{T}"/> as strongly-typed identifier.
-    /// Mirrors the same pattern used across the solution (e.g., DockRepository).
+    /// Mirrors the same repository pattern used across the solution (e.g., DockRepository).
     /// </summary>
     public interface IResourceRepository : IRepository<Resource, StringId<Resource>>
     {
         /// <summary>
-        /// Returns all resources (read-only).
+        /// Returns all resources (read-only), including related Qualifications.
         /// </summary>
         new Task<List<Resource>> GetAllAsync();
 

@@ -10,10 +10,9 @@ using Xunit;
 
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
 {
-
     /// <summary>
-    /// Integration tests for the Qualification API endpoints at the **Application level**.
-    /// SUT = Application (black-box).
+    /// Integration tests for the Qualification HTTP API (Application level).
+    /// SUT = Application (black-box) via HTTP.
     ///
     /// Request path:
     /// HttpClient (TestServer)
@@ -24,7 +23,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
     ///           → APBA_PortManagementDbContext (EF Core)
     ///             → SQLite in-memory (via IntegrationTestsWebApplicationFactory)
     ///
-    /// Data setup via Utilities.Initialize/ReinitializeDbForTestsAsync + bootstrap profile "dev".
+    /// Data setup uses Utilities.Initialize/ReinitializeDbForTestsAsync + bootstrap profile "dev".
     /// </summary>
     public class QualificationApplicationTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
@@ -92,7 +91,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
 
-            // "STS Crane Operator" vem do bootstrap dev
             var payload = new { description = "STS Crane Operator" };
 
             var resp = await _client.PostAsJsonAsync("/api/qualification", payload);
@@ -119,7 +117,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
 
-            // Atualizar Q-IMDG para texto único
             var dto = new QualificationDto(id: "Q-IMDG", description: "   IMDG Dangerous Goods Handling (TEST)   ");
 
             var resp = await _client.PutAsJsonAsync("/api/qualification/Q-IMDG", dto);
@@ -137,7 +134,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
 
-            // Tentar pôr Q-REACH-OP com descrição já existente no bootstrap
             var dto = new QualificationDto(id: "Q-REACH-OP", description: "STS Crane Operator");
 
             var resp = await _client.PutAsJsonAsync("/api/qualification/Q-REACH-OP", dto);
@@ -151,18 +147,15 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
 
-            // 1) Criar via API
             var create = await _client.PostAsJsonAsync("/api/qualification",
                 new { description = "Temp Qual For Delete (TEST)" });
             Assert.Equal(HttpStatusCode.Created, create.StatusCode);
             var created = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
             var id = created.RootElement.GetProperty("id").GetString();
 
-            // 2) Remover via API
             var del = await _client.DeleteAsync($"/api/qualification/{id}");
             del.EnsureSuccessStatusCode();
 
-            // 3) Confirmar que já não existe
             var get = await _client.GetAsync($"/api/qualification/{id}");
             Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
         }
@@ -172,7 +165,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev");
 
-            // Q-STS-OP está atribuída a staff no bootstrap de OperationalStaff
             var resp = await _client.DeleteAsync("/api/qualification/Q-STS-OP");
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -201,5 +193,4 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
             Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
         }
     }
-
 }

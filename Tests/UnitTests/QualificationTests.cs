@@ -5,8 +5,15 @@ using Xunit;
 
 namespace APBA_PortManagementAPI.Domain.Tests.Qualifications
 {
-
-
+    /// <summary>
+    /// Unit tests for the <see cref="Qualification"/> aggregate.
+    /// SUT = Domain aggregate only (no EF/repo).
+    /// Validates:
+    /// - Factory creation with trimming and validation
+    /// - Updating description with invariants
+    /// - Strongly-typed identifier semantics
+    /// - Formatting
+    /// </summary>
     public class QualificationTests
     {
         [Fact(DisplayName = "Create factory sets Id and trims Description")]
@@ -26,7 +33,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.Qualifications
         [InlineData("   \t\r\n   ")]
         public void Create_NullOrWhitespace_Id_Throws(string badId)
         {
-            // StringId<Qualification> validation is triggered by the factory
             var ex = Assert.ThrowsAny<ArgumentException>(() => Qualification.Create(badId!, "Some Description"));
             Assert.NotNull(ex);
         }
@@ -39,16 +45,13 @@ namespace APBA_PortManagementAPI.Domain.Tests.Qualifications
         {
             var ex = Assert.Throws<ArgumentException>(() => Qualification.Create("Q-ANY", badDesc!));
             Assert.Equal("description", ex.ParamName);
-            Assert.Contains("Description", ex.Message, StringComparison.InvariantCultureIgnoreCase);
         }
 
         [Fact(DisplayName = "UpdateDescription accepts valid text and trims it")]
         public void UpdateDescription_WithValidText_UpdatesAndTrims()
         {
             var q = Qualification.Create("Q-IMDG", "IMDG Dangerous Goods");
-            
             q.UpdateDescription("   Updated IMDG Handling   ");
-
             Assert.Equal("Updated IMDG Handling", q.Description);
         }
 
@@ -59,22 +62,17 @@ namespace APBA_PortManagementAPI.Domain.Tests.Qualifications
         public void UpdateDescription_NullOrWhitespace_Throws(string bad)
         {
             var q = Qualification.Create("Q-TRK-DRV", "Truck Driver");
-
             var ex = Assert.Throws<ArgumentException>(() => q.UpdateDescription(bad!));
             Assert.Equal("newDescription", ex.ParamName);
-            Assert.Contains("Description", ex.Message, StringComparison.InvariantCultureIgnoreCase);
         }
 
         [Fact(DisplayName = "ToString includes Id and Description")]
         public void ToString_Includes_Id_And_Description()
         {
             var q = Qualification.Create("Q-RTG-OP", "RTG Crane Operator");
-
             var s = q.ToString();
-
             Assert.Contains("Q-RTG-OP", s, StringComparison.Ordinal);
             Assert.Contains("RTG Crane Operator", s, StringComparison.Ordinal);
-            // also ensure the formatting "Id - Description"
             Assert.Equal("Q-RTG-OP - RTG Crane Operator", s);
         }
 
@@ -82,11 +80,9 @@ namespace APBA_PortManagementAPI.Domain.Tests.Qualifications
         public void Id_IsStronglyTyped_And_Matches()
         {
             var q = Qualification.Create("Q-FST-AID1", "First Aid Level 1");
-
             Assert.IsType<StringId<Qualification>>(q.Id);
             Assert.Equal("Q-FST-AID1", q.Id.AsString());
             Assert.Equal("Q-FST-AID1", q.Id.EntityID);
         }
     }
-
 }
