@@ -5,18 +5,23 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.DTO
     public class CreateShippingAgentOrgDto
     {
         public string TaxNumber { get;}
-        public Name Name { get;  }
+        public string MainName { get; }
+        public string AlternativeName { get; }
         public Address Address { get;  }
 
         public CreateShippingAgentOrgDto(
             string taxNumber,
-            Name name,
+            string mainName,
+            string alternativeName,
             Address address
            )
         {
             ArgumentNullException.ThrowIfNull(taxNumber);
+            ArgumentNullException.ThrowIfNull(mainName);
+
             TaxNumber = taxNumber;
-            Name = name;
+            MainName = mainName;
+            AlternativeName = alternativeName;
             Address = address;
            
         }
