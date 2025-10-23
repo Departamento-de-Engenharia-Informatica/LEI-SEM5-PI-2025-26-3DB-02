@@ -3,12 +3,12 @@ using System.Threading.Tasks;
 using APBA_PortManagementAPI;
 using Xunit;
 
-public class SystemIsolationTests 
+public class SystemIntegrationTests 
     : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
 {
     private readonly HttpClient _client;
 
-    public SystemIsolationTests(IntegrationTestsWebApplicationFactory<Program> factory)
+    public SystemIntegrationTests(IntegrationTestsWebApplicationFactory<Program> factory)
     {
         _client = factory
             .WithWebHostBuilder(builder =>

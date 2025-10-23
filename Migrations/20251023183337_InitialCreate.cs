@@ -103,36 +103,6 @@ namespace APBA_PortManagementAPI.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Resources",
-                columns: table => new
-                {
-                    Id = table.Column<string>(type: "varchar(255)", nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Name = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Active = table.Column<bool>(type: "tinyint(1)", nullable: false),
-                    AvailabilityType = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    ResourceType = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Setup_Minutes = table.Column<int>(type: "int", nullable: true),
-                    Setup_Description = table.Column<string>(type: "varchar(250)", maxLength: 250, nullable: true)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Cap_ContainersPerHour = table.Column<float>(type: "float", nullable: true),
-                    Cap_ContainersPerTrip = table.Column<float>(type: "float", nullable: true),
-                    Cap_AvgSpeedKmPerHour = table.Column<float>(type: "float", nullable: true),
-                    Unavail_StartUtc = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    Unavail_EndUtc = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    Unavail_Reason = table.Column<string>(type: "varchar(250)", maxLength: 250, nullable: true)
-                        .Annotation("MySql:CharSet", "utf8mb4")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Resources", x => x.Id);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
-
-            migrationBuilder.CreateTable(
                 name: "ShippingAgentOrgs",
                 columns: table => new
                 {
@@ -263,6 +233,44 @@ namespace APBA_PortManagementAPI.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
+                name: "Resources",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "varchar(255)", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Name = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Active = table.Column<bool>(type: "tinyint(1)", nullable: false),
+                    AvailabilityType = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    ResourceType = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Setup_Minutes = table.Column<int>(type: "int", nullable: true),
+                    Setup_Description = table.Column<string>(type: "varchar(250)", maxLength: 250, nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Cap_ContainersPerHour = table.Column<float>(type: "float", nullable: true),
+                    Cap_ContainersPerTrip = table.Column<float>(type: "float", nullable: true),
+                    Cap_AvgSpeedKmPerHour = table.Column<float>(type: "float", nullable: true),
+                    Unavail_StartUtc = table.Column<DateTime>(type: "datetime(6)", nullable: true),
+                    Unavail_EndUtc = table.Column<DateTime>(type: "datetime(6)", nullable: true),
+                    Unavail_Reason = table.Column<string>(type: "varchar(250)", maxLength: 250, nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    DockId = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Resources", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Resources_Docks_DockId",
+                        column: x => x.DockId,
+                        principalTable: "Docks",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
                 name: "OperationalStaffShifts",
                 columns: table => new
                 {
@@ -339,33 +347,6 @@ namespace APBA_PortManagementAPI.Migrations
                         principalTable: "Qualifications",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
-
-            migrationBuilder.CreateTable(
-                name: "DockResources",
-                columns: table => new
-                {
-                    DockId = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    ResourceId = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_DockResources", x => new { x.DockId, x.ResourceId });
-                    table.ForeignKey(
-                        name: "FK_DockResources_Docks_DockId",
-                        column: x => x.DockId,
-                        principalTable: "Docks",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_DockResources_Resources_ResourceId",
-                        column: x => x.ResourceId,
-                        principalTable: "Resources",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
@@ -536,6 +517,33 @@ namespace APBA_PortManagementAPI.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
+                name: "ResourceQualifications",
+                columns: table => new
+                {
+                    ResourceId = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    QualificationId = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ResourceQualifications", x => new { x.ResourceId, x.QualificationId });
+                    table.ForeignKey(
+                        name: "FK_ResourceQualifications_Qualifications_QualificationId",
+                        column: x => x.QualificationId,
+                        principalTable: "Qualifications",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ResourceQualifications_Resources_ResourceId",
+                        column: x => x.ResourceId,
+                        principalTable: "Resources",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
                 name: "Containers",
                 columns: table => new
                 {
@@ -569,11 +577,6 @@ namespace APBA_PortManagementAPI.Migrations
                 column: "VesselTypeId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_DockResources_ResourceId",
-                table: "DockResources",
-                column: "ResourceId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_OperationalStaffQualifications_QualificationId",
                 table: "OperationalStaffQualifications",
                 column: "QualificationId");
@@ -599,6 +602,11 @@ namespace APBA_PortManagementAPI.Migrations
                 column: "Description");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ResourceQualifications_QualificationId",
+                table: "ResourceQualifications",
+                column: "QualificationId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Resources_Active",
                 table: "Resources",
                 column: "Active");
@@ -607,6 +615,11 @@ namespace APBA_PortManagementAPI.Migrations
                 name: "IX_Resources_AvailabilityType",
                 table: "Resources",
                 column: "AvailabilityType");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Resources_DockId",
+                table: "Resources",
+                column: "DockId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Resources_ResourceType",
@@ -667,9 +680,6 @@ namespace APBA_PortManagementAPI.Migrations
                 name: "DockAllowedVesselTypes");
 
             migrationBuilder.DropTable(
-                name: "DockResources");
-
-            migrationBuilder.DropTable(
                 name: "OperationalStaffQualifications");
 
             migrationBuilder.DropTable(
@@ -677,6 +687,9 @@ namespace APBA_PortManagementAPI.Migrations
 
             migrationBuilder.DropTable(
                 name: "OperationalStaffUnavailability");
+
+            migrationBuilder.DropTable(
+                name: "ResourceQualifications");
 
             migrationBuilder.DropTable(
                 name: "SecurityOfficers");
@@ -697,16 +710,13 @@ namespace APBA_PortManagementAPI.Migrations
                 name: "CargoManifests");
 
             migrationBuilder.DropTable(
-                name: "Resources");
+                name: "OperationalStaffs");
 
             migrationBuilder.DropTable(
                 name: "Qualifications");
 
             migrationBuilder.DropTable(
-                name: "OperationalStaffs");
-
-            migrationBuilder.DropTable(
-                name: "Docks");
+                name: "Resources");
 
             migrationBuilder.DropTable(
                 name: "StorageAreas");
@@ -719,6 +729,9 @@ namespace APBA_PortManagementAPI.Migrations
 
             migrationBuilder.DropTable(
                 name: "VesselVisits");
+
+            migrationBuilder.DropTable(
+                name: "Docks");
         }
     }
 }

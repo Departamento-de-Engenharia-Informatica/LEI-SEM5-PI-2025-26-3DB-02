@@ -16,17 +16,22 @@ using Xunit;
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
 {
     /// <summary>
-    /// Integration tests for the Dock aggregate (no HTTP).
-    /// SUT = Application + Infrastructure + EF Core + Domain (black-box without controllers).
+    /// Integration tests for the Dock API endpoints at the **Application level**.
+    /// SUT = Application (black-box).
     ///
-    /// Stack per test:
-    /// DockService (Application)
-    ///   → IDockRepository / IVesselTypeRepository / IUnitOfWork (Infra)
-    ///     → APBA_PortManagementDbContext (EF Core)
-    ///       → Domain Aggregate (<see cref="Dock"/>), VOs and relations
-    ///         → SQLite in-memory database
+    /// Layers involved per request:
+    /// HttpClient (TestServer)
+    ///   → ASP.NET Routing
+    ///     → DockController (Web/API layer)
+    ///       → DockService (Application layer)
+    ///         → IDockRepository / IVesselTypeRepository / IUnitOfWork (Infrastructure abstraction)
+    ///           → APBA_PortManagementDbContext (EF Core)
+    ///             → SQLite in-memory (via IntegrationTestsWebApplicationFactory)
     ///
-    /// Data setup: <see cref="Utilities.ReinitializeDbForTestsAsync"/>.
+    /// Data setup:
+    /// Utilities.Initialize/ReinitializeDbForTestsAsync
+    ///   → BootstrapOrchestrator
+    ///     → Registered IDataBootstrappers (profile "dev"/"test")
     /// </summary>
     public class DockAggregateTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>

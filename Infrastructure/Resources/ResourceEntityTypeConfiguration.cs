@@ -53,9 +53,9 @@ namespace APBA_PortManagementAPI.Infrastructure.Resources
 
             builder.OwnsOne(r => r.Capacity, cap =>
             {
-                cap.Property(x => x.ContainersPerHour).HasColumnName("Cap_ContainersPerHour");
-                cap.Property(x => x.ContainersPerTrip).HasColumnName("Cap_ContainersPerTrip");
-                cap.Property(x => x.AvgSpeedKmPerHour).HasColumnName("Cap_AvgSpeedKmPerHour");
+                cap.Property(x => x.ContainersPerHour).HasColumnName("Cap_ContainersPerHour").IsRequired();
+                cap.Property(x => x.ContainersPerTrip).HasColumnName("Cap_ContainersPerTrip").IsRequired();
+                cap.Property(x => x.AvgSpeedKmPerHour).HasColumnName("Cap_AvgSpeedKmPerHour").IsRequired();
             });
 
             builder.OwnsOne(r => r.Unavailability, uw =>

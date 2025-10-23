@@ -111,7 +111,27 @@ dotnet ef database update -s APBA_PortManagementAPI -p APBA_PortManagementAPI
 
 ## 5. Running the API
 
-### 5.1. ▶️ Run (normal)
+### 5.1. Automated Scripts (PowerShell)
+
+To simplify starting the API, cleaning build folders, and running bootstrap tasks, you can use PowerShell scripts included in the project root:
+
+- **`run-app.ps1`** – cleans, builds, tests, and runs the API in development mode.
+- **`reset-db.ps1`** – deletes old migrations, `bin`/`obj` folders, recreates EF migrations, drops and updates the database.
+
+### Example: Run the full development environment
+
+```powershell
+# Clean, build, test, bootstrap, and start the API
+./run-app.ps1
+```
+
+### Example: Reset the database (use carefully)
+```powershell
+# Delete migrations, bin/obj folders, recreate EF migrations, drop and update DB
+./reset-db.ps1
+```
+
+### 5.2. ▶️ Run (normal)
 
 ```bash
 dotnet run
@@ -123,7 +143,7 @@ dotnet run
 
     - http://localhost:7096
 
-### 5.2. Run with Bootstrap (seed on demand)
+### 5.3. Run with Bootstrap (seed on demand)
 
 The project includes a Bootstrap Orchestrator that inserts baseline data (vessel types, docks, storage areas, vessel visits) idempotently (only once per profile).
 
@@ -152,7 +172,7 @@ You should see console output like:
 ℹ️  Application will now exit (bootstrap mode).
 ```
 
-### 5.3. Running without the -- separator (alternatives)
+### 5.4. Running without the -- separator (alternatives)
 
 Run the **DLL** directly:
 

@@ -175,6 +175,11 @@ namespace APBA_PortManagementAPI.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("varchar(30)");
 
+                    b.Property<string>("DockId")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("DockId");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -192,9 +197,30 @@ namespace APBA_PortManagementAPI.Migrations
 
                     b.HasIndex("AvailabilityType");
 
+                    b.HasIndex("DockId");
+
                     b.HasIndex("ResourceType");
 
                     b.ToTable("Resources", (string)null);
+                });
+
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.Resources.ResourceQualification", b =>
+                {
+                    b.Property<string>("ResourceId")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("ResourceId");
+
+                    b.Property<string>("QualificationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("QualificationId");
+
+                    b.HasKey("ResourceId", "QualificationId");
+
+                    b.HasIndex("QualificationId");
+
+                    b.ToTable("ResourceQualifications", (string)null);
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", b =>
@@ -370,25 +396,6 @@ namespace APBA_PortManagementAPI.Migrations
                     b.HasIndex("VesselTypeId");
 
                     b.ToTable("DockAllowedVesselTypes", (string)null);
-                });
-
-            modelBuilder.Entity("DockResources", b =>
-                {
-                    b.Property<string>("DockId")
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("DockId");
-
-                    b.Property<string>("ResourceId")
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("ResourceId");
-
-                    b.HasKey("DockId", "ResourceId");
-
-                    b.HasIndex("ResourceId");
-
-                    b.ToTable("DockResources", (string)null);
                 });
 
             modelBuilder.Entity("OperationalStaffQualifications", b =>
@@ -721,20 +728,26 @@ namespace APBA_PortManagementAPI.Migrations
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.Resources.Resource", b =>
                 {
+                    b.HasOne("APBA_PortManagementAPI.Domain.Docks.Dock", "Dock")
+                        .WithMany("Resources")
+                        .HasForeignKey("DockId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Resources_Docks_DockId");
+
                     b.OwnsOne("APBA_PortManagementAPI.Domain.Resources.OperationalCapacity", "Capacity", b1 =>
                         {
                             b1.Property<string>("ResourceId")
                                 .HasColumnType("varchar(255)");
 
-                            b1.Property<float?>("AvgSpeedKmPerHour")
+                            b1.Property<float>("AvgSpeedKmPerHour")
                                 .HasColumnType("float")
                                 .HasColumnName("Cap_AvgSpeedKmPerHour");
 
-                            b1.Property<float?>("ContainersPerHour")
+                            b1.Property<float>("ContainersPerHour")
                                 .HasColumnType("float")
                                 .HasColumnName("Cap_ContainersPerHour");
 
-                            b1.Property<float?>("ContainersPerTrip")
+                            b1.Property<float>("ContainersPerTrip")
                                 .HasColumnType("float")
                                 .HasColumnName("Cap_ContainersPerTrip");
 
@@ -795,12 +808,32 @@ namespace APBA_PortManagementAPI.Migrations
                                 .HasForeignKey("ResourceId");
                         });
 
-                    b.Navigation("Capacity")
-                        .IsRequired();
+                    b.Navigation("Capacity");
+
+                    b.Navigation("Dock");
 
                     b.Navigation("Setup");
 
                     b.Navigation("Unavailability");
+                });
+
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.Resources.ResourceQualification", b =>
+                {
+                    b.HasOne("APBA_PortManagementAPI.Domain.Qualifications.Qualification", "Qualification")
+                        .WithMany()
+                        .HasForeignKey("QualificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("APBA_PortManagementAPI.Domain.Resources.Resource", "Resource")
+                        .WithMany()
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Qualification");
+
+                    b.Navigation("Resource");
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot.ShippingAgentOrg", b =>
@@ -1142,21 +1175,6 @@ namespace APBA_PortManagementAPI.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("DockResources", b =>
-                {
-                    b.HasOne("APBA_PortManagementAPI.Domain.Docks.Dock", null)
-                        .WithMany()
-                        .HasForeignKey("DockId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("APBA_PortManagementAPI.Domain.Resources.Resource", null)
-                        .WithMany()
-                        .HasForeignKey("ResourceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("OperationalStaffQualifications", b =>
                 {
                     b.HasOne("APBA_PortManagementAPI.Domain.Qualifications.Qualification", null)
@@ -1185,6 +1203,11 @@ namespace APBA_PortManagementAPI.Migrations
                         .HasForeignKey("StorageAreaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.Docks.Dock", b =>
+                {
+                    b.Navigation("Resources");
                 });
 
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.VesselVisits.VesselVisit", b =>
