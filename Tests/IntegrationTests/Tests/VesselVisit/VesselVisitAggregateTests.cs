@@ -18,21 +18,14 @@ using Xunit;
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
 {
     /// <summary>
-    /// Integration tests for the VesselVisit aggregate at the **Aggregate level**.
-    /// SUT = Aggregate (black-box).
-    /// 
-    /// Layers involved per test:
-    /// VesselVisitService (Application)
-    ///   → IVesselVisitRepository / IDockRepository / IUnitOfWork (Infra)
-    ///     → APBA_PortManagementDbContext (EF Core / SQLite in-memory)
-    ///       → Domain (VesselVisit + VOs + Manifests/Crew)
-    ///         → SQLite in-memory DB (via IntegrationTestsWebApplicationFactory)
-    /// 
-    /// Data setup:
-    /// Utilities.Initialize/ReinitializeDbForTestsAsync
-    ///   → BootstrapOrchestrator
-    ///     → Registered IDataBootstrappers for the selected profile (e.g., "dev"/"test")
-    ///     → Optional manual seeders executed within the same in-memory context
+    /// Lean integration tests for the <see cref="VesselVisit"/> aggregate.
+    /// SUT = Application service + repositories + EF Core (in-memory) + Domain (no HTTP layer).
+    ///
+    /// Notes:
+    /// - These tests intentionally avoid any generic "update" endpoint (there isn't one in the app/service).
+    ///   They focus on create/submit/delete and business rules that existed beforehand.
+    /// - Container IDs use valid ISO 6346 codes to ensure failures come from business rules
+    ///   (e.g., duplication) rather than format/check-digit validation.
     /// </summary>
     public class VesselVisitAggregateTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
@@ -178,6 +171,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             using var scope = _factory.Services.CreateScope();
             var app = scope.ServiceProvider.GetRequiredService<VesselVisitService>();
 
+            // Use a valid ISO 6346 code so this fails due to duplication, not format/check-digit.
             var manifest = Manifest("M-CTN", containers: [Container("MAEU7654320"), Container("MAEU7654320")]);
 
             var dto = BuildCreatingVisit(
@@ -249,7 +243,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             );
             var created = await app.AddAsync(dto1);
             Assert.Equal("VV-UNIQ", created.Id);
-            
+
             var dto2 = BuildDto(
                 id: "VV-UNIQ",
                 dockId: "D-UNI",
@@ -261,6 +255,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             Assert.Contains("already exists", ex.Message, StringComparison.OrdinalIgnoreCase);
             return;
 
+            // Local helper used only inside this test to keep intent clear.
             CreatingVesselVisitDto BuildDto(string id, string dockId, DateTime eta, DateTime etd)
             {
                 var manifests = new List<CargoManifestDto>
@@ -272,7 +267,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                         containers: []
                     )
                 };
-                
+
                 return new CreatingVesselVisitDto(
                     id: id,
                     assignedDockId: dockId,
@@ -341,8 +336,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
 
         // ---------- Helpers ----------
 
-        private async Task<(VesselVisitService app, IVesselVisitRepository repo)> SeedVisitAsync(string id,
-            string dockId)
+        private async Task<(VesselVisitService app, IVesselVisitRepository repo)> SeedVisitAsync(
+            string id, string dockId)
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
