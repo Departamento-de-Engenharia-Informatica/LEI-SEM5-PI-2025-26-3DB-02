@@ -1,22 +1,22 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Metadata; // ⬅ necessário para FindSkipNavigation / SetField
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Domain.Resources;
 
 namespace APBA_PortManagementAPI.Infrastructure.Docks
 {
     /// <summary>
-    /// EF Core configuration for the <see cref="Dock"/> aggregate.
-    /// Configura propriedades escalares, VOs agregados e a relação 1:N para Resources via shadow FK.
+    /// Entity Framework Core configuration for the <see cref="Dock"/> entity.
     /// </summary>
     internal class DockEntityTypeConfiguration : IEntityTypeConfiguration<Dock>
     {
         public void Configure(EntityTypeBuilder<Dock> builder)
         {
-            // ---------- PK ----------
+            // -------- Primary Key --------
             builder.HasKey(d => d.Id);
 
             builder.Property(d => d.Id)
@@ -24,7 +24,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                                   s  => new StringId<Dock>(s))
                    .ValueGeneratedNever();
 
-            // ---------- Scalars ----------
+            // -------- Scalars --------
             builder.Property(d => d.LengthM).IsRequired();
             builder.Property(d => d.DepthM).IsRequired();
             builder.Property(d => d.MaxDraftM).IsRequired();
@@ -33,7 +33,7 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                    .HasConversion<string>()
                    .IsRequired();
 
-            // ---------- VO: Name ----------
+            // -------- VO: Name --------
             builder.Property(d => d.Name)
                    .HasConversion(n => n.AsString(),
                                   s => new Name(s))
@@ -41,14 +41,14 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
                    .HasMaxLength(200)
                    .IsRequired();
 
-            // ---------- Owned VO: Location ----------
+            // -------- Owned VO: Location --------
             builder.OwnsOne(d => d.Location, loc =>
             {
                 loc.Property(l => l.TerminalName).HasColumnName("Terminal").HasMaxLength(100).IsRequired();
                 loc.Property(l => l.BerthCode).   HasColumnName("Berth").   HasMaxLength(100).IsRequired();
             });
 
-            // ---------- Owned VO: UnavailabilityWindow ----------
+            // -------- Owned VO: UnavailabilityWindow --------
             builder.OwnsOne(d => d.UnavailabilityWindow, uw =>
             {
                 uw.Property(u => u.Start). HasColumnName("Unavail_StartUtc");
@@ -59,23 +59,51 @@ namespace APBA_PortManagementAPI.Infrastructure.Docks
 
             builder.ToTable("Docks");
 
-            // =====================================================================
-            // 1:N Dock -> Resources
-            // - Resource usa shadow FK "DockId" (StringId<Dock>) mapeado na config de Resource.
-            // - Sem navegação em Resource (WithOne()).
-            // =====================================================================
-            builder.HasMany(d => d.Resources)
-                   .WithOne()
-                   .HasForeignKey("DockId")
-                   .OnDelete(DeleteBehavior.Restrict)
-                   .HasConstraintName("FK_Resources_Docks_DockId");
+            // -------- Many-to-many: Dock <-> Resource --------
+            builder
+                .HasMany(d => d.Resources)
+                .WithMany()
+                .UsingEntity<Dictionary<string, object>>(
+                    "DockResources",
+                    right => right
+                        .HasOne<Resource>()
+                        .WithMany()
+                        .HasForeignKey("ResourceId")
+                        .HasPrincipalKey(r => r.Id)
+                        .OnDelete(DeleteBehavior.Cascade),
+                    left => left
+                        .HasOne<Dock>()
+                        .WithMany()
+                        .HasForeignKey("DockId")
+                        .HasPrincipalKey(d => d.Id)
+                        .OnDelete(DeleteBehavior.Cascade),
+                    j =>
+                    {
+                        j.ToTable("DockResources");
 
-            // Backing field + field access para a coleção
-            var nav = builder.Metadata.FindNavigation(nameof(Dock.Resources));
-            nav?.SetField("_resources");
-            nav?.SetPropertyAccessMode(PropertyAccessMode.Field);
+                        j.Property<StringId<Dock>>("DockId")
+                         .HasConversion(id => id.AsString(), s => new StringId<Dock>(s))
+                         .HasColumnName("DockId")
+                         .HasMaxLength(100)
+                         .IsRequired();
 
-            // ---------- M:N Dock <-> VesselType ----------
+                        j.Property<StringId<Resource>>("ResourceId")
+                         .HasConversion(id => id.AsString(), s => new StringId<Resource>(s))
+                         .HasColumnName("ResourceId")
+                         .HasMaxLength(100)
+                         .IsRequired();
+
+                        j.HasKey("DockId", "ResourceId");
+                    });
+            
+            var skipNav = builder.Metadata.FindSkipNavigation(nameof(Dock.Resources));
+            if (skipNav != null)
+            {
+                skipNav.SetField("_resources");
+                skipNav.SetPropertyAccessMode(PropertyAccessMode.Field);
+            }
+
+            // -------- Many-to-many: Dock <-> VesselType --------
             builder
                 .HasMany(d => d.AllowedVesselTypes)
                 .WithMany()
