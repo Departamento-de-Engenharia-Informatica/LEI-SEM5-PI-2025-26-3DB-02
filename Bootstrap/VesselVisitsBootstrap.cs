@@ -22,7 +22,7 @@ namespace APBA_PortManagementAPI.Bootstrap;
 public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
 {
     /// <inheritdoc />
-    public string Name => "v1.4_VesselVisitsBootstrap";
+    public string Name => "v1.5_VesselVisitsBootstrap";
 
     /// <inheritdoc />
     public string Profile => "dev";
@@ -41,7 +41,9 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
         DateTime EtaUtc,
         DateTime EtdUtc,
         CrewInformation Crew,
-        List<CargoManifest> Manifests
+        List<CargoManifest> Manifests,
+        Imo VesselImo,
+        string RepresentativeId    
     );
 
     /// <summary>
@@ -61,6 +63,13 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
         
         if (docks.Count == 0) return;
 
+        // Obter IMOs dos vessels criados no VesselBootstrap
+        // (se não existirem, criamos visitas na mesma – a entidade aceita qualquer Imo válido)
+        var knownImos = await db.Vessels.Select(v => v.Id).ToListAsync(ct);
+        // Fallbacks seguros caso a tabela esteja vazia:
+        var imoFeeder  = knownImos.FirstOrDefault(i => i.Number == 9876543) ?? new Imo(9876543);
+        var imoPanamax = knownImos.FirstOrDefault(i => i.Number == 7654329) ?? new Imo(7654329);
+        
         var now = DateTime.UtcNow;
 
         var specs = new List<VisitSpec>
@@ -77,7 +86,9 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
                     Manifest("M-FDR-001", "General beverages", CargoType.General,
                         ("MSCU1234566", "Coca Cola", 10, 20, 30),
                         ("MAEU7654320", "Mineral Water", 11, 22, 31))
-                ]
+                ],
+                VesselImo: imoFeeder,
+                RepresentativeId: "900000001"
             ),
 
             // 2) Panamax visit @ Dock-PMX-1 with reefer cargo
@@ -92,7 +103,9 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
                     Manifest("M-PMX-REF-001", "Frozen seafood (reefer)", CargoType.Reefer,
                         ("TGHU0001112", "Shrimp", 15, 25, 35),
                         ("TGHU0001128", "Tuna", 16, 26, 36))
-                ]
+                ],
+                VesselImo: imoPanamax,               
+                RepresentativeId: "900000002"
             ),
 
             // 3) Panamax visit @ Dock-PMX-1 with dangerous cargo (requires security officers)
@@ -106,7 +119,9 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
                 [
                     Manifest("M-PMX-DNG-001", "IMDG class flammables", CargoType.Dangerous,
                         ("FIRE0000004", "Class 3 liquids", 20, 30, 40))
-                ]
+                ],
+                VesselImo: imoPanamax,
+                RepresentativeId: "900000003"
             )
         };
 
@@ -138,6 +153,8 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
                 eta: s.EtaUtc,
                 etd: s.EtdUtc,
                 assignedDock: new StringId<Dock>(s.DockId),
+                representative: new CitizenId(s.RepresentativeId),
+                vesselId: s.VesselImo,
                 crewInfo: crew,                    
                 cargoManifests: s.Manifests
             );

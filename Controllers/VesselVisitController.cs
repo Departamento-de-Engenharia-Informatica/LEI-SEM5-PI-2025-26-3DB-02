@@ -1,5 +1,7 @@
 using APBA_PortManagementAPI.Domain.Authentication;
+using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
 using Microsoft.AspNetCore.Authorization;
@@ -235,5 +237,41 @@ namespace APBA_PortManagementAPI.Controllers
                 return Conflict(ex.Message);
             }
         }
+        
+
+        /// <summary>
+        /// GET: api/VesselVisit  
+        /// Lists Vessel Visit Notifications submitted by the caller (and their organization)
+        /// with optional filters by vessel, status, representative, ETA/ETD, and pagination.
+        /// </summary>
+        /// <param name="q">Query parameters (callerRepId, vesselImo, status, representativeId, ETA/ETD range, pagination).</param>
+        /// <returns>List of Vessel Visit DTOs matching the filters.</returns>
+        [HttpGet("search")]
+        [ProducesResponseType(typeof(List<VesselVisitDto>), 200)]
+        public async Task<ActionResult<List<VesselVisitDto>>> Get([FromQuery] SearchingVesselVisitDto q)
+        {
+            if (string.IsNullOrWhiteSpace(q.CallerRepId))
+                return BadRequest("callerRepId is required.");
+
+            // clamp de paginação
+            var page = q.Page <= 0 ? 1 : q.Page;
+            var pageSize = q.PageSize <= 0 ? 50 : Math.Min(q.PageSize, 200);
+
+            var result = await _service.SearchAsync(
+                callerRepId: new CitizenId(q.CallerRepId),
+                vesselImo: q.VesselImo,
+                status: q.Status,
+                representativeId: q.RepresentativeId,
+                fromEtaUtc: q.FromEtaUtc,
+                toEtaUtc: q.ToEtaUtc,
+                fromEtdUtc: q.FromEtdUtc,
+                toEtdUtc: q.ToEtdUtc,
+                page: page,
+                pageSize: pageSize
+            );
+
+            return Ok(result);
+        }
+        
     }
 }

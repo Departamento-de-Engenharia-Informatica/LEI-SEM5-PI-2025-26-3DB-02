@@ -2,6 +2,8 @@ using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Domain.Vessels;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits
 {
@@ -41,6 +43,16 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// The dock assigned to this visit.
         /// </summary>
         public StringId<Dock> AssignedDock { get; private set; }
+        
+        /// <summary>
+        /// The Id of the Shipping Agent Representative which submits this Vessel Visit
+        /// </summary>
+        public CitizenId Representative { get; private set; }
+        
+        /// <summary>
+        /// Vessel associated with this visit
+        /// </summary>
+        public Imo VesselId { get; private set; }
 
         /// <summary>
         /// Crew information associated with this visit.
@@ -59,6 +71,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <param name="eta">Estimated Time of Arrival.</param>
         /// <param name="etd">Estimated Time of Departure.</param>
         /// <param name="assignedDock">Dock assigned to this visit.</param>
+        /// <param name="representative">Representative assigned to this visit</param>
+        /// <param name="vesselId">Vessel associated with this visit</param>
         /// <param name="crewInfo">Optional crew information.</param>
         /// <param name="cargoManifests">Optional cargo manifests list.</param>
         /// <exception cref="ArgumentException">Thrown if ETD is earlier than ETA.</exception>
@@ -67,12 +81,16 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             DateTime eta,
             DateTime etd,
             StringId<Dock> assignedDock,
+            CitizenId representative,
+            Imo vesselId,
             CrewInformation? crewInfo = null,
             List<CargoManifest>? cargoManifests = null)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
             SetSchedule(eta, etd);
             AssignedDock    = assignedDock ?? throw new ArgumentNullException(nameof(assignedDock));
+            Representative = representative ?? throw new ArgumentNullException(nameof(representative));
+            VesselId = vesselId ?? throw new ArgumentNullException(nameof(vesselId));
             CrewInformation = crewInfo;
             CargoManifests  = cargoManifests ?? new List<CargoManifest>();
             Status          = Status.InProgress;
@@ -279,7 +297,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         {
             var crewCount = CrewInformation?.CrewMembers.Count ?? 0;
             return $"{Id.AsString()} [{Status}] ETA {ETA:yyyy-MM-dd HH:mm} ETD {ETD:yyyy-MM-dd HH:mm} " +
-                   $"Dock={(AssignedDock?.AsString() ?? "-")} Manifests={CargoManifests.Count} Crew={crewCount}";
+                   $"Dock={(AssignedDock?.AsString() ?? "-")} VesselId={VesselId.AsString()} " + 
+                   $"Manifests={CargoManifests.Count} Crew={crewCount}";
         }
         
         /// <summary>

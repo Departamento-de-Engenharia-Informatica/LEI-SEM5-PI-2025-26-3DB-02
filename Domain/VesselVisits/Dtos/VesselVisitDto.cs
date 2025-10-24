@@ -2,6 +2,7 @@ using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
 {
@@ -24,6 +25,16 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
 
         /// <summary>Assigned dock ID (when Approved); null otherwise.</summary>
         public StringId<Dock> AssignedDockId { get; set; }
+        
+        /// <summary>
+        /// The Id of the Shipping Agent Representative which submits this Vessel Vis
+        /// </summary>
+        public string  RepresentativeId { get; set; }
+        
+        /// <summary>
+        /// Vessel assigned
+        /// </summary>
+        public string VesselId { get; set; }
 
         /// <summary>Justification text when Rejected; otherwise null.</summary>
         public string? Justification { get; set; }
@@ -42,7 +53,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         /// <param name="etdUtc"></param>
         /// <param name="status"></param>
         /// <param name="assignedDockId"></param>
-        /// <param name="specialRequirements"></param>
+        /// <param name="representativeId"></param>
+        /// <param name="vesselId"></param>
         /// <param name="justification"></param>
         /// <param name="crewInfo"></param>
         /// <param name="manifests"></param>
@@ -52,6 +64,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
             DateTime etdUtc,
             Status status,
             StringId<Dock> assignedDockId,
+            string representativeId,
+            string vesselId,
             string? justification = null,
             CrewInformationDto? crewInfo = null,
             List<CargoManifestDto>? manifests = null)
@@ -61,6 +75,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
             Etd = etdUtc;
             Status = status;
             AssignedDockId = assignedDockId;
+            RepresentativeId = representativeId;
+            VesselId = vesselId;
             Justification = justification;
             CrewInfo = crewInfo;
             Manifests = manifests ?? new();

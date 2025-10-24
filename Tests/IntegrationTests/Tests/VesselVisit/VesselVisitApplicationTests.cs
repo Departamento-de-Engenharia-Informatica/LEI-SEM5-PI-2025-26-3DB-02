@@ -437,6 +437,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 assignedDockId: "D-UPD",
                 etaUtc: DateTime.UtcNow.AddHours(2),
                 etdUtc: DateTime.UtcNow.AddHours(10),
+                representativeId: "900000001",
                 manifests: [ new CargoManifestDto("M-1", "manifest", CargoType.General, []) ],
                 crewInfo: null
             );
@@ -481,6 +482,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 assignedDockId: "D-LOCK",
                 etaUtc: DateTime.UtcNow.AddHours(1),
                 etdUtc: DateTime.UtcNow.AddHours(6),
+                representativeId: "900000001",
                 manifests: [ new CargoManifestDto("M-1","m",CargoType.General,[]) ],
                 crewInfo: null
             );
@@ -518,6 +520,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                 assignedDockId: "D-UPD-BAD",
                 etaUtc: eta0,
                 etdUtc: etd0,
+                representativeId: "900000001",
                 manifests: [ new CargoManifestDto("M-1","m",CargoType.General,[]) ],
                 crewInfo: null
             );
@@ -562,10 +565,12 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             DateTime eta,
             DateTime etd,
             List<CargoManifestDto> manifests,
-            CrewInformationDto? crew)
+            CrewInformationDto? crew,
+            string representativeId = "900000001")
             => new(
                 id: id,
                 assignedDockId: dockId,
+                representativeId: representativeId,
                 etaUtc: eta,
                 etdUtc: etd,
                 manifests: manifests,

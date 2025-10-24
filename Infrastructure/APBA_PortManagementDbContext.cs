@@ -26,7 +26,7 @@ namespace APBA_PortManagementAPI.Infrastructure
 
         /// <summary>Vessel type catalog.</summary>
         public DbSet<VesselType> VesselTypes { get; set; } = null!;
-
+        
         /// <summary>Shipping Agent organizations (owners/operators).</summary>
         public DbSet<ShippingAgentOrg> ShippingAgentOrgs { get; set; } = null!;
 

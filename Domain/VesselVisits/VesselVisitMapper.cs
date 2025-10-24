@@ -24,6 +24,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 v.ETD,
                 v.Status,
                 v.AssignedDock,
+                v.Representative.AsString(),
+                v.VesselId.AsString(),
                 v.Justification,
                 v.CrewInformation?.ToDto(),
                 v.CargoManifests.Select(m => m.ToDto()).ToList()
@@ -40,7 +42,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Creates a VesselVisit from a CreatingVesselVisitDto.
         /// </summary>
-        public static VesselVisit FromCreatingDto(this CreatingVesselVisitDto dto)
+        public static VesselVisit FromCreatingDto(this CreatingVesselVisitDto dto, Imo vesselImo)
         {
             ArgumentNullException.ThrowIfNull(dto);
 
@@ -80,11 +82,15 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
 
             var assignedDock = new StringId<Dock>(dto.AssignedDockId);
 
+            var assignedRepresentative = new CitizenId(dto.RepresentativeId);
+            
             return new VesselVisit(
                 new StringId<VesselVisit>(dto.Id),
                 dto.EtaUtc,
                 dto.EtdUtc,
                 assignedDock,
+                assignedRepresentative,
+                vesselImo,
                 crewInfo,
                 manifests
             );

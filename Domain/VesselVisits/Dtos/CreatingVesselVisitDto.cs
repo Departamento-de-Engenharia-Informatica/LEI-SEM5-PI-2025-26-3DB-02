@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.CargoManifests;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
 {
@@ -18,6 +19,9 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
 
         /// <summary>Assigned dock ID (when Approved); null otherwise.</summary>
         public string AssignedDockId { get; set; }
+        
+        /// <summary>The Id of the Shipping Agent Representative which submits this Vessel Visit.</summary>
+        public string RepresentativeId { get; set; } 
 
         /// <summary>Optional initial crew summary.</summary>
         public CrewInformationDto? CrewInfo { get; set; }
@@ -32,6 +36,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         /// <param name="etaUtc"></param>
         /// <param name="etdUtc"></param>
         /// <param name="assignedDockId"></param>
+        /// <param name="representativeId"></param>
         /// <param name="crewInfo"></param>
         /// <param name="manifests"></param>
         /// <exception cref="ArgumentNullException"></exception>
@@ -40,6 +45,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
             DateTime etaUtc,
             DateTime etdUtc,
             string assignedDockId,
+            string representativeId,
             CrewInformationDto? crewInfo = null,
             List<CargoManifestDto>? manifests = null)
         {
@@ -48,6 +54,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
             EtaUtc = etaUtc;
             EtdUtc = etdUtc;
             AssignedDockId = assignedDockId;
+            RepresentativeId = representativeId;
             CrewInfo = crewInfo;
             Manifests = manifests;
         }

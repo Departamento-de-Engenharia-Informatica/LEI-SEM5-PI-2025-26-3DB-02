@@ -1,3 +1,5 @@
+using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;
@@ -117,5 +119,8 @@ namespace APBA_PortManagementAPI.Infrastructure.Vessels
                 .AsNoTracking()
                 .ToListAsync();
         }
+        
+        public async Task<Vessel?> GetByOrganizationIdAsync(TaxNumber orgId)
+            => await _context.Vessels.FirstOrDefaultAsync(v => v.Owner.Id == orgId);
     }
 }

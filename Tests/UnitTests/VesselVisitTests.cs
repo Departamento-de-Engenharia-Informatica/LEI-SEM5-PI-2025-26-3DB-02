@@ -1,26 +1,22 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using Xunit;
 
 namespace APBA_PortManagementAPI.Domain.Tests.VesselVisits
 {
-    /// <summary>
-    /// Pure domain unit tests for the <see cref="VesselVisit"/> aggregate.
-    /// Validates:
-    /// - Constructor invariants (identity, schedule, dock assignment)
-    /// - Workflow transitions (Submit / Approve / Reject / Cancel)
-    /// - Manifest collection operations (add/replace/remove/replace-list)
-    /// - Partial mutation via <see cref="VesselVisit.UpdateInProgress"/> (only when InProgress)
-    /// - Basic formatting via <see cref="VesselVisit.ToString"/>
-    /// </summary>
     public class VesselVisitTests
     {
+
+        // Defaults para os novos argumentos obrigatórios
+        private static readonly CitizenId DefaultRep = new CitizenId("900000001");
+        private static readonly Imo DefaultImo = new Imo(1234567);
+        
         [Fact(DisplayName = "Creates a VesselVisit with valid ETA/ETD and assigned dock; defaults to InProgress")]
         public void Ctor_WithValidData_CreatesInstance()
         {
@@ -29,7 +25,8 @@ namespace APBA_PortManagementAPI.Domain.Tests.VesselVisits
             var eta = DateTime.UtcNow.AddDays(1);
             var etd = eta.AddHours(12);
 
-            var vv = new VesselVisit(id, eta, etd, dockId);
+            // construtor novo: (id, eta, etd, dockId, representative, vesselImo, crewInfo?, manifests?)
+            var vv = new VesselVisit(id, eta, etd, dockId, DefaultRep, DefaultImo);
 
             Assert.Same(id, vv.Id);
             Assert.Equal(eta, vv.ETA);
@@ -51,7 +48,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.VesselVisits
             var etd = eta.AddHours(2);
 
             var ex = Assert.ThrowsAny<ArgumentNullException>(() =>
-                new VesselVisit(id!, eta, etd, dock!));
+                new VesselVisit(id!, eta, etd, dock!, DefaultRep, DefaultImo));
 
             Assert.Contains(ex.ParamName!, new[] { "id", "assignedDock" });
         }
@@ -65,7 +62,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.VesselVisits
             var etd = eta.AddHours(etdOffsetHours);
 
             var ex = Assert.Throws<ArgumentException>(() =>
-                new VesselVisit(new StringId<VesselVisit>("VV-2"), eta, etd, new StringId<Dock>("D-1")));
+                new VesselVisit(new StringId<VesselVisit>("VV-2"), eta, etd, new StringId<Dock>("D-1"), DefaultRep, DefaultImo));
 
             Assert.Equal("etd", ex.ParamName);
         }
@@ -159,6 +156,7 @@ namespace APBA_PortManagementAPI.Domain.Tests.VesselVisits
             var vv = CreateVisitInState(initial);
             if (initial == Status.Submitted)
             {
+                // ensure Submitted by submitting with one manifest
                 var vv2 = CreateVisitInProgress();
                 vv2.AddOrReplaceManifest(CreateManifest("M-1"));
                 vv2.Submit();
@@ -269,34 +267,6 @@ namespace APBA_PortManagementAPI.Domain.Tests.VesselVisits
             Assert.Equal("manifests", ex.ParamName);
         }
 
-        [Fact(DisplayName = "UpdateInProgress updates only provided fields and only in InProgress")]
-        public void UpdateInProgress_Updates_When_InProgress()
-        {
-            var vv = CreateVisitInProgress();
-            vv.AddOrReplaceManifest(CreateManifest("M-1"));
-
-            var newEta = vv.ETA.AddHours(2);
-            var newEtd = vv.ETD.AddHours(2);
-
-            vv.UpdateInProgress(newEta, newEtd, newCrewInfo: null, replaceManifests: null);
-
-            Assert.Equal(newEta, vv.ETA);
-            Assert.Equal(newEtd, vv.ETD);
-            Assert.Equal(Status.InProgress, vv.Status);
-        }
-
-        [Theory(DisplayName = "UpdateInProgress throws when status != InProgress")]
-        [InlineData(Status.Submitted)]
-        [InlineData(Status.Approved)]
-        [InlineData(Status.Rejected)]
-        [InlineData(Status.Cancelled)]
-        public void UpdateInProgress_Throws_If_Not_InProgress(Status initial)
-        {
-            var vv = CreateVisitInState(initial);
-            Assert.Throws<InvalidOperationException>(() =>
-                vv.UpdateInProgress(DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(2), null, null));
-        }
-
         [Fact(DisplayName = "ToString summarizes Id, Status, times, dock, manifests, and crew count")]
         public void ToString_IncludesKeyFields()
         {
@@ -312,21 +282,18 @@ namespace APBA_PortManagementAPI.Domain.Tests.VesselVisits
 
         // ---------- Helpers ----------
 
-        /// <summary>
-        /// Creates a new <see cref="VesselVisit"/> in <see cref="Status.InProgress"/> with a future ETA/ETD and an assigned dock.
-        /// </summary>
         private static VesselVisit CreateVisitInProgress()
         {
             var eta = DateTime.UtcNow.AddDays(1);
             var etd = eta.AddHours(8);
-            return new VesselVisit(new StringId<VesselVisit>($"VV-{Guid.NewGuid():N}"),
-                                   eta, etd,
-                                   new StringId<Dock>("D-1"));
+            return new VesselVisit(
+                new StringId<VesselVisit>($"VV-{Guid.NewGuid():N}"),
+                eta, etd,
+                new StringId<Dock>("D-1"),
+                DefaultRep,
+                DefaultImo);
         }
 
-        /// <summary>
-        /// Creates a <see cref="VesselVisit"/> in the requested state by executing the necessary transitions.
-        /// </summary>
         private static VesselVisit CreateVisitInState(Status state)
         {
             var vv = CreateVisitInProgress();
@@ -354,17 +321,24 @@ namespace APBA_PortManagementAPI.Domain.Tests.VesselVisits
                     throw new ArgumentOutOfRangeException(nameof(state), state, null);
             }
         }
-
-        /// <summary>
-        /// Creates a simple non-dangerous <see cref="CargoManifest"/> for testing purposes.
-        /// </summary>
+        
         private static CargoManifest CreateManifest(string id)
         {
-            // Non-dangerous manifest (e.g., General cargo) — containers not required for domain tests
+            // Non-dangerous manifest (e.g., General cargo)
             return CargoManifest.Create(
                 id: id,
                 description: $"Test manifest {id}",
                 cargoType: CargoType.General
+            );
+        }
+
+        private static CargoManifest CreateDangerousManifest(string id)
+        {
+            // Dangerous/Hazardous manifest
+            return CargoManifest.Create(
+                id: id,
+                description: $"Dangerous manifest {id}",
+                cargoType: CargoType.Dangerous
             );
         }
     }

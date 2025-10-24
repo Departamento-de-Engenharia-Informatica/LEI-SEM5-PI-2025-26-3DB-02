@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 
 namespace APBA_PortManagementAPI.Domain.VesselVisits
 {
@@ -60,9 +60,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </returns>
         new Task<VesselVisit> AddAsync(VesselVisit vesselVisit);
         
-        /// <summary>
-        /// Returns all visits that are already <see cref="Status.Approved"/> for the given dock.
-        /// </summary>
-        Task<List<VesselVisit>> FindApprovedByDockAsync(StringId<Dock> dockId);
+        Task<List<VesselVisit>> SearchAsync(IEnumerable<CitizenId> allowedRepresentativeIds, Imo? vesselImo = null,
+            Status? status = null, CitizenId? representativeId = null, DateTime? fromEtaUtc = null,
+            DateTime? toEtaUtc = null, DateTime? fromEtdUtc = null, DateTime? toEtdUtc = null, int skip = 0, int take = 50);
     }
 }

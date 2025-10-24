@@ -32,4 +32,4 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent
             => $"{Name} ({Nationality}) - Citizen ID: {Id}";
     }
 
-    }
+}

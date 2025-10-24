@@ -338,6 +338,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
                 assignedDockId: dockId,
                 etaUtc: eta,
                 etdUtc: etd,
+                representativeId: "900000001",
                 manifests:
                 [
                     new CargoManifestDto(

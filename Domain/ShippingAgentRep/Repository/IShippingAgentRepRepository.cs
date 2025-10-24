@@ -12,5 +12,6 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent
         Task<List<ShippingAgentRep>> GetByNameAsync(string name);
         Task<ShippingAgentRep> AddAsync(ShippingAgentRep rep);
         void RemoveRep(ShippingAgentRep rep);
+        Task<List<CitizenId>> GetIdsByOrganizationAsync(TaxNumber organizationTaxNumber);
     }
 }

@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Infrastructure.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -95,13 +95,64 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
             _context.VesselVisits.Remove(entity);
         }
         
-        public async Task<List<VesselVisit>> FindApprovedByDockAsync(StringId<Dock> dockId)
+        public async Task<List<VesselVisit>> SearchAsync(
+            IEnumerable<CitizenId> allowedRepresentativeIds,
+            Imo? vesselImo = null,
+            Status? status = null,
+            CitizenId? representativeId = null,
+            DateTime? fromEtaUtc = null,
+            DateTime? toEtaUtc = null,
+            DateTime? fromEtdUtc = null,
+            DateTime? toEtdUtc = null,
+            int skip = 0,
+            int take = 50)
         {
-            var ct = CancellationToken.None;
-            return await _context.VesselVisits
+            var allowedRepStrings = allowedRepresentativeIds
+                .Select(r => r.AsString())
+                .ToList();
+
+            if (allowedRepStrings.Count == 0)
+                return new List<VesselVisit>();
+
+            IQueryable<VesselVisit> query = _context.VesselVisits
+                .Include(v => v.CargoManifests)
+                .Include(v => v.CrewInformation)!.ThenInclude(ci => ci!.CrewMembers)
+                .Include(v => v.CrewInformation)!.ThenInclude(ci => ci!.SecurityOfficers)
                 .AsNoTracking()
-                .Where(v => v.Status == Status.Approved && v.AssignedDock == dockId)
-                .ToListAsync(ct);
+                .AsSplitQuery();
+
+            // Escopo organizacional
+            query = query.Where(v => allowedRepStrings.Contains(v.Representative.AsString()));
+
+            // Filtros opcionais
+            if (vesselImo is not null)
+                query = query.Where(v => v.VesselId == vesselImo);
+
+            if (status is not null)
+                query = query.Where(v => v.Status == status);
+
+            if (representativeId is not null)
+                query = query.Where(v => v.Representative.Equals(representativeId));
+
+            if (fromEtaUtc is not null)
+                query = query.Where(v => v.ETA >= fromEtaUtc.Value);
+
+            if (toEtaUtc is not null)
+                query = query.Where(v => v.ETA <= toEtaUtc.Value);
+
+            if (fromEtdUtc is not null)
+                query = query.Where(v => v.ETD >= fromEtdUtc.Value);
+
+            if (toEtdUtc is not null)
+                query = query.Where(v => v.ETD <= toEtdUtc.Value);
+
+            // Ordenar por ETA por defeito
+            query = query.OrderBy(v => v.ETA).ThenBy(v => v.Id.AsString());
+
+            if (skip < 0) skip = 0;
+            if (take <= 0) take = 50;
+
+            return await query.Skip(skip).Take(take).ToListAsync();
         }
     }
 }

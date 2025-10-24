@@ -8,9 +8,12 @@ using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
 using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ShippingAgent;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselVisits;
 using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
+using APBA_PortManagementAPI.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WebApi.IntegrationTests.Helpers;
 using Xunit;
@@ -278,6 +281,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
                     assignedDockId: dockId,
                     etaUtc: eta,
                     etdUtc: etd,
+                    representativeId: "900000001",
                     manifests: manifests,
                     crewInfo: null
                 );
@@ -376,12 +380,14 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             DateTime eta,
             DateTime etd,
             List<CargoManifestDto> manifests,
-            CrewInformationDto crew)
+            CrewInformationDto crew,
+            string representativeId = "900000001")
             => new(
                 id: id,
                 etaUtc: eta,
                 etdUtc: etd,
                 assignedDockId: dockId,
+                representativeId: representativeId,
                 crewInfo: crew,
                 manifests: manifests
             );

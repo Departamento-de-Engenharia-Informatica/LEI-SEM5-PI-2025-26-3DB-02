@@ -46,31 +46,50 @@ public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBoot
         vtMap.TryGetValue(panamaxId.AsString(), out var panamaxVt);
         vtMap.TryGetValue(feederId.AsString(), out var feederVt);
 
-        // Single shipping agent name
-        var saName = new Name("Evergreen", "Marine");
-
-        // Try to fetch existing org
-        var org = await db.ShippingAgentOrgs
-            .FirstOrDefaultAsync(sa => sa.Name == saName, ct);
-
-        if (org == null)
+        // --- Criar UMA org por vessel (apenas o necessário) ---
+        // Evergreen (para ULCV)
+        var evergreenName = new Name("Evergreen", "Marine");
+        var evergreenOrg = await db.ShippingAgentOrgs
+            .FirstOrDefaultAsync(sa => sa.Name == evergreenName, ct);
+        if (evergreenOrg is null)
         {
-            // Create new org with a valid 9-digit TaxNumber
-            org = new ShippingAgentOrg(
-                id: new TaxNumber("123456789"), // 9-digit valid number
-                name: saName,
-                address: new Address(
-                    "Demo Street",
-                    "Genoa",
-                    "16121",   // valid Italian postal code
-                    "Italy"    // must be one of the supported countries
-                )
+            evergreenOrg = new ShippingAgentOrg(
+                id: new TaxNumber("123456789"),
+                name: evergreenName,
+                address: new Address("Demo Street 1", "Genoa", "16121", "Italy")
             );
-            db.ShippingAgentOrgs.Add(org);
+            db.ShippingAgentOrgs.Add(evergreenOrg);
         }
 
+        // MSC (para Panamax)
+        var mscName = new Name("MSC", "Shipping");
+        var mscOrg = await db.ShippingAgentOrgs
+            .FirstOrDefaultAsync(sa => sa.Name == mscName, ct);
+        if (mscOrg is null)
+        {
+            mscOrg = new ShippingAgentOrg(
+                id: new TaxNumber("234567890"),
+                name: mscName,
+                address: new Address("Rua da Doca", "Madrid", "12011", "Spain")
+            );
+            db.ShippingAgentOrgs.Add(mscOrg);
+        }
 
-        // Vessel specs
+        // Feeder Lines (para Feeder)
+        var feederName = new Name("Feeder", "Lines");
+        var feederOrg = await db.ShippingAgentOrgs
+            .FirstOrDefaultAsync(sa => sa.Name == feederName, ct);
+        if (feederOrg is null)
+        {
+            feederOrg = new ShippingAgentOrg(
+                id: new TaxNumber("345678901"),
+                name: feederName,
+                address: new Address("Rue du Port 2", "Paris", "18989", "France")
+            );
+            db.ShippingAgentOrgs.Add(feederOrg);
+        }
+
+        // --- Especificações dos navios (cada um com a SUA org) ---
         var specs = new[]
         {
             new
@@ -81,7 +100,7 @@ public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBoot
                 Type = containerVt,
                 Priority = VesselPriority.High,
                 Operator = new Name("John", "Doe"),
-                Owner = org
+                Owner = evergreenOrg
             },
             new
             {
@@ -91,7 +110,7 @@ public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBoot
                 Type = panamaxVt,
                 Priority = VesselPriority.Normal,
                 Operator = new Name("Alice", "Smith"),
-                Owner = org
+                Owner = mscOrg
             },
             new
             {
@@ -101,7 +120,7 @@ public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBoot
                 Type = feederVt,
                 Priority = VesselPriority.Low,
                 Operator = new Name("Bob", "Johnson"),
-                Owner = org
+                Owner = feederOrg
             }
         };
 
@@ -124,7 +143,7 @@ public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBoot
 
             
             // Create vessel
-            var vessel = new Vessel(s.Imo, s.Name, s.Description, vt, s.Priority, s.Operator, org);
+            var vessel = new Vessel(s.Imo, s.Name, s.Description, vt, s.Priority, s.Operator, s.Owner);
             db.Vessels.Add(vessel);
         }
 

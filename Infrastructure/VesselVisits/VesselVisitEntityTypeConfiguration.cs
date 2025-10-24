@@ -56,7 +56,22 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
                        s => s == null ? null : new StringId<Dock>(s))
                    .HasColumnName("AssignedDockId")
                    .IsRequired(false);
-
+            
+            // Assigned Representative
+            builder.Property(v => v.Representative)
+                .HasConversion(c => c.AsString(),
+                    s => new CitizenId(s))
+                .HasColumnName("RepresentativeId")
+                .IsRequired();
+            
+            // Vessel
+            builder.Property(v => v.VesselId)
+                .HasConversion(imo => imo.Number, n => new Imo(n))
+                .HasColumnName("VesselImo")
+                .IsRequired();
+                
+                
+            
             // ---------------- Table Mapping ----------------
             builder.ToTable("VesselVisits");
 

@@ -21,7 +21,7 @@ namespace APBA_PortManagementAPI.Bootstrap
     /// </remarks>
     public sealed class OperationalStaffBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
     {
-        public string Name => "v1.7_OperationalStaffBootstrap";
+        public string Name => "v1.8_OperationalStaffBootstrap";
         public string Profile => "dev";
 
         public async Task BootstrapAsync(CancellationToken ct = default)

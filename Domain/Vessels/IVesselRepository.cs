@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 
@@ -42,5 +43,6 @@ namespace APBA_PortManagementAPI.Domain.Vessels
         Task<List<Vessel>> GetByVesselTypeAsync(VesselType vesselType);
         Task<Vessel> GetByOperatorAsync(Name operatorName);
         Task<Vessel> GetByNameAsync(Name name);
+        Task<Vessel?> GetByOrganizationIdAsync(TaxNumber orgId);
     }
 }

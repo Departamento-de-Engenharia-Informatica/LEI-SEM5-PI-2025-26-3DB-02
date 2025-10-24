@@ -87,5 +87,14 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
         {
             _context.ShippingAgentReps.Remove(rep);
         }
+        
+        public async Task<List<CitizenId>> GetIdsByOrganizationAsync(TaxNumber organizationTaxNumber)
+        {
+            return await _context.ShippingAgentReps
+                .Where(r => r.OrgTaxNumber == organizationTaxNumber)
+                .Select(r => r.Id)
+                .AsNoTracking()
+                .ToListAsync();
+        }
     }
 }
