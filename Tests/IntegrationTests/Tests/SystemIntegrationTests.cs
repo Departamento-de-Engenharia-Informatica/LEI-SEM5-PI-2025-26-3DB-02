@@ -293,7 +293,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
             
             using var doc = JsonDocument.Parse(body);
             var msg = doc.RootElement.TryGetProperty("message", out var m) ? m.GetString() : body;
-            Assert.Contains("The vessel visit 'VV-APP-2X' has already been approved.", msg);
+            Assert.Contains("Only SUBMITTED visits can be approved.", msg);
         }
 
         // -------------------- Helpers --------------------

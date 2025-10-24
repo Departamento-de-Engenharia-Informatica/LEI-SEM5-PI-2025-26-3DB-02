@@ -55,7 +55,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpGet("operator/{operatorName}")]
-        public async Task<ActionResult<IEnumerable<VesselDto>>> GetByOperator(string operatorName)
+        public async Task<ActionResult<VesselDto>> GetByOperator(string operatorName)
         {
             var vessel = await _service.GetByOperatorAsync(new Name(operatorName));
             if (vessel == null) return NotFound();
@@ -81,6 +81,8 @@ namespace APBA_PortManagementAPI.Controllers
         {
             var vessel = await _service.GetByIdAsync(new Imo(imoCode));
             if (vessel == null) return NotFound();
+            
+            
             return Ok(vessel.OwnerId);
         }
 

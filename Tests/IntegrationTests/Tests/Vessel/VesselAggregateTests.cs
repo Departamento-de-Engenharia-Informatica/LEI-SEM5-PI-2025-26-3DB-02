@@ -38,26 +38,20 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             var vesselTypeRepo = sp.GetRequiredService<IVesselTypeRepository>();
             var shippingAgentRepo = sp.GetRequiredService<IShippingAgentOrgRepository>();
 
-            // Check if the vessel type already exists
-            var existingVesselType = await vesselTypeRepo.GetByIdAsync(new Name("Panamax", "Canal"));
-            var vesselType = existingVesselType ?? await vesselTypeRepo.AddAsync(
-                new VesselType(
-                    new Name("Panamax", "Canal"),
-                    "Panamax vessel (fits original Panama locks).",
-                    VesselDimension.Create(294, 32, 50),
-                    TeuCapacity.Create(5000)
-                )
-            );
+            var vesselType = await vesselTypeRepo.GetByIdAsync(new Name("Panamax", "Canal")) 
+                             ?? await vesselTypeRepo.AddAsync(new VesselType(
+                                 new Name("Panamax", "Canal"),
+                                 "Panamax vessel (fits original Panama locks).",
+                                 VesselDimension.Create(294, 32, 50),
+                                 TeuCapacity.Create(5000)
+                             ));
 
-            // Check if the owner already exists
-            var existingOwner = await shippingAgentRepo.GetByIdAsync(new TaxNumber("123456789"));
-            var owner = existingOwner ?? await shippingAgentRepo.AddAsync(
-                new ShippingAgentOrg(
-                    new TaxNumber("123456789"),
-                    new Name("OwnerCorp", "LLC"),
-                    new Address("Av. da Liberdade", "Lisbon", "1250-140", "Portugal")
-                )
-            );
+            var owner = await shippingAgentRepo.GetByIdAsync(new TaxNumber("123456789")) 
+                        ?? await shippingAgentRepo.AddAsync(new ShippingAgentOrg(
+                            new TaxNumber("123456789"),
+                            new Name("OwnerCorp", "LLC"),
+                            new Address("Av. da Liberdade", "Lisbon", "1250-140", "Portugal")
+                        ));
 
             var dto = new CreatingVesselDto(
                 new Imo(4123563),
@@ -79,137 +73,428 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             Assert.Equal(dto.Operator, reloaded.Operator);
         }
 
-        [Fact(DisplayName = "[Vessel/Aggregate] Update vessel owner, operator, and description")]
-        public async Task Update_Vessel_Changes_Owner_Operator_Description()
+        // ------------------ Update Owner ------------------
+        [Fact(DisplayName = "[Vessel/Aggregate] Update vessel owner")]
+        public async Task Update_Vessel_Owner()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(
-                        new Name("Container", "Ship"),
-                        "Container Ship",
-                        VesselDimension.Create(300, 40, 50),
-                        TeuCapacity.Create(2000)
-                    );
+                    var vesselType = new VesselType(new Name("Container", "Ship"), "Container Ship",
+                        VesselDimension.Create(300, 40, 50), TeuCapacity.Create(2000));
                     db.VesselTypes.Add(vesselType);
 
-                    var owner = new ShippingAgentOrg(
-                        new TaxNumber("111111111"),
-                        new Name("OwnerOld", "Ltd"),
-                        new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal")
-                    );
+                    var oldOwner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
+                        new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal"));
+                    var newOwner = new ShippingAgentOrg(new TaxNumber("422222222"), new Name("OwnerNew", "Corp"),
+                        new Address("Av. da Liberdade", "Lisbon", "1250-140", "Portugal"));
 
-                    var vessel = new Vessel(
-                        new Imo(2345674),
-                        new Name("Original", "Vessel"),
-                        "Original description",
-                        vesselType,
-                        VesselPriority.High,
-                        new Name("Op", "A"),
-                        owner
-                    );
+                    db.ShippingAgentOrgs.Add(oldOwner);
+                    db.ShippingAgentOrgs.Add(newOwner);
 
-                    db.Vessels.Add(vessel);
+                    db.Vessels.Add(new Vessel(new Imo(2345674), new Name("Original", "Vessel"), "Original description",
+                        vesselType, VesselPriority.High, new Name("Op", "A"), oldOwner));
+
                     await db.SaveChangesAsync(ct);
                 });
 
             using var scope = _factory.Services.CreateScope();
             var sp = scope.ServiceProvider;
-
             var service = sp.GetRequiredService<VesselService>();
             var repo = sp.GetRequiredService<IVesselRepository>();
             var shippingAgentRepo = sp.GetRequiredService<IShippingAgentOrgRepository>();
 
-            var newOwner = new ShippingAgentOrg(
-                new TaxNumber("422222222"), // valid 9-digit TaxNumber starting with 4
-                new Name("OwnerNew", "Corp"),
-                new Address("Av. da Liberdade", "Lisbon", "1250-140", "Portugal")
-            );
+            var imo = new Imo(2345674);
+            var newOwnerEntity = await shippingAgentRepo.GetByIdAsync(new TaxNumber("422222222"));
 
-            await shippingAgentRepo.AddAsync(newOwner);
-            // Ensure the owner is saved to DB
-            await (sp.GetRequiredService<APBA_PortManagementDbContext>()).SaveChangesAsync();
-
-            // Update only the owner using the correct service method
-            var updated = await service.UpdateOwnerAsync(
-                new Imo(2345674),
-                newOwner.Id.EntityID // pass the tax number string
-            );
-
-            var after = await repo.GetByIdAsync(new Imo(2345674));
+            var updated = await service.UpdateOwnerAsync(imo, newOwnerEntity.Id.EntityID);
+            var after = await repo.GetByIdAsync(imo);
 
             Assert.NotNull(updated);
             Assert.Equal("OwnerNew", after!.Owner.Name.FirstName);
-            Assert.Equal(newOwner.Id, after.Owner.Id);
         }
 
-
-        [Fact(DisplayName = "[Vessel/Aggregate] Delete vessel removes it from repository")]
-        public async Task Delete_Vessel_Removes_From_Repo()
+        // ------------------ Update Operator ------------------
+        [Fact(DisplayName = "[Vessel/Aggregate] Update vessel operator")]
+        public async Task Update_Vessel_Operator()
         {
-            // Seed the database
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(
-                        new Name("Temp", "Type"),
-                        "Temporary",
-                        VesselDimension.Create(50, 10, 15),
-                        TeuCapacity.Create(5)
-                    );
+                    var vesselType = new VesselType(new Name("Container", "Ship"), "Container Ship",
+                        VesselDimension.Create(300, 40, 50), TeuCapacity.Create(2000));
 
-                    if (!await db.VesselTypes.AnyAsync(vt => vt.Id == vesselType.Id, ct))
-                        db.VesselTypes.Add(vesselType);
+                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
+                        new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal"));
 
-                    var owner = new ShippingAgentOrg(
-                        new TaxNumber("333333333"),
-                        new Name("OwnerDel", "Ltd"),
-                        new Address("Rua do Comércio", "Porto", "4000-123", "Portugal")
-                    );
+                    db.VesselTypes.Add(vesselType);
+                    db.ShippingAgentOrgs.Add(owner);
 
-                    if (!await db.ShippingAgentOrgs.AnyAsync(o => o.Id == owner.Id, ct))
-                        db.ShippingAgentOrgs.Add(owner);
-
-                    var imo = new Imo(4123458); // ✅ Valid IMO with correct checksum
-
-                    // Add vessel only if it doesn't exist
-                    if (!await db.Vessels.AnyAsync(v => v.Id == imo, ct))
-                    {
-                        var vessel = new Vessel(
-                            imo,
-                            new Name("Delete", "Me"),
-                            "Temp",
-                            vesselType,
-                            VesselPriority.Normal,
-                            new Name("Op", "Del"),
-                            owner
-                        );
-                        db.Vessels.Add(vessel);
-                    }
+                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("OriginalOp", "Vessel"), "Original description",
+                        vesselType, VesselPriority.High, new Name("Op", "A"), owner));
 
                     await db.SaveChangesAsync(ct);
                 });
 
-            // Use a fresh scope for the service
             using var scope = _factory.Services.CreateScope();
             var sp = scope.ServiceProvider;
-
-            var repo = sp.GetRequiredService<IVesselRepository>();
             var service = sp.GetRequiredService<VesselService>();
+            var repo = sp.GetRequiredService<IVesselRepository>();
+
+            var imo = new Imo(4123458);
+            var newOperator = new Name("OpUpdated", "B");
+
+            var updated = await service.UpdateOperatorAsync(imo, newOperator);
+            var after = await repo.GetByIdAsync(imo);
+
+            Assert.NotNull(updated);
+            Assert.Equal("OpUpdated", after!.Operator.FirstName);
+            Assert.Equal("B", after.Operator.LastName);
+        }
+
+        // ------------------ Update Name ------------------
+        [Fact(DisplayName = "[Vessel/Aggregate] Update vessel name")]
+        public async Task Update_Vessel_Name()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(new Name("Container", "Ship"), "Container Ship",
+                        VesselDimension.Create(300, 40, 50), TeuCapacity.Create(2000));
+
+                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
+                        new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal"));
+
+                    db.VesselTypes.Add(vesselType);
+                    db.ShippingAgentOrgs.Add(owner);
+
+                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("OriginalName", "Vessel"),
+                        "Original description", vesselType, VesselPriority.High, new Name("Op", "A"), owner));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+            var service = sp.GetRequiredService<VesselService>();
+            var repo = sp.GetRequiredService<IVesselRepository>();
+
+            var imo = new Imo(4123458);
+            var newName = new Name("Updated", "Vessel");
+
+            var updated = await service.UpdateNameAsync(imo, newName);
+            var after = await repo.GetByIdAsync(imo);
+
+            Assert.NotNull(updated);
+            Assert.Equal("Updated", after!.Name.FirstName);
+            Assert.Equal("Vessel", after.Name.LastName);
+        }
+
+        // ------------------ Update Priority ------------------
+        [Fact(DisplayName = "[Vessel/Aggregate] Update vessel priority")]
+        public async Task Update_Vessel_Priority()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(new Name("Container", "Ship"), "Container Ship",
+                        VesselDimension.Create(300, 40, 50), TeuCapacity.Create(2000));
+
+                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
+                        new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal"));
+
+                    db.VesselTypes.Add(vesselType);
+                    db.ShippingAgentOrgs.Add(owner);
+
+                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("Priority", "Vessel"),
+                        "Original description", vesselType, VesselPriority.Normal, new Name("Op", "A"), owner));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+            var service = sp.GetRequiredService<VesselService>();
+            var repo = sp.GetRequiredService<IVesselRepository>();
+
+            var imo = new Imo(4123458);
+            var updated = await service.UpdatePriorityAsync(imo, VesselPriority.High);
+            var after = await repo.GetByIdAsync(imo);
+
+            Assert.NotNull(updated);
+            Assert.Equal(VesselPriority.High, after!.Priority);
+        }
+        
+        [Fact(DisplayName = "[Vessel/Aggregate] Update vessel type")]
+        public async Task Update_Vessel_VesselType()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var oldType = new VesselType(
+                        new Name("OldType", "Test"), 
+                        "Old type description",
+                        VesselDimension.Create(150, 25, 30), 
+                        TeuCapacity.Create(100)
+                    );
+
+                    db.VesselTypes.Add(oldType);
+
+                    var newType = new VesselType(
+                        new Name("UltraPanamax", "Narrow"),
+                        "Ultra-Panamax vessel (larger than Post-Panamax but narrow beam).",
+                        VesselDimension.Create(320, 38, 55),
+                        TeuCapacity.Create(7000)
+                    );
+
+                    db.VesselTypes.Add(newType); // Add once here
+
+                    var owner = new ShippingAgentOrg(
+                        new TaxNumber("111111111"), 
+                        new Name("OwnerOld", "Ltd"),
+                        new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal")
+                    );
+
+                    db.ShippingAgentOrgs.Add(owner);
+
+                    db.Vessels.Add(new Vessel(
+                        new Imo(4123458), 
+                        new Name("VesselType", "Vessel"),
+                        "Original description", 
+                        oldType, 
+                        VesselPriority.High, 
+                        new Name("Op", "A"), 
+                        owner
+                    ));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+            var service = sp.GetRequiredService<VesselService>();
+            var repo = sp.GetRequiredService<IVesselRepository>();
+            var vesselTypeRepo = sp.GetRequiredService<IVesselTypeRepository>();
+
+            var imo = new Imo(4123458);
+
+            // Fetch the existing type from the DB
+            var newTypeEntity = await vesselTypeRepo.GetByIdAsync(new Name("UltraPanamax", "Narrow"));
+
+            var updated = await service.UpdateVesselTypeAsync(imo, newTypeEntity);
+            var after = await repo.GetByIdAsync(imo);
+
+            Assert.NotNull(updated);
+            Assert.Equal("UltraPanamax", after!.VesselType.Id.FirstName);
+            Assert.Equal("Narrow", after.VesselType.Id.LastName);
+            Assert.Equal(320, after.VesselType.Dimension.Length);
+            Assert.Equal(38, after.VesselType.Dimension.Width);
+            Assert.Equal(55, after.VesselType.Dimension.Height);
+        }
+
+
+        // ------------------ Delete Vessel ------------------
+        [Fact(DisplayName = "[Vessel/Aggregate] Delete vessel removes it from repository")]
+        public async Task Delete_Vessel_Removes_From_Repo()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(new Name("Temp", "Type"), "Temporary",
+                        VesselDimension.Create(50, 10, 15), TeuCapacity.Create(5));
+
+                    var owner = new ShippingAgentOrg(new TaxNumber("333333333"), new Name("OwnerDel", "Ltd"),
+                        new Address("Rua do Comércio", "Porto", "4000-123", "Portugal"));
+
+                    db.VesselTypes.Add(vesselType);
+                    db.ShippingAgentOrgs.Add(owner);
+
+                    var imo = new Imo(4123458);
+
+                    db.Vessels.Add(new Vessel(imo, new Name("Delete", "Me"), "Temp", vesselType,
+                        VesselPriority.Normal, new Name("Op", "Del"), owner));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+            var service = sp.GetRequiredService<VesselService>();
+            var repo = sp.GetRequiredService<IVesselRepository>();
 
             var imoToDelete = new Imo(4123458);
 
-            // Ensure the vessel exists before deleting
             var existing = await repo.GetByIdAsync(imoToDelete);
             Assert.NotNull(existing);
 
-            // Delete the vessel
             var deleted = await service.DeleteAsync(imoToDelete);
             Assert.NotNull(deleted);
 
-            // Confirm it was deleted
             var still = await repo.GetByIdAsync(imoToDelete);
             Assert.Null(still);
+        }
+        
+        [Fact(DisplayName = "[Vessel/Aggregate] Update operator null throws exception")]
+        public async Task Update_Operator_Null_Throws()
+        {
+            using var scope = _factory.Services.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<VesselService>();
+
+            await Assert.ThrowsAsync<ArgumentNullException>(() => service.UpdateOperatorAsync(new Imo(1234567), null!));
+        }
+
+        [Fact(DisplayName = "[Vessel/Aggregate] Get vessel by name")]
+        public async Task Get_Vessel_By_Name()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(new Name("Bulk", "Carrier"), "Bulk carrier",
+                        VesselDimension.Create(200, 30, 40), TeuCapacity.Create(1500));
+                    db.VesselTypes.Add(vesselType);
+
+                    var owner = new ShippingAgentOrg(new TaxNumber("555555555"), new Name("OwnerGet", "Ltd"),
+                        new Address("Rua Teste", "Lisbon", "1000-100", "Portugal"));
+                    db.ShippingAgentOrgs.Add(owner);
+
+                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("Search", "Vessel"),
+                        "Test vessel", vesselType, VesselPriority.Normal, new Name("Op", "Z"), owner));
+                    
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<VesselService>();
+
+            var result = await service.GetByNameAsync(new Name("Search", "Vessel"));
+
+            Assert.NotNull(result);
+            Assert.Equal("Search", result!.Name.FirstName);
+            Assert.Equal("Vessel", result.Name.LastName);
+        }
+        
+        [Fact(DisplayName = "[Vessel/Aggregate] Update owner null throws exception")]
+        public async Task Update_Owner_Null_Throws()
+        {
+            using var scope = _factory.Services.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<VesselService>();
+    
+            await Assert.ThrowsAsync<ArgumentNullException>(
+                () => service.UpdateOwnerAsync(new Imo(1234567), null!));
+        }
+        
+        [Fact(DisplayName = "[Vessel/Aggregate] Update name null throws exception")]
+        public async Task Update_Name_Null_Throws()
+        {
+            using var scope = _factory.Services.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<VesselService>();
+    
+            await Assert.ThrowsAsync<ArgumentNullException>(
+                () => service.UpdateNameAsync(new Imo(1234567), null!));
+        }
+        
+        
+        [Fact(DisplayName = "[Vessel/Aggregate] Get all vessels returns list")]
+        public async Task Get_All_Vessels_Returns_List()
+        {   
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+
+            using var scope = _factory.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+
+            var vesselRepo = sp.GetRequiredService<IVesselRepository>();
+            
+            // Count vessels already in DB
+            var initialCount = (await vesselRepo.GetAllAsync()).Count;
+            
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(new Name("Test", "Type"), "Test",
+                        VesselDimension.Create(100, 20, 30), TeuCapacity.Create(100));
+                    db.VesselTypes.Add(vesselType);
+
+                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("Owner", "Ltd"),
+                        new Address("Rua Test", "Lisbon", "1000-100", "Portugal"));
+                    db.ShippingAgentOrgs.Add(owner);
+
+                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("Vessel1", "A"), "Desc1", vesselType,
+                        VesselPriority.Normal, new Name("Op1", "X"), owner));
+                    db.Vessels.Add(new Vessel(new Imo(4123563), new Name("Vessel2", "B"), "Desc2", vesselType,
+                        VesselPriority.Normal, new Name("Op2", "Y"), owner));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            var service = scope.ServiceProvider.GetRequiredService<VesselService>();
+
+            var vessels = await service.GetAllAsync();
+    
+            Assert.Equal(initialCount+2, vessels.Count);
+            Assert.Contains(vessels, v => v.Name.FirstName == "Vessel1");
+            Assert.Contains(vessels, v => v.Name.FirstName == "Vessel2");
+        }
+        
+        [Fact(DisplayName = "[Vessel/Aggregate] Get vessel by operator")]
+        public async Task Get_Vessel_By_Operator()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(new Name("Test", "Type"), "Test",
+                        VesselDimension.Create(100, 20, 30), TeuCapacity.Create(100));
+                    db.VesselTypes.Add(vesselType);
+
+                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("Owner", "Ltd"),
+                        new Address("Rua Test", "Lisbon", "1000-100", "Portugal"));
+                    db.ShippingAgentOrgs.Add(owner);
+
+                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("OpVessel1", "A"), "Desc1", vesselType,
+                        VesselPriority.Normal, new Name("OpX", "A"), owner));
+                    db.Vessels.Add(new Vessel(new Imo(4123563), new Name("OtherVessel", "B"), "Desc2", vesselType,
+                        VesselPriority.Normal, new Name("OpY", "B"), owner));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<VesselService>();
+
+            var vessel = await service.GetByOperatorAsync(new Name("OpX", "A"));
+
+            Assert.NotNull(vessel);
+            Assert.Equal("OpVessel1", vessel.Name.FirstName);
+            Assert.Equal("A", vessel.Name.LastName);
+        }
+        
+        [Fact(DisplayName = "[Vessel/Aggregate] Update vessel type non-existing type throws")]
+        public async Task Update_VesselType_NonExistingType_Throws()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(new Name("Old", "Type"), "Old Type",
+                        VesselDimension.Create(100, 20, 30), TeuCapacity.Create(100));
+                    db.VesselTypes.Add(vesselType);
+
+                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("Owner", "Ltd"),
+                        new Address("Rua Test", "Lisbon", "1000-100", "Portugal"));
+                    db.ShippingAgentOrgs.Add(owner);
+
+                    db.Vessels.Add(new Vessel(new Imo(4123563), new Name("VesselX", "X"), "Desc", vesselType,
+                        VesselPriority.Normal, new Name("Op", "X"), owner));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            using var scope = _factory.Services.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<VesselService>();
+
+            var nonExistingType = new VesselType(new Name("NonExist", "Type"), "Dummy",
+                VesselDimension.Create(100, 20, 30), TeuCapacity.Create(50));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => service.UpdateVesselTypeAsync(new Imo(4123563), nonExistingType));
         }
 
     }

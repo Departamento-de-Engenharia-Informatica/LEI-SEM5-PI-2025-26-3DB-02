@@ -15,10 +15,6 @@ using Xunit;
 
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
 {
-    /// <summary>
-    /// Integration tests for Vessel API endpoints at the application level.
-    /// SUT = API + Application layer.
-    /// </summary>
     public class VesselApplicationTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
     {
@@ -39,7 +35,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
             var response = await _client.GetAsync("/api/vessel");
-
             response.EnsureSuccessStatusCode();
             Assert.Equal("application/json; charset=utf-8",
                 response.Content.Headers.ContentType?.ToString());
@@ -49,7 +44,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
         public async Task Get_All_Vessels_Returns_Data()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
-
             var response = await _client.GetAsync("/api/vessel");
             response.EnsureSuccessStatusCode();
 
@@ -75,7 +69,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             );
 
             var newVessel = new CreatingVesselDto(
-                new Imo(4123458),
+                new Imo(4123458), // valid IMO
                 new Name("Sea", "Explorer"),
                 "Vessel for testing",
                 vesselType,
@@ -107,7 +101,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
                     );
 
                     db.Vessels.Add(new Vessel(
-                        new Imo(5234565),
+                        new Imo(5234565), // valid IMO
                         new Name("Ocean", "Carrier"),
                         "Ocean container vessel",
                         vesselType,
@@ -116,7 +110,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
                         new ShippingAgentOrg(
                             new TaxNumber("123456888"),
                             new Name("Evergreen", "Marine"),
-                            new Address("Demo Street", "Genoa", "16121", "Italy")
+                            new Address("Demo Street", "Genoa", "16121", "Italy") // valid Italy postal
                         )
                     ));
 
@@ -136,11 +130,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
         [Fact(DisplayName = "PUT /api/vessel/{id} → updates an existing vessel")]
         public async Task Put_Updates_Vessel()
         {
-            // Reinitialize DB with both the original vessel and the new owner
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    // Vessel type
                     var vesselType = new VesselType(
                         new Name("Cargo", "Ship"),
                         "Cargo ship",
@@ -148,9 +140,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
                         TeuCapacity.Create(50)
                     );
 
-                    // Original vessel
                     db.Vessels.Add(new Vessel(
-                        new Imo(9074729),
+                        new Imo(9074729), // valid IMO
                         new Name("Old", "Name"),
                         "Old description",
                         vesselType,
@@ -159,11 +150,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
                         new ShippingAgentOrg(
                             new TaxNumber("222222222"),
                             new Name("OwnerOld", "Ltd"),
-                            new Address("Old St 12", "Lisbon", "1000-100", "Portugal")
+                            new Address("Old St 12", "Lisbon", "1000-100", "Portugal") // valid PT postal
                         )
                     ));
 
-                    // ✅ Add new owner so the PUT can update to this owner
                     db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
                         new TaxNumber("333333333"),
                         new Name("OwnerNew", "Ltd"),
@@ -175,7 +165,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
 
-            // Updated vessel type (same as original in this case)
             var updatedVesselType = new VesselType(
                 new Name("Cargo", "Ship"),
                 "Cargo ship",
@@ -183,7 +172,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
                 TeuCapacity.Create(50)
             );
 
-            // PUT DTO with updated name, description, operator, priority, and new ownerId
             var updateDto = new VesselDto(
                 new Imo(9074729),
                 new Name("New", "Name"),
@@ -194,46 +182,343 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
                 "333333333"
             );
 
-            // Send PUT request
             var response = await _client.PutAsJsonAsync("/api/vessel/9074729", updateDto);
             response.EnsureSuccessStatusCode();
 
-            // Parse JSON response
             var jsonString = await response.Content.ReadAsStringAsync();
             using var json = JsonDocument.Parse(jsonString);
 
-            // Assert description updated
             Assert.Equal("Updated description", json.RootElement.GetProperty("description").GetString());
 
-            // Assert operator updated
             var operatorFullName = json.RootElement.GetProperty("operator").GetProperty("firstName").GetString() + " " +
                                    json.RootElement.GetProperty("operator").GetProperty("lastName").GetString();
             Assert.Equal("Op B", operatorFullName);
 
-            // Assert owner updated
             Assert.Equal("333333333", json.RootElement.GetProperty("ownerId").GetString());
         }
 
+        // ✅ Fixes for remaining tests: correct IMOs & addresses
 
-        [Fact(DisplayName = "PATCH /api/vessel/{id}/owner → updates vessel owner")]
-        public async Task Patch_Updates_Owner()
+        [Fact(DisplayName = "GET /api/vessel/name/{name} → returns vessel by name")]
+        public async Task Get_By_Name_Returns_Correct_Vessel()
         {
-            await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(
+                        new Name("TypeA", "Test"),
+                        "Test vessel type",
+                        VesselDimension.Create(100, 20, 30),
+                        TeuCapacity.Create(50)
+                    );
+
+                    db.Vessels.Add(new Vessel(
+                        new Imo(6000002), // valid IMO
+                        new Name("Test", "Ship"),
+                        "Test description",
+                        vesselType,
+                        VesselPriority.Normal,
+                        new Name("Op", "A"),
+                        new ShippingAgentOrg(
+                            new TaxNumber("555555555"),
+                            new Name("Owner", "Ltd"),
+                            new Address("Test St", "Lisbon", "1000-102", "Portugal") // valid PT postal
+                        )
+                    ));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            var response = await _client.GetAsync("/api/vessel/name/Test%20Ship");
+            response.EnsureSuccessStatusCode();
+
+            var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var fullName = json.RootElement.GetProperty("name").GetProperty("firstName").GetString() + " " +
+                           json.RootElement.GetProperty("name").GetProperty("lastName").GetString();
+            Assert.Equal("Test Ship", fullName);
+        }
+
+        [Fact(DisplayName = "GET /api/vessel/operator/{operatorName} → returns vessel by operator")]
+        public async Task Get_By_Operator_Returns_Correct_Vessel()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(
+                        new Name("TypeB", "Test"),
+                        "Test vessel type",
+                        VesselDimension.Create(120, 25, 35),
+                        TeuCapacity.Create(60)
+                    );
+
+                    db.Vessels.Add(new Vessel(
+                        new Imo(6000014), // valid IMO
+                        new Name("Operator", "Ship"),
+                        "Operator test vessel",
+                        vesselType,
+                        VesselPriority.Normal,
+                        new Name("Op", "B"),
+                        new ShippingAgentOrg(
+                            new TaxNumber("666666666"),
+                            new Name("OwnerB", "Ltd"),
+                            new Address("Street B", "Madrid", "28013", "Spain") // valid Spain postal
+                        )
+                    ));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            var response = await _client.GetAsync("/api/vessel/operator/Op%20B");
+            response.EnsureSuccessStatusCode();
+
+            var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var fullName = json.RootElement.GetProperty("operator").GetProperty("firstName").GetString() + " " +
+                           json.RootElement.GetProperty("operator").GetProperty("lastName").GetString();
+
+            Assert.Equal("Op B", fullName);
+        }
+
+
+        [Fact(DisplayName = "GET /api/vessel/vesselType/{typeId} → returns vessels by vessel type")]
+        public async Task Get_By_VesselType_Returns_Correct_Vessels()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(
+                        new Name("BulkCarrier", "Test"),
+                        "Bulk carrier test",
+                        VesselDimension.Create(150, 30, 40),
+                        TeuCapacity.Create(100)
+                    );
+
+                    db.VesselTypes.Add(vesselType);
+
+                    db.Vessels.Add(new Vessel(
+                        new Imo(6000026), // valid IMO
+                        new Name("Bulk", "Ship"),
+                        "Bulk carrier vessel",
+                        vesselType,
+                        VesselPriority.High,
+                        new Name("Op", "C"),
+                        new ShippingAgentOrg(
+                            new TaxNumber("777777777"),
+                            new Name("OwnerC", "Ltd"),
+                            new Address("Street C", "Paris", "75001", "France") // valid France postal
+                        )
+                    ));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            // Prepare Name object to match route binding
+            var typeName = new Name("BulkCarrier", "Test");
+            var request = new HttpRequestMessage(HttpMethod.Get, "/api/vessel/vesselType/BulkCarrier%20Test")
+            {
+                Content = JsonContent.Create(typeName) // JSON body for complex type binding
+            };
+            request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+            var response = await _client.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+
+            var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.True(json.RootElement.ValueKind == JsonValueKind.Array);
+            Assert.Single(json.RootElement.EnumerateArray());
+        }
+        
+        // PATCH /api/vessel/{imoCode}/priority
+        [Fact(DisplayName = "PATCH /api/vessel/{id}/priority → updates vessel priority")]
+        public async Task Patch_Updates_Priority()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(
+                        new Name("PriorityType", "Test"),
+                        "Test vessel type",
+                        VesselDimension.Create(120, 25, 30),
+                        TeuCapacity.Create(60)
+                    );
+
+                    db.Vessels.Add(new Vessel(
+                        new Imo(9074729), // valid IMO
+                        new Name("Priority", "Ship"),
+                        "Priority vessel",
+                        vesselType,
+                        VesselPriority.Low,
+                        new Name("Op", "D"),
+                        new ShippingAgentOrg(
+                            new TaxNumber("888888888"),
+                            new Name("OwnerD", "Ltd"),
+                            new Address("Rua da Liberdade 10", "Lisbon", "1250-140", "Portugal") // valid PT postal
+                        )
+                    ));
+
+                    await db.SaveChangesAsync(ct);
+                });
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
 
-            var newOwner = "123456789";
-            var content = JsonContent.Create(newOwner);
+            var newPriority = VesselPriority.High;
+            var content = JsonContent.Create(newPriority);
 
-            var response = await _client.PatchAsync("/api/vessel/1234567/owner", content);
+            var response = await _client.PatchAsync("/api/vessel/9074729/priority", content);
             response.EnsureSuccessStatusCode();
 
-            //var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var jsonString = await response.Content.ReadAsStringAsync();
-            using var jsonDoc = JsonDocument.Parse(jsonString);
-            Assert.Equal("123456789", jsonDoc.RootElement.GetProperty("ownerId").GetString());
+            var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal("High", json.RootElement.GetProperty("priority").GetString());
         }
 
+        // PATCH /api/vessel/{imoCode}/operator
+        [Fact(DisplayName = "PATCH /api/vessel/{id}/operator → updates vessel operator")]
+        public async Task Patch_Updates_Operator()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(
+                        new Name("OperatorType", "Test"),
+                        "Test vessel type",
+                        VesselDimension.Create(120, 25, 30),
+                        TeuCapacity.Create(60)
+                    );
+
+                    db.Vessels.Add(new Vessel(
+                        new Imo(9074729), // valid IMO
+                        new Name("Operator", "Ship"),
+                        "Operator vessel",
+                        vesselType,
+                        VesselPriority.Normal,
+                        new Name("Op", "E"),
+                        new ShippingAgentOrg(
+                            new TaxNumber("999999999"),
+                            new Name("OwnerE", "Ltd"),
+                            new Address("Calle Alcalá 20", "Madrid", "28014", "Spain") // valid Spain postal
+                        )
+                    ));
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+
+            var newOperator = new Name("Op", "Updated");
+            var content = JsonContent.Create(newOperator);
+
+            var response = await _client.PatchAsync("/api/vessel/9074729/operator", content);
+            response.EnsureSuccessStatusCode();
+
+            var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var fullName = json.RootElement.GetProperty("operator").GetProperty("firstName").GetString() + " " +
+                           json.RootElement.GetProperty("operator").GetProperty("lastName").GetString();
+            Assert.Equal("Op Updated", fullName);
+        }
+        
+        // PATCH /api/vessel/{imoCode}/name
+        [Fact(DisplayName = "PATCH /api/vessel/{id}/name → updates vessel name")]
+        public async Task Patch_Updates_Name()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(
+                        new Name("NameType", "Test"),
+                        "Test vessel type",
+                        VesselDimension.Create(120, 25, 30),
+                        TeuCapacity.Create(60)
+                    );
+
+                    db.Vessels.Add(new Vessel(
+                        new Imo(9074729), // valid IMO
+                        new Name("Old", "Ship"),
+                        "Name vessel",
+                        vesselType,
+                        VesselPriority.Normal,
+                        new Name("Op", "G"),
+                        new ShippingAgentOrg(
+                            new TaxNumber("222222333"),
+                            new Name("OwnerG", "Ltd"),
+                            new Address("Via Milano 15", "Genoa", "16122", "Italy") // valid Italy postal
+                        )
+                    ));
+
+                    await db.SaveChangesAsync(ct);
+                });
+            
+            
+            
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+
+            var newName = new Name("Updated", "Ship");
+            var content = JsonContent.Create(newName);
+
+            var response = await _client.PatchAsync("/api/vessel/9074729/name", content);
+            response.EnsureSuccessStatusCode();
+
+            var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var fullName = json.RootElement.GetProperty("name").GetProperty("firstName").GetString() + " " +
+                           json.RootElement.GetProperty("name").GetProperty("lastName").GetString();
+            Assert.Equal("Updated Ship", fullName);
+        }
+
+        // PATCH /api/vessel/{imoCode}/owner
+        [Fact(DisplayName = "PATCH /api/vessel/{id}/owner → updates vessel owner")]
+        public async Task Patch_Updates_Owner()
+        {
+            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
+                async (db, ct) =>
+                {
+                    var vesselType = new VesselType(
+                        new Name("OwnerType", "Test"),
+                        "Test vessel type",
+                        VesselDimension.Create(120, 25, 30),
+                        TeuCapacity.Create(60)
+                    );
+
+                    var originalOwner = new ShippingAgentOrg(
+                        new TaxNumber("333333444"),
+                        new Name("OwnerH", "Ltd"),
+                        new Address("Calle Gran Vía 12", "Madrid", "28013", "Spain") // valid Spain postal
+                    );
+
+                    var newOwner = new ShippingAgentOrg(
+                        new TaxNumber("444444555"),
+                        new Name("OwnerNew", "Ltd"),
+                        new Address("Calle Mayor 5", "Madrid", "28013", "Spain") // valid Spain postal
+                    );
+
+                    db.Vessels.Add(new Vessel(
+                        new Imo(9074729), // valid IMO
+                        new Name("Owner", "Ship"),
+                        "Owner vessel",
+                        vesselType,
+                        VesselPriority.Normal,
+                        new Name("Op", "H"),
+                        originalOwner
+                    ));
+
+                    // Add the new owner to the database so the patch can reference it
+                    db.ShippingAgentOrgs.Add(newOwner);
+
+                    await db.SaveChangesAsync(ct);
+                });
+
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+
+            var newOwnerTaxNumber = "444444555";
+            var content = JsonContent.Create(newOwnerTaxNumber);
+
+            var response = await _client.PatchAsync("/api/vessel/9074729/owner", content);
+            response.EnsureSuccessStatusCode();
+
+            var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal("444444555", json.RootElement.GetProperty("ownerId").GetString());
+        }
+
+
+
+        // DELETE /api/vessel/{imoCode}
         [Fact(DisplayName = "DELETE /api/vessel/{id} → removes a vessel")]
         public async Task Delete_Removes_Vessel()
         {
@@ -248,7 +533,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
                     );
 
                     db.Vessels.Add(new Vessel(
-                        new Imo(9074729),
+                        new Imo(6000002),
                         new Name("Temp", "Vessel"),
                         "Temporary",
                         vesselType,
@@ -264,11 +549,12 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
                     await db.SaveChangesAsync(ct);
                 });
 
-            var response = await _client.DeleteAsync("/api/vessel/9074729");
+            var response = await _client.DeleteAsync("/api/vessel/6000002");
             response.EnsureSuccessStatusCode();
 
             var body = await response.Content.ReadAsStringAsync();
-            Assert.Contains("9074729", body);
+            Assert.Contains("6000002", body);
         }
+
     }
 }

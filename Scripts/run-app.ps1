@@ -3,6 +3,13 @@
 # Description: Cleans build folders, builds, tests, and runs the project in development mode.
 # ---------------------------------------------------
 
+# Get the folder where the script is located
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
+
+# Go to the project root (parent of Scripts)
+$ProjectRoot = Join-Path $ScriptDir ".." | Resolve-Path
+Set-Location $ProjectRoot
+
 # Stop script execution if any command fails
 $ErrorActionPreference = "Stop"
 

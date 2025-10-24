@@ -94,6 +94,6 @@ namespace APBA_PortManagementAPI.Domain.Vessels
 
         /// <summary>Readable string representation of the vessel.</summary>
         public override string ToString() =>
-            $"{Name} ({Id}) - {Description} | Type: {VesselType} | Priority: {Priority} | Operator: {Operator} | Owner: {Owner}"  ;
+            $"{Name} ({Id}) - {Description} | Type: {VesselType} | Priority: {Priority} | Operator: {Operator} | Owner: {Owner.Id}"  ;
     }
 }

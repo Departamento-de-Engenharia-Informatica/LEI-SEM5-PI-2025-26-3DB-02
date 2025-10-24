@@ -203,11 +203,11 @@ namespace APBA_PortManagementAPI
         /// <param name="services">The DI service collection where the DbContext is registered.</param>
         private void ConfigureDbContext(IServiceCollection services)
         {
-            var provider = Configuration["EFCore:Provider"] ?? "MySql";
-
+            var provider = Configuration["EFCore:Provider"] ?? "PostgreSql";
+            
             if (string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase))
             {
-                // Configure EF Core with SQLite and strongly-typed ID support for the Test Module
+                // SQLite configuration (for tests)
                 services.AddDbContext<APBA_PortManagementDbContext>((sp, opt) =>
                 {
                     var conn = sp.GetRequiredService<DbConnection>();
@@ -217,13 +217,29 @@ namespace APBA_PortManagementAPI
             }
             else
             {
-                var connectionString = Configuration.GetConnectionString("UserContext");
-                var serverVersion = new MySqlServerVersion(new Version(8, 0, 39));
+                try
+                {
+                    // Try PostgreSQL first
+                    var postgresConnection = Configuration.GetConnectionString("DefaultConnection");
+                    services.AddDbContext<APBA_PortManagementDbContext>(options =>
+                        options.UseNpgsql(postgresConnection)
+                            .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+            
+                    // Test the connection immediately (optional)
+                    using var tmpConn = new Npgsql.NpgsqlConnection(postgresConnection);
+                    tmpConn.Open();
+                    tmpConn.Close();
+                }
+                catch (Exception)
+                {
+                    // If PostgreSQL fails, fall back to MySQL
+                    var mysqlConnection = Configuration.GetConnectionString("UserContext");
+                    var serverVersion = new MySqlServerVersion(new Version(8, 0, 39));
 
-                // Configure EF Core with MySQL and strongly-typed ID support for the respective Program
-                services.AddDbContext<APBA_PortManagementDbContext>(opt =>
-                    opt.UseMySql(connectionString, serverVersion)
-                        .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+                    services.AddDbContext<APBA_PortManagementDbContext>(options =>
+                        options.UseMySql(mysqlConnection, serverVersion)
+                            .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+                }
             }
         }
 
