@@ -37,7 +37,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         // ------------------------------------------------------------------------
         public static ShippingAgentRep FromCreatingDto(
             this CreateShippingAgentRepDto dto,
-            ShippingAgentOrg org)
+            TaxNumber org)
         {
             ArgumentNullException.ThrowIfNull(dto);
             ArgumentNullException.ThrowIfNull(org);

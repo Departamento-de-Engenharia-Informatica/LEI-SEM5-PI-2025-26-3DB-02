@@ -153,6 +153,11 @@
         <None Remove="Migrations\**" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="docs\sprint1\ARQSI\US_2_2_5\C4 Model\diagramas\nível2\" />
+      <Folder Include="docs\sprint1\ARQSI\US_2_2_5\C4 Model\diagramas\nível3\" />
+    </ItemGroup>
+
     <PropertyGroup>
         <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
     </PropertyGroup>

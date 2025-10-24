@@ -56,7 +56,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
             if (org == null)
                 throw new InvalidOperationException($"Organization '{dto.Org}' not found.");
 
-            var rep = dto.FromCreatingDto(org);
+            var rep = dto.FromCreatingDto(org.Id);
 
             await _repRepository.AddAsync(rep);
             await _unitOfWork.CommitAsync();
@@ -64,6 +64,24 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
             return rep.ToDto();
         }
 
+        public async Task<ShippingAgentRepDto> AddAsyncWOrg(CreateShippingAgentRepDto dto)
+        {
+            ArgumentNullException.ThrowIfNull(dto);
+
+            // Check if representative already exists
+            var existing = await _repRepository.GetByIdAsync(new CitizenId(dto.CitizenId));
+            if (existing != null)
+                throw new InvalidOperationException($"Representative '{dto.CitizenId}' already exists.");
+
+          
+            var rep = dto.FromCreatingDto(new TaxNumber(dto.Org));
+
+            await _repRepository.AddAsync(rep);
+            await _unitOfWork.CommitAsync();
+
+            return rep.ToDto();
+        }
+        
         public async Task<ShippingAgentRepDto?> UpdateAsync(ShippingAgentRepDto dto)
         {
             ArgumentNullException.ThrowIfNull(dto);

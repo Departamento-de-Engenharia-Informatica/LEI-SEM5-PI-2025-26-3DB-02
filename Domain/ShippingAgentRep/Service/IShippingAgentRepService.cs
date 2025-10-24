@@ -13,6 +13,8 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
         Task<List<ShippingAgentRepDto>> GetByNameAsync(string name);
 
         Task<ShippingAgentRepDto> AddAsync(CreateShippingAgentRepDto dto);
+        
+        Task<ShippingAgentRepDto> AddAsyncWOrg(CreateShippingAgentRepDto dto);
         Task<ShippingAgentRepDto?> UpdateAsync(ShippingAgentRepDto dto);
         Task<ShippingAgentRepDto?> DeleteAsync(CitizenId id);
     }
