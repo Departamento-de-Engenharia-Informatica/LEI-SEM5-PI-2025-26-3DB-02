@@ -62,11 +62,9 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             .ToDictionaryAsync(d => d.Id.AsString(), d => d, StringComparer.Ordinal, ct);
         
         if (docks.Count == 0) return;
-
-        // Obter IMOs dos vessels criados no VesselBootstrap
-        // (se não existirem, criamos visitas na mesma – a entidade aceita qualquer Imo válido)
+        
         var knownImos = await db.Vessels.Select(v => v.Id).ToListAsync(ct);
-        // Fallbacks seguros caso a tabela esteja vazia:
+        
         var imoFeeder  = knownImos.FirstOrDefault(i => i.Number == 9876543) ?? new Imo(9876543);
         var imoPanamax = knownImos.FirstOrDefault(i => i.Number == 7654329) ?? new Imo(7654329);
         

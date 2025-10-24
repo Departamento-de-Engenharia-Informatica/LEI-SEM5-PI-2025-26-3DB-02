@@ -120,6 +120,11 @@ namespace APBA_PortManagementAPI.Infrastructure.Vessels
                 .ToListAsync();
         }
         
+        /// <summary>
+        /// Gets an organization by its identifier.
+        /// </summary>
+        /// <param name="orgId">The TaxNumber identifier of the organization.</param>
+        /// <returns>The organization if found; otherwise, null.</returns>
         public async Task<Vessel?> GetByOrganizationIdAsync(TaxNumber orgId)
             => await _context.Vessels.FirstOrDefaultAsync(v => v.Owner.Id == orgId);
     }

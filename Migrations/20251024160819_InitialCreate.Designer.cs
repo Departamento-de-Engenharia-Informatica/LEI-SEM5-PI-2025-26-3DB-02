@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace APBA_PortManagementAPI.Migrations
 {
     [DbContext(typeof(APBA_PortManagementDbContext))]
-    [Migration("20251024093501_InitialCreate")]
+    [Migration("20251024160819_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -326,9 +326,18 @@ namespace APBA_PortManagementAPI.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
 
+                    b.Property<string>("Representative")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("RepresentativeId");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<int>("VesselId")
+                        .HasColumnType("int")
+                        .HasColumnName("VesselImo");
 
                     b.HasKey("Id");
 

@@ -98,6 +98,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 availability = "Active",
                 qualificationIds = (string[]?)null
             };
+            
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var resp = await _client.PostAsJsonAsync("/api/operationalstaff", body);
             Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
@@ -133,6 +135,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 phoneNumber = "+351910002001",
                 availability = "Active"
             };
+            
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var resp = await _client.PostAsJsonAsync("/api/operationalstaff", dup);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
@@ -163,6 +167,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 phoneNumber = "+351919993000"
             };
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
+            
             var resp = await _client.PutAsJsonAsync("/api/operationalstaff/0000000300/contact", body);
             resp.EnsureSuccessStatusCode();
 
@@ -203,6 +209,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                     kind = "Leave"
                 }
             };
+            
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
+            
             var r1 = await _client.PutAsJsonAsync("/api/operationalstaff/0000000400/availability", reqUnavail);
             r1.EnsureSuccessStatusCode();
 
@@ -233,6 +242,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                         true, AvailabilityType.Active));
                     await db.SaveChangesAsync(ct);
                 });
+            
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var d = await _client.PostAsync("/api/operationalstaff/0000000500/deactivate", content: null);
             d.EnsureSuccessStatusCode();
@@ -262,6 +273,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                         true, AvailabilityType.Active));
                     await db.SaveChangesAsync(ct);
                 });
+            
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var resp = await _client.PostAsync("/api/operationalstaff/0000000600/qualifications/Q-STS-OP", content: null);
             resp.EnsureSuccessStatusCode();
@@ -286,6 +299,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                         true, AvailabilityType.Active));
                     await db.SaveChangesAsync(ct);
                 });
+            
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             // add
             var add = await _client.PostAsync("/api/operationalstaff/0000000601/qualifications/Q-RTG-OP", content: null);
@@ -325,6 +340,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 recurrence = "None"
             };
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
+            
             // Add
             var addResp = await _client.PostAsJsonAsync("/api/operationalstaff/0000000700/shifts", s1);
             addResp.EnsureSuccessStatusCode();
@@ -382,6 +399,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                     await db.SaveChangesAsync(ct);
                 });
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
+            
             // atribui qual a um deles via API
             await _client.PostAsync("/api/operationalstaff/0000000802/qualifications/Q-STS-OP", content: null);
 

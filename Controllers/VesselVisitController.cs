@@ -140,6 +140,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The vessel visit ID.</param>
         /// <param name="dockId">The dock ID assigned to the visit.</param>
         [HttpPut("{id}/approve/{dockId}")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselVisitDto>> Approve(string id, string dockId)
         {
             try
@@ -163,6 +164,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The vessel visit ID.</param>
         /// <param name="justification">Text explaining the rejection reason.</param>
         [HttpPut("{id}/reject")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselVisitDto>> Reject(string id, [FromBody] string justification)
         {
             try
@@ -186,6 +188,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The vessel visit ID.</param>
         /// <param name="reason">Optional reason for cancellation.</param>
         [HttpPut("{id}/cancel")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselVisitDto>> Cancel(string id, [FromBody] string? reason)
         {
             try
@@ -209,6 +212,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The vessel visit ID.</param>
         /// <param name="dto">Partial update payload.</param>
         [HttpPut("{id}")]
+        [Authorize(Roles = nameof(Role.ShippingAgentRepresentative))]
         public async Task<ActionResult<VesselVisitDto>> EditInProgress(string id, [FromBody] UpdatingVesselVisitDto dto)
         {
             if (dto is null)
@@ -240,22 +244,18 @@ namespace APBA_PortManagementAPI.Controllers
         
 
         /// <summary>
-        /// GET: api/VesselVisit  
+        /// GET: api/VesselVisit/search  
         /// Lists Vessel Visit Notifications submitted by the caller (and their organization)
-        /// with optional filters by vessel, status, representative, ETA/ETD, and pagination.
+        /// with optional filters by vessel, status, representative and ETA/ETD.
         /// </summary>
-        /// <param name="q">Query parameters (callerRepId, vesselImo, status, representativeId, ETA/ETD range, pagination).</param>
+        /// <param name="q">Query parameters (callerRepId, vesselImo, status, representativeId, ETA/ETD range).</param>
         /// <returns>List of Vessel Visit DTOs matching the filters.</returns>
         [HttpGet("search")]
-        [ProducesResponseType(typeof(List<VesselVisitDto>), 200)]
+        [Authorize(Roles = nameof(Role.ShippingAgentRepresentative))]
         public async Task<ActionResult<List<VesselVisitDto>>> Get([FromQuery] SearchingVesselVisitDto q)
         {
             if (string.IsNullOrWhiteSpace(q.CallerRepId))
                 return BadRequest("callerRepId is required.");
-
-            // clamp de paginação
-            var page = q.Page <= 0 ? 1 : q.Page;
-            var pageSize = q.PageSize <= 0 ? 50 : Math.Min(q.PageSize, 200);
 
             var result = await _service.SearchAsync(
                 callerRepId: new CitizenId(q.CallerRepId),
@@ -266,8 +266,8 @@ namespace APBA_PortManagementAPI.Controllers
                 toEtaUtc: q.ToEtaUtc,
                 fromEtdUtc: q.FromEtdUtc,
                 toEtdUtc: q.ToEtdUtc,
-                page: page,
-                pageSize: pageSize
+                page: 1,
+                pageSize: 0
             );
 
             return Ok(result);

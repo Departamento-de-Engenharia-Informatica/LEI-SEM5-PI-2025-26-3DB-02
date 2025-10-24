@@ -222,6 +222,9 @@ namespace APBA_PortManagementAPI.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     AssignedDockId = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
+                    RepresentativeId = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    VesselImo = table.Column<int>(type: "int", nullable: false),
                     CrewInformation_CaptainName = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CrewInformation_CrewMembersNumber = table.Column<float>(type: "float", nullable: true)

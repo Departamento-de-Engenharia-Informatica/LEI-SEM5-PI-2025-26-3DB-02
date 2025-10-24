@@ -64,7 +64,7 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
                 .HasColumnName("RepresentativeId")
                 .IsRequired();
             
-            // Vessel
+            // Assigned Vessel
             builder.Property(v => v.VesselId)
                 .HasConversion(imo => imo.Number, n => new Imo(n))
                 .HasColumnName("VesselImo")

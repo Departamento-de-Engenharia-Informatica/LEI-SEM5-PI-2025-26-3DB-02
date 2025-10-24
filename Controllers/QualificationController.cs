@@ -1,5 +1,7 @@
+using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.Qualifications;
 using APBA_PortManagementAPI.Domain.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APBA_PortManagementAPI.Controllers
@@ -31,6 +33,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Retrieves all qualifications.
         /// </summary>
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<QualificationDto>>> GetAll()
         {
             var items = await _service.GetAllAsync();
@@ -43,6 +46,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">Qualification ID (string).</param>
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<QualificationDto>> GetById(string id)
         {
             var item = await _service.GetByIdAsync(new StringId<Qualification>(id));
@@ -58,6 +62,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="description">The qualification description.</param>
         /// <returns>The requested qualification, or 404 if not found.</returns>
         [HttpGet("by-description")]
+        [AllowAnonymous]
         public async Task<ActionResult<QualificationDto>> GetByDescription(string description)
         {
             if (string.IsNullOrWhiteSpace(description))
@@ -73,6 +78,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="dto">DTO containing the qualification description.</param>
         [HttpPost]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<QualificationDto>> Create([FromBody] CreatingQualificationDto dto)
         {
             if (dto is null) return BadRequest("Body is required.");
@@ -100,6 +106,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">Qualification ID to update.</param>
         /// <param name="dto">DTO with the new description (ID must match the URL).</param>
         [HttpPut("{id}")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<QualificationDto>> Update(string id, [FromBody] QualificationDto dto)
         {
             if (dto is null) return BadRequest("Body is required.");
@@ -131,6 +138,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Intended primarily for development/testing cleanup.
         /// </summary>
         [HttpDelete("{id}")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<QualificationDto>> Delete(string id)
         {
             try

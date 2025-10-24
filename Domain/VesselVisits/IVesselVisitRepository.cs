@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
@@ -60,8 +61,27 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// </returns>
         new Task<VesselVisit> AddAsync(VesselVisit vesselVisit);
         
+        /// <summary>
+        /// Searches vessel visit records based on the given filters and pagination options.
+        /// </summary>
+        /// <param name="allowedRepresentativeIds">List of representatives allowed to view the results (by organization scope).</param>
+        /// <param name="vesselImo">Optional IMO number of the vessel to filter by.</param>
+        /// <param name="status">Optional visit status filter.</param>
+        /// <param name="representativeId">Optional specific representative ID filter.</param>
+        /// <param name="fromEtaUtc">Optional lower bound for ETA (UTC).</param>
+        /// <param name="toEtaUtc">Optional upper bound for ETA (UTC).</param>
+        /// <param name="fromEtdUtc">Optional lower bound for ETD (UTC).</param>
+        /// <param name="toEtdUtc">Optional upper bound for ETD (UTC).</param>
+        /// <param name="skip">Number of records to skip for pagination.</param>
+        /// <param name="take">Maximum number of records to return (set to 0 to disable pagination).</param>
+        /// <returns>List of <see cref="VesselVisit"/> entities matching the specified criteria.</returns>
         Task<List<VesselVisit>> SearchAsync(IEnumerable<CitizenId> allowedRepresentativeIds, Imo? vesselImo = null,
             Status? status = null, CitizenId? representativeId = null, DateTime? fromEtaUtc = null,
             DateTime? toEtaUtc = null, DateTime? fromEtdUtc = null, DateTime? toEtdUtc = null, int skip = 0, int take = 50);
+        
+        /// <summary>
+        /// Returns all visits that are already <see cref="Status.Approved"/> for the given dock.
+        /// </summary>
+        Task<List<VesselVisit>> FindApprovedByDockAsync(StringId<Dock> dockId);
     }
 }

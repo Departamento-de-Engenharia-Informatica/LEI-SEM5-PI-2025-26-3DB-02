@@ -67,8 +67,7 @@ namespace APBA_PortManagementAPI.Bootstrap
                     .AnyAsync(x => x.Id == r.Id, ct);
                 
                 if (exists) continue;
-
-                // cria o owned diretamente na entidade dona (NÃO adicionar em DbSet!)
+                
                 var scaling = new ScalingRequest(
                     id: new StringId<ScalingRequest>($"SR-{r.Id.AsString()}"),
                     description: $"Auto-approved scaling request for {r.Name.AsString()}",

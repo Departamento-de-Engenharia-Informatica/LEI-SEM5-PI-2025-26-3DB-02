@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Domain.ValueObjects;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APBA_PortManagementAPI.Controllers
@@ -80,6 +82,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>GET: api/OperationalStaff — returns all staff.</summary>
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<OperationalStaffDto>>> GetAll()
         {
             var list = await _service.GetAllAsync();
@@ -88,6 +91,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>GET: api/OperationalStaff/{id} — returns staff by mecanographic number.</summary>
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<OperationalStaffDto>> GetById(string id)
         {
             var dto = await _service.GetByIdAsync(new MecanographicNumber(id));
@@ -97,6 +101,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>GET: api/OperationalStaff/search — search/filter by name, active, qualificationId.</summary>
         [HttpGet("search")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<IEnumerable<OperationalStaffDto>>> Search(
             [FromQuery] string? name = null,
             [FromQuery] bool? active = null,
@@ -108,6 +113,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>POST: api/OperationalStaff — create new staff member.</summary>
         [HttpPost]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> Create([FromBody] CreateStaffRequest req)
         {
             try
@@ -132,6 +138,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>PUT: api/OperationalStaff/{id}/contact — update name/email/phone.</summary>
         [HttpPut("{id}/contact")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> UpdateContact(string id, [FromBody] UpdateContactRequest req)
         {
             try
@@ -153,6 +160,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>PUT: api/OperationalStaff/{id}/availability — update availability (+ optional window).</summary>
         [HttpPut("{id}/availability")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> UpdateAvailability(string id, [FromBody] UpdateAvailabilityRequest req)
         {
             try
@@ -184,6 +192,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>POST: api/OperationalStaff/{id}/deactivate — soft-deactivate staff.</summary>
         [HttpPost("{id}/deactivate")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> Deactivate(string id)
         {
             var updated = await _service.DeactivateAsync(new MecanographicNumber(id));
@@ -193,6 +202,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>POST: api/OperationalStaff/{id}/activate — reactivate staff.</summary>
         [HttpPost("{id}/activate")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> Activate(string id)
         {
             var updated = await _service.ActivateAsync(new MecanographicNumber(id));
@@ -202,6 +212,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>POST: api/OperationalStaff/{id}/qualifications/{qualificationId} — assign qualification.</summary>
         [HttpPost("{id}/qualifications/{qualificationId}")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> AddQualification(string id, string qualificationId)
         {
             try
@@ -218,6 +229,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>DELETE: api/OperationalStaff/{id}/qualifications/{qualificationId} — unassign qualification.</summary>
         [HttpDelete("{id}/qualifications/{qualificationId}")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> RemoveQualification(string id, string qualificationId)
         {
             var updated = await _service.RemoveQualificationAsync(new MecanographicNumber(id), qualificationId);
@@ -227,6 +239,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>POST: api/OperationalStaff/{id}/shifts — add shift.</summary>
         [HttpPost("{id}/shifts")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> AddShift(string id, [FromBody] AddShiftRequest req)
         {
             try
@@ -244,6 +257,7 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>DELETE: api/OperationalStaff/{id}/shifts — remove shift by value (start/end/until/recurrence).</summary>
         [HttpDelete("{id}/shifts")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> RemoveShift(string id, [FromBody] RemoveShiftRequest req)
         {
             try

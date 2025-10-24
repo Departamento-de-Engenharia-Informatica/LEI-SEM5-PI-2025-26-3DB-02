@@ -31,7 +31,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <param name="shippingAgentRepRepository">Repository for managing <see cref="ShippingAgentRep"/> entities.</param>
         /// <param name="vesselRepository">Repository for managing <see cref="Vessel"/> entities.</param>
         /// <param name="repository">Repository for vessel visit aggregates.</param>
-        public VesselVisitService(IUnitOfWork unitOfWork, IDockRepository dockRepository, IShippingAgentRepRepository shippingAgentRepRepository,
+        public VesselVisitService(IUnitOfWork unitOfWork, IDockRepository dockRepository,
+            IShippingAgentRepRepository shippingAgentRepRepository,
             IVesselRepository vesselRepository, IVesselVisitRepository repository)
         {
             _unitOfWork = unitOfWork;
@@ -88,7 +89,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             var vessel = await _vesselRepository.GetByOrganizationIdAsync(orgId);
             if (vessel is null)
                 throw new InvalidOperationException($"No vessel registered for organization '{orgId.AsString()}'.");
-            
+
             // 3) Build aggregate from DTO
             var visit = dto.FromCreatingDto(vessel.Id);
 
@@ -227,16 +228,45 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Approves a vessel visit and assigns a dock.
         /// </summary>
+        /// <summary>
+        /// Approves a visit and assigns a dock, validating state, dock existence and schedule conflicts.
+        /// </summary>
         public async Task<VesselVisitDto?> ApproveAsync(string id, string dockId)
         {
             var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
             if (visit is null) return null;
 
-            visit.Approve(new StringId<Dock>(dockId));
+            if (visit.Status == Status.Approved)
+                throw new InvalidOperationException($"The vessel visit '{id}' has already been approved.");
+
+            if (visit.Status != Status.Submitted)
+                throw new InvalidOperationException("Only SUBMITTED visits can be approved.");
+
+            var dock = await _dockRepository.GetByIdAsync(new StringId<Dock>(dockId))
+                       ?? throw new ArgumentException($"Dock '{dockId}' not found.", nameof(dockId));
+
+            var approvedOnDock = await _repository.FindApprovedByDockAsync(dock.Id);
+
+            var clash = approvedOnDock.FirstOrDefault(v =>
+                v.AssignedDock.Equals(dock.Id) &&
+                IntervalsOverlap(visit.ETA, visit.ETD, v.ETA, v.ETD));
+
+            if (clash is not null)
+                throw new InvalidOperationException(
+                    $"Dock '{dockId}' is already occupied by visit '{clash.Id}' between {clash.ETA:o} and {clash.ETD:o}.");
+
+            visit.Approve(dock.Id);
             await _unitOfWork.CommitAsync();
 
             return visit.ToDto();
         }
+
+        /// <summary>
+        /// Returns <c>true</c> if the half-open intervals [<paramref name="aStart"/>, <paramref name="aEnd"/>)
+        /// and [<paramref name="bStart"/>, <paramref name="bEnd"/> ) overlap.
+        /// </summary>
+        private static bool IntervalsOverlap(DateTime aStart, DateTime aEnd, DateTime bStart, DateTime bEnd)
+            => aStart < bEnd && bStart < aEnd; // [aStart, aEnd) intersects [bStart, bEnd)
 
         /// <summary>
         /// Rejects a vessel visit with a justification.
@@ -305,35 +335,37 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             if (dto.Manifests is not null)
             {
                 manifests = dto.Manifests.Select(mDto =>
-                {
-                    var manifest = new CargoManifest(
-                        new StringId<CargoManifest>(mDto.Id),
-                        mDto.Description,
-                        mDto.CargoType
-                    );
+                    {
+                        var manifest = new CargoManifest(
+                            new StringId<CargoManifest>(mDto.Id),
+                            mDto.Description,
+                            mDto.CargoType
+                        );
 
-                    // null-safe + fully qualified to avoid type conflicts
-                    var containers = (mDto.Containers ?? Enumerable.Empty<APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerDto>())
-                        .Select(cDto =>
-                        {
-                            var space = new APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerSpaceStruct(
-                                row: cDto.Space.Row,
-                                bay: cDto.Space.Bay,
-                                tier: cDto.Space.Tier
-                            );
+                        // null-safe + fully qualified to avoid type conflicts
+                        var containers = (mDto.Containers ?? Enumerable
+                                .Empty<APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerDto>())
+                            .Select(cDto =>
+                            {
+                                var space =
+                                    new APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerSpaceStruct(
+                                        row: cDto.Space.Row,
+                                        bay: cDto.Space.Bay,
+                                        tier: cDto.Space.Tier
+                                    );
 
-                            return APBA_PortManagementAPI.Domain.CargoManifests.Containers.Container.Create(
-                                containerId: cDto.Id,
-                                description: cDto.Description,
-                                space: space
-                            );
-                        })
-                        .ToList();
+                                return APBA_PortManagementAPI.Domain.CargoManifests.Containers.Container.Create(
+                                    containerId: cDto.Id,
+                                    description: cDto.Description,
+                                    space: space
+                                );
+                            })
+                            .ToList();
 
-                    manifest.ReplaceContainers(containers);
-                    return manifest;
-                })
-                .ToList();
+                        manifest.ReplaceContainers(containers);
+                        return manifest;
+                    })
+                    .ToList();
             }
 
             // Apply changes on the aggregate (keeps invariants and remains InProgress)
@@ -347,7 +379,26 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             await _unitOfWork.CommitAsync();
             return visit.ToDto();
         }
-        
+
+        /// <summary>
+        /// Retrieves vessel visit notifications visible to the specified representative,
+        /// applying optional filters for vessel, status, representative, and ETA/ETD range.
+        /// </summary>
+        /// <param name="callerRepId">Identifier of the representative performing the search.</param>
+        /// <param name="vesselImo">Optional IMO number of the vessel to filter by.</param>
+        /// <param name="status">Optional status filter for the visit (e.g., Pending, Approved).</param>
+        /// <param name="representativeId">Optional representative ID to filter visits submitted by a specific rep.</param>
+        /// <param name="fromEtaUtc">Optional lower bound for ETA (Estimated Time of Arrival) in UTC.</param>
+        /// <param name="toEtaUtc">Optional upper bound for ETA (Estimated Time of Arrival) in UTC.</param>
+        /// <param name="fromEtdUtc">Optional lower bound for ETD (Estimated Time of Departure) in UTC.</param>
+        /// <param name="toEtdUtc">Optional upper bound for ETD (Estimated Time of Departure) in UTC.</param>
+        /// <param name="page">Page number for paginated results (defaults to 1).</param>
+        /// <param name="pageSize">Number of items per page (defaults to 50).</param>
+        /// <returns>
+        /// A list of <see cref="VesselVisitDto"/> objects matching the applied filters
+        /// and visible to the caller’s organization.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">Thrown if the caller representative does not exist.</exception>
         public async Task<List<VesselVisitDto>> SearchAsync(
             CitizenId callerRepId,
             string? vesselImo = null,
@@ -358,7 +409,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             DateTime? fromEtdUtc = null,
             DateTime? toEtdUtc = null,
             int page = 1,
-            int pageSize = 50)
+            int pageSize = 0)
         {
             var caller = await _shippingAgentRepRepository.GetByIdAsync(callerRepId)
                          ?? throw new InvalidOperationException("Representative not found");
@@ -374,12 +425,13 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 ? null
                 : new CitizenId(representativeId);
 
-            int skip = (page - 1) * pageSize;
+            int skip = 0;
+            int take = pageSize <= 0 ? 0 : pageSize * Math.Max(page, 1);
 
             var visits = await _repository.SearchAsync(
                 allowedRepIds, imo, status, repFilter,
                 fromEtaUtc, toEtaUtc, fromEtdUtc, toEtdUtc,
-                skip, pageSize);
+                skip, take);
 
             return visits.ToDtoList();
         }

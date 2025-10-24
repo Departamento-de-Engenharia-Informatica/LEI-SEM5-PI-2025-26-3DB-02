@@ -26,14 +26,10 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
         /// <summary>Assigned dock ID (when Approved); null otherwise.</summary>
         public StringId<Dock> AssignedDockId { get; set; }
         
-        /// <summary>
-        /// The Id of the Shipping Agent Representative which submits this Vessel Vis
-        /// </summary>
+        /// <summary>The Id of the Shipping Agent Representative which submits this Vessel Visit</summary>
         public string  RepresentativeId { get; set; }
         
-        /// <summary>
-        /// Vessel assigned
-        /// </summary>
+        /// <summary>Vessel assigned</summary>
         public string VesselId { get; set; }
 
         /// <summary>Justification text when Rejected; otherwise null.</summary>

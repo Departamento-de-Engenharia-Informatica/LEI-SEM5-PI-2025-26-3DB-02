@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Domain.Docks;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
@@ -95,6 +96,20 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
             _context.VesselVisits.Remove(entity);
         }
         
+        /// <summary>
+        /// Searches vessel visit records based on the given filters and pagination options.
+        /// </summary>
+        /// <param name="allowedRepresentativeIds">List of representatives allowed to view the results (by organization scope).</param>
+        /// <param name="vesselImo">Optional IMO number of the vessel to filter by.</param>
+        /// <param name="status">Optional visit status filter.</param>
+        /// <param name="representativeId">Optional specific representative ID filter.</param>
+        /// <param name="fromEtaUtc">Optional lower bound for ETA (UTC).</param>
+        /// <param name="toEtaUtc">Optional upper bound for ETA (UTC).</param>
+        /// <param name="fromEtdUtc">Optional lower bound for ETD (UTC).</param>
+        /// <param name="toEtdUtc">Optional upper bound for ETD (UTC).</param>
+        /// <param name="skip">Number of records to skip for pagination.</param>
+        /// <param name="take">Maximum number of records to return (set to 0 to disable pagination).</param>
+        /// <returns>List of <see cref="VesselVisit"/> entities matching the specified criteria.</returns>
         public async Task<List<VesselVisit>> SearchAsync(
             IEnumerable<CitizenId> allowedRepresentativeIds,
             Imo? vesselImo = null,
@@ -108,51 +123,81 @@ namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
             int take = 50)
         {
             var allowedRepStrings = allowedRepresentativeIds
-                .Select(r => r.AsString())
-                .ToList();
+                .Select(r => r.EntityID)
+                .ToHashSet(StringComparer.Ordinal);
 
-            if (allowedRepStrings.Count == 0)
-                return new List<VesselVisit>();
-
-            IQueryable<VesselVisit> query = _context.VesselVisits
+            var q = _context.VesselVisits
                 .Include(v => v.CargoManifests)
-                .Include(v => v.CrewInformation)!.ThenInclude(ci => ci!.CrewMembers)
-                .Include(v => v.CrewInformation)!.ThenInclude(ci => ci!.SecurityOfficers)
-                .AsNoTracking()
-                .AsSplitQuery();
+                .Include(v => v.CrewInformation).ThenInclude(ci => ci!.CrewMembers)
+                .Include(v => v.CrewInformation).ThenInclude(ci => ci!.SecurityOfficers)
+                .AsQueryable();
 
-            // Escopo organizacional
-            query = query.Where(v => allowedRepStrings.Contains(v.Representative.AsString()));
-
-            // Filtros opcionais
             if (vesselImo is not null)
-                query = query.Where(v => v.VesselId == vesselImo);
+                q = q.Where(v => v.VesselId == vesselImo);                 
 
-            if (status is not null)
-                query = query.Where(v => v.Status == status);
+            if (status.HasValue)
+                q = q.Where(v => v.Status == status.Value);
+
+            if (fromEtaUtc.HasValue)
+                q = q.Where(v => v.ETA >= fromEtaUtc.Value);
+
+            if (toEtaUtc.HasValue)
+                q = q.Where(v => v.ETA <= toEtaUtc.Value);
+
+            if (fromEtdUtc.HasValue)
+                q = q.Where(v => v.ETD >= fromEtdUtc.Value);
+
+            if (toEtdUtc.HasValue)
+                q = q.Where(v => v.ETD <= toEtdUtc.Value);
+
+            // Order in SQL, only ETA
+            q = q.OrderBy(v => v.ETA);
+            
+            var list = await q.ToListAsync();
+            
+            if(allowedRepStrings.Count > 0)
+                list = list.Where(v => allowedRepStrings.Contains(v.Representative.EntityID)).ToList();
 
             if (representativeId is not null)
-                query = query.Where(v => v.Representative.Equals(representativeId));
+                list = list.Where(v => v.Representative.EntityID == representativeId.EntityID).ToList();
 
-            if (fromEtaUtc is not null)
-                query = query.Where(v => v.ETA >= fromEtaUtc.Value);
+            list = list
+                .OrderBy(v => v.ETA)
+                .ThenBy(v => v.Id.EntityID)
+                .ToList();
 
-            if (toEtaUtc is not null)
-                query = query.Where(v => v.ETA <= toEtaUtc.Value);
+            if (take > 0)
+            {
+                if (skip < 0) skip = 0;
+                list = list.Skip(skip).Take(take).ToList();
+            }    
+            
 
-            if (fromEtdUtc is not null)
-                query = query.Where(v => v.ETD >= fromEtdUtc.Value);
-
-            if (toEtdUtc is not null)
-                query = query.Where(v => v.ETD <= toEtdUtc.Value);
-
-            // Ordenar por ETA por defeito
-            query = query.OrderBy(v => v.ETA).ThenBy(v => v.Id.AsString());
-
-            if (skip < 0) skip = 0;
-            if (take <= 0) take = 50;
-
-            return await query.Skip(skip).Take(take).ToListAsync();
+            return list;
+        }
+        
+        /// <summary>
+        /// Retrieves all <see cref="VesselVisit"/> records that are approved and assigned to the specified dock.
+        /// </summary>
+        /// <param name="dockId">
+        /// The identifier of the <see cref="Dock"/> to filter by.
+        /// </param>
+        /// <returns>
+        /// A task that represents the asynchronous operation. The task result contains a list of
+        /// approved <see cref="VesselVisit"/> entities assigned to the given dock. The query is executed
+        /// with <see cref="Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking{TEntity}(IQueryable{TEntity})"/>.
+        /// </returns>
+        /// <remarks>
+        /// This method uses a no-tracking query for read-only performance and compares
+        /// <c>VesselVisit.Status</c> to <c>Status.Approved</c> and <c>VesselVisit.AssignedDock</c> to <paramref name="dockId"/>.
+        /// </remarks>
+        public async Task<List<VesselVisit>> FindApprovedByDockAsync(StringId<Dock> dockId)
+        {
+            var ct = CancellationToken.None;
+            return await _context.VesselVisits
+                .AsNoTracking()
+                .Where(v => v.Status == Status.Approved && v.AssignedDock == dockId)
+                .ToListAsync(ct);
         }
     }
 }

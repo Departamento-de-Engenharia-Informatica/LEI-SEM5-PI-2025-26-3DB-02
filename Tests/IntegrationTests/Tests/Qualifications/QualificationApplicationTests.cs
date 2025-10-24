@@ -69,7 +69,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var payload = new { description = "   Reefer Electrical Specialist   " };
 
@@ -89,7 +89,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev");
 
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var payload = new { description = "STS Crane Operator" };
 
@@ -115,7 +115,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev");
 
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var dto = new QualificationDto(id: "Q-IMDG", description: "   IMDG Dangerous Goods Handling (TEST)   ");
 
@@ -132,7 +132,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev");
 
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var dto = new QualificationDto(id: "Q-REACH-OP", description: "STS Crane Operator");
 
@@ -145,7 +145,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var create = await _client.PostAsJsonAsync("/api/qualification",
                 new { description = "Temp Qual For Delete (TEST)" });
@@ -165,6 +165,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev");
 
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
+            
             var resp = await _client.DeleteAsync("/api/qualification/Q-STS-OP");
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         }
@@ -174,7 +176,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var bad = new StringContent("{ bad-json ", System.Text.Encoding.UTF8, "application/json");
             var resp = await _client.PostAsync("/api/qualification", bad);
@@ -186,7 +188,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
 
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var dto = new QualificationDto(id: "Q-404", description: "Something");
             var resp = await _client.PutAsJsonAsync("/api/qualification/Q-404", dto);

@@ -323,9 +323,18 @@ namespace APBA_PortManagementAPI.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
 
+                    b.Property<string>("Representative")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("RepresentativeId");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<int>("VesselId")
+                        .HasColumnType("int")
+                        .HasColumnName("VesselImo");
 
                     b.HasKey("Id");
 
