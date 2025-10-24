@@ -28,7 +28,7 @@ namespace APBA_PortManagementAPI.Bootstrap
     public sealed class ResourceBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
     {
         /// <inheritdoc />
-        public string Name    => "v1.7_ResourceBootstrap";
+        public string Name    => "v1.07_ResourceBootstrap";
 
         /// <inheritdoc />
         public string Profile => "dev";

@@ -18,8 +18,6 @@ using Xunit;
 
 namespace APBA_PortManagementAPI.Tests.IntegrationTests
 {
-    
-    /*
     /// <summary>
     /// End-to-end system integration tests for Vessel Visit flows:
     /// create/submit/approve/reject/cancel and edit-in-progress rules.
@@ -51,7 +49,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
 
             await CreateVisitAsync(visitId, "D-SYS", DateTime.UtcNow.AddHours(3), DateTime.UtcNow.AddHours(10));
             await SubmitAsync(visitId);
-
+            
+            _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
             var approved = await _client.PutAsync($"/api/vesselvisit/{visitId}/approve/D-SYS", content: null);
@@ -72,7 +71,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
 
             await CreateVisitAsync(id, "D-RJ1", DateTime.UtcNow.AddHours(2), DateTime.UtcNow.AddHours(8));
             await SubmitAsync(id);
-
+            
+            _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
             var rej = await _client.PutAsJsonAsync($"/api/vesselvisit/{id}/reject", "Incomplete documentation");
@@ -93,9 +93,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
 
             await CreateVisitAsync(id, "D-CAN1", DateTime.UtcNow.AddHours(4), DateTime.UtcNow.AddHours(9));
             await SubmitAsync(id);
-            
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
 
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
+            
             var cancel = await _client.PutAsJsonAsync($"/api/vesselvisit/{id}/cancel", "Customer withdrew");
             AssertSuccess(cancel, "Cancel");
 
@@ -119,6 +120,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
                 EtaUtc = DateTime.UtcNow.AddHours(7),
                 EtdUtc = DateTime.UtcNow.AddHours(13)
             };
+            
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
 
             var resp = await _client.PutAsJsonAsync($"/api/vesselvisit/{id}", update);
             AssertSuccess(resp, "Edit InProgress");
@@ -139,6 +143,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
             await CreateVisitAsync(id, "D-ED2", DateTime.UtcNow.AddHours(3), DateTime.UtcNow.AddHours(7));
             await SubmitAsync(id);
 
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var update = new UpdatingVesselVisitDto { EtaUtc = DateTime.UtcNow.AddHours(4) };
             var resp = await _client.PutAsJsonAsync($"/api/vesselvisit/{id}", update);
             Assert.Equal(HttpStatusCode.Conflict, resp.StatusCode);
@@ -155,7 +162,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
 
             await CreateVisitAsync(id, "D-KNOWN", DateTime.UtcNow.AddHours(2), DateTime.UtcNow.AddHours(6));
             await SubmitAsync(id);
-
+            
+            _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
             var approved = await _client.PutAsync($"/api/vesselvisit/{id}/approve/D-404", content: null);
@@ -177,10 +185,14 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
 
             // Overlapping time windows
             await CreateVisitAsync("VV-C1", "D-CONF", DateTime.UtcNow.AddHours(2), DateTime.UtcNow.AddHours(8));
+            
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            
             await CreateVisitAsync("VV-C2", "D-CONF", DateTime.UtcNow.AddHours(3), DateTime.UtcNow.AddHours(9));
             await SubmitAsync("VV-C1");
             await SubmitAsync("VV-C2");
-
+            
+            _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
             var ok1 = await _client.PutAsync($"/api/vesselvisit/VV-C1/approve/D-CONF", content: null);
@@ -238,6 +250,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
 
             await CreateVisitAsync(id, "D-DUP", DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(5));
 
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
+            
             var dto = DefaultCreateDto(id, "D-DUP", DateTime.UtcNow.AddHours(2), DateTime.UtcNow.AddHours(6));
             var resp = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
@@ -254,7 +269,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
 
             await CreateVisitAsync(id, "D-SUB2", DateTime.UtcNow.AddHours(2), DateTime.UtcNow.AddHours(7));
             await SubmitAsync(id);
-
+            
+            _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
             
             var again = await _client.PutAsync($"/api/vesselvisit/{id}/submit", content: null);
@@ -275,13 +291,14 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
         [Fact(DisplayName = "[System] Approve twice → 409")]
         public async Task Approve_Twice_Fails()
         {
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
-            
             await SeedDockAsync("D-APP2");
             const string id = "VV-APP-2X";
 
             await CreateVisitAsync(id, "D-APP2", DateTime.UtcNow.AddHours(3), DateTime.UtcNow.AddHours(9));
             await SubmitAsync(id);
+            
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
             var ok = await _client.PutAsync($"/api/vesselvisit/{id}/approve/D-APP2", content: null);
             AssertSuccess(ok, "Approve #1");
@@ -293,7 +310,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
             
             using var doc = JsonDocument.Parse(body);
             var msg = doc.RootElement.TryGetProperty("message", out var m) ? m.GetString() : body;
-            Assert.Contains("Only SUBMITTED visits can be approved.", msg);
+            Assert.Contains("The vessel visit 'VV-APP-2X' has already been approved.", msg);
         }
 
         // -------------------- Helpers --------------------
@@ -321,10 +338,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
         private async Task CreateVisitAsync(string id, string dockId, DateTime eta, DateTime etd)
         {
             var dto = DefaultCreateDto(id, dockId, eta, etd);
-
-            _client.DefaultRequestHeaders.Remove("Authorization");
+            
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
-
+            
             var created = await _client.PostAsJsonAsync("/api/vesselvisit", dto);
             Assert.True(
                 created.StatusCode == HttpStatusCode.Created,
@@ -340,8 +356,6 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
         /// </summary>
         private async Task SubmitAsync(string id)
         {
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "agent@example.com");
-            
             var submitted = await _client.PutAsync($"/api/vesselvisit/{id}/submit", content: null);
             AssertSuccess(submitted, "Submit");
 
@@ -392,5 +406,4 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
         private static void AssertSuccess(HttpResponseMessage resp, string when)
             => Assert.True(resp.IsSuccessStatusCode, $"{when} failed [{(int)resp.StatusCode} {resp.StatusCode}]");
     }
-    */
 }

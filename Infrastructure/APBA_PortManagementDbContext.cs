@@ -78,8 +78,8 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// </summary>
         /// <param name="modelBuilder">The model builder used to configure EF Core mappings.</param>
         protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-                 modelBuilder.ApplyConfigurationsFromAssembly(typeof(APBA_PortManagementDbContext).Assembly);
+        { 
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(APBA_PortManagementDbContext).Assembly);
         }
     }
 }

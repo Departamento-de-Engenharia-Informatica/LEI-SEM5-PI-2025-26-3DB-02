@@ -15,7 +15,7 @@ namespace APBA_PortManagementAPI.Bootstrap
     /// </summary>
     public sealed class ShippingAgentRepBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
     {
-        public string Name => "v1.4_ShippingAgentRepsBootstrap";
+        public string Name => "v1.04_ShippingAgentRepsBootstrap";
         public string Profile => "dev";
 
         public async Task BootstrapAsync(CancellationToken ct = default)

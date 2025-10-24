@@ -54,8 +54,12 @@ node "server1:443\nAPI Host (.NET 8)" as S1 {
     component "<<component>>\nShipping Agent Rep \nManagement" as ApiSARep
 }
 
-node "server2:3306\nDatabase Host" as S2 {
-  database "PortManagementDB\n(MySQL — Shared Schema)" as DB
+node "pg-server:5432\nDatabase Host (PostgreSQL)" as S2PG {
+  database "PortManagementDB\n(PostgreSQL — DefaultConnection)" as DBPG
+}
+
+node "mysql-server:3306\nDatabase Host (MySQL)" as S2MY {
+  database "PortManagementDB\n(MySQL — UserContext)" as DBMY
 }
 
 cloud "External Systems" as EXT {
@@ -63,6 +67,17 @@ cloud "External Systems" as EXT {
 }
 
 Browser -- S1 : https/443 (REST JSON)
-S1 -- S2 : tcp/3306 (EF Core ORM)
+
+S1 -- S2PG : tcp/5432 (EF Core)\nProvider=PostgreSql or Auto (probe OK)
+S1 .. S2MY : tcp/3306 (EF Core)\nProvider=MySql or Auto (fallback)
+
 S1 -- EXT : https/443 (Token Validation)
+
+note bottom of S1
+  DB Provider selection:
+  - EFCore:Provider=PostgreSql → use PostgreSQL (5432)
+  - EFCore:Provider=MySql     → use MySQL (3306)
+  - EFCore:Provider=Auto      → try PostgreSQL; if it fails, fallback to MySQL
+  (Design-time factory mirrors Startup)
+end note
 @enduml

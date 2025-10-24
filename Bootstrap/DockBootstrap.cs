@@ -16,14 +16,14 @@ namespace APBA_PortManagementAPI.Bootstrap;
 /// <see cref="Resource"/> instances to each dock (1:N).
 /// </summary>
 /// <remarks>
-/// - Idempotent: if an entity already exists by its Id, it will not be duplicated.<br/>
+/// - Idempotent: if an entity already exists by its ID, it will not be duplicated.<br/>
 /// - Scope: Runs under the <c>dev</c> profile only.<br/>
 /// - Relationship model: one <see cref="Dock"/> → many <see cref="Resource"/>; each <see cref="Resource"/> belongs to exactly one dock (via FK).
 /// </remarks>
 public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
 {
     /// <inheritdoc />
-    public string Name => "v1.2_DockBootstrap";
+    public string Name => "v1.02_DockBootstrap";
 
     /// <inheritdoc />
     public string Profile => "dev";

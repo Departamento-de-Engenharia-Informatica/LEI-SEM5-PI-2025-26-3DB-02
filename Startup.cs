@@ -99,8 +99,8 @@ namespace APBA_PortManagementAPI
         /// </param>
         public Startup(IConfiguration configuration, IWebHostEnvironment environment)
         {
-            Configuration = configuration;  
-            _environment  = environment;      
+            Configuration = configuration;
+            _environment = environment;
         }
 
         /// <summary>
@@ -199,48 +199,98 @@ namespace APBA_PortManagementAPI
         // Helpers: Services
 
         /// <summary>
-        /// Configures the Entity Framework Core DbContext for the application.
+        /// Configures the Entity Framework Core <see cref="DbContext"/> for the application,
+        /// selecting exactly one database provider at startup.
         /// </summary>
-        /// <param name="services">The DI service collection where the DbContext is registered.</param>
+        /// <param name="services">
+        /// The dependency injection service collection where the <see cref="APBA_PortManagementDbContext"/> is registered.
+        /// </param>
+        /// <para>
+        /// Provider selection is driven by the configuration key <c>EFCore:Provider</c>.
+        /// Accepted values:
+        /// <list type="bullet">
+        ///   <item><description><c>Auto</c> (default): Probe PostgreSQL first; if the connection test fails, fall back to MySQL.</description></item>
+        ///   <item><description><c>PostgreSql</c>: Force PostgreSQL without fallback.</description></item>
+        ///   <item><description><c>MySql</c>: Force MySQL without attempting PostgreSQL.</description></item>
+        ///   <item><description><c>Sqlite</c>: Use SQLite (intended for tests; expects a <see cref="DbConnection"/> in DI).</description></item>
+        /// </list>
+        /// </para>
+        /// <para>
+        /// This method ensures that only one provider is registered by calling
+        /// <c>services.AddDbContext;APBA_PortManagementDbContext</c> exactly once,
+        /// avoiding the “Only a single database provider can be registered” error.
+        /// </para>
+        /// <para>
+        /// You can override configuration per run with an environment variable using ASP.NET Core’s
+        /// configuration binding, e.g. <c>EFCore__Provider=MySql</c>.
+        /// </para>
         private void ConfigureDbContext(IServiceCollection services)
         {
-            var provider = Configuration["EFCore:Provider"] ?? "PostgreSql";
-            
+            // Values: Auto (default), PostgreSql, MySql, Sqlite
+            var provider = Configuration["EFCore:Provider"] ?? "Auto";
+
             if (string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase))
             {
-                // SQLite configuration (for tests)
+                // SQLite (tests): expects a DbConnection from DI (e.g., created by the test host)
                 services.AddDbContext<APBA_PortManagementDbContext>((sp, opt) =>
                 {
                     var conn = sp.GetRequiredService<DbConnection>();
                     opt.UseSqlite(conn)
                         .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>();
                 });
+                return;
+            }
+
+            if (string.Equals(provider, "PostgreSql", StringComparison.OrdinalIgnoreCase))
+            {
+                // Force PostgreSQL (no fallback)
+                var cs = Configuration.GetConnectionString("DefaultConnection");
+                services.AddDbContext<APBA_PortManagementDbContext>(opt =>
+                    opt.UseNpgsql(cs)
+                        .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+                return;
+            }
+
+            if (string.Equals(provider, "MySql", StringComparison.OrdinalIgnoreCase))
+            {
+                // Force MySQL (no attempt to try PostgreSQL)
+                var cs = Configuration.GetConnectionString("UserContext");
+                var sv = new MySqlServerVersion(new Version(8, 0, 39));
+                services.AddDbContext<APBA_PortManagementDbContext>(opt =>
+                    opt.UseMySql(cs, sv)
+                        .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+                return;
+            }
+
+            // Auto: detect and register exactly one provider
+            // 1) Try to open a PostgreSQL connection; 2) if it fails, use MySQL.
+            var pgCs = Configuration.GetConnectionString("DefaultConnection");
+            var canUsePg = false;
+            try
+            {
+                using var tmp = new Npgsql.NpgsqlConnection(pgCs);
+                tmp.Open();
+                tmp.Close();
+                canUsePg = true;
+            }
+            catch
+            {
+                canUsePg = false;
+            }
+
+            if (canUsePg)
+            {
+                services.AddDbContext<APBA_PortManagementDbContext>(opt =>
+                    opt.UseNpgsql(pgCs)
+                        .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
             }
             else
             {
-                try
-                {
-                    // Try PostgreSQL first
-                    var postgresConnection = Configuration.GetConnectionString("DefaultConnection");
-                    services.AddDbContext<APBA_PortManagementDbContext>(options =>
-                        options.UseNpgsql(postgresConnection)
-                            .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
-            
-                    // Test the connection immediately (optional)
-                    using var tmpConn = new Npgsql.NpgsqlConnection(postgresConnection);
-                    tmpConn.Open();
-                    tmpConn.Close();
-                }
-                catch (Exception)
-                {
-                    // If PostgreSQL fails, fall back to MySQL
-                    var mysqlConnection = Configuration.GetConnectionString("UserContext");
-                    var serverVersion = new MySqlServerVersion(new Version(8, 0, 39));
-
-                    services.AddDbContext<APBA_PortManagementDbContext>(options =>
-                        options.UseMySql(mysqlConnection, serverVersion)
-                            .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
-                }
+                var myCs = Configuration.GetConnectionString("UserContext");
+                var sv = new MySqlServerVersion(new Version(8, 0, 39));
+                services.AddDbContext<APBA_PortManagementDbContext>(opt =>
+                    opt.UseMySql(myCs, sv)
+                        .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
             }
         }
 

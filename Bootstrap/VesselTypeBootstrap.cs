@@ -17,7 +17,7 @@ namespace APBA_PortManagementAPI.Bootstrap;
 public sealed class VesselTypeBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
 {
     /// <inheritdoc />
-    public string Name => "v1.0_VesselTypeBootstrap";
+    public string Name => "v1.00_VesselTypeBootstrap";
 
     /// <inheritdoc />
     public string Profile => "dev";
