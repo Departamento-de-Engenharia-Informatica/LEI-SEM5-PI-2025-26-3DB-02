@@ -30,6 +30,8 @@ using APBA_PortManagementAPI.Infrastructure.OperationalStaffs;
 using APBA_PortManagementAPI.Infrastructure.Resources;
 using APBA_PortManagementAPI.Infrastructure.ShippingAgent;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 
 namespace APBA_PortManagementAPI
 {
@@ -79,12 +81,26 @@ namespace APBA_PortManagementAPI
         private IConfiguration Configuration { get; }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="Startup"/> class with the provided configuration.
+        /// Current hosting environment (Development, Staging, Production).
+        /// Used to enable/disable dev-only features and env-specific behavior.
         /// </summary>
-        /// <param name="configuration">Application configuration settings provided by the host environment.</param>
-        public Startup(IConfiguration configuration)
+        private readonly IWebHostEnvironment _environment;
+
+        /// <summary>
+        /// Initializes a new instance of <see cref="Startup"/>.
+        /// </summary>
+        /// <param name="configuration">
+        /// The application configuration root injected by the host. Typical sources include
+        /// <c>appsettings.json</c>, environment variables, and user secrets.
+        /// </param>
+        /// <param name="environment">
+        /// The hosting environment abstraction indicating the current environment name and content/web roots.
+        /// Used by service registration and middleware to branch logic (e.g., Development vs Production).
+        /// </param>
+        public Startup(IConfiguration configuration, IWebHostEnvironment environment)
         {
-            Configuration = configuration;
+            Configuration = configuration;  
+            _environment  = environment;      
         }
 
         /// <summary>
@@ -95,7 +111,7 @@ namespace APBA_PortManagementAPI
         {
             ConfigureDbContext(services);
             ConfigureMyServices(services);
-            ConfigureAuthAndControllers(services);
+            ConfigureAuthAndControllers(services, Configuration, _environment);
             ConfigureSwaggerGen(services);
         }
 
@@ -131,7 +147,7 @@ namespace APBA_PortManagementAPI
             services.AddTransient<VesselTypeService>();
 
             services.AddTransient<ICargoManifestRepository, CargoManifestRepository>();
-            
+
             // Vessel Visit services
             services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
             services.AddTransient<VesselVisitService>();
@@ -155,16 +171,16 @@ namespace APBA_PortManagementAPI
             // Operational Staff services
             services.AddTransient<IOperationalStaffRepository, OperationalStaffRepository>();
             services.AddTransient<OperationalStaffService>();
-           
+
             // Shipping Agent Organization services
             services.AddTransient<IShippingAgentOrgRepository, ShippingAgentOrgRepository>();
             services.AddTransient<ShippingAgentOrgService>();
-            
+
             // Shipping Agent Representative services
             services.AddTransient<IShippingAgentRepRepository, ShippingAgentRepRepository>();
             services.AddTransient<ShippingAgentRepService>();
             services.AddScoped<IShippingAgentRepService, ShippingAgentRepService>();
-            
+
             // Bootstrap
             services.AddScoped<BootstrapOrchestrator>();
             services.AddScoped<IDataBootstrapper, VesselTypeBootstrap>();
@@ -177,16 +193,15 @@ namespace APBA_PortManagementAPI
             services.AddScoped<IDataBootstrapper, OperationalStaffBootstrap>();
             services.AddScoped<IDataBootstrapper, RolesBootstrap>();
         }
-        
+
         // Helpers: Services
-        
+
         /// <summary>
         /// Configures the Entity Framework Core DbContext for the application.
         /// </summary>
         /// <param name="services">The DI service collection where the DbContext is registered.</param>
         private void ConfigureDbContext(IServiceCollection services)
         {
-            
             var provider = Configuration["EFCore:Provider"] ?? "MySql";
 
             if (string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase))
@@ -212,40 +227,88 @@ namespace APBA_PortManagementAPI
         }
 
         /// <summary>
-        /// Registers core web API services such as Authorization and MVC controllers.
+        /// Registers and configures API authentication, authorization, and MVC controllers.
         /// </summary>
         /// <param name="services">The DI service collection used to register framework services.</param>
-        private static void ConfigureAuthAndControllers(IServiceCollection services)
+        /// <param name="config">
+        /// Application configuration. Must contain <c>Google:ClientId</c> for validating Google ID tokens (OpenID Connect).
+        /// </param>
+        /// <param name="env">
+        /// Hosting environment. In <c>Development</c>, a lightweight header-based dev handler is allowed for local testing.
+        /// </param>
+        /// <remarks>
+        /// Authentication pipeline:
+        /// <list type="number">
+        ///   <item>
+        ///     <description><b>AuthHandler (DEV only):</b> accepts <c>Authorization: &lt;email|username&gt;</c> for quick local testing.</description>
+        ///   </item>
+        ///   <item>
+        ///     <description><b>GoogleJwt (JWT Bearer):</b> validates Google <i>ID tokens</i> sent as
+        ///     <c>Authorization: Bearer &lt;id_token&gt;</c>. Issuer must be <c>https://accounts.google.com</c>
+        ///     and audience must match <c>Google:ClientId</c> (optionally also the OAuth Playground client in DEV).</description>
+        ///   </item>
+        ///   <item>
+        ///     <description><b>PolicyScheme "Smart":</b> selects the scheme per request:
+        ///     if the header starts with <c>Bearer </c> → use GoogleJwt; otherwise use <c>AuthHandler</c> in Development,
+        ///     or require GoogleJwt (401) in non-Development environments.</description>
+        ///   </item>
+        /// </list>
+        /// After successful authentication, <see cref="DbRolesClaimsTransformation"/> enriches the principal with
+        /// <see cref="System.Security.Claims.ClaimTypes.Role"/> claims from the <c>UserRoles</c> table,
+        /// enabling <c>[Authorize(Roles = "...")]</c>.
+        /// </remarks>
+        private static void ConfigureAuthAndControllers(IServiceCollection services, IConfiguration config,
+            IHostEnvironment env)
         {
-            // Authentication with email in Authorization
+            services.AddAuthentication()
+                .AddScheme<AuthenticationSchemeOptions, AuthHandler>(AuthHandler.Scheme, null)
+                .AddJwtBearer("GoogleJwt", options =>
+                {
+                    options.Authority = "https://accounts.google.com";
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = "https://accounts.google.com",
+                        ValidateAudience = true,
+                        ValidAudiences =
+                        [
+                            config["Google:ClientId"],
+                            "407408718192.apps.googleusercontent.com"
+                        ],
+                        NameClaimType = "email"
+                    };
+                });
+
             services.AddAuthentication(options =>
                 {
-                    options.DefaultScheme = AuthHandler.Scheme;
-                    options.DefaultAuthenticateScheme = AuthHandler.Scheme;
-                    options.DefaultChallengeScheme = AuthHandler.Scheme;
+                    options.DefaultScheme = "Smart";
+                    options.DefaultChallengeScheme = "Smart";
                 })
-                .AddScheme<AuthenticationSchemeOptions, AuthHandler>(AuthHandler.Scheme, null);
-            
-            // Register Authorization services
-            services.AddAuthorization();
+                .AddPolicyScheme("Smart", "Smart selector", policy =>
+                {
+                    policy.ForwardDefaultSelector = ctx =>
+                    {
+                        var auth = ctx.Request.Headers.Authorization.ToString();
 
-            // Roles via BD
+                        if (!string.IsNullOrWhiteSpace(auth) &&
+                            auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                            return "GoogleJwt";
+
+                        return env.IsDevelopment() ? AuthHandler.Scheme : "GoogleJwt";
+                    };
+                });
+
+            services.AddAuthorization();
             services.AddScoped<IClaimsTransformation, DbRolesClaimsTransformation>();
-            
-            // Register controllers (MVC endpoints)
+
             services.AddControllers()
                 .AddJsonOptions(options =>
                 {
-                    // Makes property name matching case-insensitive
                     options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
-
-                    // Include private fields if needed
                     options.JsonSerializerOptions.IncludeFields = true;
-
-                    // Optional: configure enums to be deserialized as strings for easier debugging
-                    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+                    options.JsonSerializerOptions.Converters.Add(
+                        new System.Text.Json.Serialization.JsonStringEnumConverter());
                 });
-
         }
 
         /// <summary>
@@ -254,19 +317,55 @@ namespace APBA_PortManagementAPI
         /// <param name="services">The DI service collection used to register Swagger services.</param>
         private static void ConfigureSwaggerGen(IServiceCollection services)
         {
-            // Configure Swagger (OpenAPI specification)
             services.AddEndpointsApiExplorer();
             services.AddSwaggerGen(options =>
             {
-                options.SwaggerDoc(SwaggerVersion, new Microsoft.OpenApi.Models.OpenApiInfo
+                options.SwaggerDoc(SwaggerVersion, new OpenApiInfo
                 {
-                    Title = ApiTitle,
-                    Version = SwaggerVersion,
-                    Description = ApiDescription
+                    Title = ApiTitle, Version = SwaggerVersion, Description = ApiDescription
+                });
+
+                // 1) Google Bearer
+                options.AddSecurityDefinition("Login", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Name = "Authorization",
+                    Description = "Paste 'Google ID Token' (JWT)"
+                });
+
+                // 2) Raw header for dev handler
+                options.AddSecurityDefinition("Login (Dev)", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.ApiKey,
+                    In = ParameterLocation.Header,
+                    Name = "Authorization",
+                    Description = "Type your email or username"
+                });
+
+                options.AddSecurityRequirement(new OpenApiSecurityRequirement
+                {
+                    {
+                        new OpenApiSecurityScheme
+                            { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Login" } },
+                        Array.Empty<string>()
+                    }
+                });
+                options.AddSecurityRequirement(new OpenApiSecurityRequirement
+                {
+                    {
+                        new OpenApiSecurityScheme
+                        {
+                            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Login (Dev)" }
+                        },
+                        Array.Empty<string>()
+                    }
                 });
             });
         }
-        
+
         // Helpers: Pipeline
 
         /// <summary>

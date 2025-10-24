@@ -48,9 +48,6 @@ namespace APBA_PortManagementAPI.Infrastructure.Authentication
                 .HasMaxLength(100)
                 .IsRequired();
 
-            // Unique username
-            builder.HasIndex(x => x.Username).IsUnique();
-
             // Email (VO) + comparer
             builder.Property(x => x.Email)
                 .HasConversion(
@@ -70,10 +67,6 @@ namespace APBA_PortManagementAPI.Infrastructure.Authentication
             builder.Property(x => x.RoleName)
                 .HasMaxLength(100)
                 .IsRequired();
-
-            // Enforce SINGLE role per identity (email/username)
-            builder.HasIndex(x => x.Email).IsUnique();
-            builder.HasIndex(x => x.Username).IsUnique();
         }
     }
 }

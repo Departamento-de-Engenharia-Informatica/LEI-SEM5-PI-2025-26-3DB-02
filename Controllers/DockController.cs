@@ -66,7 +66,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="dto">Data Transfer Object containing dock information.</param>
         [HttpPost]
-        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<DockDto>> Create(CreatingDockDto dto)
         {
             try
@@ -87,7 +87,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The dock ID to update.</param>
         /// <param name="dto">The updated dock data.</param>
         [HttpPut("{id}")]
-        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<DockDto>> Update(string id, DockDto dto)
         {
             if (id != dto.Id)

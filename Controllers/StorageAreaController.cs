@@ -63,7 +63,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="dto">The DTO containing storage area creation data.</param>
         [HttpPost]
-        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<StorageAreaDto>> Create(CreatingStorageAreaDto dto)
         {
             try
@@ -83,7 +83,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="id">The identifier of the storage area to update.</param>
         /// <param name="dto">The updated storage area data.</param>
         [HttpPut("{id}")]
-        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<StorageAreaDto>> Update(string id, StorageAreaDto dto)
         {
             if (id != dto.Id)

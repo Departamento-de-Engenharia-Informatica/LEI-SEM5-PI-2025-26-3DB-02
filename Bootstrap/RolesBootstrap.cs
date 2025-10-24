@@ -64,7 +64,11 @@ namespace APBA_PortManagementAPI.Bootstrap
                 (Role.Administrator, "admin@example.com", "AdminUser"),
                 (Role.PortAuthorityOfficer, "officer@example.com", "PortOfficer"),
                 (Role.ShippingAgentRepresentative, "agent@example.com", "AgentRep"),
-                (Role.LogisticsOperator, "operator@example.com", "LogOps")
+                (Role.LogisticsOperator, "operator@example.com", "LogOps"),
+                (Role.PortAuthorityOfficer, "diogomsgoncalves566@gmail.com", "Diogo Gonçalves"),
+                (Role.Administrator, "diogomsgoncalves566@gmail.com", "Diogo Gonçalves"),
+                (Role.LogisticsOperator, "diogomsgoncalves566@gmail.com", "Diogo Gonçalves"),
+                (Role.ShippingAgentRepresentative, "diogomsgoncalves566@gmail.com", "Diogo Gonçalves")
             };
 
             foreach (var (role, emailStr, username) in users)

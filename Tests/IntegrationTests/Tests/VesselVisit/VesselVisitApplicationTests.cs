@@ -22,10 +22,22 @@ using Xunit;
 
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
 {
-    /// <summary>
-    /// Application-level integration tests for VesselVisit HTTP endpoints.
-    /// SUT = full web stack (controller + application service + infrastructure + EF in-memory).
-    /// </summary>
+    /// Integration tests for the VesselVisit API endpoints at the **Application level**.
+    /// SUT = Application (black-box).
+    ///
+    /// Layers involved per request:
+    /// HttpClient (TestServer)
+    ///   → ASP.NET Routing
+    ///     → VesselVisitController (Web/API layer)
+    ///       → VesselVisitService (Application layer)
+    ///         → IVesselVisitRepository / IDockRepository / IUnitOfWork
+    ///           → APBA_PortManagementDbContext (EF Core)
+    ///             → SQLite in-memory (via IntegrationTestsWebApplicationFactory)
+    ///
+    /// Data setup:
+    /// Utilities.Initialize/ReinitializeDbForTestsAsync
+    ///   → BootstrapOrchestrator
+    ///     → Registered IDataBootstrappers (profile "dev"/"test")
     public class VesselVisitApplicationTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
     {

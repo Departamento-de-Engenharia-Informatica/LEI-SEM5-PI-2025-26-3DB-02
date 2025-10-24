@@ -77,7 +77,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="dto">The data transfer object containing vessel type details.</param>
         /// <returns>The created vessel type with a 201 (Created) response.</returns>
         [HttpPost]
-        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselTypeDto>> Create(CreatingVesselTypeDto dto)
         {
             try
@@ -98,7 +98,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="dto">The updated vessel type data.</param>
         /// <returns>The updated vessel type, or an appropriate error response.</returns>
         [HttpPut("{id}")]
-        // [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselTypeDto>> Update(string id, VesselTypeDto dto)
         {
             if (id != dto.Id.ToString())

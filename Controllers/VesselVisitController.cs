@@ -69,7 +69,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="dto">DTO containing vessel visit creation data.</param>
         [HttpPost]
-        // [Authorize(Roles = nameof(Role.ShippingAgentRepresentative))]
+        [Authorize(Roles = nameof(Role.ShippingAgentRepresentative))]
         public async Task<ActionResult<VesselVisitDto>> Create(CreatingVesselVisitDto dto)
         {
             try
@@ -114,7 +114,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">The vessel visit ID to submit.</param>
         [HttpPut("{id}/submit")]
-        // [Authorize(Roles = nameof(Role.ShippingAgentRepresentative))]
+        [Authorize(Roles = nameof(Role.ShippingAgentRepresentative))]
         public async Task<ActionResult<VesselVisitDto>> Submit(string id)
         {
             try

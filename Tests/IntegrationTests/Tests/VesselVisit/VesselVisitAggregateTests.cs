@@ -17,16 +17,21 @@ using Xunit;
 
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
 {
-    /// <summary>
-    /// Lean integration tests for the <see cref="VesselVisit"/> aggregate.
-    /// SUT = Application service + repositories + EF Core (in-memory) + Domain (no HTTP layer).
-    ///
-    /// Notes:
-    /// - These tests intentionally avoid any generic "update" endpoint (there isn't one in the app/service).
-    ///   They focus on create/submit/delete and business rules that existed beforehand.
-    /// - Container IDs use valid ISO 6346 codes to ensure failures come from business rules
-    ///   (e.g., duplication) rather than format/check-digit validation.
-    /// </summary>
+    /// Integration tests for the VesselVisit aggregate at the **Aggregate level**.
+    /// SUT = Aggregate (black-box).
+    /// 
+    /// Layers involved per test:
+    /// VesselVisitService (Application)
+    ///   → IVesselVisitRepository / IDockRepository / IUnitOfWork (Infra)
+    ///     → APBA_PortManagementDbContext (EF Core / SQLite in-memory)
+    ///       → Domain (VesselVisit + VOs + Manifests/Crew)
+    ///         → SQLite in-memory DB (via IntegrationTestsWebApplicationFactory)
+    /// 
+    /// Data setup:
+    /// Utilities.Initialize/ReinitializeDbForTestsAsync
+    ///   → BootstrapOrchestrator
+    ///     → Registered IDataBootstrappers for the selected profile (e.g., "dev"/"test")
+    ///     → Optional manual seeders executed within the same in-memory context
     public class VesselVisitAggregateTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
     {

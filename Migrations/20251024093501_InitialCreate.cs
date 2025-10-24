@@ -637,18 +637,6 @@ namespace APBA_PortManagementAPI.Migrations
                 column: "StorageAreaId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_UserRoles_Email",
-                table: "UserRoles",
-                column: "Email",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UserRoles_Username",
-                table: "UserRoles",
-                column: "Username",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Vessels_ShippingAgentOrgId",
                 table: "Vessels",
                 column: "ShippingAgentOrgId");

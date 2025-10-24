@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace APBA_PortManagementAPI.Migrations
 {
     [DbContext(typeof(APBA_PortManagementDbContext))]
-    [Migration("20251023223738_InitialCreate")]
+    [Migration("20251024093501_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -71,12 +71,6 @@ namespace APBA_PortManagementAPI.Migrations
                         .HasColumnType("varchar(100)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("Email")
-                        .IsUnique();
-
-                    b.HasIndex("Username")
-                        .IsUnique();
 
                     b.ToTable("UserRoles", (string)null);
                 });
