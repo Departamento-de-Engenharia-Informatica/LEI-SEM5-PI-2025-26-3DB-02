@@ -1,0 +1,62 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 5
+
+skinparam package {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+  PackageStyle rectangle
+}
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+
+left to right direction
+
+package "<<system (C4)>>\nPort Management System" as PMS {
+  top to bottom direction
+  package "UI" as UI
+  package "Dock Management"
+  package "Vessel Management"
+  package "Vessel Type Management"
+  package "Vessel Visit Management"
+  package "Storage Area Management"
+  package "Resource Management"
+  package "Qualification Management" 
+  package "Operational Staff Management"
+  package "Shipping Agent Org Management"
+  package "Shipping Agent Rep Management"
+}
+
+UI -.-right-> "Dock Management"
+UI -.-right-> "Vessel Management"
+UI -.-right-> "Vessel Type Management"   
+UI -.-right-> "Vessel Visit Management"
+UI -.-right-> "Storage Area Management"
+UI -.-right-> "Resource Management"
+UI -.-right-> "Qualification Management"
+UI -.-right-> "Operational Staff Management"
+UI -.-right-> "Shipping Agent Org Management"
+UI -.-right-> "Shipping Agent Rep Management"
+
+"Vessel Visit Management" -.-down-> "Vessel Management"
+"Vessel Visit Management" -.-down-> "Dock Management"
+"Storage Area Management" -.-down-> "Dock Management"
+"Dock Management" -.-down-> "Vessel Type Management"
+"Vessel Management" -.-down-> "Vessel Type Management"
+"Resource Management" -.-down-> "Qualification Management"
+"Operational Staff Management" -.-down-> "Qualification Management"
+"Shipping Agent Org Management" -.-down-> "Shipping Agent Rep Management"
+"Shipping Agent Rep Management" -.-down-> "Vessel Visit Management"
+
+@enduml
