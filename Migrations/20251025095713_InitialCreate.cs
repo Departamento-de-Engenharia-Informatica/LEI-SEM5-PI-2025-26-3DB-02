@@ -13,6 +13,21 @@ namespace APBA_PortManagementAPI.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
+                name: "AuditLogs",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    VisitId = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    OfficerId = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Decision = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    Timestamp = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_AuditLogs", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "BootstrapHistory",
                 columns: table => new
                 {
@@ -464,6 +479,16 @@ namespace APBA_PortManagementAPI.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_AuditLogs_OfficerId",
+                table: "AuditLogs",
+                column: "OfficerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AuditLogs_VisitId",
+                table: "AuditLogs",
+                column: "VisitId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_DockAllowedVesselTypes_VesselTypeId",
                 table: "DockAllowedVesselTypes",
                 column: "VesselTypeId");
@@ -547,6 +572,9 @@ namespace APBA_PortManagementAPI.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "AuditLogs");
+
             migrationBuilder.DropTable(
                 name: "BootstrapHistory");
 

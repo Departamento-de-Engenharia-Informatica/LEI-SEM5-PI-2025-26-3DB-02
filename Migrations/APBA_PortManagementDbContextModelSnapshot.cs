@@ -46,6 +46,41 @@ namespace APBA_PortManagementAPI.Migrations
                     b.ToTable("BootstrapHistory");
                 });
 
+            modelBuilder.Entity("APBA_PortManagementAPI.Domain.AuditLogg.AuditLog", b =>
+                {
+                    b.Property<string>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("OfficerId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VisitId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OfficerId")
+                        .HasDatabaseName("IX_AuditLogs_OfficerId");
+
+                    b.HasIndex("VisitId")
+                        .HasDatabaseName("IX_AuditLogs_VisitId");
+
+                    b.ToTable("AuditLogs", (string)null);
+                });
+
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.Authentication.UserRole", b =>
                 {
                     b.Property<Guid>("Id")

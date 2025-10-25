@@ -55,34 +55,20 @@ dotnet build
 
 ---
 
-## 4. Database (MySQL) Configuration
+## 4. Database Configuration
 
-The API uses **MySQL** via **EF Core**.
+The API supports **PostgreSQL** (primary) and **MySQL** (fallback) through Entity Framework Core.  
+Provider selection is automatic or configurable (see below).
 
-### 4.1. Local MySQL instance
+### 4.1. Connection Strings
 
-- **Host:** `localhost`
-- **Port:** `3306`
-- **User:** `root`
-- **Password:** `password`
-- **Database:** `apba_port`
-
-Create the database (if needed):
-
-```sql
-CREATE DATABASE IF NOT EXISTS apba_port
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_0900_ai_ci;
-```
-
-### 4.2. Connection string
-
-Add to `appsettings.Development.json` (or `appsettings.json`):
+Provide both connections for safe fallback:
 
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost;Port=3306;Database=apba_port;User=root;Password=password;TreatTinyAsBoolean=false;Allow User Variables=true;"
+    "DefaultConnection": "Host=localhost;Port=5432;Database=apba;Username=postgres;Password=postgres",
+    "UserContext": "Server=localhost;Port=3306;Database=apba_port;User=root;Password=password;TreatTinyAsBoolean=false;Allow User Variables=true;"
   }
 }
 ```
@@ -91,21 +77,97 @@ Add to `appsettings.Development.json` (or `appsettings.json`):
 
 ```bash
 # Linux/macOS
-export ConnectionStrings__DefaultConnection="Server=localhost;Port=3306;Database=apba_port;User=root;Password=password;TreatTinyAsBoolean=false;Allow User Variables=true;"
+export ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=apba;Username=postgres;Password=postgres"
+export ConnectionStrings__UserContext="Server=localhost;Port=3306;Database=apba_port;User=root;Password=password"
 
 # Windows PowerShell
-$env:ConnectionStrings__DefaultConnection="Server=localhost;Port=3306;Database=apba_port;User=root;Password=password;TreatTinyAsBoolean=false;Allow User Variables=true;"
+$env:ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=apba;Username=postgres;Password=postgres"
+$env:ConnectionStrings__UserContext="Server=localhost;Port=3306;Database=apba_port;User=root;Password=password"
 ```
 
-### 4.3. Migrations
+### 4.2. Provider Selection Logic
+
+There are two contexts for provider selection:
+
+#### Design-time (migrations)
+
+Handled by **`APBA_PortManagementDbContextFactory`**:
+
+1. Probes **PostgreSQL** by connecting to the database `postgres`.
+2. If successful → uses **PostgreSQL** (`DefaultConnection`).
+3. If connection fails → **falls back to MySQL** (`UserContext`).
+
+Example console output:
 
 ```bash
-# create migration (when you change the model)
-dotnet ef migrations add InitialCreate -s APBA_PortManagementAPI -p APBA_PortManagementAPI
+[EF][DesignTime] Probing PostgreSQL server (db='postgres')...
+[EF][DesignTime] PostgreSQL probe succeeded.
+[EF][DesignTime] Using PostgreSQL provider (DefaultConnection).
+```
 
-# apply to DB
+or
+
+```bash
+[EF][DesignTime] PostgreSQL unavailable: falling back to MySQL (UserContext).
+```
+
+#### ⚙️ Runtime (application startup)
+
+Defined in **`Startup.cs`** → `ConfigureDbContext(IServiceCollection services)`
+
+Supports the configuration key **`EFCore:Provider`**:
+
+| Value              | Behavior                                                            |
+|--------------------|---------------------------------------------------------------------|
+| `PostgreSql`       | Forces **PostgreSQL**                                               |
+| `MySql`            | Forces **MySQL**                                                    |
+| `Sqlite`           | Uses **SQLite** (for testing)                                       |
+| `Auto` *(default)* | Tries **PostgreSQL** first → falls back to **MySQL** if unavailable |
+
+You can override it at runtime using an environment variable:
+
+```bash
+$env:EFCore__Provider="MySql"
+```
+
+### 4.3. Creating Databases Manually
+
+*PostgreSQL*
+
+```sql
+CREATE DATABASE apba;
+```
+
+*MySql*
+```sql
+CREATE DATABASE IF NOT EXISTS apba_port
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_0900_ai_ci;
+```
+
+### 4.4. EF Core Migrations
+
+#### 🧱 Basic Commands
+
+```bash
+dotnet ef migrations add InitialCreate -s APBA_PortManagementAPI -p APBA_PortManagementAPI
 dotnet ef database update -s APBA_PortManagementAPI -p APBA_PortManagementAPI
 ```
+
+#### 🎯 Force Provider Explicitly
+
+```PostgreSQL
+dotnet ef migrations add InitialCreate -- --EFCore:Provider=PostgreSql
+dotnet ef database update -- --EFCore:Provider=PostgreSql
+```
+
+```MySQL
+dotnet ef migrations add InitialCreate -- --EFCore:Provider=MySql
+dotnet ef database update -- --EFCore:Provider=MySql
+```
+    
+✅ Tip: Keep both steps (add + update) consistent.
+If PostgreSQL becomes unavailable mid-operation, EF will automatically fall back to MySQL.
 
 ---
 
@@ -116,20 +178,23 @@ dotnet ef database update -s APBA_PortManagementAPI -p APBA_PortManagementAPI
 To simplify starting the API, cleaning build folders, and running bootstrap tasks, you can use PowerShell scripts included in the project root:
 
 - **`run-app.ps1`** – cleans, builds, tests, and runs the API in development mode.
-- **`reset-db.ps1`** – deletes old migrations, `bin`/`obj` folders, recreates EF migrations, drops and updates the database.
+- **`reset-db.ps1`** – deletes old migrations (Migrations/ folder), recreates migration (InitialCreate), drops the existing database and updates the database with the new migration.database.
 
 ### Example: Run the full development environment
 
 ```powershell
 # Clean, build, test, bootstrap, and start the API
-./run-app.ps1
+./Scripts/run-app.ps1
 ```
 
 ### Example: Reset the database (use carefully)
 ```powershell
 # Delete migrations, bin/obj folders, recreate EF migrations, drop and update DB
-./reset-db.ps1
+./Scripts/reset-db.ps1
 ```
+
+**Warning**: This script permanently deletes all database data.
+Ideal for a clean rebuild during development.
 
 ### 5.2. ▶️ Run (normal)
 
