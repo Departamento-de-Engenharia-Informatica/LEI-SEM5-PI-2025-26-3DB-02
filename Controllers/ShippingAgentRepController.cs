@@ -98,7 +98,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Updates an existing representative.
         /// </summary>
         [HttpPut("{citizenId}")]
-        public async Task<ActionResult<ShippingAgentRepDto>> Update(string citizenId, ShippingAgentRepDto dto)
+        public async Task<ActionResult<ShippingAgentRepDto>> Update(string citizenId, [FromBody] ShippingAgentRepDto dto)
         {
             if (citizenId != dto.CitizenId.ToString())
                 return BadRequest("CitizenId cannot be changed.");

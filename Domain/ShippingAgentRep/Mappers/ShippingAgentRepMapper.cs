@@ -58,7 +58,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
             this ShippingAgentRepDto dto,
             IShippingAgentRepRepository repRepository,
             IShippingAgentOrgRepository orgRepository,
-            bool updateFields = false)
+            bool updateFields)
         {
             ArgumentNullException.ThrowIfNull(dto);
 
@@ -66,34 +66,21 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
             if (rep is null)
                 throw new InvalidOperationException($"Representative '{dto.CitizenId}' not found.");
 
-            if (updateFields)
+            if (!updateFields)
+                return rep;
+
+            rep.UpdateName(dto.Name.FirstName, dto.Name.LastName);
+            rep.UpdateNationality(dto.Nationality);
+            if (dto.ScalingRequest != null)
             {
-                // Update only mutable properties
-                if (dto.Name != null && !dto.Name.Equals(rep.Name))
-                    rep.GetType().GetProperty(nameof(rep.Name))!
-                        .SetValue(rep, dto.Name);
-
-                if (!string.IsNullOrWhiteSpace(dto.Nationality) && dto.Nationality != rep.Nationality)
-                    rep.GetType().GetProperty(nameof(rep.Nationality))!
-                        .SetValue(rep, dto.Nationality);
-
-                if (dto.Org != null && !dto.Org.Equals(rep.OrgTaxNumber))
-                {
-                    var org = await orgRepository.GetByIdAsync(dto.Org);
-                    if (org is null)
-                        throw new InvalidOperationException($"Organization '{dto.Org}' not found.");
-                   
-                    rep.GetType().GetProperty(nameof(rep.OrgTaxNumber))!
-                        .SetValue(rep, org);
-                  
-                }
-
-                if (dto.ScalingRequest != null)
-                {
-                    rep.GetType().GetProperty(nameof(rep.ScalingRequest))!
-                        .SetValue(rep, dto.ScalingRequest.ToDomain());
-                }
+                rep.UpdateScalingRequest(dto.ScalingRequest.ToDomain());
             }
+
+            if (dto.Org != null)
+            {
+                rep.UpdateOrganization(dto.Org);
+            }
+           
 
             return rep;
         }
