@@ -1,0 +1,101 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam interface {
+  BackgroundColor white
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+() "Qualification API" as QUAL_API
+
+rectangle "<<component>>\n<<container (C4)>>\nQualification Management" as QUAL {
+
+  rectangle "Frameworks and Drivers Layer" as L_FW #CCF7F7 {
+    top to bottom direction
+    component "<<component>>\nRouting"                      as Routing
+    component "<<component>>\nEF Core DbContext"            as DbCtx
+    component "<<component>>\nPersistence"                  as Persistence
+  }
+
+  QUAL_API -- Routing
+
+  rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
+    top to bottom direction
+    component "<<component>>\nController\n(QualificationController)"                        as QualificationController
+    component "<<component>>\nDTOs\n(QualificationDto, \nCreatingDockDto)"                  as QualificationDTO
+    component "<<component>>\nRepository Implementation\n(QualificationRepository)"         as QualificationRepoImpl
+    component "<<component>>\nMappers\n(QualificationMapper\n/ Mapster / AutoMapper)"       as QualificationMapper
+  }
+
+  rectangle "Application Business Rules" as L_APP #FFD2D2 {
+    top to bottom direction
+    component "<<component>>\nApplication Service\n(QualificationService)" as QualificationApp
+  }
+
+  rectangle "Enterprise Business Rules" as L_DOM #FFE6C8 {
+    top to bottom direction
+    component "<<component>>\nDomain Model (DDD)\nAggregate Root: Qualification\nEntities: Qualification\nDomain Services / Policies:\nQualificationDomainService,\nQualificationService (Domain)" as QualificationDomain
+    component "<<component>>\nRepository Ports (Interfaces)\nIQualificationRepository,\nIOperationalStaffRepository (read)" as RepoPorts
+  }
+
+  () "Controller API"   as I_Controller
+  () "DTO API"          as I_DTO
+  () "Repo API"         as I_Repo
+  () "App Service API"  as I_App
+  () "Model API"        as I_Model
+  () "Persistence API"  as I_Persist
+  () "UnitOfWork API"   as I_UoW
+
+  Routing -(0)- I_Controller
+  Persistence -(0)- I_Persist
+  DbCtx -(0)- I_UoW
+
+  QualificationController -(0)- I_Controller
+  QualificationController -(0)- I_App
+  QualificationController -(0)- I_DTO
+
+  QualificationDTO -(0)- I_DTO
+  QualificationDTO -(0)- QualificationMapper
+  QualificationMapper -(0)- QualificationRepoImpl
+  
+  QualificationRepoImpl -(0)- I_Repo
+  QualificationRepoImpl -(0)- I_Persist
+  QualificationRepoImpl -(0)- I_Model
+
+  QualificationApp -(0)- I_App
+  QualificationApp -(0)- I_Repo
+  QualificationApp -(0)- I_Model
+  QualificationApp -(0)- I_UoW
+  QualificationApp -(0)- I_DTO
+
+  QualificationDomain -(0)- I_Model
+  RepoPorts -(0)- I_Repo
+
+  Routing -[hidden]-> QualificationController
+  QualificationController -[hidden]-> QualificationDTO
+  QualificationDTO -[hidden]-> QualificationRepoImpl
+  QualificationRepoImpl -[hidden]-> QualificationApp
+  QualificationApp -[hidden]-> QualificationDomain
+  QualificationDomain -[hidden]-> RepoPorts
+}
+@enduml

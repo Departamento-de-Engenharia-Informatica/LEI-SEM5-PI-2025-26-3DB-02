@@ -1,0 +1,58 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+participant "<<process>>\nUI Process" as UI
+participant "<<system (C4)>>\nPort Management API" as API
+participant "<<component>>\nManagement Modules\n(Vessel, VesselTypes, VesselVisit, etc...)" as MGMT
+participant "<<system (C4)>>\nPortManagementDB" as DB
+
+activate UI
+UI -> API : 1: HTTP Request (GET / POST / PUT / DELETE)\nHeaders: Authorization + Content-Type\nBody: JSON (optional)
+activate API
+
+opt Autenticação e Autorização
+  API -> API : validar token / permissões
+  API --> UI : HTTP 401 / 403 (não autorizado)
+end
+
+opt Validação de Dados
+  API -> API : validar formato / regras básicas
+  API --> UI : HTTP 400 (pedido inválido)
+end
+
+API -> MGMT : 1.1: Encaminhar para módulo específico\n(ex.: VesselVisitManagement)
+activate MGMT
+
+== Dependências entre Módulos ==
+MGMT -> MGMT : consultar outros módulos conforme necessário\n(ex.: VesselVisit → Vessel / Dock / ShippingAgent)
+MGMT -> MGMT : leitura cruzada (ex.: StorageArea → Dock,\nResource → Qualification)
+MGMT -> MGMT : atualização coordenada (ex.: alterar Dock muda estado em StorageArea)
+
+== Interação com a Base de Dados ==
+MGMT -> DB : 1.2: Operações de negócio (leitura/escrita)
+activate DB
+DB --> MGMT : 1.3: Resultado / confirmação
+deactivate DB
+
+MGMT --> API : 1.4: Resultado do módulo
+deactivate MGMT
+
+alt Sucesso
+  API --> UI : 1.5: HTTP 200 / 201 (JSON com dados)
+else Conflito / Estado Inválido
+  API --> UI : 1.5: HTTP 409 / 412
+else Erro Interno
+  API --> UI : 1.5: HTTP 500 (problem+json)
+end
+
+deactivate API
+deactivate UI
+@enduml
