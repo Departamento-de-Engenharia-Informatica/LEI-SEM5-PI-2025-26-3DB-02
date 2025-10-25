@@ -1,0 +1,39 @@
+### Create a new Shipping Agent Organizations
+POST http://localhost:5263/api/ShippingAgentOrg
+Content-Type: application/json
+Accept: application/json
+
+{
+  "org": {
+    "taxNumber": "454545456",
+    "mainName": "apple",
+    "alternativeName": "tv",
+    "address": {
+      "street": "bigApple",
+      "city": "Montecito",
+      "postalCode": "4050-107",
+      "country": "Portugal"
+    }
+  },
+  "rep": {
+    "citizenId": "999999999",
+    "name": {
+      "firstName": "Tomás",
+      "lastName": "Coutinho"
+    },
+    "nationality": "Português",
+    "scalingRequest": {
+      "id": "4",
+      "description": "Test123",
+      "status": "InProgress"
+    },
+    "org": "454545456"
+  }
+}
+### Get all Organizations
+GET http://localhost:5263/api/ShippingAgentOrg
+Accept: application/json
+
+### Get Org by ID
+GET http://localhost:5263/api/ShippingAgentOrg/
+Accept: application/json
