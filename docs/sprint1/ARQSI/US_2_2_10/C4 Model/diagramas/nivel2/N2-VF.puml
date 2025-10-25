@@ -1,0 +1,83 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+
+skinparam node {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam cloud {
+  BackgroundColor #E5F6FF
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+node "localhost:443\nClient Host" as CLIENT {
+  component "<<component>>\nBrowser" as Browser {
+    component "<<component>>\nUI - Swagger / API Client" as UI
+  }
+}
+
+node "server1:443\nAPI Host (.NET 8)" as S1 {
+    top to bottom direction
+    component "<<component>>\nDock \nManagement" as ApiDock
+    component "<<component>>\nVessel \nManagement" as ApiVessel
+    component "<<component>>\nVessel Type \nManagement" as ApiVType
+    component "<<component>>\nVessel Visit \nManagement" as ApiVVisit
+    component "<<component>>\nStorage Area \nManagement" as ApiStorage
+
+    component "<<component>>\nOperational Staff \nManagement" as ApiStaff
+    component "<<component>>\nQualification \nManagement" as ApiQual
+    component "<<component>>\nResource \nManagement" as ApiRes
+    component "<<component>>\nShipping Agent Org \nManagement" as ApiSAOrg
+    component "<<component>>\nShipping Agent Rep \nManagement" as ApiSARep
+}
+
+node "pg-server:5432\nDatabase Host (PostgreSQL)" as S2PG {
+  database "PortManagementDB\n(PostgreSQL — DefaultConnection)" as DBPG
+}
+
+node "mysql-server:3306\nDatabase Host (MySQL)" as S2MY {
+  database "PortManagementDB\n(MySQL — UserContext)" as DBMY
+}
+
+cloud "External Systems" as EXT {
+  node "Auth Provider (OIDC)\nlogin.pa.gov:443" as OIDC
+}
+
+Browser -- S1 : https/443 (REST JSON)
+
+S1 -- S2PG : tcp/5432 (EF Core)\nProvider=PostgreSql or Auto (probe OK)
+S1 .. S2MY : tcp/3306 (EF Core)\nProvider=MySql or Auto (fallback)
+
+S1 -- EXT : https/443 (Token Validation)
+
+note bottom of S1
+  DB Provider selection:
+  - EFCore:Provider=PostgreSql → use PostgreSQL (5432)
+  - EFCore:Provider=MySql     → use MySQL (3306)
+  - EFCore:Provider=Auto      → try PostgreSQL; if it fails, fallback to MySQL
+  (Design-time factory mirrors Startup)
+end note
+@enduml

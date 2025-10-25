@@ -17,6 +17,7 @@ rectangle "<<container (C4)>>\nOperational Staff Management" as SYS {
     rectangle "Routes" as Routes
     rectangle "Persistence\n(EF Core DbContext, UnitOfWork,\nMigrations, EntityTypeConfiguration)" as Persistence
     rectangle "Repositories\n(OperationalStaffRepository,\nQualificationRepository [read])" as RepoImpl
+    rectangle "Mapping Profiles\n(AutoMapper / Mapster)" as Mappers
   }
 
   rectangle "Interface Adapters" as ADP {
@@ -40,10 +41,12 @@ rectangle "<<container (C4)>>\nOperational Staff Management" as SYS {
 Routes --down-> Controllers
 Controllers --down-> DTOs
 Controllers --down-> AppServices
+Controllers --right-> Mappers
 
 AppServices --down-> DomServices
 AppServices --down-> RepoPorts
-AppServices --right-> DTOs
+AppServices --right-> Mappers
+AppServices --down-> DTOs
 
 DomServices --down-> Aggregate
 DomServices --right-> RepoPorts : usa portas do domínio
