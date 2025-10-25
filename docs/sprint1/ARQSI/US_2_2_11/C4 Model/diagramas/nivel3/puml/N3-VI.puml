@@ -1,0 +1,58 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+
+rectangle "<<container (C4)>>\nOperational Staff Management" as SYS {
+
+  rectangle "Infrastructure" as INF {
+    rectangle "Routes" as Routes
+    rectangle "Persistence\n(EF Core DbContext, UnitOfWork,\nMigrations, EntityTypeConfiguration)" as Persistence
+    rectangle "Repositories\n(OperationalStaffRepository,\nQualificationRepository [read])" as RepoImpl
+  }
+
+  rectangle "Interface Adapters" as ADP {
+    rectangle "Controllers\n(OperationalStaffController)" as Controllers
+  }
+
+  rectangle "Application Services / Use Case Services" as APP {
+    rectangle "OperationalStaffService\n(App Service)" as AppServices
+  }
+
+  rectangle "Entities / Core / Domain" as DOM {
+    rectangle "Aggregate Root\n(OperationalStaff)" as Aggregate
+    rectangle "Entities\n(OperationalStaff, Qualification, MecanographicNumber)" as Entities
+    rectangle "Value Objects\n(Name, PhoneNumber, Email,\nUnavailabilityWindow,Shift)" as VOs
+    rectangle "Domain Services / Policies\n(OperationalStaffDomainService)" as DomServices
+    rectangle "Repository Port (Interface)\nIOperationalStaffRepository,\nIQualificationRepository (read)" as RepoPorts
+    rectangle "DTOs\n(CreatingOperationalStaffDto, \nOperationalStaffDto)" as DTOs
+  }
+}
+
+Routes --down-> Controllers
+Controllers --down-> DTOs
+Controllers --down-> AppServices
+
+AppServices --down-> DomServices
+AppServices --down-> RepoPorts
+AppServices --right-> DTOs
+
+DomServices --down-> Aggregate
+DomServices --right-> RepoPorts : usa portas do domínio
+
+RepoImpl --up-> Persistence
+RepoImpl -left- RepoPorts : implementa interface do domínio
+
+Persistence --down-> Aggregate
+Aggregate --down-> Entities
+Entities --down-> VOs
+
+@enduml

@@ -42,7 +42,7 @@ rectangle "<<component>>\n<<container (C4)>>\nQualification Management" as QUAL 
   rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
     top to bottom direction
     component "<<component>>\nController\n(QualificationController)"                        as QualificationController
-    component "<<component>>\nDTOs\n(QualificationDto, \nCreatingDockDto)"                  as QualificationDTO
+    component "<<component>>\nDTOs\n(QualificationDto, \nCreatingQualificationDto)"                  as QualificationDTO
     component "<<component>>\nRepository Implementation\n(QualificationRepository)"         as QualificationRepoImpl
     component "<<component>>\nMappers\n(QualificationMapper\n/ Mapster / AutoMapper)"       as QualificationMapper
   }
