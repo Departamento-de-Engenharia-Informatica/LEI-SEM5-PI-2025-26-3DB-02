@@ -12,6 +12,7 @@ Authorization: agent@example.com
   "etdUtc": "2025-10-21T08:00:00Z",
   "status": 0,
   "assignedDockId": "Dock-NEO-1",
+  "representativeId": "900000001",
   "crewInfo": {
     "captainName": "Arnaldo",
     "crewMembersNumber": 1,
