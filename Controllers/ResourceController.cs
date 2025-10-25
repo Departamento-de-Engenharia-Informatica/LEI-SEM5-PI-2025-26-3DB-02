@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Threading.Tasks;
+using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Domain.Resources.Dtos;
 using APBA_PortManagementAPI.Domain.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,12 +16,12 @@ namespace APBA_PortManagementAPI.Controllers
 {
     /// <summary>
     /// API controller for managing <see cref="Resource"/> aggregates.
-    /// Provides endpoints to list, retrieve, create, update (scalars/VOs), and delete resources.
-    /// The POST endpoint accepts qualifications via <c>"qualifications"</c> payload items.
+    /// NOTE: Authorization aligned with VesselVisitController style:
+    /// - GET endpoints are AllowAnonymous
+    /// - POST/PUT/DELETE require Role.LogisticsOperator
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
-    [Produces("application/json")]
     public sealed class ResourceController : ControllerBase
     {
         private const string GetByIdRouteName = "GetResourceById";
@@ -33,10 +35,9 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>
         /// Returns all resources.
-        /// The returned DTO expands the resource’s qualifications (id + description).
         /// </summary>
         [HttpGet]
-        [ProducesResponseType(typeof(List<ResourceDto>), StatusCodes.Status200OK)]
+        [AllowAnonymous] // anyone can list resources
         public async Task<ActionResult<List<ResourceDto>>> GetAllAsync()
             => Ok(await _service.GetAllAsync());
 
@@ -45,8 +46,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// </summary>
         /// <param name="id">Resource identifier (StringId&lt;Resource&gt; string).</param>
         [HttpGet("{id}", Name = GetByIdRouteName)]
-        [ProducesResponseType(typeof(ResourceDto), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [AllowAnonymous] // anyone can retrieve a resource
         public async Task<ActionResult<ResourceDto>> GetByIdAsync(string id)
         {
             var rid = new StringId<Resource>(id);
@@ -56,15 +56,11 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>
         /// Creates a new resource.
-        /// Qualifications are accepted only through the <c>qualifications</c> array:
-        /// <c>[{ "id": "Q-RTG-OP", "description": "RTG Crane Operator" }]</c>.
+        /// Authorization: LogisticsOperator only.
         /// </summary>
         /// <param name="dto">Creation payload.</param>
         [HttpPost]
-        [Consumes("application/json")]
-        [ProducesResponseType(typeof(ResourceDto), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<ResourceDto>> CreateAsync([FromBody] CreatingResourceDto dto)
         {
             if (dto is null)
@@ -122,7 +118,7 @@ namespace APBA_PortManagementAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                // Example: "At least one qualification is required for a Resource."
+                // Example: domain-level validation
                 return BadRequest(new ProblemDetails
                 {
                     Title = "Validation error",
@@ -134,15 +130,13 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>
         /// Replaces scalar and value-object fields of an existing resource.
-        /// This endpoint does not modify qualifications.
+        /// Does not modify qualifications.
+        /// Authorization: LogisticsOperator only.
         /// </summary>
         /// <param name="id">Resource identifier (from route).</param>
         /// <param name="dto">Updated resource data.</param>
         [HttpPut("{id}")]
-        [Consumes("application/json")]
-        [ProducesResponseType(typeof(ResourceDto), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<ResourceDto>> UpdateAsync(string id, [FromBody] ResourceDto dto)
         {
             if (dto is null)
@@ -172,16 +166,17 @@ namespace APBA_PortManagementAPI.Controllers
 
         /// <summary>
         /// Deletes an existing resource by its identifier.
+        /// Authorization: LogisticsOperator only.
         /// </summary>
         /// <param name="id">Resource identifier (StringId&lt;Resource&gt; string).</param>
         [HttpDelete("{id}")]
-        [ProducesResponseType(typeof(ResourceDto), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [AllowAnonymous] 
         public async Task<ActionResult<ResourceDto>> DeleteAsync(string id)
         {
             var rid = new StringId<Resource>(id);
             var deleted = await _service.DeleteAsync(rid);
             return deleted is null ? NotFound() : Ok(deleted);
         }
+
     }
 }

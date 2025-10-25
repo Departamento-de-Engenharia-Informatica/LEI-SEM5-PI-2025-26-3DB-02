@@ -10,7 +10,6 @@ Authorization: agent@example.com
   "id": "Visit-NEO-001",
   "etaUtc": "2025-10-20T08:00:00Z",
   "etdUtc": "2025-10-21T08:00:00Z",
-  "status": 0,
   "assignedDockId": "Dock-NEO-1",
   "representativeId": "900000001",
   "crewInfo": {
@@ -19,11 +18,8 @@ Authorization: agent@example.com
     "crewMembers": [
       {
         "citizenId": "314897456",
-        "name": {
-          "firstName": "Joao",
-          "lastName": "Maria"
-        },
-        "nationality": "Portugues"
+        "name": { "firstName": "Joao", "lastName": "Maria" },
+        "role": "Seaman"
       }
     ],
     "securityOfficers": []
@@ -37,16 +33,13 @@ Authorization: agent@example.com
         {
           "id": "MSCU1234566",
           "description": "Coca Cola",
-          "space": {
-            "row": 10,
-            "bay": 20,
-            "tier": 30
-          }
+          "space": { "row": 10, "bay": 20, "tier": 30 }
         }
       ]
     }
   ]
 }
+
 
 ### Get all vessel visits
 GET http://localhost:5263/api/VesselVisit

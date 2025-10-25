@@ -32,6 +32,11 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
     ///           → APBA_PortManagementDbContext (EF Core, SQLite in-memory)
     /// </para>
     /// <para>
+    /// <b>Authorization pattern (como Dock/VesselVisit)</b>:
+    /// - GET/DELETE → anónimo (sem header)
+    /// - POST/PUT   → requer LogisticsOperator (header "Authorization: operator@example.com")
+    /// </para>
+    /// <para>
     /// <b>Data setup</b>: <see cref="Utilities.ReinitializeDbForTestsAsync"/> resets the DB and may run bootstrappers.
     /// We use profile "dev" whenever a test depends on baseline qualifications.
     /// </para>
@@ -66,6 +71,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                     }
                 });
 
+            // GET is anonymous
+            _client.DefaultRequestHeaders.Remove("Authorization");
+
             var response = await _client.GetAsync("/api/resource");
             response.EnsureSuccessStatusCode();
             Assert.Equal("application/json; charset=utf-8", response.Content.Headers.ContentType?.ToString());
@@ -75,6 +83,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
         public async Task Get_All_Resources_Returns_Array()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services);
+
+            // GET is anonymous
+            _client.DefaultRequestHeaders.Remove("Authorization");
 
             var resp = await _client.GetAsync("/api/resource");
             resp.EnsureSuccessStatusCode();
@@ -99,6 +110,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                         await db.SaveChangesAsync(ct);
                     }
                 });
+
+            // GET is anonymous
+            _client.DefaultRequestHeaders.Remove("Authorization");
 
             var resp = await _client.GetAsync($"/api/resource/{fixedId}");
             resp.EnsureSuccessStatusCode();
@@ -130,6 +144,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 }
             };
 
+            // POST requires LogisticsOperator
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
+
             var resp = await _client.PostAsJsonAsync("/api/resource", dto);
             Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
 
@@ -152,6 +170,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 // Even with a qualification, blank name must fail.
                 qualifications = new[] { new { id = "Q-TRK-DRV", description = "Truck Driver" } }
             };
+
+            // POST requires LogisticsOperator
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var resp = await _client.PostAsJsonAsync("/api/resource", dto);
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
@@ -189,6 +211,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 UnavailEndUtc = DateTime.UtcNow.AddHours(3),
                 UnavailReason = "Inspection"
             };
+
+            // PUT requires LogisticsOperator
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var resp = await _client.PutAsJsonAsync($"/api/resource/{rid}", update);
             resp.EnsureSuccessStatusCode();
@@ -232,6 +258,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 UnavailReason = null
             };
 
+            // PUT requires LogisticsOperator
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
+
             var resp = await _client.PutAsJsonAsync($"/api/resource/{rid}", update);
             resp.EnsureSuccessStatusCode();
 
@@ -257,6 +287,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 ResourceType = "Truck"
             };
 
+            // PUT requires LogisticsOperator
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
+
             var resp = await _client.PutAsJsonAsync($"/api/resource/{unknownId}", dto);
             Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
         }
@@ -276,6 +310,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                         await db.SaveChangesAsync(ct);
                     }
                 });
+
+            // DELETE is anonymous
+            _client.DefaultRequestHeaders.Remove("Authorization");
 
             var resp = await _client.DeleteAsync($"/api/resource/{rid}");
             resp.EnsureSuccessStatusCode();
