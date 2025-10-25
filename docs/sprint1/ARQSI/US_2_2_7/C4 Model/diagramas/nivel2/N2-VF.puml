@@ -1,0 +1,68 @@
+﻿@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+
+skinparam node {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam cloud {
+  BackgroundColor #E5F6FF
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+node "localhost:443\nClient Host" as CLIENT {
+  component "<<component>>\nBrowser" as Browser {
+    component "<<component>>\nUI - Swagger / API Client" as UI
+  }
+}
+
+node "server1:443\nAPI Host (.NET 8)" as S1 {
+    top to bottom direction
+    component "<<component>>\nDock \nManagement" as ApiDock
+    component "<<component>>\nVessel \nManagement" as ApiVessel
+    component "<<component>>\nVessel Type \nManagement" as ApiVType
+    component "<<component>>\nVessel Visit \nManagement" as ApiVVisit
+    component "<<component>>\nStorage Area \nManagement" as ApiStorage
+
+    component "<<component>>\nOperational Staff \nManagement" as ApiStaff
+    component "<<component>>\nQualification \nManagement" as ApiQual
+    component "<<component>>\nResource \nManagement" as ApiRes
+    component "<<component>>\nShipping Agent Org \nManagement" as ApiSAOrg
+    component "<<component>>\nShipping Agent Rep \nManagement" as ApiSARep
+}
+
+node "server2:3306\nDatabase Host" as S2 {
+  database "PortManagementDB\n(MySQL — Shared Schema)" as DB
+}
+
+cloud "External Systems" as EXT {
+  node "Auth Provider (OIDC)\nlogin.pa.gov:443" as OIDC
+}
+
+Browser -- S1 : https/443 (REST JSON)
+S1 -- S2 : tcp/3306 (EF Core ORM)
+S1 -- EXT : https/443 (Token Validation)
+@enduml

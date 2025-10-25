@@ -1,4 +1,6 @@
 using System.Linq;
+using APBA_PortManagementAPI.Domain.AuditLogg;
+using APBA_PortManagementAPI.Domain.AuditLogg.Mappers;
 using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
 using APBA_PortManagementAPI.Domain.Docks;
@@ -22,7 +24,8 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         private readonly IDockRepository _dockRepository;
         private readonly IShippingAgentRepRepository _shippingAgentRepRepository;
         private readonly IVesselRepository _vesselRepository;
-
+        private readonly IAuditLogRepository _auditLogRepository;
+        
         /// <summary>
         /// Initializes a new instance of the <see cref="VesselVisitService"/> class.
         /// </summary>
@@ -33,13 +36,15 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <param name="repository">Repository for vessel visit aggregates.</param>
         public VesselVisitService(IUnitOfWork unitOfWork, IDockRepository dockRepository,
             IShippingAgentRepRepository shippingAgentRepRepository,
-            IVesselRepository vesselRepository, IVesselVisitRepository repository)
+            IVesselRepository vesselRepository, IVesselVisitRepository repository,
+            IAuditLogRepository auditLogRepository)
         {
             _unitOfWork = unitOfWork;
             _dockRepository = dockRepository;
             _shippingAgentRepRepository = shippingAgentRepRepository;
             _vesselRepository = vesselRepository;
             _repository = repository;
+            _auditLogRepository = auditLogRepository;
         }
 
         /// <summary>
@@ -231,7 +236,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Approves a visit and assigns a dock, validating state, dock existence and schedule conflicts.
         /// </summary>
-        public async Task<VesselVisitDto?> ApproveAsync(string id, string dockId)
+        public async Task<VesselVisitDto?> ApproveAsync(string id, string dockId, string OfficerId)
         {
             var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
             if (visit is null) return null;
@@ -254,7 +259,20 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
             if (clash is not null)
                 throw new InvalidOperationException(
                     $"Dock '{dockId}' is already occupied by visit '{clash.Id}' between {clash.ETA:o} and {clash.ETD:o}.");
-
+            
+            Console.Write("fine here");
+            
+            var auditLog = AuditLogMapper.CreateAuditLog(
+                visit.Id.EntityID,
+                OfficerId,
+                "Approved"
+            );
+            Console.Write("fine here");
+            
+            await _auditLogRepository.AddAsync(auditLog);
+            
+            Console.Write("fine here");
+            
             visit.Approve(dock.Id);
             await _unitOfWork.CommitAsync();
 
@@ -271,11 +289,21 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
         /// <summary>
         /// Rejects a vessel visit with a justification.
         /// </summary>
-        public async Task<VesselVisitDto?> RejectAsync(string id, string justification)
+        public async Task<VesselVisitDto?> RejectAsync(string id, string justification, string OfficerId)
         {
             var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(id));
             if (visit is null) return null;
 
+            if (visit.Status != Status.Submitted)
+                throw new InvalidOperationException("Only SUBMITTED visits can be approved.");
+            
+            var auditLog = AuditLogMapper.CreateAuditLog(
+                visit.Id.ToString(),
+                OfficerId,
+                "Rejected"
+            );
+            await _auditLogRepository.AddAsync(auditLog);
+            
             visit.Reject(justification);
             await _unitOfWork.CommitAsync();
 

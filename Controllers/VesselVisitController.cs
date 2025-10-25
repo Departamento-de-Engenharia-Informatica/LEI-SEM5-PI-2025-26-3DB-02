@@ -141,11 +141,11 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="dockId">The dock ID assigned to the visit.</param>
         [HttpPut("{id}/approve/{dockId}")]
         [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
-        public async Task<ActionResult<VesselVisitDto>> Approve(string id, string dockId)
+        public async Task<ActionResult<VesselVisitDto>> Approve(string id, string dockId, string OfficerId)
         {
             try
             {
-                var result = await _service.ApproveAsync(id, dockId);
+                var result = await _service.ApproveAsync(id, dockId, OfficerId);
                 if (result == null)
                     return NotFound($"Vessel visit with ID '{id}' not found.");
 
@@ -165,11 +165,11 @@ namespace APBA_PortManagementAPI.Controllers
         /// <param name="justification">Text explaining the rejection reason.</param>
         [HttpPut("{id}/reject")]
         [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
-        public async Task<ActionResult<VesselVisitDto>> Reject(string id, [FromBody] string justification)
+        public async Task<ActionResult<VesselVisitDto>> Reject(string id, [FromBody] string justification, string OfficerId)
         {
             try
             {
-                var result = await _service.RejectAsync(id, justification);
+                var result = await _service.RejectAsync(id, justification, OfficerId);
                 if (result == null)
                     return NotFound($"Vessel visit with ID '{id}' not found.");
 

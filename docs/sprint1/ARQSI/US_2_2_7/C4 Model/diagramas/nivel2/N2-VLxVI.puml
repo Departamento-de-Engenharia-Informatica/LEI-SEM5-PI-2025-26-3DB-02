@@ -1,0 +1,148 @@
+﻿@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 10
+
+skinparam package {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+  PackageStyle rectangle
+}
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam interface {
+  BackgroundColor white
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+rectangle "<<process>>\nUI Processes" as UI_Group {
+  top to bottom direction
+  () "UI Dock" as UIDock
+  () "UI Vessel" as UIVessel
+  () "UI Vessel Type" as UIVType
+  () "UI Vessel Visit" as UIVVisit
+  () "UI Qualification" as UIQual
+  () "UI Resource" as UIRes
+  () "UI Staff" as UIStaff
+  () "UI Storage Area" as UIStorage
+  () "UI Shipping Agent Org" as UISAOrg
+  () "UI Shipping Agent Rep" as UISARep
+}
+
+package "<<component>>\n<<system (C4)>>\nPort Management System" as PMS {
+  top to bottom direction
+
+  package "Vista Lógica" as LV2 {
+    component "<<component>>\n<<container (C4)>>\nVisualização (UI)" as UI
+
+    () "Dock API"               as API_Dock
+    () "Vessel API"             as API_Vessel
+    () "Vessel Type API"        as API_VType
+    () "Vessel Visit API"       as API_VVisit
+    () "Qualification API"      as API_Qual
+    () "Resource API"           as API_Res
+    () "Operational Staff API"  as API_Staff
+    () "Storage Area API"       as API_Storage
+    () "Shipping Agent Org API" as API_SAOrg
+    () "Shipping Agent Rep API" as API_SARep
+  }
+
+  package "Vista de Implementação" as LV3 {
+      component "<<component>>\n<<container (C4)>>\nDock Management"               as C_Dock
+      component "<<component>>\n<<container (C4)>>\nVessel Management"             as C_Vessel
+      component "<<component>>\n<<container (C4)>>\nVessel Type Management"        as C_VType
+      component "<<component>>\n<<container (C4)>>\nVessel Visit Management"       as C_VVisit
+      component "<<component>>\n<<container (C4)>>\nQualification Management"      as C_Qual
+      component "<<component>>\n<<container (C4)>>\nResource Management"           as C_Res
+      component "<<component>>\n<<container (C4)>>\nOperational Staff Management"  as C_Staff
+      component "<<component>>\n<<container (C4)>>\nStorage Area Management"       as C_Storage
+      component "<<component>>\n<<container (C4)>>\nShipping Agent Org Management" as C_SAOrg
+      component "<<component>>\n<<container (C4)>>\nShipping Agent Rep Management" as C_SARep
+   
+  }
+
+  database "<<system (C4)>>\nPortManagementDB\n(shared schema)" as DB
+}
+
+UIDock -- UI
+UIVessel -- UI
+UIVType -- UI
+UIVVisit -- UI
+UIQual -- UI
+UIRes -- UI
+UIStaff -- UI
+UIStorage -- UI
+UISAOrg -- UI
+UISARep -- UI
+
+UI -(0)- API_Dock
+API_Dock -(0)- C_Dock
+
+UI -(0)- API_Vessel
+API_Vessel -(0)- C_Vessel
+
+UI -(0)- API_VType
+API_VType -(0)- C_VType
+
+UI -(0)- API_VVisit
+API_VVisit -(0)- C_VVisit
+
+UI -(0)- API_Qual
+API_Qual -(0)- C_Qual
+
+UI -(0)- API_Res
+API_Res -(0)- C_Res
+
+UI -(0)- API_Staff
+API_Staff -(0)- C_Staff
+
+UI -(0)- API_Storage
+API_Storage -(0)- C_Storage
+
+UI -(0)- API_SAOrg
+API_SAOrg -(0)- C_SAOrg
+
+UI -(0)- API_SARep
+API_SARep -(0)- C_SARep
+
+C_Dock --> DB
+C_Vessel --> DB
+C_VType --> DB
+C_VVisit --> DB
+C_Qual --> DB
+C_Res --> DB
+C_Staff --> DB
+C_Storage --> DB
+C_SAOrg --> DB
+C_SARep --> DB
+
+C_Vessel ..> C_VType
+C_Dock   ..> C_VType
+C_VVisit ..> C_Vessel
+C_VVisit ..> C_Dock
+C_Storage ..> C_Dock
+C_Res ..> C_Qual
+C_Staff ..> C_Qual
+C_SAOrg ..> C_SARep
+C_SARep ..> C_VVisit
+@enduml

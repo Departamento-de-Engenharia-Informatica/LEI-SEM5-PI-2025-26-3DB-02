@@ -202,7 +202,7 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
                 throw new InvalidOperationException("Only SUBMITTED visits can be rejected.");
             if (string.IsNullOrWhiteSpace(justification))
                 throw new ArgumentException("Rejection justification is required.", nameof(justification));
-
+            
             AssignedDock = null;
             Justification = justification.Trim();
             Status = Status.Rejected;

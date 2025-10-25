@@ -46,19 +46,25 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
         {
             await SeedDockAsync("D-SYS");
             const string visitId = "VV-SYSTEM-001";
+            const string officerId = "Officer123";
 
             await CreateVisitAsync(visitId, "D-SYS", DateTime.UtcNow.AddHours(3), DateTime.UtcNow.AddHours(10));
             await SubmitAsync(visitId);
-            
+    
             _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
-            var approved = await _client.PutAsync($"/api/vesselvisit/{visitId}/approve/D-SYS", content: null);
+            var approved = await _client.PutAsync(
+                $"/api/vesselvisit/{visitId}/approve/D-SYS?officerId={officerId}",
+                content: null
+            );
+
             AssertSuccess(approved, "Approve");
 
             var apprJson = JsonDocument.Parse(await approved.Content.ReadAsStringAsync());
             Assert.Equal(Status.Approved, ParseStatus(apprJson.RootElement.GetProperty("status")));
         }
+
 
         /// <summary>
         /// Submitted visit can be rejected with justification.
@@ -68,19 +74,25 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
         {
             await SeedDockAsync("D-RJ1");
             const string id = "VV-RJ-001";
+            const string officerId = "Officer123";
 
             await CreateVisitAsync(id, "D-RJ1", DateTime.UtcNow.AddHours(2), DateTime.UtcNow.AddHours(8));
             await SubmitAsync(id);
-            
+    
             _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
-            var rej = await _client.PutAsJsonAsync($"/api/vesselvisit/{id}/reject", "Incomplete documentation");
+            var rej = await _client.PutAsJsonAsync(
+                $"/api/vesselvisit/{id}/reject?officerId={officerId}",
+                "Incomplete documentation"
+            );
+
             AssertSuccess(rej, "Reject");
 
             var json = JsonDocument.Parse(await rej.Content.ReadAsStringAsync());
             Assert.Equal(Status.Rejected, ParseStatus(json.RootElement.GetProperty("status")));
         }
+
 
         /// <summary>
         /// Submitted visit can be cancelled (optional reason).
@@ -159,14 +171,18 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
         {
             await SeedDockAsync("D-KNOWN");
             const string id = "VV-APP-UNK";
-
+            const string officerId = "Officer123";
+            
             await CreateVisitAsync(id, "D-KNOWN", DateTime.UtcNow.AddHours(2), DateTime.UtcNow.AddHours(6));
             await SubmitAsync(id);
             
             _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
-            var approved = await _client.PutAsync($"/api/vesselvisit/{id}/approve/D-404", content: null);
+            var approved = await _client.PutAsync(
+                $"/api/vesselvisit/{id}/approve/D-404?officerId={officerId}",
+                content: null
+            );
             var body = await approved.Content.ReadAsStringAsync();
             
             Assert.Equal(HttpStatusCode.BadRequest, approved.StatusCode);
@@ -182,7 +198,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
         public async Task Approve_Dock_Conflict()
         {
             await SeedDockAsync("D-CONF");
-
+            const string officerId = "Officer123";
+            
             // Overlapping time windows
             await CreateVisitAsync("VV-C1", "D-CONF", DateTime.UtcNow.AddHours(2), DateTime.UtcNow.AddHours(8));
             
@@ -195,10 +212,16 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
             _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
-            var ok1 = await _client.PutAsync($"/api/vesselvisit/VV-C1/approve/D-CONF", content: null);
+            var ok1 = await _client.PutAsync(
+                $"/api/vesselvisit/VV-C1/approve/D-CONF?officerId={officerId}",
+                content: null
+            );
             AssertSuccess(ok1, "Approve #1");
 
-            var bad2 = await _client.PutAsync($"/api/vesselvisit/VV-C2/approve/D-CONF", content: null);
+            var bad2 = await _client.PutAsync(
+                $"/api/vesselvisit/VV-C2/approve/D-CONF?officerId={officerId}",
+                content: null
+            );
             
             var body = await bad2.Content.ReadAsStringAsync();
             
@@ -293,17 +316,24 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
         {
             await SeedDockAsync("D-APP2");
             const string id = "VV-APP-2X";
-
+            const string officerId = "Officer123";
+            
             await CreateVisitAsync(id, "D-APP2", DateTime.UtcNow.AddHours(3), DateTime.UtcNow.AddHours(9));
             await SubmitAsync(id);
             
             _client.DefaultRequestHeaders.Remove("Authorization");
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
             
-            var ok = await _client.PutAsync($"/api/vesselvisit/{id}/approve/D-APP2", content: null);
+            var ok = await _client.PutAsync(
+                $"/api/vesselvisit/{id}/approve/D-APP2?officerId={officerId}",
+                content: null
+            );
             AssertSuccess(ok, "Approve #1");
 
-            var again = await _client.PutAsync($"/api/vesselvisit/{id}/approve/D-APP2", content: null);
+            var again = await _client.PutAsync(
+                $"/api/vesselvisit/{id}/approve/D-APP2?officerId={officerId}",
+                content: null
+            );
             var body = await again.Content.ReadAsStringAsync();
 
             Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);

@@ -1,10 +1,12 @@
 using System.Text.Json;
+using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.Enums;
 using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
 using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
 using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.Vessels;
 using APBA_PortManagementAPI.Domain.VesselTypes;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 
@@ -30,6 +32,7 @@ namespace APBA_PortManagementAPI.Controllers
         // ------------------ Queries ------------------
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
         {
             var vessels = await _service.GetAllAsync();
@@ -39,6 +42,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpGet("{imoCode}")]
+        [AllowAnonymous]
         public async Task<ActionResult<VesselDto>> GetById(int imoCode)
         {
             var vessel = await _service.GetByIdAsync(new Imo(imoCode));
@@ -47,6 +51,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpGet("name/{name}")]
+        [AllowAnonymous]
         public async Task<ActionResult<VesselDto>> GetByName(string name)
         {
             var vessel = await _service.GetByNameAsync(new Name(name));
@@ -55,6 +60,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpGet("operator/{operatorName}")]
+        [AllowAnonymous]
         public async Task<ActionResult<VesselDto>> GetByOperator(string operatorName)
         {
             var vessel = await _service.GetByOperatorAsync(new Name(operatorName));
@@ -63,6 +69,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpGet("vesselType/{typeId}")]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetByVesselType(Name typeId)
         {
             var type = await _vesselTypeService.GetByIdAsync(typeId);
@@ -77,6 +84,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Retrieves the owner (ShippingAgentOrg) of a specific vessel by IMO code.
         /// </summary>
         [HttpGet("{imoCode}/owner")]
+        [AllowAnonymous]
         public async Task<ActionResult<ShippingAgentOrg>> GetOwner(int imoCode)
         {
             var vessel = await _service.GetByIdAsync(new Imo(imoCode));
@@ -89,6 +97,7 @@ namespace APBA_PortManagementAPI.Controllers
         // ------------------ Commands ------------------
 
         [HttpPost]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselDto>> Create(CreatingVesselDto dto)
         {
             try
@@ -104,6 +113,7 @@ namespace APBA_PortManagementAPI.Controllers
         
 
         [HttpPut("{imoCode}")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselDto>> Update(int imoCode, VesselDto dto)
         {
             if (imoCode != dto.Id.Number)
@@ -122,6 +132,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpPatch("{imoCode}/priority")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselDto>> UpdatePriority(int imoCode, [FromBody] VesselPriority newPriority)
         {
             var vessel = await _service.UpdatePriorityAsync(new Imo(imoCode), newPriority);
@@ -130,6 +141,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpPatch("{imoCode}/operator")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselDto>> UpdateOperator(int imoCode, [FromBody] Name newOperator)
         {
             var vessel = await _service.UpdateOperatorAsync(new Imo(imoCode), newOperator);
@@ -138,6 +150,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpPatch("{imoCode}/vesselType")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselDto>> UpdateVesselType(int imoCode, [FromBody] VesselType newType)
         {
             var vessel = await _service.UpdateVesselTypeAsync(new Imo(imoCode), newType);
@@ -146,6 +159,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpPatch("{imoCode}/name")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselDto>> UpdateName(int imoCode, [FromBody] Name newName)
         {
             var vessel = await _service.UpdateNameAsync(new Imo(imoCode), newName);
@@ -157,6 +171,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Updates the owner (ShippingAgentOrg) of a specific vessel.
         /// </summary>
         [HttpPatch("{imoCode}/owner")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselDto>> UpdateOwner(int imoCode, [FromBody] string newOwner)
         {
             if (newOwner == null) return BadRequest("New owner cannot be null.");
@@ -167,6 +182,7 @@ namespace APBA_PortManagementAPI.Controllers
         }
 
         [HttpDelete("{imoCode}")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
         public async Task<ActionResult<VesselDto>> Delete(int imoCode)
         {
             var vessel = await _service.DeleteAsync(new Imo(imoCode));

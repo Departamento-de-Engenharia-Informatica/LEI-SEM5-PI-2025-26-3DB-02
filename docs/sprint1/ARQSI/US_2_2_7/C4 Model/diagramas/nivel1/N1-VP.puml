@@ -1,0 +1,27 @@
+﻿@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+
+left to right direction
+
+rectangle "<<process>>\nUI Process" as UI
+
+rectangle "<<system (C4)>>\nPort Management System" as PMS {
+
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)" as API
+}
+
+UI <-- API : HTTP Response (JSON)
+UI -> API : HTTP Request (GET / POST / PUT / DELETE)\nJSON Payload
+
+@enduml

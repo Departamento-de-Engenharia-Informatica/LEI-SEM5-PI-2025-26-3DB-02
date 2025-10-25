@@ -516,8 +516,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             Assert.Equal("444444555", json.RootElement.GetProperty("ownerId").GetString());
         }
 
-
-
+        
         // DELETE /api/vessel/{imoCode}
         [Fact(DisplayName = "DELETE /api/vessel/{id} → removes a vessel")]
         public async Task Delete_Removes_Vessel()
@@ -548,6 +547,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
 
                     await db.SaveChangesAsync(ct);
                 });
+            
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "officer@example.com");
 
             var response = await _client.DeleteAsync("/api/vessel/6000002");
             response.EnsureSuccessStatusCode();

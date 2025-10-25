@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Bootstrap.Shared;
+using APBA_PortManagementAPI.Domain.AuditLogg;
 using APBA_PortManagementAPI.Domain.Authentication;
 using APBA_PortManagementAPI.Domain.CargoManifests;
 using APBA_PortManagementAPI.Domain.Docks;
@@ -56,6 +57,8 @@ namespace APBA_PortManagementAPI.Infrastructure
         /// Kept as a concrete entity for full EF tracking and configuration.
         /// </summary>
         public DbSet<ResourceQualification> ResourceQualifications { get; set; } = null!;
+        
+        public DbSet<AuditLog> AuditLog { get; set; } = null!;
 
         /// <summary>Bootstrap execution history for reproducible seeding.</summary>
         public DbSet<BootstrapHistory> BootstrapHistory => Set<BootstrapHistory>();
@@ -65,6 +68,7 @@ namespace APBA_PortManagementAPI.Infrastructure
 
         /// <summary>Application user roles resolved from the database.</summary>
         public DbSet<UserRole> UserRoles => Set<UserRole>();
+        
 
         /// <summary>
         /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class.
