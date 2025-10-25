@@ -1,0 +1,72 @@
+﻿@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam line straightline
+skinparam roundcorner 18
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam component {
+  BackgroundColor #A8D5E2
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 1
+}
+
+left to right direction
+
+rectangle "<<process>>\nPort Authority Officer UI" as UI
+
+rectangle "<<system (C4)>>\nVessel Management" as VTM {
+
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)\n(VesselController)" as API
+  rectangle "<<process>>\nMapper / DTOs\n(Request & Response)" as MAP
+  rectangle "<<process>>\nApplication Layer\n(VesselAppService)" as APP
+  rectangle "<<process>>\nDomain / Repository Layer\n(Vessel, IVesselRepository, UoW)" as REPO
+
+  rectangle "<<process>>\nP1 — Register / Update Vessel s"     as P1
+  rectangle "<<process>>\nP2 — Manage Vessel  Attributes"       as P2
+  rectangle "<<process>>\nP3 — Search / List Vessel"          as P3
+
+  database "VesselDB\n(shared schema)" as DB
+}
+
+UI --> API : HTTP request (JSON)
+API --> MAP : converter DTO → Command
+MAP --> APP : chamar casos de uso
+APP --> REPO : persistência / lógica domínio
+REPO --> DB : read/write
+DB --> REPO : resultados
+REPO --> APP : entidades / erros
+APP --> MAP : converter para DTO
+MAP --> API : resposta formatada
+API --> UI : HTTP response (JSON)
+
+API --> P1 : Criar/Atualizar Vessel
+API --> P2 : Alterar atributos
+API --> P3 : Listar/Procurar tipos
+
+P1 --> DB : write/read
+P2 --> DB : update/read
+P3 --> DB : read
+
+UI -[hidden]-> API
+API -[hidden]-> MAP
+MAP -[hidden]-> APP
+APP -[hidden]-> REPO
+REPO -[hidden]-> DB
+
+@enduml
