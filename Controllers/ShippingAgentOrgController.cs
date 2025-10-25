@@ -76,7 +76,7 @@ namespace APBA_PortManagementAPI.Controllers
         /// Updates an existing organization.
         /// </summary>
         [HttpPut("{taxNumber}")]
-        public async Task<ActionResult<ShippingAgentOrgDto>> Update(string taxNumber, ShippingAgentOrgDto dto)
+        public async Task<ActionResult<ShippingAgentOrgDto>> Update(string taxNumber, [FromBody] ShippingAgentOrgDto dto)
         {
             if (taxNumber != dto.TaxNumber.ToString())
                 return BadRequest("The TaxNumber cannot be changed.");

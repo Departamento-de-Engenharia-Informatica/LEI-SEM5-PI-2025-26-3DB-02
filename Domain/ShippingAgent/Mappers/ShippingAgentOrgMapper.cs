@@ -36,7 +36,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         public static async Task<ShippingAgentOrg> ToDomainAsync(
             this ShippingAgentOrgDto dto,
             IShippingAgentOrgRepository orgRepository,
-            bool updateFields = false)
+            bool updateFields)
         {
             ArgumentNullException.ThrowIfNull(dto);
 
