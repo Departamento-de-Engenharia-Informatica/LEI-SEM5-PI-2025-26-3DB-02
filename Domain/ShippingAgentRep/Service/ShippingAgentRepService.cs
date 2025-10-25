@@ -85,11 +85,17 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
         public async Task<ShippingAgentRepDto?> UpdateAsync(ShippingAgentRepDto dto)
         {
             ArgumentNullException.ThrowIfNull(dto);
-
-            var rep = await dto.ToDomainAsync(_repRepository, _orgRepository, updateFields: true);
+            
+            var rep = await dto.ToDomainAsync(
+                _repRepository,
+                updateFields: true);
+            
             if (rep == null) return null;
-
+            
+            
             await _unitOfWork.CommitAsync();
+
+
             return rep.ToDto();
         }
 

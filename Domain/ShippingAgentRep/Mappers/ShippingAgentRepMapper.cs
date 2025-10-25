@@ -16,18 +16,18 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         // ------------------------------------------------------------------------
         // 🔹 Domain → DTO
         // ------------------------------------------------------------------------
-        public static ShippingAgentRepDto ToDto(this ShippingAgentRep rep)
-        {
-            ArgumentNullException.ThrowIfNull(rep);
+        public static ShippingAgentRepDto ToDto(this ShippingAgentRep rep) =>
 
-            return new ShippingAgentRepDto(
+            new ShippingAgentRepDto(
                 citizenId: rep.Id.ToString(),
                 name: rep.Name,
                 nationality: rep.Nationality,
                 org: rep.OrgTaxNumber,
                 scalingRequest: rep.ScalingRequest.ToDto()
             );
-        }
+
+
+
 
         public static List<ShippingAgentRepDto> ToDtoList(this IEnumerable<ShippingAgentRep> reps)
             => reps.Select(r => r.ToDto()).ToList();
@@ -41,6 +41,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         {
             ArgumentNullException.ThrowIfNull(dto);
             ArgumentNullException.ThrowIfNull(org);
+            
 
             return new ShippingAgentRep(
                 id: new CitizenId(dto.CitizenId),
@@ -57,7 +58,6 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         public static async Task<ShippingAgentRep> ToDomainAsync(
             this ShippingAgentRepDto dto,
             IShippingAgentRepRepository repRepository,
-            IShippingAgentOrgRepository orgRepository,
             bool updateFields)
         {
             ArgumentNullException.ThrowIfNull(dto);
@@ -66,11 +66,11 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
             if (rep is null)
                 throw new InvalidOperationException($"Representative '{dto.CitizenId}' not found.");
 
-            if (!updateFields)
-                return rep;
+            if (!updateFields) return rep;
 
-            rep.UpdateName(dto.Name.FirstName, dto.Name.LastName);
+            rep.UpdateName(dto.Name);
             rep.UpdateNationality(dto.Nationality);
+
             if (dto.ScalingRequest != null)
             {
                 rep.UpdateScalingRequest(dto.ScalingRequest.ToDomain());
@@ -80,7 +80,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
             {
                 rep.UpdateOrganization(dto.Org);
             }
-           
+
 
             return rep;
         }
@@ -88,13 +88,12 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         public static async Task<List<ShippingAgentRep>> ToDomainListAsync(
             this IEnumerable<ShippingAgentRepDto> dtos,
             IShippingAgentRepRepository repRepository,
-            IShippingAgentOrgRepository orgRepository,
-            bool updateFields = false)
+            bool updateFields)
         {
             var result = new List<ShippingAgentRep>();
             foreach (var dto in dtos)
             {
-                var rep = await dto.ToDomainAsync(repRepository, orgRepository, updateFields);
+                var rep = await dto.ToDomainAsync(repRepository, updateFields);
                 result.Add(rep);
             }
 

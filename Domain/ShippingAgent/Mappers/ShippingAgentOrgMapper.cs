@@ -42,7 +42,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
 
             var org = await orgRepository.GetByIdAsync(dto.TaxNumber);
             if (org is null)
-                throw new InvalidOperationException($"Vessel '{dto.TaxNumber}' not found.");
+                throw new InvalidOperationException($"Org '{dto.TaxNumber}' not found.");
 
             if (!updateFields) return org;
             org.UpdateName(dto.Name);

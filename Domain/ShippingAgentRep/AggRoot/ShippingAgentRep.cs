@@ -11,6 +11,9 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent
         public string Nationality { get; private set; }
         public ScalingRequest ScalingRequest { get;  set; }
         public TaxNumber OrgTaxNumber { get; private set; }
+        
+        public string FirstName => Name.FirstName;
+        public string LastName => Name.LastName;
 
         private ShippingAgentRep() { } // EF Core only
 
@@ -39,14 +42,15 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent
         /// <summary>
         /// Updates the representative's name.
         /// </summary>
-        public void UpdateName(string firstName, string lastName)
+        public void UpdateName(Name newName)
         {
-            if (string.IsNullOrWhiteSpace(firstName))
-                throw new ArgumentException("First name is required.", nameof(firstName));
-            if (string.IsNullOrWhiteSpace(lastName))
-                throw new ArgumentException("Last name is required.", nameof(lastName));
+            if (newName == null) throw new ArgumentNullException(nameof(newName));
+            if (string.IsNullOrWhiteSpace(newName.FirstName))
+                throw new ArgumentException("MainName is required.", nameof(newName));
+            if (string.IsNullOrWhiteSpace(newName.LastName))
+                throw new ArgumentException("AlternativeName is required.", nameof(newName));
 
-            Name = new Name(firstName, lastName);
+            Name = newName;
         }
 
         /// <summary>
