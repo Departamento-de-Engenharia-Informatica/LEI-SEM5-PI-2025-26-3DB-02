@@ -19,9 +19,13 @@ using Xunit;
 namespace APBA_PortManagementAPI.Tests.IntegrationTests
 {
     /// <summary>
-    /// End-to-end system integration tests for Vessel Visit flows:
-    /// create/submit/approve/reject/cancel and edit-in-progress rules.
-    /// Uses TestServer with in-memory SQLite and the "dev" bootstrap profile.
+    /// Comprehensive end-to-end system integration tests covering all Vessel Visit workflows,
+    /// including creation, submission, approval, rejection, cancellation, and edit rules
+    /// while in progress.  
+    /// 
+    /// These tests exercise the full application stack — from the HTTP API layer down to
+    /// the persistence layer — using an in-memory SQLite database and the "dev" bootstrap profile
+    /// through an ASP.NET Core TestServer instance, fully isolating external dependencies.
     /// </summary>
     public class SystemIntegrationTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>

@@ -18,8 +18,11 @@ Authorization: agent@example.com
     "crewMembers": [
       {
         "citizenId": "314897456",
-        "name": { "firstName": "Joao", "lastName": "Maria" },
-        "role": "Seaman"
+        "name": {
+          "firstName": "Joao",
+          "lastName": "Maria"
+        },
+        "nationality": "Portugues"
       }
     ],
     "securityOfficers": []
@@ -33,13 +36,16 @@ Authorization: agent@example.com
         {
           "id": "MSCU1234566",
           "description": "Coca Cola",
-          "space": { "row": 10, "bay": 20, "tier": 30 }
+          "space": {
+            "row": 10,
+            "bay": 20,
+            "tier": 30
+          }
         }
       ]
     }
   ]
 }
-
 
 ### Get all vessel visits
 GET http://localhost:5263/api/VesselVisit
@@ -48,3 +54,8 @@ Accept: application/json
 ### Get vessel visit by ID
 GET http://localhost:5263/api/VesselVisit/Visit-NEO-001
 Accept: application/json
+
+### Submit a vessel visit for approval
+PUT http://localhost:5263/api/VesselVisit/Visit-NEO-001/submit
+Accept: application/json
+Authorization: agent@example.com

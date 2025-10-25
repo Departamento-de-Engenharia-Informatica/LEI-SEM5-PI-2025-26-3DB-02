@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WebApi.IntegrationTests.Helpers;
 
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.ShippingAgentOrgs;
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrgs;
 
 public class ShippingAgentOrgAggregateTests  : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
 {

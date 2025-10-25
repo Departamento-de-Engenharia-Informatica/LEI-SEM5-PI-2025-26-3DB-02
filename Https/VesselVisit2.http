@@ -10,7 +10,6 @@ Authorization: agent@example.com
   "id": "Visit-NEO-002",
   "etaUtc": "2025-10-20T08:00:00Z",
   "etdUtc": "2025-10-21T08:00:00Z",
-  "status": 0,
   "assignedDockId": "Dock-NEO-1",
   "representativeId": "900000001",
   "crewInfo": {
@@ -66,3 +65,8 @@ Accept: application/json
 ### Get vessel visit by ID
 GET http://localhost:5263/api/VesselVisit/Visit-NEO-002
 Accept: application/json
+
+### Submit a vessel visit for approval
+PUT http://localhost:5263/api/VesselVisit/Visit-NEO-002/submit
+Accept: application/json
+Authorization: agent@example.com
