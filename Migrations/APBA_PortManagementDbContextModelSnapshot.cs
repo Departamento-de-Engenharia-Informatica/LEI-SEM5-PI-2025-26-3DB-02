@@ -3,8 +3,8 @@ using System;
 using APBA_PortManagementAPI.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -18,28 +18,28 @@ namespace APBA_PortManagementAPI.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("ProductVersion", "9.0.9")
-                .HasAnnotation("Relational:MaxIdentifierLength", 64);
+                .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("APBA_PortManagementAPI.Bootstrap.Shared.BootstrapHistory", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("BootstrapperName")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("Profile")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("RanAtUtc")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -50,22 +50,22 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("character varying(255)");
 
                     b.Property<string>("RoleName")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
 
@@ -75,17 +75,17 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.CargoManifests.CargoManifest", b =>
                 {
                     b.Property<string>("VesselVisitId")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Id")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<int>("CargoType")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.HasKey("VesselVisitId", "Id");
 
@@ -95,25 +95,25 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.Docks.Dock", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Availability")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<float>("DepthM")
-                        .HasColumnType("float");
+                        .HasColumnType("real");
 
                     b.Property<float>("LengthM")
-                        .HasColumnType("float");
+                        .HasColumnType("real");
 
                     b.Property<float>("MaxDraftM")
-                        .HasColumnType("float");
+                        .HasColumnType("real");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)")
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("Name");
 
                     b.HasKey("Id");
@@ -124,14 +124,14 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.OperationalStaffs.OperationalStaff", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<bool>("Active")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Availability")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -141,12 +141,12 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.Qualifications.Qualification", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
 
@@ -159,31 +159,31 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.Resources.Resource", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<bool>("Active")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<string>("AvailabilityType")
                         .IsRequired()
                         .HasMaxLength(30)
-                        .HasColumnType("varchar(30)");
+                        .HasColumnType("character varying(30)");
 
                     b.Property<string>("DockId")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("DockId");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)")
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("Name");
 
                     b.Property<string>("ResourceType")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
 
@@ -202,12 +202,12 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     b.Property<string>("ResourceId")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("ResourceId");
 
                     b.Property<string>("QualificationId")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("QualificationId");
 
                     b.HasKey("ResourceId", "QualificationId");
@@ -221,13 +221,13 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)")
+                        .HasColumnType("character varying(50)")
                         .HasColumnName("TaxNumber");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)")
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("Name");
 
                     b.HasKey("Id");
@@ -239,24 +239,24 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)")
+                        .HasColumnType("character varying(50)")
                         .HasColumnName("CitizenId");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)")
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("Name");
 
                     b.Property<string>("Nationality")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("OrgTaxNumber")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("OrgTaxNumber");
 
                     b.HasKey("Id");
@@ -267,15 +267,15 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.StorageAreas.StorageArea", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ComplementaryInformation")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Type")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -286,13 +286,13 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)")
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("Id");
 
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.HasKey("Id");
 
@@ -305,35 +305,35 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.VesselVisits.VesselVisit", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("AssignedDock")
-                        .HasColumnType("longtext")
+                        .HasColumnType("text")
                         .HasColumnName("AssignedDockId");
 
                     b.Property<DateTime>("ETA")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("EtaUtc");
 
                     b.Property<DateTime>("ETD")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("EtdUtc");
 
                     b.Property<string>("Justification")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Representative")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasColumnType("text")
                         .HasColumnName("RepresentativeId");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<int>("VesselId")
-                        .HasColumnType("int")
+                        .HasColumnType("integer")
                         .HasColumnName("VesselImo");
 
                     b.HasKey("Id");
@@ -344,34 +344,34 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("APBA_PortManagementAPI.Domain.Vessels.Vessel", b =>
                 {
                     b.Property<int>("Id")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Operator")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Priority")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("ShippingAgentOrgId")
                         .IsRequired()
-                        .HasColumnType("varchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("VesselTypeId")
                         .IsRequired()
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
 
@@ -386,12 +386,12 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     b.Property<string>("DockId")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("DockId");
 
                     b.Property<string>("VesselTypeId")
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)")
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("VesselTypeId");
 
                     b.HasKey("DockId", "VesselTypeId");
@@ -404,10 +404,10 @@ namespace APBA_PortManagementAPI.Migrations
             modelBuilder.Entity("OperationalStaffQualifications", b =>
                 {
                     b.Property<string>("StaffId")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("QualificationId")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.HasKey("StaffId", "QualificationId");
 
@@ -420,12 +420,12 @@ namespace APBA_PortManagementAPI.Migrations
                 {
                     b.Property<string>("DockId")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("DockId");
 
                     b.Property<string>("StorageAreaId")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("StorageAreaId");
 
                     b.HasKey("DockId", "StorageAreaId");
@@ -446,16 +446,16 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsMany("APBA_PortManagementAPI.Domain.CargoManifests.Containers.Container", "Containers", b1 =>
                         {
                             b1.Property<string>("VesselVisitId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("CargoManifestId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("Id")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("Description")
-                                .HasColumnType("longtext")
+                                .HasColumnType("text")
                                 .HasColumnName("Description");
 
                             b1.HasKey("VesselVisitId", "CargoManifestId", "Id");
@@ -468,24 +468,24 @@ namespace APBA_PortManagementAPI.Migrations
                             b1.OwnsOne("APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerSpaceStruct", "Space", b2 =>
                                 {
                                     b2.Property<string>("ContainerVesselVisitId")
-                                        .HasColumnType("varchar(255)");
+                                        .HasColumnType("text");
 
                                     b2.Property<string>("ContainerCargoManifestId")
-                                        .HasColumnType("varchar(255)");
+                                        .HasColumnType("text");
 
                                     b2.Property<string>("ContainerId")
-                                        .HasColumnType("varchar(255)");
+                                        .HasColumnType("text");
 
                                     b2.Property<float>("Bay")
-                                        .HasColumnType("float")
+                                        .HasColumnType("real")
                                         .HasColumnName("Space_Bay");
 
                                     b2.Property<float>("Row")
-                                        .HasColumnType("float")
+                                        .HasColumnType("real")
                                         .HasColumnName("Space_Row");
 
                                     b2.Property<float>("Tier")
-                                        .HasColumnType("float")
+                                        .HasColumnType("real")
                                         .HasColumnName("Space_Tier");
 
                                     b2.HasKey("ContainerVesselVisitId", "ContainerCargoManifestId", "ContainerId");
@@ -508,18 +508,18 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.Location", "Location", b1 =>
                         {
                             b1.Property<string>("DockId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("BerthCode")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("Berth");
 
                             b1.Property<string>("TerminalName")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("Terminal");
 
                             b1.HasKey("DockId");
@@ -533,25 +533,25 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.UnavailabilityWindow", "UnavailabilityWindow", b1 =>
                         {
                             b1.Property<string>("DockId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<DateTime>("End")
-                                .HasColumnType("datetime(6)")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("Unavail_EndUtc");
 
                             b1.Property<string>("Kind")
                                 .IsRequired()
-                                .HasColumnType("longtext")
+                                .HasColumnType("text")
                                 .HasColumnName("Unavail_Kind");
 
                             b1.Property<string>("Reason")
                                 .IsRequired()
                                 .HasMaxLength(250)
-                                .HasColumnType("varchar(250)")
+                                .HasColumnType("character varying(250)")
                                 .HasColumnName("Unavail_Reason");
 
                             b1.Property<DateTime>("Start")
-                                .HasColumnType("datetime(6)")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("Unavail_StartUtc");
 
                             b1.HasKey("DockId");
@@ -573,18 +573,18 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.Name", "Name", b1 =>
                         {
                             b1.Property<string>("OperationalStaffId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("FirstName")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("FirstName");
 
                             b1.Property<string>("LastName")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("LastName");
 
                             b1.HasKey("OperationalStaffId");
@@ -600,12 +600,12 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.Email", "Email", b1 =>
                         {
                             b1.Property<string>("OperationalStaffId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("Address")
                                 .IsRequired()
                                 .HasMaxLength(200)
-                                .HasColumnType("varchar(200)")
+                                .HasColumnType("character varying(200)")
                                 .HasColumnName("Email");
 
                             b1.HasKey("OperationalStaffId");
@@ -619,12 +619,12 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.PhoneNumber", "PhoneNumber", b1 =>
                         {
                             b1.Property<string>("OperationalStaffId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("Number")
                                 .IsRequired()
                                 .HasMaxLength(32)
-                                .HasColumnType("varchar(32)")
+                                .HasColumnType("character varying(32)")
                                 .HasColumnName("PhoneNumber");
 
                             b1.HasKey("OperationalStaffId");
@@ -639,31 +639,31 @@ namespace APBA_PortManagementAPI.Migrations
                         {
                             b1.Property<int>("Id")
                                 .ValueGeneratedOnAdd()
-                                .HasColumnType("int");
+                                .HasColumnType("integer");
 
-                            MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b1.Property<int>("Id"));
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
 
                             b1.Property<DateTime>("End")
-                                .HasColumnType("datetime(6)")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("EndUtc");
 
                             b1.Property<string>("Kind")
                                 .IsRequired()
-                                .HasColumnType("longtext")
+                                .HasColumnType("text")
                                 .HasColumnName("Kind");
 
                             b1.Property<string>("Reason")
                                 .IsRequired()
                                 .HasMaxLength(250)
-                                .HasColumnType("varchar(250)")
+                                .HasColumnType("character varying(250)")
                                 .HasColumnName("Reason");
 
                             b1.Property<string>("StaffId")
                                 .IsRequired()
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<DateTime>("Start")
-                                .HasColumnType("datetime(6)")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("StartUtc");
 
                             b1.HasKey("Id");
@@ -680,29 +680,29 @@ namespace APBA_PortManagementAPI.Migrations
                         {
                             b1.Property<int>("Id")
                                 .ValueGeneratedOnAdd()
-                                .HasColumnType("int");
+                                .HasColumnType("integer");
 
-                            MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b1.Property<int>("Id"));
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
 
                             b1.Property<string>("Recurrence")
                                 .IsRequired()
-                                .HasColumnType("longtext")
+                                .HasColumnType("text")
                                 .HasColumnName("Recurrence");
 
                             b1.Property<DateTime>("ShiftEnd")
-                                .HasColumnType("datetime(6)")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("EndUtc");
 
                             b1.Property<DateTime>("ShiftStart")
-                                .HasColumnType("datetime(6)")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("StartUtc");
 
                             b1.Property<string>("StaffId")
                                 .IsRequired()
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<DateTime?>("Until")
-                                .HasColumnType("datetime(6)")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("UntilUtc");
 
                             b1.HasKey("Id");
@@ -740,18 +740,18 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.Resources.OperationalCapacity", "Capacity", b1 =>
                         {
                             b1.Property<string>("ResourceId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<float>("AvgSpeedKmPerHour")
-                                .HasColumnType("float")
+                                .HasColumnType("real")
                                 .HasColumnName("Cap_AvgSpeedKmPerHour");
 
                             b1.Property<float>("ContainersPerHour")
-                                .HasColumnType("float")
+                                .HasColumnType("real")
                                 .HasColumnName("Cap_ContainersPerHour");
 
                             b1.Property<float>("ContainersPerTrip")
-                                .HasColumnType("float")
+                                .HasColumnType("real")
                                 .HasColumnName("Cap_ContainersPerTrip");
 
                             b1.HasKey("ResourceId");
@@ -765,20 +765,20 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.UnavailabilityWindow", "Unavailability", b1 =>
                         {
                             b1.Property<string>("ResourceId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<DateTime>("End")
-                                .HasColumnType("datetime(6)")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("Unavail_EndUtc");
 
                             b1.Property<string>("Reason")
                                 .IsRequired()
                                 .HasMaxLength(250)
-                                .HasColumnType("varchar(250)")
+                                .HasColumnType("character varying(250)")
                                 .HasColumnName("Unavail_Reason");
 
                             b1.Property<DateTime>("Start")
-                                .HasColumnType("datetime(6)")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("Unavail_StartUtc");
 
                             b1.HasKey("ResourceId");
@@ -792,15 +792,15 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.Resources.SetupTime", "Setup", b1 =>
                         {
                             b1.Property<string>("ResourceId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("Description")
                                 .HasMaxLength(250)
-                                .HasColumnType("varchar(250)")
+                                .HasColumnType("character varying(250)")
                                 .HasColumnName("Setup_Description");
 
                             b1.Property<int>("Minutes")
-                                .HasColumnType("int")
+                                .HasColumnType("integer")
                                 .HasColumnName("Setup_Minutes");
 
                             b1.HasKey("ResourceId");
@@ -844,24 +844,24 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.Address", "Address", b1 =>
                         {
                             b1.Property<string>("ShippingAgentOrgId")
-                                .HasColumnType("varchar(50)");
+                                .HasColumnType("character varying(50)");
 
                             b1.Property<string>("City")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("City");
 
                             b1.Property<string>("Country")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("Country");
 
                             b1.Property<string>("Street")
                                 .IsRequired()
                                 .HasMaxLength(200)
-                                .HasColumnType("varchar(200)")
+                                .HasColumnType("character varying(200)")
                                 .HasColumnName("Street");
 
                             b1.HasKey("ShippingAgentOrgId");
@@ -881,22 +881,22 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ShippingAgent.ScalingRequest", "ScalingRequest", b1 =>
                         {
                             b1.Property<string>("ShippingAgentRepId")
-                                .HasColumnType("varchar(50)");
+                                .HasColumnType("character varying(50)");
 
                             b1.Property<string>("Description")
                                 .IsRequired()
                                 .HasMaxLength(500)
-                                .HasColumnType("varchar(500)")
+                                .HasColumnType("character varying(500)")
                                 .HasColumnName("ScalingRequestDescription");
 
                             b1.Property<string>("Id")
                                 .IsRequired()
-                                .HasColumnType("longtext")
+                                .HasColumnType("text")
                                 .HasColumnName("ScalingRequestId");
 
                             b1.Property<string>("Status")
                                 .IsRequired()
-                                .HasColumnType("longtext")
+                                .HasColumnType("text")
                                 .HasColumnName("ScalingRequestStatus");
 
                             b1.HasKey("ShippingAgentRepId");
@@ -916,10 +916,10 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.TeuCapacity", "CurrentOccupancy", b1 =>
                         {
                             b1.Property<string>("StorageAreaId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<float>("Capacity")
-                                .HasColumnType("float")
+                                .HasColumnType("real")
                                 .HasColumnName("CurrentOccupancy");
 
                             b1.HasKey("StorageAreaId");
@@ -933,18 +933,18 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.Location", "Location", b1 =>
                         {
                             b1.Property<string>("StorageAreaId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("BerthCode")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("Berth");
 
                             b1.Property<string>("TerminalName")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("varchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("Terminal");
 
                             b1.HasKey("StorageAreaId");
@@ -958,10 +958,10 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.TeuCapacity", "MaximumCapacity", b1 =>
                         {
                             b1.Property<string>("StorageAreaId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<float>("Capacity")
-                                .HasColumnType("float")
+                                .HasColumnType("real")
                                 .HasColumnName("MaximumCapacity");
 
                             b1.HasKey("StorageAreaId");
@@ -987,18 +987,18 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.VesselDimension", "Dimension", b1 =>
                         {
                             b1.Property<string>("VesselTypeId")
-                                .HasColumnType("varchar(200)");
+                                .HasColumnType("character varying(200)");
 
                             b1.Property<float>("Height")
-                                .HasColumnType("float")
+                                .HasColumnType("real")
                                 .HasColumnName("Height");
 
                             b1.Property<float>("Length")
-                                .HasColumnType("float")
+                                .HasColumnType("real")
                                 .HasColumnName("Length");
 
                             b1.Property<float>("Width")
-                                .HasColumnType("float")
+                                .HasColumnType("real")
                                 .HasColumnName("Width");
 
                             b1.HasKey("VesselTypeId");
@@ -1012,10 +1012,10 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.TeuCapacity", "MaxCapacity", b1 =>
                         {
                             b1.Property<string>("VesselTypeId")
-                                .HasColumnType("varchar(200)");
+                                .HasColumnType("character varying(200)");
 
                             b1.Property<float>("Capacity")
-                                .HasColumnType("float")
+                                .HasColumnType("real")
                                 .HasColumnName("MaxCapacity");
 
                             b1.HasKey("VesselTypeId");
@@ -1038,15 +1038,15 @@ namespace APBA_PortManagementAPI.Migrations
                     b.OwnsOne("APBA_PortManagementAPI.Domain.VesselVisits.CrewInformation", "CrewInformation", b1 =>
                         {
                             b1.Property<string>("VesselVisitId")
-                                .HasColumnType("varchar(255)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("CaptainName")
                                 .IsRequired()
                                 .HasMaxLength(200)
-                                .HasColumnType("varchar(200)");
+                                .HasColumnType("character varying(200)");
 
                             b1.Property<float>("CrewMembersNumber")
-                                .HasColumnType("float");
+                                .HasColumnType("real");
 
                             b1.HasKey("VesselVisitId");
 
@@ -1059,22 +1059,22 @@ namespace APBA_PortManagementAPI.Migrations
                                 {
                                     b2.Property<int>("Id")
                                         .ValueGeneratedOnAdd()
-                                        .HasColumnType("int");
+                                        .HasColumnType("integer");
 
-                                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b2.Property<int>("Id"));
+                                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b2.Property<int>("Id"));
 
                                     b2.Property<string>("FirstName")
                                         .IsRequired()
                                         .HasMaxLength(100)
-                                        .HasColumnType("varchar(100)");
+                                        .HasColumnType("character varying(100)");
 
                                     b2.Property<string>("LastName")
                                         .IsRequired()
                                         .HasMaxLength(100)
-                                        .HasColumnType("varchar(100)");
+                                        .HasColumnType("character varying(100)");
 
                                     b2.Property<string>("VesselVisitId")
-                                        .HasColumnType("varchar(255)");
+                                        .HasColumnType("text");
 
                                     b2.HasKey("Id");
 
@@ -1089,15 +1089,15 @@ namespace APBA_PortManagementAPI.Migrations
                             b1.OwnsMany("APBA_PortManagementAPI.Domain.VesselVisits.CrewMember", "CrewMembers", b2 =>
                                 {
                                     b2.Property<string>("VesselVisitId")
-                                        .HasColumnType("varchar(255)");
+                                        .HasColumnType("text");
 
                                     b2.Property<string>("Id")
-                                        .HasColumnType("varchar(255)");
+                                        .HasColumnType("text");
 
                                     b2.Property<string>("Nationality")
                                         .IsRequired()
                                         .HasMaxLength(100)
-                                        .HasColumnType("varchar(100)");
+                                        .HasColumnType("character varying(100)");
 
                                     b2.HasKey("VesselVisitId", "Id");
 
@@ -1109,20 +1109,20 @@ namespace APBA_PortManagementAPI.Migrations
                                     b2.OwnsOne("APBA_PortManagementAPI.Domain.ValueObjects.Name", "Name", b3 =>
                                         {
                                             b3.Property<string>("CrewMemberVesselVisitId")
-                                                .HasColumnType("varchar(255)");
+                                                .HasColumnType("text");
 
                                             b3.Property<string>("CrewMemberId")
-                                                .HasColumnType("varchar(255)");
+                                                .HasColumnType("text");
 
                                             b3.Property<string>("FirstName")
                                                 .IsRequired()
                                                 .HasMaxLength(100)
-                                                .HasColumnType("varchar(100)");
+                                                .HasColumnType("character varying(100)");
 
                                             b3.Property<string>("LastName")
                                                 .IsRequired()
                                                 .HasMaxLength(100)
-                                                .HasColumnType("varchar(100)");
+                                                .HasColumnType("character varying(100)");
 
                                             b3.HasKey("CrewMemberVesselVisitId", "CrewMemberId");
 

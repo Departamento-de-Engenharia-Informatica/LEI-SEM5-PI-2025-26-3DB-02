@@ -1,70 +1,112 @@
-﻿using System;
-using System.IO;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Microsoft.Extensions.Configuration;
-using Npgsql;
-using Pomelo.EntityFrameworkCore.MySql.Infrastructure; // MySqlServerVersion
-using APBA_PortManagementAPI.Infrastructure.Shared;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql;
+using APBA_PortManagementAPI.Infrastructure.Shared;
 
 namespace APBA_PortManagementAPI.Infrastructure
 {
     /// <summary>
-    /// Design-time factory for 'dotnet ef' that mirrors the Startup logic:
-    /// EFCore:Provider = Auto (default) | PostgreSql | MySql
+    /// Design-time factory for <see cref="APBA_PortManagementDbContext"/> used by 'dotnet ef'.
+    /// 
+    /// Provider selection rule:
+    ///  - Always probe PostgreSQL first using the administrative database 'postgres'.
+    ///  - If the probe succeeds, configure Npgsql with <c>DefaultConnection</c>.
+    ///  - If the probe fails, fall back to MySQL using <c>UserContext</c>.
+    /// 
+    /// This approach avoids false negatives when the target application database
+    /// does not exist yet (e.g., before the first migration is applied).
     /// </summary>
-    public sealed class APBA_PortManagementDbContextFactory : IDesignTimeDbContextFactory<APBA_PortManagementDbContext>
+    public class APBA_PortManagementDbContextFactory : IDesignTimeDbContextFactory<APBA_PortManagementDbContext>
     {
+        /// <summary>
+        /// Creates a configured <see cref="APBA_PortManagementDbContext"/> instance for design-time commands.
+        /// </summary>
+        /// <remarks>
+        /// The method reads connection strings from configuration files and environment variables:
+        /// - <c>DefaultConnection</c> (PostgreSQL)
+        /// - <c>UserContext</c> (MySQL)
+        /// </remarks>
         public APBA_PortManagementDbContext CreateDbContext(string[] args)
         {
-            var envName = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Development";
+            var optionsBuilder = new DbContextOptionsBuilder<APBA_PortManagementDbContext>();
 
             var cfg = new ConfigurationBuilder()
                 .SetBasePath(Directory.GetCurrentDirectory())
                 .AddJsonFile("appsettings.json", optional: true)
-                .AddJsonFile($"appsettings.{envName}.json", optional: true)
                 .AddEnvironmentVariables()
-                .AddCommandLine(args) // allows: --EFCore:Provider=MySql
                 .Build();
 
-            var provider = cfg["EFCore:Provider"] ?? "Auto";
-            var options = new DbContextOptionsBuilder<APBA_PortManagementDbContext>();
+            var pgCs = cfg.GetConnectionString("DefaultConnection");
+            var myCs = cfg.GetConnectionString("UserContext");
+            var myVer = new MySqlServerVersion(new Version(8, 0, 39));
 
-            // Connection strings
-            var pgCs = cfg.GetConnectionString("DefaultConnection"); // PostgreSQL
-            var myCs = cfg.GetConnectionString("UserContext");       // MySQL
-            var mySv = new MySqlServerVersion(new Version(8, 0, 39));
-
-            // Lightweight PostgreSQL probe used in "Auto" mode
-            bool CanUsePg()
+            if (string.IsNullOrWhiteSpace(pgCs) && string.IsNullOrWhiteSpace(myCs))
             {
-                if (string.IsNullOrWhiteSpace(pgCs)) return false;
-                try { using var c = new NpgsqlConnection(pgCs); c.Open(); c.Close(); return true; }
-                catch { return false; }
+                throw new InvalidOperationException(
+                    "[EF][DesignTime] Neither 'DefaultConnection' (PostgreSQL) nor 'UserContext' (MySQL) is configured.");
             }
 
-            if (provider.Equals("PostgreSql", StringComparison.OrdinalIgnoreCase))
+            // ---- Probe PostgreSQL server availability (without requiring the target DB to exist) ----
+            var postgresAvailable = false;
+            if (!string.IsNullOrWhiteSpace(pgCs))
             {
-                options.UseNpgsql(pgCs)
-                       .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>();
+                try
+                {
+                    var csb = new NpgsqlConnectionStringBuilder(pgCs)
+                    {
+                        // Fast timeouts to keep design-time responsive
+                        Timeout = 2,
+                        CommandTimeout = 2,
+                        // Always probe against the administrative database 'postgres'
+                        Database = "postgres"
+                    };
+
+                    using var probe = new NpgsqlConnection(csb.ConnectionString);
+                    Console.WriteLine("[EF][DesignTime] Probing PostgreSQL server (db='postgres')...");
+                    probe.Open();
+                    probe.Close();
+
+                    postgresAvailable = true;
+                    Console.WriteLine("[EF][DesignTime] PostgreSQL probe succeeded.");
+                }
+                catch (PostgresException ex)
+                {
+                    Console.WriteLine($"[EF][DesignTime][Warn] PostgreSQL probe failed (PostgresException {ex.SqlState}): {ex.Message}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[EF][DesignTime][Warn] PostgreSQL probe failed: {ex.GetType().Name}: {ex.Message}");
+                }
             }
-            else if (provider.Equals("MySql", StringComparison.OrdinalIgnoreCase))
+            else
             {
-                options.UseMySql(myCs, mySv)
-                       .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>();
-            }
-            else // Auto: try PostgreSQL; if it fails, use MySQL
-            {
-                if (CanUsePg())
-                    options.UseNpgsql(pgCs)
-                           .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>();
-                else
-                    options.UseMySql(myCs, mySv)
-                           .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>();
+                Console.WriteLine("[EF][DesignTime][Info] 'DefaultConnection' not configured; skipping PostgreSQL probe.");
             }
 
-            return new APBA_PortManagementDbContext(options.Options);
+            // ---- Configure the chosen provider ----
+            if (postgresAvailable)
+            {
+                Console.WriteLine("[EF][DesignTime] Using PostgreSQL provider (DefaultConnection).");
+                optionsBuilder
+                    .UseNpgsql(pgCs)
+                    .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>();
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(myCs))
+                {
+                    throw new InvalidOperationException(
+                        "[EF][DesignTime] PostgreSQL not available and 'UserContext' (MySQL) is not configured for fallback.");
+                }
+
+                Console.WriteLine("[EF][DesignTime] Falling back to MySQL provider (UserContext).");
+                optionsBuilder
+                    .UseMySql(myCs, myVer)
+                    .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>();
+            }
+
+            return new APBA_PortManagementDbContext(optionsBuilder.Options);
         }
     }
 }
