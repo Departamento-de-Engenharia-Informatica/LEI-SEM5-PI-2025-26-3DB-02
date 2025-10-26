@@ -42,7 +42,6 @@ namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
         {
             return await _context.ShippingAgentReps
                 .Include(r => r.ScalingRequest)
-                .AsNoTracking()
                 .FirstOrDefaultAsync(r => r.Id.Equals(id));
         }
 
