@@ -101,66 +101,87 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentReps
         }
 
         [Fact(DisplayName = "[ShippingAgentRep/Aggregate] UpdateAsync persists updated data (Name + Nationality)")]
-        public async Task UpdateAsync_Persists_Changes()
+      
+public async Task UpdateAsync_Persists_Changes()
+{
+    // Arrange
+    const string orgId = "882345678";
+    const string citizen = "901000010";
+
+    await Utilities.ReinitializeDbForTestsAsync(
+        _factory.Services,
+        "dev",
+        CancellationToken.None,
+        async (db, ct) =>
         {
-            const string orgId = "882345678";
-            const string citizen = "901000010";
+            // Seed organization
+            var org = new ShippingAgentOrg(
+                new TaxNumber(orgId),
+                new Name("Org", "Main"),
+                new Address("Rua 1", "Porto", "4000-001", "Portugal"));
+            db.ShippingAgentOrgs.Add(org);
 
-            await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
-                async (db, ct) =>
-                {
-                    var org = new ShippingAgentOrg(
-                        new TaxNumber(orgId),
-                        new Name("Org", "Main"),
-                        new Address("Rua 1", "Porto", "4000-001", "Portugal"));
-                    db.ShippingAgentOrgs.Add(org);
+            // Seed representative
+            db.ShippingAgentReps.Add(new Domain.ShippingAgent.ShippingAgentRep(
+                new CitizenId(citizen),
+                new Name("Old", "Name"),
+                "Spanish",
+                new ScalingRequest(
+                    new StringId<ScalingRequest>("3"),
+                    "Initial",
+                    Status.InProgress),
+                org.Id
+            ));
 
-                    db.ShippingAgentReps.Add(new Domain.ShippingAgent.ShippingAgentRep(
-                        new CitizenId(citizen),
-                        new Name("Old", "Name"),
-                        "Spanish",
-                        new ScalingRequest(
-                            new StringId<ScalingRequest>("3"),
-                            "Initial",
-                            Status.InProgress),
-                        org.Id
-                    ));
-                    await db.SaveChangesAsync(ct);
-                    db.ChangeTracker.Clear(); 
-                });
+            await db.SaveChangesAsync(ct);
+            db.ChangeTracker.Clear();
+        });
 
-            // Act via service
-            using (var scope = _factory.Services.CreateScope())
-            {
-                var sp = scope.ServiceProvider;
-                var service = sp.GetRequiredService<ShippingAgentRepService>();
+    // Act
+    using (var scope = _factory.Services.CreateScope())
+    {
+        var sp = scope.ServiceProvider;
+        var service = sp.GetRequiredService<ShippingAgentRepService>();
 
-                var updateDto = new ShippingAgentRepDto(
-                    citizenId: citizen,
-                    name: new Name("New", "Name"),
-                    nationality: "German",
-                    scalingRequest: new ScalingRequestDto(
-                        "3",
-                        "Updated Scaling",
-                        Status.InProgress),
-                    org: new TaxNumber(orgId)
-                );
+        var updateDto = new ShippingAgentRepDto(
+            citizenId: citizen,
+            name: new Name("New", "Name"),
+            nationality: "German",
+            scalingRequest: new ScalingRequestDto(
+                "3",
+                "Updated Scaling",
+                Status.InProgress),
+            org: new TaxNumber(orgId)
+        );
 
-                var updated = await service.UpdateAsync(updateDto);
-                Assert.NotNull(updated);
-                Assert.Equal("New", updated.Name.FirstName);
-                Assert.Equal("German", updated.Nationality);
-            }
+        var updated = await service.UpdateAsync(updateDto);
 
-            // Assert from a NEW scope to avoid stale tracking
-            using (var verifyScope = _factory.Services.CreateScope())
-            {
-                var repo = verifyScope.ServiceProvider.GetRequiredService<IShippingAgentRepRepository>();
-                var reloaded = await repo.GetByIdAsync(new CitizenId(citizen));
-                Assert.NotNull(reloaded);
-                
-            }
-        }
+        // Assert the returned DTO reflects changes
+        Assert.NotNull(updated);
+        Assert.Equal("New", updated.Name.FirstName);
+        Assert.Equal("German", updated.Nationality);
+        Assert.Equal("Updated Scaling", updated.ScalingRequest.Description);
+        Assert.Equal(Status.InProgress, updated.ScalingRequest.Status);
+    }
+
+    // Assert persistence using a fresh scope (no stale tracking)
+    using (var verifyScope = _factory.Services.CreateScope())
+    {
+        var repo = verifyScope.ServiceProvider.GetRequiredService<IShippingAgentRepRepository>();
+        var reloaded = await repo.GetByIdAsync(new CitizenId(citizen));
+
+        Assert.NotNull(reloaded);
+        Assert.Equal("New", reloaded.Name.FirstName);
+        Assert.Equal("German", reloaded.Nationality);
+        Assert.Equal("Updated Scaling", reloaded.ScalingRequest.Description);
+        Assert.Equal(Status.InProgress, reloaded.ScalingRequest.Status);
+        Assert.Equal("3", reloaded.ScalingRequest.Id.ToString());
+        Assert.Equal(orgId, reloaded.OrgTaxNumber.ToString());
+
+      
+    }
+}
+
 
         [Fact(DisplayName = "[ShippingAgentRep/Aggregate] DeleteAsync removes representative")]
         public async Task DeleteAsync_Removes_Rep()
