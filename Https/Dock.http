@@ -26,7 +26,29 @@ Authorization: officer@example.com
     "reason": "Scheduled maintenance",
     "kind": 0
   },
-  "resources": [],
+  "resources": [
+    {
+      "id": "RES-FDR-STS-01",
+      "name": "STS Crane01",
+      "active": true,
+      "resourceType": "STS_Crane",
+      "availability": "Active",
+      "setupMinutes": 10,
+      "setupDescription": "Safety checks",
+      "containersPerHour": null,
+      "containersPerTrip": null,
+      "avgSpeedKmPerHour": null,
+      "unavailStartUtc": null,
+      "unavailEndUtc": null,
+      "unavailReason": null,
+      "qualifications": [
+        {
+          "id": "Q-STS-OP",
+          "description": "STS Crane Operator"
+        }
+      ]
+    }
+  ],
   "allowedVesselTypes": [
     {
       "id": {
@@ -53,3 +75,65 @@ Accept: application/json
 ### Get dock by ID
 GET http://localhost:5263/api/Dock/Dock-NEO-1
 Accept: application/json
+
+### Update Dock Dock-NEO-1
+PUT http://localhost:5263/api/Dock/Dock-NEO-1
+Content-Type: application/json
+Accept: application/json
+Authorization: officer@example.com
+
+{
+  "id": "Dock-NEO-1",
+  "name": {
+    "firstName": "NeoPanamaxDock2",
+    "lastName": "Canal-Expanded"
+  },
+  "lengthM": 320,
+  "depthM": 20,
+  "maxDraftM": 16,
+  "location": {
+    "terminalName": "PortB",
+    "berthCode": "B04"
+  },
+  "availability": 0,
+  "resources": [
+    {
+      "id": "RES-FDR-YCR-10",
+      "name": "Yard Crane10",
+      "active": true,
+      "resourceType": "Yard_Crane",
+      "availability": "Active",
+      "setupMinutes": 5,
+      "setupDescription": "Warm-up",
+      "containersPerHour": null,
+      "containersPerTrip": null,
+      "avgSpeedKmPerHour": null,
+      "unavailStartUtc": null,
+      "unavailEndUtc": null,
+      "unavailReason": null,
+      "qualifications": [
+        {
+          "id": "Q-RTG-OP",
+          "description": "RTG Crane Operator"
+        }
+      ]
+    }
+  ],
+  "allowedVesselTypes": [
+    {
+      "id": {
+        "firstName": "NewPanamax",
+        "lastName": "Neo"
+      },
+      "description": "New Panamax (Neopanamax) container vessel, sized for the expanded Panama Canal.",
+      "dimension": {
+        "length": 366,
+        "width": 49,
+        "height": 70
+      },
+      "maxCapacity": {
+        "capacity": 14000
+      }
+    }
+  ]
+}

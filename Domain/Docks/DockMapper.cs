@@ -1,4 +1,5 @@
 using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Domain.Resources;
 using APBA_PortManagementAPI.Domain.Resources.Dtos;
 using APBA_PortManagementAPI.Domain.Shared;
 using APBA_PortManagementAPI.Domain.ValueObjects;
@@ -26,7 +27,10 @@ namespace APBA_PortManagementAPI.Domain.Docks
                 location: d.Location,
                 availability: d.Availability,
                 unavailability: d.UnavailabilityWindow.ToDtoOrNull(),
-                resources: [],         
+                resources: d.Resources?
+                               .Select(r => r.ToDto())
+                               .ToList()
+                           ?? [],         
                 allowedVesselTypes: d.AllowedVesselTypes?
                                         .Select(vt => vt.ToDto())
                                         .ToList()
@@ -65,7 +69,8 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// <summary>
         /// Applies DTO changes to an existing Dock entity.
         /// </summary>
-        public static async Task Update(this Dock d, DockDto dto, IVesselTypeRepository vesselTypeRepository)
+        public static async Task Update(this Dock d, DockDto dto, IVesselTypeRepository vesselTypeRepository, 
+            IResourceRepository resourceRepository)
         {
             d.UpdateName(dto.Name);
             d.UpdateDimensions(dto.LengthM, dto.DepthM, dto.MaxDraftM);
@@ -77,9 +82,9 @@ namespace APBA_PortManagementAPI.Domain.Docks
             else if (dto.Unavailability is not null)
                 d.SetUnavailabilityWindow(dto.Unavailability.ToValueObject());
 
-            // var newResources = (dto.Resources ?? [])
-            // .ToDomainListAsync(resourceRepository, updateFields: false);
-            // d.ReplaceResources(newResources);
+            var newResources = await (dto.Resources ?? [])
+                .ToDomainListAsync(resourceRepository, updateFields: false);
+            d.ReplaceResources(newResources);
             
             var newVesselTypes = await (dto.AllowedVesselTypes ?? [])
                 .ToDomainListAsync(vesselTypeRepository, updateFields: false);
@@ -95,10 +100,8 @@ namespace APBA_PortManagementAPI.Domain.Docks
         /// <summary>
         /// Converts an existing DTO to a Dock entity.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <param name="vesselTypeRepository"></param>
-        /// <returns></returns>
-        public static async Task<Dock> ToDomainAsync(this DockDto dto, IVesselTypeRepository vesselTypeRepository)
+        public static async Task<Dock> ToDomainAsync(this DockDto dto, IVesselTypeRepository vesselTypeRepository, 
+            IResourceRepository resourceRepository)
         {
             // Validate dto
             ArgumentNullException.ThrowIfNull(dto);
@@ -123,12 +126,11 @@ namespace APBA_PortManagementAPI.Domain.Docks
             // Resolve the AllowedVesselTypes asynchronously
             var newVesselTypes = await (dto.AllowedVesselTypes)
                 .ToDomainListAsync(vesselTypeRepository, updateFields: false);
-
             dock.ReplaceAllowedVesselTypes(newVesselTypes);
             
-            // var newResources = (dto.Resources ?? new List<ResourceDto>())
-            //     .ToDomainListAsync(resourceRepository, updateFields: false);
-            // dock.ReplaceResources(newResources);
+            var newResources = await (dto.Resources)
+               .ToDomainListAsync(resourceRepository, updateFields: false);
+             dock.ReplaceResources(newResources);
 
             return dock;
         }

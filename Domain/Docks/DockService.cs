@@ -3,6 +3,8 @@ using APBA_PortManagementAPI.Domain.ValueObjects;
 using APBA_PortManagementAPI.Domain.VesselTypes;
 using APBA_PortManagementAPI.Domain.Resources.Dtos; 
 using System.Linq;
+using APBA_PortManagementAPI.Domain.Resources;
+using APBA_PortManagementAPI.Domain.Vessels;
 
 namespace APBA_PortManagementAPI.Domain.Docks
 {
@@ -14,16 +16,19 @@ namespace APBA_PortManagementAPI.Domain.Docks
     {
         private readonly IDockRepository _dockRepository;
         private readonly IVesselTypeRepository _vesselTypeRepository;
+        private readonly IResourceRepository _resourceRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         public DockService(
             IUnitOfWork unitOfWork,
             IDockRepository dockRepository,
-            IVesselTypeRepository vesselTypeRepository)
+            IVesselTypeRepository vesselTypeRepository,
+            IResourceRepository resourceRepository)
         {
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
             _dockRepository = dockRepository ?? throw new ArgumentNullException(nameof(dockRepository));
             _vesselTypeRepository = vesselTypeRepository ?? throw new ArgumentNullException(nameof(vesselTypeRepository));
+            _resourceRepository = resourceRepository ?? throw new ArgumentNullException(nameof(resourceRepository));
         }
 
         // --------- Queries ---------
@@ -97,6 +102,20 @@ namespace APBA_PortManagementAPI.Domain.Docks
                 }
             }
 
+            // Resolve and attach resources (distinct by ID).
+            if (dto.Resources is not null)
+            {
+                foreach (var rDto in dto.Resources
+                             .DistinctBy<ResourceDto, string>(x => x.Id))
+                {
+                    var resource = await _resourceRepository.GetByIdAsync(new StringId<Resource>(rDto.Id));
+                    if (resource is null)
+                        throw new InvalidOperationException($"Resource '{rDto.Id}' not found.");
+
+                    dock.AddResource(resource);
+                }
+            }
+            
             await _dockRepository.AddAsync(dock);
             await _unitOfWork.CommitAsync();
 
@@ -112,7 +131,7 @@ namespace APBA_PortManagementAPI.Domain.Docks
             if (dock is null) return null;
 
             _dockRepository.Attach(dock);
-            await dock.Update(dto, _vesselTypeRepository);
+            await dock.Update(dto, _vesselTypeRepository, _resourceRepository);
             await _unitOfWork.CommitAsync();
 
             return Map(dock);

@@ -164,5 +164,41 @@ namespace APBA_PortManagementAPI.Domain.Resources
             => Enum.TryParse<TEnum>(value?.Trim(), ignoreCase: true, out var parsed) ? parsed : @default;
 
         public static StringId<Resource> ToResourceId(this string id) => new StringId<Resource>(id);
+                
+        /// <summary>
+        /// Resolves a list of Resource entities from a list of DTOs (distinct by ID).
+        /// Optionally updates fields in each resolved entity.
+        /// Throws if any ID is missing.
+        /// </summary>
+        public static async Task<List<Resource>> ToDomainListAsync(
+            this IEnumerable<ResourceDto> dtos,
+            IResourceRepository repository,
+            bool updateFields = false)
+        {
+            var resourceDtos = dtos.ToList();
+            var ids = resourceDtos
+                .Where(d => !string.IsNullOrWhiteSpace(d.Id))
+                .Select(d => d.Id)
+                .Distinct()
+                .ToList();
+
+            var result = new List<Resource>(ids.Count);
+            foreach (var id in ids)
+            {
+                var resource = await repository.GetByIdAsync(new StringId<Resource>(id));
+                if (resource is null)
+                    throw new InvalidOperationException($"Resource '{id}' not found.");
+
+                if (updateFields)
+                {
+                    var dto = resourceDtos.First(d => d.Id == id);
+                    resource.Update(dto);
+                }
+
+                result.Add(resource);
+            }
+
+            return result;
+        }
     }
 }

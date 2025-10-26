@@ -35,13 +35,35 @@ Authorization: officer@example.com
         "berthCode": "B03"
       },
       "availability": 1,
-      "unavailabilityWindow": {
-        "start": "2025-10-14T21:57:59.308Z",
-        "end": "2025-10-15T21:57:59.308Z",
+      "unavailability": {
+        "start": "2025-10-14T21:48:38.910Z",
+        "end": "2025-10-15T21:48:38.910Z",
         "reason": "Scheduled maintenance",
         "kind": 0
       },
-      "resources": [],
+      "resources": [
+        {
+          "id": "RES-FDR-STS-01",
+          "name": "STS Crane01",
+          "active": true,
+          "resourceType": "STS_Crane",
+          "availability": "Active",
+          "setupMinutes": 10,
+          "setupDescription": "Safety checks",
+          "containersPerHour": null,
+          "containersPerTrip": null,
+          "avgSpeedKmPerHour": null,
+          "unavailStartUtc": null,
+          "unavailEndUtc": null,
+          "unavailReason": null,
+          "qualifications": [
+            {
+              "id": "Q-STS-OP",
+              "description": "STS Crane Operator"
+            }
+          ]
+        }
+      ],
       "allowedVesselTypes": [
         {
           "id": {
@@ -70,3 +92,90 @@ Accept: application/json
 ### Get storage area by ID
 GET http://localhost:5263/api/StorageArea/SA-NEO-B-EAST
 Accept: application/json
+
+### Update the SA-NEO-B-EAST storage area
+PUT http://localhost:5263/api/StorageArea/SA-NEO-B-EAST
+Content-Type: application/json
+Accept: application/json
+Authorization: officer@example.com
+
+{
+  "id": "SA-NEO-B-EAST",
+  "type": 2,
+  "maximumCapacity": {
+    "capacity": 12000
+  },
+  "currentOccupancy": {
+    "capacity": 4000
+  },
+  "location": {
+    "terminalName": "PortB",
+    "berthCode": "Y-B-C"
+  },
+  "complementaryInformation": "Yard near NeoPanamax berth; reefer-ready.",
+  "docks": [
+    {
+      "id": "Dock-ULC-1",
+      "name": {
+        "firstName": "ULCVDock",
+        "lastName": "Ultra-D",
+        "entityID": "ULCVDock Ultra-D"
+      },
+      "lengthM": 430,
+      "depthM": 18,
+      "maxDraftM": 16,
+      "location": {
+        "terminalName": "PortA",
+        "berthCode": "D01"
+      },
+      "availability": "OutOfService",
+      "unavailability": {
+        "start": "2025-10-27T06:00:00",
+        "end": "2025-10-27T14:00:00",
+        "reason": "Dredging and quay reinforcement",
+        "kind": "Maintenance"
+      },
+      "resources": [
+        {
+          "id": "RES-ULC-YCR-15",
+          "name": "Yard Crane15",
+          "active": true,
+          "resourceType": "Yard_Crane",
+          "availability": "OutOfService",
+          "setupMinutes": 5,
+          "setupDescription": "Secured",
+          "containersPerHour": null,
+          "containersPerTrip": null,
+          "avgSpeedKmPerHour": null,
+          "unavailStartUtc": null,
+          "unavailEndUtc": null,
+          "unavailReason": null,
+          "qualifications": [
+            {
+              "id": "Q-RTG-OP",
+              "description": "RTG Crane Operator"
+            }
+          ]
+        }
+      ],
+      "allowedVesselTypes": [
+        {
+          "id": {
+            "firstName": "ULCV",
+            "lastName": "Ultra",
+            "entityID": "ULCV Ultra"
+          },
+          "description": "Ultra Large Container Vessel (18,000+ TEU).",
+          "dimension": {
+            "length": 400,
+            "width": 60,
+            "height": 70
+          },
+          "maxCapacity": {
+            "capacity": 18000
+          }
+        }
+      ]
+    }
+  ]
+}
