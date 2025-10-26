@@ -3,142 +3,162 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam participant {
-  BackgroundColor #A9E2B0
+  BackgroundColor #80C7E5
   BorderColor black
   FontColor black
   FontStyle bold
 }
 
 actor "Port Authority Officer" as Officer
-participant "ShippingAgentOrgController" as Ctrl
+participant "ShippingAgentRepController" as Ctrl
 participant "AuthN/AuthZ" as Auth
-participant "DTOs\n(CreateShippingAgentOrgDto,\nShippingAgentOrgDto,\nCreateShippingAgentRepDto)" as DTOs
-participant "Mapper" as Map
-participant "ShippingAgentOrgService" as OrgApp
+participant "DTOs\n(CreateShippingAgentRepDto,\nShippingAgentRepDto)" as DTOs
+participant "Mapper\n(RepMapper)" as Map
 participant "ShippingAgentRepService" as RepApp
-participant "IShippingAgentOrgRepository\n(interface)" as IOrgRepo
-participant "ShippingAgentOrgRepository" as OrgRepo
 participant "IShippingAgentRepRepository\n(interface)" as IRepRepo
 participant "ShippingAgentRepRepository" as RepRepo
+participant "IShippingAgentOrgRepository\n(interface)" as IOrgRepo
+participant "ShippingAgentOrgRepository" as OrgRepo
 participant "UnitOfWork" as UoW
 
-== POST /shipping-agent-orgs ==
-Officer -> Ctrl: POST /shipping-agent-orgs {CreateShippingAgentOrgDto + InitialRep}
+== Criar Representante ==
+activate Officer
+Officer -> Ctrl: POST /shipping-agent-reps {CreateShippingAgentRepDto}
 activate Ctrl
-Ctrl -> Auth: validate session/profile
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
 Auth --> Ctrl: ok
-Ctrl -> DTOs: validate request schema
-DTOs --> Ctrl: ok/invalid
+deactivate Auth
 
-alt invalid
-  Ctrl --> Officer: 400 {errors}
+Ctrl -> RepApp: AddAsync(dto)
+deactivate Ctrl
+activate RepApp
+
+RepApp -> IRepRepo: GetByIdAsync(dto.CitizenId)
+activate IRepRepo
+IRepRepo -> RepRepo: query by CitizenId
+activate RepRepo
+RepRepo --> IRepRepo: rep/null
+deactivate RepRepo
+IRepRepo --> RepApp: rep/null
+deactivate IRepRepo
+
+alt Representante já existe
+  RepApp --> Ctrl: throw InvalidOperationException("Representative exists")
+  deactivate RepApp
+  activate Ctrl
+  Ctrl --> Officer: 400 { Message }
   deactivate Ctrl
-else valid
-  Ctrl -> Map: DTO → Domain objects
-  Map --> Ctrl: CreateShippingAgentOrg + CreateShippingAgentRep
-  Ctrl -> OrgApp: AddAsync(dtoOrg, dtoRep)
-  activate OrgApp
-
-  OrgApp -> IOrgRepo: GetByIdAsync(dtoOrg.TaxNumber)
+else Novo Representante
+  RepApp -> IOrgRepo: GetByIdAsync(dto.Org)
+  activate IOrgRepo
   IOrgRepo -> OrgRepo: query by TaxNumber
+  activate OrgRepo
   OrgRepo --> IOrgRepo: org/null
-  IOrgRepo --> OrgApp: org/null
+  deactivate OrgRepo
+  IOrgRepo --> RepApp: org/null
+  deactivate IOrgRepo
 
-  alt org already exists
-    OrgApp --> Ctrl: 409 Conflict
-    deactivate OrgApp
-    Ctrl --> Officer: 409 {already exists}
+  alt Organização não encontrada
+    RepApp --> Ctrl: throw InvalidOperationException("Organization not found")
+    deactivate RepApp
+    activate Ctrl
+    Ctrl --> Officer: 400 { Message }
     deactivate Ctrl
-  else new org
-    OrgApp -> IOrgRepo: AddAsync(ShippingAgentOrg)
-    IOrgRepo -> OrgRepo: add entity
-    OrgRepo --> IOrgRepo: ok
-    IOrgRepo --> OrgApp: ok
-    OrgApp -> UoW: CommitAsync()
-    UoW --> OrgApp: ok
+  else OK
+    RepApp -> Map: dto.FromCreatingDto(org.Id)
+    activate Map
+    Map -> Map: dto.ScalingRequest.ToDomain()
+    Map --> RepApp: ShippingAgentRep (Domain)
+    deactivate Map
 
-    ' --- Create the initial representative linked to org ---
-    OrgApp -> RepApp: AddAsyncWOrg(CreateShippingAgentRepDto)
-    activate RepApp
-    RepApp -> IRepRepo: GetByIdAsync(dtoRep.CitizenId)
-    IRepRepo -> RepRepo: getById
-    RepRepo --> IRepRepo: null
-    IRepRepo --> RepApp: null
+    RepApp -> IRepRepo: AddAsync(ShippingAgentRep)
+    activate IRepRepo
+    IRepRepo -> RepRepo: add entity
+    activate RepRepo
+    RepRepo --> IRepRepo: ok
+    deactivate RepRepo
+    IRepRepo --> RepApp: ok
+    deactivate IRepRepo
 
-    alt rep already exists
-      RepApp --> OrgApp: 409 Conflict
-      deactivate RepApp
-      OrgApp --> Ctrl: 409 {rep exists}
-      deactivate OrgApp
-      Ctrl --> Officer: 409 {rep exists}
-      deactivate Ctrl
-    else new rep
-      RepApp -> IRepRepo: AddAsync(ShippingAgentRep)
-      IRepRepo -> RepRepo: add entity
-      RepRepo --> IRepRepo: ok
-      IRepRepo --> RepApp: ok
-      RepApp -> UoW: CommitAsync()
-      UoW --> RepApp: ok
-      RepApp --> OrgApp: rep created
-      deactivate RepApp
+    RepApp -> UoW: CommitAsync()
+    activate UoW
+    UoW --> RepApp: ok
+    deactivate UoW
 
-      OrgApp -> IOrgRepo: GetByIdAsync(dtoOrg.TaxNumber)
-      IOrgRepo -> OrgRepo: getById
-      OrgRepo --> IOrgRepo: org
-      IOrgRepo --> OrgApp: org
-      OrgApp --> Ctrl: org + rep
-      deactivate OrgApp
+    RepApp -> Map: rep.ToDto()
+    activate Map
+    Map --> RepApp: ShippingAgentRepDto
+    deactivate Map
 
-      Ctrl -> Map: Domain → DTOs
-      Map --> DTOs: map to ShippingAgentOrgDto + RepDto
-      DTOs --> Ctrl: DTOs
-      Ctrl --> Officer: 201 {ShippingAgentOrgDto + RepDto}
-      deactivate Ctrl
-    end
+    RepApp --> Ctrl: created rep DTO
+    deactivate RepApp
+    activate Ctrl
+    Ctrl --> Officer: 201 {ShippingAgentRepDto}
+    deactivate Ctrl
   end
 end
+deactivate Officer
 
-== PUT /shipping-agent-orgs/{taxNumber} ==
-Officer -> Ctrl: PUT /shipping-agent-orgs/{taxNumber} {ShippingAgentOrgDto}
+
+== Atualizar Representante ==
+activate Officer
+Officer -> Ctrl: PUT /shipping-agent-reps/{citizenId} {ShippingAgentRepDto}
 activate Ctrl
-Ctrl -> Auth: validate session
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
 Auth --> Ctrl: ok
-Ctrl -> DTOs: validate update schema
-DTOs --> Ctrl: ok/invalid
+deactivate Auth
 
-alt invalid
-  Ctrl --> Officer: 400 {errors}
+Ctrl -> Ctrl: validar citizenId == dto.CitizenId\n(se diferente -> 400)
+alt CitizenId mismatch
+  Ctrl --> Officer: 400 "CitizenId cannot be changed."
   deactivate Ctrl
-else valid
-  Ctrl -> OrgApp: UpdateAsync(dto)
-  activate OrgApp
+else válido
+  Ctrl -> RepApp: UpdateAsync(dto)
+  deactivate Ctrl
+  activate RepApp
 
-  OrgApp -> IOrgRepo: GetByIdAsync(dto.TaxNumber)
-  IOrgRepo -> OrgRepo: getById
-  OrgRepo --> IOrgRepo: org/null
-  IOrgRepo --> OrgApp: org/null
+  RepApp -> Map: dto.ToDomainAsync(IRepRepo, updateFields:true)
+  activate Map
+  Map -> IRepRepo: GetByIdAsync(dto.CitizenId)
+  activate IRepRepo
+  IRepRepo -> RepRepo: getById
+  activate RepRepo
+  RepRepo --> IRepRepo: rep/null
+  deactivate RepRepo
+  IRepRepo --> Map: rep/null
+  deactivate IRepRepo
 
-  alt not found
-    OrgApp --> Ctrl: 404 Not Found
-    deactivate OrgApp
-    Ctrl --> Officer: 404 Not Found
+  alt Representante não encontrado
+    Map --> RepApp: throw InvalidOperationException("Rep not found")
+    deactivate Map
+    RepApp --> Ctrl: exceção
+    deactivate RepApp
+    activate Ctrl
+    Ctrl --> Officer: 400 { Message }
     deactivate Ctrl
-  else found
-    OrgApp -> OrgApp: apply updates (Name, Address, Contact, Email)
-    OrgApp -> UoW: CommitAsync()
-    UoW --> OrgApp: ok
-    OrgApp -> IOrgRepo: GetByIdAsync(dto.TaxNumber)
-    IOrgRepo -> OrgRepo: getById
-    OrgRepo --> IOrgRepo: org
-    IOrgRepo --> OrgApp: org
-    OrgApp --> Ctrl: updated org
-    deactivate OrgApp
+  else Rep encontrado
+    Map -> Domain: rep.UpdateName(dto.Name)\nrep.UpdateNationality(dto.Nationality)\nrep.UpdateScalingRequest(dto.ScalingRequest)\nrep.UpdateOrganization(dto.Org)
+    Map --> RepApp: updated rep
+    deactivate Map
 
-    Ctrl -> Map: Domain → DTO
-    Map --> DTOs: map to ShippingAgentOrgDto
-    DTOs --> Ctrl: ShippingAgentOrgDto
-    Ctrl --> Officer: 200 {ShippingAgentOrgDto}
+    RepApp -> UoW: CommitAsync()
+    activate UoW
+    UoW --> RepApp: ok
+    deactivate UoW
+
+    RepApp -> Map: rep.ToDto()
+    activate Map
+    Map --> RepApp: ShippingAgentRepDto
+    deactivate Map
+    RepApp --> Ctrl: updated rep DTO
+    deactivate RepApp
+
+    activate Ctrl
+    Ctrl --> Officer: 200 {ShippingAgentRepDto}
     deactivate Ctrl
   end
 end
+deactivate Officer
 @enduml
