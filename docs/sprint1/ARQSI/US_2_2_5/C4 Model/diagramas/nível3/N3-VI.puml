@@ -31,7 +31,7 @@ rectangle "<<container (C4)>>\nStorage Area Management" as SYS {
 
   rectangle "Entities / Core / Domain" as DOM {
     rectangle "Aggregate Root\n(ShippingAgentOrg)" as Aggregate
-    rectangle "Value Objects\n(TaxNumber, Address)" as VOs
+    rectangle "Value Objects\n(TaxNumber, Address, Name)" as VOs
     rectangle "Domain Services / Policies\n(ShippingAgentOrgDomainService)" as DomServices
   }
 }
