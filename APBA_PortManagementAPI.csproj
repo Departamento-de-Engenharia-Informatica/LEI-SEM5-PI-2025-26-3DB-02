@@ -154,6 +154,11 @@
         <None Remove="Migrations\**" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Backend\" />
+      <Folder Include="Frontend\" />
+    </ItemGroup>
+
     <PropertyGroup>
         <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
     </PropertyGroup>
