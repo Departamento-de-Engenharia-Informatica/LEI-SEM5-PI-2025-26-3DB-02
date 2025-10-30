@@ -239,7 +239,7 @@ namespace APBA_PortManagementAPI
 
             if (string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase))
             {
-                // SQLite (tests): expects a DbConnection from DI (e.g., created by the test host)
+                // SQLite (tests)
                 services.AddDbContext<APBA_PortManagementDbContext>((sp, opt) =>
                 {
                     var conn = sp.GetRequiredService<DbConnection>();
@@ -251,7 +251,7 @@ namespace APBA_PortManagementAPI
 
             if (string.Equals(provider, "PostgreSql", StringComparison.OrdinalIgnoreCase))
             {
-                // Force PostgreSQL (no fallback)
+                // Force Azure PostgreSQL
                 var cs = Configuration.GetConnectionString("DefaultConnection");
                 services.AddDbContext<APBA_PortManagementDbContext>(opt =>
                     opt.UseNpgsql(cs)
@@ -261,7 +261,7 @@ namespace APBA_PortManagementAPI
 
             if (string.Equals(provider, "MySql", StringComparison.OrdinalIgnoreCase))
             {
-                // Force MySQL (no attempt to try PostgreSQL)
+                // Force MySQL
                 var cs = Configuration.GetConnectionString("UserContext");
                 var sv = new MySqlServerVersion(new Version(8, 0, 39));
                 services.AddDbContext<APBA_PortManagementDbContext>(opt =>
@@ -270,37 +270,50 @@ namespace APBA_PortManagementAPI
                 return;
             }
 
-            // Auto: detect and register exactly one provider
-            // 1) Try to open a PostgreSQL connection; 2) if it fails, use MySQL.
-            var pgCs = Configuration.GetConnectionString("DefaultConnection");
-            bool canUsePg;
+            // Auto: try Azure PostgreSQL first, then local PostgreSQL, then MySQL
+            var azureCs = Configuration.GetConnectionString("DefaultConnection");
             try
             {
-                using var tmp = new Npgsql.NpgsqlConnection(pgCs);
+                using var tmp = new Npgsql.NpgsqlConnection(azureCs);
                 tmp.Open();
                 tmp.Close();
-                canUsePg = true;
+                services.AddDbContext<APBA_PortManagementDbContext>(opt =>
+                    opt.UseNpgsql(azureCs)
+                        .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+                Console.WriteLine("Connected to Azure PostgreSQL");
+                return;
             }
-            catch
+            catch (Exception ex)
             {
-                canUsePg = false;
+                Console.WriteLine("Azure PostgreSQL failed: " + ex.Message);
             }
 
-            if (canUsePg)
+            var localPgCs = Configuration.GetConnectionString("DefaultConnectionDEI");
+            try
             {
+                using var tmp = new Npgsql.NpgsqlConnection(localPgCs);
+                tmp.Open();
+                tmp.Close();
                 services.AddDbContext<APBA_PortManagementDbContext>(opt =>
-                    opt.UseNpgsql(pgCs)
+                    opt.UseNpgsql(localPgCs)
                         .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+                Console.WriteLine("Connected to local PostgreSQL");
+                return;
             }
-            else
+            catch (Exception ex)
             {
-                var myCs = Configuration.GetConnectionString("UserContext");
-                var sv = new MySqlServerVersion(new Version(8, 0, 39));
-                services.AddDbContext<APBA_PortManagementDbContext>(opt =>
-                    opt.UseMySql(myCs, sv)
-                        .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+                Console.WriteLine("Local PostgreSQL failed: " + ex.Message);
             }
+
+            // Fallback to MySQL
+            var myCs = Configuration.GetConnectionString("UserContext");
+            var svMy = new MySqlServerVersion(new Version(8, 0, 39));
+            services.AddDbContext<APBA_PortManagementDbContext>(opt =>
+                opt.UseMySql(myCs, svMy)
+                    .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+            Console.WriteLine("Connected to MySQL");
         }
+
 
         /// <summary>
         /// Registers and configures API authentication, authorization, and MVC controllers.
