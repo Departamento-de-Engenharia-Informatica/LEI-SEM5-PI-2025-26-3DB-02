@@ -1,13 +1,10 @@
-using System.Linq;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Infrastructure.Shared;
 using Microsoft.EntityFrameworkCore;
 
-namespace APBA_PortManagementAPI.Infrastructure.Docks
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Docks
 {
     /// <summary>
     /// EF Core repository for <see cref="Dock"/> aggregates.

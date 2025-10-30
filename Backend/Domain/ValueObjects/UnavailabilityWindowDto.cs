@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
 
-namespace APBA_PortManagementAPI.Domain.ValueObjects
+namespace APBA_PortManagementAPI.Backend.Domain.ValueObjects
 {
     /// <summary>
     /// Data Transfer Object (DTO) for the <see cref="UnavailabilityWindow"/> value object.

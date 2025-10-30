@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.Shared
+namespace APBA_PortManagementAPI.Backend.Domain.Shared
 {
     /// <summary>
     /// Interface for Value Objects in DDD.

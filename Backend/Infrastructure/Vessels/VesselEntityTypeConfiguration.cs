@@ -1,10 +1,9 @@
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Vessels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using APBA_PortManagementAPI.Domain.Vessels;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
 
-namespace APBA_PortManagementAPI.Infrastructure.Vessels
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Vessels
 {
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="Vessel"/> aggregate.

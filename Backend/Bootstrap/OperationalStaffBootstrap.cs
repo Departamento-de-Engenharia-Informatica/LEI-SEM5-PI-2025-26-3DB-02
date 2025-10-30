@@ -1,13 +1,17 @@
-using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.OperationalStaffs;
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Email = APBA_PortManagementAPI.Backend.Domain.ValueObjects.Email;
+using MecanographicNumber = APBA_PortManagementAPI.Backend.Domain.OperationalStaffs.MecanographicNumber;
+using Name = APBA_PortManagementAPI.Backend.Domain.ValueObjects.Name;
+using PhoneNumber = APBA_PortManagementAPI.Backend.Domain.ValueObjects.PhoneNumber;
 
-namespace APBA_PortManagementAPI.Bootstrap
+namespace APBA_PortManagementAPI.Backend.Bootstrap
 {
 
     /// <summary>

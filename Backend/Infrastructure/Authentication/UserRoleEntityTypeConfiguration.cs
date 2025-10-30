@@ -1,11 +1,11 @@
-using APBA_PortManagementAPI.Domain.Authentication;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Authentication;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-namespace APBA_PortManagementAPI.Infrastructure.Authentication
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Authentication
 {
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="UserRole"/> entity.

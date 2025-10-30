@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.Authentication
+namespace APBA_PortManagementAPI.Backend.Domain.Authentication
 {
     /// <summary>
     /// Represents the association between a user and their assigned role(s) within the system.

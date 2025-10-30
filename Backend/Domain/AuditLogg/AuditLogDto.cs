@@ -1,4 +1,4 @@
-﻿namespace APBA_PortManagementAPI.Domain.AuditLogg.Dtos
+﻿namespace APBA_PortManagementAPI.Backend.Domain.AuditLogg
 {
     public class AuditLogDto
     {

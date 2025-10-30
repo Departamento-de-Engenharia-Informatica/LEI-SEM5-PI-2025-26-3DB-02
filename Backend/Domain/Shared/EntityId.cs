@@ -1,4 +1,4 @@
-﻿namespace APBA_PortManagementAPI.Domain.Shared
+﻿namespace APBA_PortManagementAPI.Backend.Domain.Shared
 {
     /// <summary>
     /// Base class for entity IDs.

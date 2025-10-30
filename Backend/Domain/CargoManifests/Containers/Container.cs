@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
+namespace APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers
 {
     /// <summary>
     /// Represents a **single physical shipping container** that is part of a <see cref="CargoManifest"/>.

@@ -1,13 +1,9 @@
-
-    using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Services;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Nested;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.DTO;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Service;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using Microsoft.AspNetCore.Mvc;
 
-namespace APBA_PortManagementAPI.Controllers
+namespace APBA_PortManagementAPI.Backend.Controllers
 {
     /// <summary>
     /// API controller for managing Shipping Agent Representatives.

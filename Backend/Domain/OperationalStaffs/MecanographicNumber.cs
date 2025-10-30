@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.OperationalStaffs
+namespace APBA_PortManagementAPI.Backend.Domain.OperationalStaffs
 {
     /// <summary>
     /// Represents a Mecanographic Number as an EntityId in DDD.

@@ -1,9 +1,8 @@
-using System;
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Domain.Tests.Qualifications
+namespace APBA_PortManagementAPI.Tests.UnitTests
 {
     /// <summary>
     /// Unit tests for the <see cref="Qualification"/> aggregate.

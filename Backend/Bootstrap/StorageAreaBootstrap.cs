@@ -1,13 +1,13 @@
-using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.StorageAreas;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.StorageAreas;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace APBA_PortManagementAPI.Bootstrap;
+namespace APBA_PortManagementAPI.Backend.Bootstrap;
 
 /// <summary>
 /// Bootstrapper that inserts a sample <see cref="StorageArea"/> for development/demo.

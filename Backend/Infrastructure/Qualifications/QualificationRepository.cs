@@ -1,9 +1,9 @@
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Infrastructure.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Infrastructure.Shared;
 using Microsoft.EntityFrameworkCore;
 
-namespace APBA_PortManagementAPI.Infrastructure.Qualifications
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Qualifications
 {
     /// <summary>
     /// Entity Framework Core repository for the <see cref="Qualification"/> aggregate.

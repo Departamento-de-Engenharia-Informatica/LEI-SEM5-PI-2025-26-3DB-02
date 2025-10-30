@@ -1,9 +1,9 @@
-using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace APBA_PortManagementAPI.Bootstrap
+namespace APBA_PortManagementAPI.Backend.Bootstrap
 {
     /// <summary>
     /// Bootstrapper that ensures a baseline set of <see cref="Qualification"/> entries

@@ -1,39 +1,41 @@
 using System.Data.Common;
-using APBA_PortManagementAPI.Bootstrap;
-using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Domain.AuditLogg;
-using APBA_PortManagementAPI.Domain.Authentication;
-using APBA_PortManagementAPI.Domain.CargoManifests;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.OperationalStaffs;
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.StorageAreas;
+using APBA_PortManagementAPI.Backend.Bootstrap;
+using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
+using APBA_PortManagementAPI.Backend.Domain.Authentication;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.Resources;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Services;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Service;
+using APBA_PortManagementAPI.Backend.Domain.StorageAreas;
+using APBA_PortManagementAPI.Backend.Domain.Vessels;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Domain.VesselVisits;
+using APBA_PortManagementAPI.Backend.Infrastructure;
+using APBA_PortManagementAPI.Backend.Infrastructure.AuditLogg;
+using APBA_PortManagementAPI.Backend.Infrastructure.CargoManifests;
+using APBA_PortManagementAPI.Backend.Infrastructure.Docks;
+using APBA_PortManagementAPI.Backend.Infrastructure.OperationalStaffs;
+using APBA_PortManagementAPI.Backend.Infrastructure.Qualifications;
+using APBA_PortManagementAPI.Backend.Infrastructure.Resources;
+using APBA_PortManagementAPI.Backend.Infrastructure.Shared;
+using APBA_PortManagementAPI.Backend.Infrastructure.ShippingAgent;
+using APBA_PortManagementAPI.Backend.Infrastructure.StorageAreas;
+using APBA_PortManagementAPI.Backend.Infrastructure.Vessels;
+using APBA_PortManagementAPI.Backend.Infrastructure.VesselTypes;
+using APBA_PortManagementAPI.Backend.Infrastructure.VesselVisits;
 using Microsoft.EntityFrameworkCore;
-using APBA_PortManagementAPI.Infrastructure;
-using APBA_PortManagementAPI.Domain.Vessels;
-using APBA_PortManagementAPI.Domain.VesselTypes;
-using APBA_PortManagementAPI.Domain.VesselVisits;
-using APBA_PortManagementAPI.Infrastructure.Docks;
-using APBA_PortManagementAPI.Infrastructure.Qualifications;
-using APBA_PortManagementAPI.Infrastructure.Shared;
-using APBA_PortManagementAPI.Infrastructure.StorageAreas;
-using APBA_PortManagementAPI.Infrastructure.Vessels;
-using APBA_PortManagementAPI.Infrastructure.VesselTypes;
-using APBA_PortManagementAPI.Infrastructure.VesselVisits;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using APBA_PortManagementAPI.Domain.Resources;
-using APBA_PortManagementAPI.Domain.ShippingAgent;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Services;
-using APBA_PortManagementAPI.Infrastructure.AuditLogg;
-using APBA_PortManagementAPI.Infrastructure.CargoManifests;
-using APBA_PortManagementAPI.Infrastructure.OperationalStaffs;
-using APBA_PortManagementAPI.Infrastructure.Resources;
-using APBA_PortManagementAPI.Infrastructure.ShippingAgent;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using AuthHandler = APBA_PortManagementAPI.Backend.Domain.Authentication.AuthHandler;
 
 namespace APBA_PortManagementAPI
 {
@@ -271,7 +273,7 @@ namespace APBA_PortManagementAPI
             // Auto: detect and register exactly one provider
             // 1) Try to open a PostgreSQL connection; 2) if it fails, use MySQL.
             var pgCs = Configuration.GetConnectionString("DefaultConnection");
-            var canUsePg = false;
+            bool canUsePg;
             try
             {
                 using var tmp = new Npgsql.NpgsqlConnection(pgCs);

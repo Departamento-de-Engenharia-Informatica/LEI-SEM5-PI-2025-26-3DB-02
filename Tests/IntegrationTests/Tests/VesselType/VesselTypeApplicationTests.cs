@@ -1,16 +1,13 @@
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.AspNetCore.Mvc.Testing;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselType
 {
     /// <summary>
     /// Integration tests for the VesselType API endpoints at the **Application level**.
@@ -105,7 +102,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, cancellationToken) =>
                 {
-                    db.VesselTypes.Add(new VesselType(
+                    db.VesselTypes.Add(new Backend.Domain.VesselTypes.VesselType(
                         new Name("Cargo", "Ship"),
                         "Large vessel for transporting goods",
                         VesselDimension.Create(21, 22, 23),
@@ -133,7 +130,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, cancellationToken) =>
                 {
-                    db.VesselTypes.Add(new VesselType(
+                    db.VesselTypes.Add(new Backend.Domain.VesselTypes.VesselType(
                         new Name("Old", "Tug"),
                         "Old description",
                         VesselDimension.Create(10, 20, 30),
@@ -164,7 +161,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, cancellationToken) =>
                 {
-                    db.VesselTypes.Add(new VesselType(
+                    db.VesselTypes.Add(new Backend.Domain.VesselTypes.VesselType(
                         new Name("To", "Delete"),
                         "Temporary vessel",
                         VesselDimension.Create(5, 5, 5),
@@ -186,7 +183,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.VesselTypes.Add(new VesselType(
+                    db.VesselTypes.Add(new Backend.Domain.VesselTypes.VesselType(
                         new Name("Repeat", "Type"),
                         "seed",
                         VesselDimension.Create(100, 20, 30),
@@ -246,7 +243,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.VesselTypes.Add(new VesselType(
+                    db.VesselTypes.Add(new Backend.Domain.VesselTypes.VesselType(
                         new Name("Trim", "Me"),
                         "old",
                         VesselDimension.Create(50, 10, 15),
@@ -275,7 +272,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.VesselTypes.Add(new VesselType(
+                    db.VesselTypes.Add(new Backend.Domain.VesselTypes.VesselType(
                         new Name("Update", "Dims"),
                         "before",
                         VesselDimension.Create(200, 30, 40),
@@ -308,7 +305,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselTypes
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.VesselTypes.Add(new VesselType(
+                    db.VesselTypes.Add(new Backend.Domain.VesselTypes.VesselType(
                         new Name("Bad", "Update"),
                         "ok",
                         VesselDimension.Create(10, 10, 10),

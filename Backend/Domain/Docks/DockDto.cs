@@ -1,9 +1,9 @@
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Resources.Dtos;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Resources.Dtos;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
 
-namespace APBA_PortManagementAPI.Domain.Docks
+namespace APBA_PortManagementAPI.Backend.Domain.Docks
 {
     /// <summary>
     /// Read model representing a Dock as exposed by the API.

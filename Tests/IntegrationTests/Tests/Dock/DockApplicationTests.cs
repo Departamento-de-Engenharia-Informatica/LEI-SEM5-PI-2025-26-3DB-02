@@ -1,18 +1,15 @@
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.AspNetCore.Mvc.Testing;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Dock
 {
     /// <summary>
     /// Integration tests for the Dock API endpoints at the **Aggregate level**.
@@ -63,9 +60,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-1"), new Name("Main", "Berth"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-1"), new Name("Main", "Berth"),
                         100, 12, 10, new Location("T1", "B1")));
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-2"), new Name("East", "Quay"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-2"), new Name("East", "Quay"),
                         120, 14, 12, new Location("T2", "B3")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -112,7 +109,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) => {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-DUP"), new Name("Dup","Dock"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-DUP"), new Name("Dup","Dock"),
                         120, 14, 12, new Location("T1","B1")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -203,7 +200,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) => {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-LOC1"), new Name("Main","Dock"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-LOC1"), new Name("Main","Dock"),
                         120, 14, 12, new Location("T1","B1")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -242,7 +239,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-3"), new Name("North", "Pier"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-3"), new Name("North", "Pier"),
                         90, 10, 9, new Location("T1", "B7")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -263,7 +260,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-4"), new Name("Old", "Dock"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-4"), new Name("Old", "Dock"),
                         100, 12, 10, new Location("T1", "B1")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -298,7 +295,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-5"), new Name("Move", "Me"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-5"), new Name("Move", "Me"),
                         120, 14, 12, new Location("T1", "B3")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -334,7 +331,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Docks
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-DEL"), new Name("To", "Delete"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-DEL"), new Name("To", "Delete"),
                         80, 9, 8, new Location("T2", "B9")));
                     await db.SaveChangesAsync(ct);
                 });

@@ -1,12 +1,11 @@
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
 
-namespace APBA_PortManagementAPI.Infrastructure.Docks
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Docks
 {
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="Dock"/> aggregate.

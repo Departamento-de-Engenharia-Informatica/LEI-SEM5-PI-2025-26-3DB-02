@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.Enums
+namespace APBA_PortManagementAPI.Backend.Domain.Enums
 {
     /// <summary>
     /// Represents the type of storage area inside the port.

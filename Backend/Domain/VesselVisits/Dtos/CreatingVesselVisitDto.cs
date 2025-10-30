@@ -1,7 +1,6 @@
-using APBA_PortManagementAPI.Domain.CargoManifests;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
 
-namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
+namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
 {
     /// <summary>
     /// Write model used to create a new vessel visit (POST).

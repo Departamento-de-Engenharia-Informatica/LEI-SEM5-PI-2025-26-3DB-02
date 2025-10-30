@@ -1,12 +1,10 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
-using APBA_PortManagementAPI.Domain.Resources.Dtos; 
-using System.Linq;
-using APBA_PortManagementAPI.Domain.Resources;
-using APBA_PortManagementAPI.Domain.Vessels;
+using APBA_PortManagementAPI.Backend.Domain.Resources;
+using APBA_PortManagementAPI.Backend.Domain.Resources.Dtos;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
 
-namespace APBA_PortManagementAPI.Domain.Docks
+namespace APBA_PortManagementAPI.Backend.Domain.Docks
 {
     /// <summary>
     /// Application service for <see cref="Dock"/>: queries, create/update/delete,

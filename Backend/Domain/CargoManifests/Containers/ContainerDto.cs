@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
+namespace APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers
 {
     /// <summary>
     /// DTO representing a single shipping container and its physical location.

@@ -1,12 +1,11 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Nested;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.DTO;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Nested;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Mappers
 {
     /// <summary>
     /// Provides mapping methods between <see cref="ShippingAgentRep"/> domain entities and DTOs.
@@ -16,7 +15,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         // ------------------------------------------------------------------------
         // 🔹 Domain → DTO
         // ------------------------------------------------------------------------
-        public static ShippingAgentRepDto ToDto(this ShippingAgentRep rep) =>
+        public static ShippingAgentRepDto ToDto(this AggRoot.ShippingAgentRep rep) =>
 
             new ShippingAgentRepDto(
                 citizenId: rep.Id.ToString(),
@@ -29,13 +28,13 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
 
 
 
-        public static List<ShippingAgentRepDto> ToDtoList(this IEnumerable<ShippingAgentRep> reps)
+        public static List<ShippingAgentRepDto> ToDtoList(this IEnumerable<AggRoot.ShippingAgentRep> reps)
             => reps.Select(r => r.ToDto()).ToList();
 
         // ------------------------------------------------------------------------
         // 🔹 DTO → Domain (Create)
         // ------------------------------------------------------------------------
-        public static ShippingAgentRep FromCreatingDto(
+        public static AggRoot.ShippingAgentRep FromCreatingDto(
             this CreateShippingAgentRepDto dto,
             TaxNumber org)
         {
@@ -43,7 +42,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
             ArgumentNullException.ThrowIfNull(org);
             
 
-            return new ShippingAgentRep(
+            return new AggRoot.ShippingAgentRep(
                 id: new CitizenId(dto.CitizenId),
                 name: dto.Name,
                 nationality: dto.Nationality,
@@ -55,7 +54,7 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
         // ------------------------------------------------------------------------
         // 🔹 DTO → Domain (Update)
         // ------------------------------------------------------------------------
-        public static async Task<ShippingAgentRep> ToDomainAsync(
+        public static async Task<AggRoot.ShippingAgentRep> ToDomainAsync(
             this ShippingAgentRepDto dto,
             IShippingAgentRepRepository repRepository,
             bool updateFields)
@@ -85,12 +84,12 @@ namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
             return rep;
         }
 
-        public static async Task<List<ShippingAgentRep>> ToDomainListAsync(
+        public static async Task<List<AggRoot.ShippingAgentRep>> ToDomainListAsync(
             this IEnumerable<ShippingAgentRepDto> dtos,
             IShippingAgentRepRepository repRepository,
             bool updateFields)
         {
-            var result = new List<ShippingAgentRep>();
+            var result = new List<AggRoot.ShippingAgentRep>();
             foreach (var dto in dtos)
             {
                 var rep = await dto.ToDomainAsync(repRepository, updateFields);

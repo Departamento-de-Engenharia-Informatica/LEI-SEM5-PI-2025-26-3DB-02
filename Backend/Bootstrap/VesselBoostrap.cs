@@ -1,13 +1,14 @@
-﻿using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
-using APBA_PortManagementAPI.Domain.Vessels;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Infrastructure;
+﻿using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Vessels;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Name = APBA_PortManagementAPI.Backend.Domain.ValueObjects.Name;
+using TaxNumber = APBA_PortManagementAPI.Backend.Domain.ValueObjects.TaxNumber;
 
-namespace APBA_PortManagementAPI.Bootstrap;
+namespace APBA_PortManagementAPI.Backend.Bootstrap;
 
 /// <summary>
 /// Bootstrapper that ensures baseline <see cref="Vessel"/> entities exist

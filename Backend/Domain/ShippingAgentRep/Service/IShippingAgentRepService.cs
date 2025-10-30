@@ -1,9 +1,7 @@
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.DTO;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Nested;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-
-namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Service
 {
     public interface IShippingAgentRepService
     {

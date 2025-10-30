@@ -1,12 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Resources.Dtos;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Resources.Dtos;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.Resources
+namespace APBA_PortManagementAPI.Backend.Domain.Resources
 {
     /// <summary>
     /// Mapper between the <see cref="Resource"/> aggregate and its DTOs.

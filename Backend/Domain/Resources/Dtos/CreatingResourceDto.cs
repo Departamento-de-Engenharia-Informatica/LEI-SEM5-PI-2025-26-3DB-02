@@ -1,9 +1,7 @@
-using System;
-using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace APBA_PortManagementAPI.Domain.Resources.Dtos
+namespace APBA_PortManagementAPI.Backend.Domain.Resources.Dtos
 {
     /// <summary>
     /// Write model used to create a new <c>Resource</c> (POST).

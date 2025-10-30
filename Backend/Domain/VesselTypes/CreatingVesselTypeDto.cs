@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.VesselTypes
+namespace APBA_PortManagementAPI.Backend.Domain.VesselTypes
 {
     /// <summary>
     /// Data Transfer Object (DTO) used when creating a new vessel type.

@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.Qualifications
+namespace APBA_PortManagementAPI.Backend.Domain.Qualifications
 {
     /// <summary>
     /// Data Transfer Object for creating a new Qualification.

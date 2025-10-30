@@ -1,7 +1,7 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.ValueObjects
+namespace APBA_PortManagementAPI.Backend.Domain.ValueObjects
 {
     /// <summary>
     /// Represents a time window during which an entity (e.g., Resource or Dock) is unavailable.

@@ -1,21 +1,17 @@
-using System;
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Resources;
-using APBA_PortManagementAPI.Domain.Resources.Dtos;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Resources;
+using APBA_PortManagementAPI.Backend.Domain.Resources.Dtos;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resource
 {
     /// <summary>
     /// Integration tests for Resource HTTP endpoints (Application level over HTTP).
@@ -103,7 +99,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    if (!await db.Resources.AnyAsync(r => r.Id.Equals(new StringId<Resource>(fixedId)), ct))
+                    if (!await db.Resources.AnyAsync(r => r.Id.Equals(new StringId<Backend.Domain.Resources.Resource>(fixedId)), ct))
                     {
                         db.Resources.Add(SampleResource(fixedId, new Name("Terminal", "Tractor12"),
                             ResourceType.Terminal_Tractor));
@@ -188,7 +184,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    if (!await db.Resources.AnyAsync(r => r.Id.Equals(new StringId<Resource>(rid)), ct))
+                    if (!await db.Resources.AnyAsync(r => r.Id.Equals(new StringId<Backend.Domain.Resources.Resource>(rid)), ct))
                     {
                         db.Resources.Add(SampleResource(rid, new Name("Yard", "CraneB"), ResourceType.Yard_Crane));
                         await db.SaveChangesAsync(ct);
@@ -235,7 +231,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    if (!await db.Resources.AnyAsync(r => r.Id.Equals(new StringId<Resource>(rid)), ct))
+                    if (!await db.Resources.AnyAsync(r => r.Id.Equals(new StringId<Backend.Domain.Resources.Resource>(rid)), ct))
                     {
                         var res = SampleResource(rid, new Name("Terminal", "Tractor01"), ResourceType.Terminal_Tractor);
                         res.SetAvailability(AvailabilityType.Unavailable);
@@ -304,7 +300,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    if (!await db.Resources.AnyAsync(r => r.Id.Equals(new StringId<Resource>(rid)), ct))
+                    if (!await db.Resources.AnyAsync(r => r.Id.Equals(new StringId<Backend.Domain.Resources.Resource>(rid)), ct))
                     {
                         db.Resources.Add(SampleResource(rid, new Name("Truck", "Internal12"), ResourceType.Truck));
                         await db.SaveChangesAsync(ct);
@@ -325,9 +321,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
         /// Helper to build a sample <see cref="Resource"/> for direct seeding,
         /// with a capacity that matches the resource type.
         /// </summary>
-        private static Resource SampleResource(string id, Name name, ResourceType type)
+        private static Backend.Domain.Resources.Resource SampleResource(string id, Name name, ResourceType type)
         {
-            var res = new Resource(
+            var res = new Backend.Domain.Resources.Resource(
                 id: id,
                 name: name,
                 resourceType: type,

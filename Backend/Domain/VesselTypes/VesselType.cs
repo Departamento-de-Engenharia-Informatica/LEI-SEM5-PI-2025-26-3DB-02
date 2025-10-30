@@ -1,8 +1,8 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using Newtonsoft.Json;
 
-namespace APBA_PortManagementAPI.Domain.VesselTypes
+namespace APBA_PortManagementAPI.Backend.Domain.VesselTypes
 {
     /// <summary>
     /// Represents a type of vessel (e.g., Container Ship, Tanker, Ro-Ro, etc.).

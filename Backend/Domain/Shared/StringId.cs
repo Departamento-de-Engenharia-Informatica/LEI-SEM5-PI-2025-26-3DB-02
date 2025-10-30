@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.Shared
+namespace APBA_PortManagementAPI.Backend.Domain.Shared
 {
     /// <summary>
     /// Generic strongly-typed ID for any aggregate/entity.

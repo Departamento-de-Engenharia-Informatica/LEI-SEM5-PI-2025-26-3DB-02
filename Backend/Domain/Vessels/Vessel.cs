@@ -1,10 +1,10 @@
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
+using Name = APBA_PortManagementAPI.Backend.Domain.ValueObjects.Name;
 
-namespace APBA_PortManagementAPI.Domain.Vessels
+namespace APBA_PortManagementAPI.Backend.Domain.Vessels
 {
     /// <summary>
     /// Represents a specific vessel registered in the port system.

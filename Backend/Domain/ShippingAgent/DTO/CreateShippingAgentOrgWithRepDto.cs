@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.ShippingAgent.Nested;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.DTO;
 
-namespace APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgent.DTO;
 
 public class CreateShippingAgentOrgWithRepDto
 {

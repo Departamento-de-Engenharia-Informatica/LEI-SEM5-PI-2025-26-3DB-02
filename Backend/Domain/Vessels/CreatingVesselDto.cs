@@ -1,11 +1,7 @@
-using System.Text.Json.Serialization;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
-using Newtonsoft.Json;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
 
-namespace APBA_PortManagementAPI.Domain.Vessels
+namespace APBA_PortManagementAPI.Backend.Domain.Vessels
 {
     /// <summary>
     /// Data Transfer Object (DTO) used when creating a new vessel.

@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.VesselTypes
+namespace APBA_PortManagementAPI.Backend.Domain.VesselTypes
 {
     /// <summary>
     /// Maps between VesselType domain objects and their DTOs.

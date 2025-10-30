@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace APBA_PortManagementAPI.Bootstrap.Shared;
+namespace APBA_PortManagementAPI.Backend.Bootstrap.Shared;
 
 /// <summary>
 /// Coordinates the execution of registered <see cref="IDataBootstrapper"/> implementations

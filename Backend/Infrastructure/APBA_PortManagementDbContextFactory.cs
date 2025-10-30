@@ -1,10 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using APBA_PortManagementAPI.Backend.Infrastructure.Shared;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql;
-using APBA_PortManagementAPI.Infrastructure.Shared;
 
-namespace APBA_PortManagementAPI.Infrastructure
+namespace APBA_PortManagementAPI.Backend.Infrastructure
 {
     /// <summary>
     /// Design-time factory for <see cref="APBA_PortManagementDbContext"/> used by 'dotnet ef'.

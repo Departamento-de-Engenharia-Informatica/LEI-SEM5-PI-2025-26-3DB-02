@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.CargoManifests
+namespace APBA_PortManagementAPI.Backend.Domain.CargoManifests
 {
     /// <summary>
     /// Defines the contract for a repository responsible for managing 

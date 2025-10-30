@@ -1,18 +1,14 @@
-using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Authentication;
-using APBA_PortManagementAPI.Domain.Resources;
-using APBA_PortManagementAPI.Domain.Resources.Dtos;
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Authentication;
+using APBA_PortManagementAPI.Backend.Domain.Resources;
+using APBA_PortManagementAPI.Backend.Domain.Resources.Dtos;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 
-namespace APBA_PortManagementAPI.Controllers
+namespace APBA_PortManagementAPI.Backend.Controllers
 {
     /// <summary>
     /// API controller for managing <see cref="Resource"/> aggregates.

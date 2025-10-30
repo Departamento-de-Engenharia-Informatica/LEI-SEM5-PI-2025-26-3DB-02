@@ -1,11 +1,12 @@
-using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Name = APBA_PortManagementAPI.Backend.Domain.ValueObjects.Name;
+using TaxNumber = APBA_PortManagementAPI.Backend.Domain.ValueObjects.TaxNumber;
 
-namespace APBA_PortManagementAPI.Bootstrap;
+namespace APBA_PortManagementAPI.Backend.Bootstrap;
 
 public sealed class ShippingAgentOrgBootstrap(APBA_PortManagementDbContext db) : IDataBootstrapper
 {

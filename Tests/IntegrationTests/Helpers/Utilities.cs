@@ -1,11 +1,8 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace WebApi.IntegrationTests.Helpers
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Helpers
 {
     /// <summary>
     /// Provides utility methods to initialize, reset, and seed the database during integration tests.

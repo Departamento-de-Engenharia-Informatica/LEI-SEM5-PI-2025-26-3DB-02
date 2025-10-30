@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services;
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Services;
 
 public class IShippingAgentOrgService
 {

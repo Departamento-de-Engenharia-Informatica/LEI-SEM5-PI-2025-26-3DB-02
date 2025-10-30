@@ -1,9 +1,8 @@
-using System;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Domain.Tests.VesselTypes
+namespace APBA_PortManagementAPI.Tests.UnitTests
 {
     public class VesselTypeTests
     {

@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
+namespace APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers
 {
     /// <summary>
     /// DTO representing the 3D spatial location (row, bay, tier) of a container.

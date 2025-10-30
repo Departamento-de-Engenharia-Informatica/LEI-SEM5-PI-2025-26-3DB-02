@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
+namespace APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers
 {
     /// <summary>
     /// Represents a container identifier based on the ISO 6346 standard.

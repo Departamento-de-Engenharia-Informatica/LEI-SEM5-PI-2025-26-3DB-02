@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.ValueObjects
+namespace APBA_PortManagementAPI.Backend.Domain.ValueObjects
 {
     /// <summary>
     /// Represents the container capacity of a vessel or storage area in TEUs.

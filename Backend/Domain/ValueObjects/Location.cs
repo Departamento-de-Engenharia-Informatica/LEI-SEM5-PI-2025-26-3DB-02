@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.ValueObjects
+namespace APBA_PortManagementAPI.Backend.Domain.ValueObjects
 {
     /// <summary>
     /// Represents a physical location inside the port.

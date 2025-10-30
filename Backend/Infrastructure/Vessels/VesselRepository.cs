@@ -1,12 +1,11 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.Vessels;
-using APBA_PortManagementAPI.Domain.VesselTypes;
-using APBA_PortManagementAPI.Infrastructure.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Vessels;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Infrastructure.Shared;
 using Microsoft.EntityFrameworkCore;
 
-namespace APBA_PortManagementAPI.Infrastructure.Vessels
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Vessels
 {
     /// <summary>
     /// Repository implementation for managing <see cref="Vessel"/> aggregates.

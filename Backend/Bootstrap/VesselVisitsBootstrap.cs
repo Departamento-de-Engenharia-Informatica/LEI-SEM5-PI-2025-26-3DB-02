@@ -1,15 +1,17 @@
-using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Domain.CargoManifests;
-using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselVisits;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselVisits;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using CitizenId = APBA_PortManagementAPI.Backend.Domain.ValueObjects.CitizenId;
+using Name = APBA_PortManagementAPI.Backend.Domain.ValueObjects.Name;
 
-namespace APBA_PortManagementAPI.Bootstrap;
+namespace APBA_PortManagementAPI.Backend.Bootstrap;
 
 /// <summary>
 /// Bootstrapper that inserts a sample <see cref="VesselVisit"/> for development/demo.

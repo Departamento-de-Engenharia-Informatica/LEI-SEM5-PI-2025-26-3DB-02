@@ -1,12 +1,10 @@
-﻿using System;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.Vessels;
-using APBA_PortManagementAPI.Domain.VesselTypes;
+﻿using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Vessels;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Domain.Tests.Vessels
+namespace APBA_PortManagementAPI.Tests.UnitTests
 {
     public class VesselTests
     {

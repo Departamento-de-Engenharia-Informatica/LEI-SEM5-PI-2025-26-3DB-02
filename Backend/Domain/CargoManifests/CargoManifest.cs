@@ -1,8 +1,8 @@
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.CargoManifests
+namespace APBA_PortManagementAPI.Backend.Domain.CargoManifests
 {
     /// <summary>
     /// CargoManifest aggregate root.

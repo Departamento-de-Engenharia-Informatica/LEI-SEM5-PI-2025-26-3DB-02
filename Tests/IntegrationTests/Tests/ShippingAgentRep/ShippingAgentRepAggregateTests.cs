@@ -1,20 +1,22 @@
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent;                       // ShippingAgentRep, ScalingRequest
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;               // ShippingAgentOrg
-using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Mappers; // ShippingAgentRepDto
-using APBA_PortManagementAPI.Domain.ShippingAgent.Nested;                // CreateShippingAgentRepDto, ScalingRequestDto
-using APBA_PortManagementAPI.Domain.ShippingAgent.Org;                   // IShippingAgentOrgRepository
-using APBA_PortManagementAPI.Domain.ShippingAgent.Services;              // ShippingAgentRepService, IShippingAgentRepRepository
-using APBA_PortManagementAPI.Domain.ValueObjects;                        // TaxNumber, Name, Address, CitizenId, StringId<T>
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.DTO;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Nested;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Service;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
+// ShippingAgentRep, ScalingRequest
+// ShippingAgentOrg
+// ShippingAgentRepDto
+// CreateShippingAgentRepDto, ScalingRequestDto
+// IShippingAgentOrgRepository
+// ShippingAgentRepService, IShippingAgentRepRepository
+// TaxNumber, Name, Address, CitizenId, StringId<T>
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentReps
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentRep
 {
     /// <summary>
     /// Integration + aggregate tests for ShippingAgentRep (mirrors DockAggregateTests).
@@ -39,7 +41,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentReps
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                    db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                         new TaxNumber(orgId),
                         new Name("Rep", "Org"),
                         new Address("Rua Central", "Lisboa", "1000-001", "Portugal")
@@ -115,14 +117,14 @@ public async Task UpdateAsync_Persists_Changes()
         async (db, ct) =>
         {
             // Seed organization
-            var org = new ShippingAgentOrg(
+            var org = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                 new TaxNumber(orgId),
                 new Name("Org", "Main"),
                 new Address("Rua 1", "Porto", "4000-001", "Portugal"));
             db.ShippingAgentOrgs.Add(org);
 
             // Seed representative
-            db.ShippingAgentReps.Add(new Domain.ShippingAgent.ShippingAgentRep(
+            db.ShippingAgentReps.Add(new Backend.Domain.ShippingAgentRep.AggRoot.ShippingAgentRep(
                 new CitizenId(citizen),
                 new Name("Old", "Name"),
                 "Spanish",
@@ -192,13 +194,13 @@ public async Task UpdateAsync_Persists_Changes()
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var org = new ShippingAgentOrg(
+                    var org = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                         new TaxNumber(orgId),
                         new Name("Org", "Delete"),
                         new Address("Rua 2", "Lisboa", "1000-002", "Portugal"));
                     db.ShippingAgentOrgs.Add(org);
 
-                    db.ShippingAgentReps.Add(new Domain.ShippingAgent.ShippingAgentRep(
+                    db.ShippingAgentReps.Add(new Backend.Domain.ShippingAgentRep.AggRoot.ShippingAgentRep(
                         new CitizenId(citizen),
                         new Name("Delete", "Me"),
                         "Brazilian",
@@ -234,13 +236,13 @@ public async Task UpdateAsync_Persists_Changes()
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var org = new ShippingAgentOrg(
+                    var org = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                         new TaxNumber(orgId),
                         new Name("Org", "Main"),
                         new Address("Rua 3", "Faro", "8000-001", "Portugal"));
                     db.ShippingAgentOrgs.Add(org);
 
-                    db.ShippingAgentReps.Add(new Domain.ShippingAgent.ShippingAgentRep(
+                    db.ShippingAgentReps.Add(new Backend.Domain.ShippingAgentRep.AggRoot.ShippingAgentRep(
                         new CitizenId(c1),
                         new Name("Rep", "One"),
                         "Portuguese",
@@ -250,7 +252,7 @@ public async Task UpdateAsync_Persists_Changes()
                             Status.InProgress),
                         org.Id
                     ));
-                    db.ShippingAgentReps.Add(new Domain.ShippingAgent.ShippingAgentRep(
+                    db.ShippingAgentReps.Add(new Backend.Domain.ShippingAgentRep.AggRoot.ShippingAgentRep(
                         new CitizenId(c2),
                         new Name("Rep", "Two"),
                         "Italian",

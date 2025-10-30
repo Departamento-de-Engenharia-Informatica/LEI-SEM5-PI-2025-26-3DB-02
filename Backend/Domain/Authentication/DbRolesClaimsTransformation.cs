@@ -1,10 +1,10 @@
 using System.Security.Claims;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
-namespace APBA_PortManagementAPI.Domain.Authentication
+namespace APBA_PortManagementAPI.Backend.Domain.Authentication
 {
     /// <summary>
     /// Enriches an authenticated user principal with role claims retrieved from the database.

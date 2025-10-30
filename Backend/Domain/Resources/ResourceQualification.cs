@@ -1,7 +1,7 @@
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.Resources
+namespace APBA_PortManagementAPI.Backend.Domain.Resources
 {
     /// <summary>
     /// Explicit join entity for the many-to-many association between

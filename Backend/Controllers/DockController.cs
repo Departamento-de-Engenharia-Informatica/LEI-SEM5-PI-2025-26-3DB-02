@@ -1,10 +1,10 @@
-using APBA_PortManagementAPI.Domain.Authentication;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Authentication;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace APBA_PortManagementAPI.Controllers
+namespace APBA_PortManagementAPI.Backend.Controllers
 {
     /// <summary>
     /// API controller for managing docks inside the port.

@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Bootstrap.Shared
+namespace APBA_PortManagementAPI.Backend.Bootstrap.Shared
 {
     /// <summary>
     /// Contract for modular, idempotent data bootstrappers.

@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.Authentication
+namespace APBA_PortManagementAPI.Backend.Domain.Authentication
 {
     /// <summary>
     /// Defines the system roles available within the APBA Port Management application.

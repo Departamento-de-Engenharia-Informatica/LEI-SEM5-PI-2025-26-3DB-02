@@ -1,8 +1,8 @@
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.StorageAreas
+namespace APBA_PortManagementAPI.Backend.Domain.StorageAreas
 {
     /// <summary>
     /// Data Transfer Object (DTO) used when creating a new storage area.

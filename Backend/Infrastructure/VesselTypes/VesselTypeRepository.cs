@@ -1,9 +1,9 @@
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
-using APBA_PortManagementAPI.Infrastructure.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Infrastructure.Shared;
 using Microsoft.EntityFrameworkCore;
 
-namespace APBA_PortManagementAPI.Infrastructure.VesselTypes
+namespace APBA_PortManagementAPI.Backend.Infrastructure.VesselTypes
 {
     /// <summary>
     /// Entity Framework Core implementation of <see cref="IVesselTypeRepository"/>.

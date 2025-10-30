@@ -1,9 +1,9 @@
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using APBA_PortManagementAPI.Domain.VesselTypes;
 
-namespace APBA_PortManagementAPI.Infrastructure.VesselTypes
+namespace APBA_PortManagementAPI.Backend.Infrastructure.VesselTypes
 {
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="VesselType"/> entity.

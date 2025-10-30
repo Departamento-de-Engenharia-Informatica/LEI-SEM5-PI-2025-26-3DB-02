@@ -1,12 +1,12 @@
 using System.ComponentModel.DataAnnotations;
-using APBA_PortManagementAPI.Domain.Authentication;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.OperationalStaffs;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Authentication;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace APBA_PortManagementAPI.Controllers
+namespace APBA_PortManagementAPI.Backend.Controllers
 {
     /// <summary>
     /// API controller for managing operational staff (US 2.2.11).

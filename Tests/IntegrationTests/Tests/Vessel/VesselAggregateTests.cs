@@ -1,19 +1,12 @@
-﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.Vessels;
-using APBA_PortManagementAPI.Domain.VesselTypes;
-using APBA_PortManagementAPI.Infrastructure;
-using Microsoft.EntityFrameworkCore;
+﻿using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Vessels;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessel
 {
     public class VesselAggregateTests
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
@@ -39,7 +32,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             var shippingAgentRepo = sp.GetRequiredService<IShippingAgentOrgRepository>();
 
             var vesselType = await vesselTypeRepo.GetByIdAsync(new Name("Panamax", "Canal")) 
-                             ?? await vesselTypeRepo.AddAsync(new VesselType(
+                             ?? await vesselTypeRepo.AddAsync(new Backend.Domain.VesselTypes.VesselType(
                                  new Name("Panamax", "Canal"),
                                  "Panamax vessel (fits original Panama locks).",
                                  VesselDimension.Create(294, 32, 50),
@@ -47,7 +40,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
                              ));
 
             var owner = await shippingAgentRepo.GetByIdAsync(new TaxNumber("123456789")) 
-                        ?? await shippingAgentRepo.AddAsync(new ShippingAgentOrg(
+                        ?? await shippingAgentRepo.AddAsync(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                             new TaxNumber("123456789"),
                             new Name("OwnerCorp", "LLC"),
                             new Address("Av. da Liberdade", "Lisbon", "1250-140", "Portugal")
@@ -80,19 +73,19 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(new Name("Container", "Ship"), "Container Ship",
+                    var vesselType = new Backend.Domain.VesselTypes.VesselType(new Name("Container", "Ship"), "Container Ship",
                         VesselDimension.Create(300, 40, 50), TeuCapacity.Create(2000));
                     db.VesselTypes.Add(vesselType);
 
-                    var oldOwner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
+                    var oldOwner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
                         new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal"));
-                    var newOwner = new ShippingAgentOrg(new TaxNumber("422222222"), new Name("OwnerNew", "Corp"),
+                    var newOwner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("422222222"), new Name("OwnerNew", "Corp"),
                         new Address("Av. da Liberdade", "Lisbon", "1250-140", "Portugal"));
 
                     db.ShippingAgentOrgs.Add(oldOwner);
                     db.ShippingAgentOrgs.Add(newOwner);
 
-                    db.Vessels.Add(new Vessel(new Imo(2345674), new Name("Original", "Vessel"), "Original description",
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(2345674), new Name("Original", "Vessel"), "Original description",
                         vesselType, VesselPriority.High, new Name("Op", "A"), oldOwner));
 
                     await db.SaveChangesAsync(ct);
@@ -121,16 +114,16 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(new Name("Container", "Ship"), "Container Ship",
+                    var vesselType = new Backend.Domain.VesselTypes.VesselType(new Name("Container", "Ship"), "Container Ship",
                         VesselDimension.Create(300, 40, 50), TeuCapacity.Create(2000));
 
-                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
+                    var owner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
                         new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal"));
 
                     db.VesselTypes.Add(vesselType);
                     db.ShippingAgentOrgs.Add(owner);
 
-                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("OriginalOp", "Vessel"), "Original description",
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(4123458), new Name("OriginalOp", "Vessel"), "Original description",
                         vesselType, VesselPriority.High, new Name("Op", "A"), owner));
 
                     await db.SaveChangesAsync(ct);
@@ -159,16 +152,16 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(new Name("Container", "Ship"), "Container Ship",
+                    var vesselType = new Backend.Domain.VesselTypes.VesselType(new Name("Container", "Ship"), "Container Ship",
                         VesselDimension.Create(300, 40, 50), TeuCapacity.Create(2000));
 
-                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
+                    var owner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
                         new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal"));
 
                     db.VesselTypes.Add(vesselType);
                     db.ShippingAgentOrgs.Add(owner);
 
-                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("OriginalName", "Vessel"),
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(4123458), new Name("OriginalName", "Vessel"),
                         "Original description", vesselType, VesselPriority.High, new Name("Op", "A"), owner));
 
                     await db.SaveChangesAsync(ct);
@@ -197,16 +190,16 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(new Name("Container", "Ship"), "Container Ship",
+                    var vesselType = new Backend.Domain.VesselTypes.VesselType(new Name("Container", "Ship"), "Container Ship",
                         VesselDimension.Create(300, 40, 50), TeuCapacity.Create(2000));
 
-                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
+                    var owner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("111111111"), new Name("OwnerOld", "Ltd"),
                         new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal"));
 
                     db.VesselTypes.Add(vesselType);
                     db.ShippingAgentOrgs.Add(owner);
 
-                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("Priority", "Vessel"),
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(4123458), new Name("Priority", "Vessel"),
                         "Original description", vesselType, VesselPriority.Normal, new Name("Op", "A"), owner));
 
                     await db.SaveChangesAsync(ct);
@@ -231,7 +224,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var oldType = new VesselType(
+                    var oldType = new Backend.Domain.VesselTypes.VesselType(
                         new Name("OldType", "Test"), 
                         "Old type description",
                         VesselDimension.Create(150, 25, 30), 
@@ -240,7 +233,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
 
                     db.VesselTypes.Add(oldType);
 
-                    var newType = new VesselType(
+                    var newType = new Backend.Domain.VesselTypes.VesselType(
                         new Name("UltraPanamax", "Narrow"),
                         "Ultra-Panamax vessel (larger than Post-Panamax but narrow beam).",
                         VesselDimension.Create(320, 38, 55),
@@ -249,7 +242,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
 
                     db.VesselTypes.Add(newType); // Add once here
 
-                    var owner = new ShippingAgentOrg(
+                    var owner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                         new TaxNumber("111111111"), 
                         new Name("OwnerOld", "Ltd"),
                         new Address("Rua Augusta", "Lisbon", "1100-042", "Portugal")
@@ -257,7 +250,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
 
                     db.ShippingAgentOrgs.Add(owner);
 
-                    db.Vessels.Add(new Vessel(
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(
                         new Imo(4123458), 
                         new Name("VesselType", "Vessel"),
                         "Original description", 
@@ -300,10 +293,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(new Name("Temp", "Type"), "Temporary",
+                    var vesselType = new Backend.Domain.VesselTypes.VesselType(new Name("Temp", "Type"), "Temporary",
                         VesselDimension.Create(50, 10, 15), TeuCapacity.Create(5));
 
-                    var owner = new ShippingAgentOrg(new TaxNumber("333333333"), new Name("OwnerDel", "Ltd"),
+                    var owner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("333333333"), new Name("OwnerDel", "Ltd"),
                         new Address("Rua do Comércio", "Porto", "4000-123", "Portugal"));
 
                     db.VesselTypes.Add(vesselType);
@@ -311,7 +304,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
 
                     var imo = new Imo(4123458);
 
-                    db.Vessels.Add(new Vessel(imo, new Name("Delete", "Me"), "Temp", vesselType,
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(imo, new Name("Delete", "Me"), "Temp", vesselType,
                         VesselPriority.Normal, new Name("Op", "Del"), owner));
 
                     await db.SaveChangesAsync(ct);
@@ -349,15 +342,15 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(new Name("Bulk", "Carrier"), "Bulk carrier",
+                    var vesselType = new Backend.Domain.VesselTypes.VesselType(new Name("Bulk", "Carrier"), "Bulk carrier",
                         VesselDimension.Create(200, 30, 40), TeuCapacity.Create(1500));
                     db.VesselTypes.Add(vesselType);
 
-                    var owner = new ShippingAgentOrg(new TaxNumber("555555555"), new Name("OwnerGet", "Ltd"),
+                    var owner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("555555555"), new Name("OwnerGet", "Ltd"),
                         new Address("Rua Teste", "Lisbon", "1000-100", "Portugal"));
                     db.ShippingAgentOrgs.Add(owner);
 
-                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("Search", "Vessel"),
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(4123458), new Name("Search", "Vessel"),
                         "Test vessel", vesselType, VesselPriority.Normal, new Name("Op", "Z"), owner));
                     
                     await db.SaveChangesAsync(ct);
@@ -410,17 +403,17 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(new Name("Test", "Type"), "Test",
+                    var vesselType = new Backend.Domain.VesselTypes.VesselType(new Name("Test", "Type"), "Test",
                         VesselDimension.Create(100, 20, 30), TeuCapacity.Create(100));
                     db.VesselTypes.Add(vesselType);
 
-                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("Owner", "Ltd"),
+                    var owner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("111111111"), new Name("Owner", "Ltd"),
                         new Address("Rua Test", "Lisbon", "1000-100", "Portugal"));
                     db.ShippingAgentOrgs.Add(owner);
 
-                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("Vessel1", "A"), "Desc1", vesselType,
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(4123458), new Name("Vessel1", "A"), "Desc1", vesselType,
                         VesselPriority.Normal, new Name("Op1", "X"), owner));
-                    db.Vessels.Add(new Vessel(new Imo(4123563), new Name("Vessel2", "B"), "Desc2", vesselType,
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(4123563), new Name("Vessel2", "B"), "Desc2", vesselType,
                         VesselPriority.Normal, new Name("Op2", "Y"), owner));
 
                     await db.SaveChangesAsync(ct);
@@ -441,17 +434,17 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(new Name("Test", "Type"), "Test",
+                    var vesselType = new Backend.Domain.VesselTypes.VesselType(new Name("Test", "Type"), "Test",
                         VesselDimension.Create(100, 20, 30), TeuCapacity.Create(100));
                     db.VesselTypes.Add(vesselType);
 
-                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("Owner", "Ltd"),
+                    var owner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("111111111"), new Name("Owner", "Ltd"),
                         new Address("Rua Test", "Lisbon", "1000-100", "Portugal"));
                     db.ShippingAgentOrgs.Add(owner);
 
-                    db.Vessels.Add(new Vessel(new Imo(4123458), new Name("OpVessel1", "A"), "Desc1", vesselType,
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(4123458), new Name("OpVessel1", "A"), "Desc1", vesselType,
                         VesselPriority.Normal, new Name("OpX", "A"), owner));
-                    db.Vessels.Add(new Vessel(new Imo(4123563), new Name("OtherVessel", "B"), "Desc2", vesselType,
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(4123563), new Name("OtherVessel", "B"), "Desc2", vesselType,
                         VesselPriority.Normal, new Name("OpY", "B"), owner));
 
                     await db.SaveChangesAsync(ct);
@@ -473,15 +466,15 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var vesselType = new VesselType(new Name("Old", "Type"), "Old Type",
+                    var vesselType = new Backend.Domain.VesselTypes.VesselType(new Name("Old", "Type"), "Old Type",
                         VesselDimension.Create(100, 20, 30), TeuCapacity.Create(100));
                     db.VesselTypes.Add(vesselType);
 
-                    var owner = new ShippingAgentOrg(new TaxNumber("111111111"), new Name("Owner", "Ltd"),
+                    var owner = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(new TaxNumber("111111111"), new Name("Owner", "Ltd"),
                         new Address("Rua Test", "Lisbon", "1000-100", "Portugal"));
                     db.ShippingAgentOrgs.Add(owner);
 
-                    db.Vessels.Add(new Vessel(new Imo(4123563), new Name("VesselX", "X"), "Desc", vesselType,
+                    db.Vessels.Add(new Backend.Domain.Vessels.Vessel(new Imo(4123563), new Name("VesselX", "X"), "Desc", vesselType,
                         VesselPriority.Normal, new Name("Op", "X"), owner));
 
                     await db.SaveChangesAsync(ct);
@@ -490,7 +483,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Vessels
             using var scope = _factory.Services.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<VesselService>();
 
-            var nonExistingType = new VesselType(new Name("NonExist", "Type"), "Dummy",
+            var nonExistingType = new Backend.Domain.VesselTypes.VesselType(new Name("NonExist", "Type"), "Dummy",
                 VesselDimension.Create(100, 20, 30), TeuCapacity.Create(50));
 
             await Assert.ThrowsAsync<InvalidOperationException>(

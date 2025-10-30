@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
 
-namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
+namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
 {
     /// <summary>
     /// Data Transfer Object used to filter and paginate Vessel Visit searches.

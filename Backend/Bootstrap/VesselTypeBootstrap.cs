@@ -1,10 +1,11 @@
-using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Name = APBA_PortManagementAPI.Backend.Domain.ValueObjects.Name;
 
-namespace APBA_PortManagementAPI.Bootstrap;
+namespace APBA_PortManagementAPI.Backend.Bootstrap;
 
 /// <summary>
 /// Bootstrapper that ensures a baseline <see cref="VesselType"/> exists

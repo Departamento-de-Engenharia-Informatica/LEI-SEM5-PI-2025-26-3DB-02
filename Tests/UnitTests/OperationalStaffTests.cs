@@ -1,11 +1,10 @@
-using System;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.OperationalStaffs;
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Domain.Tests.OperationalStaffs
+namespace APBA_PortManagementAPI.Tests.UnitTests
 {
 
     public class OperationalStaffTests

@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.Enums
+namespace APBA_PortManagementAPI.Backend.Domain.Enums
 {
     /// <summary>
     /// Represents the type/kind of unavailability for a resource or staff member.

@@ -1,9 +1,7 @@
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselTypes;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselTypes;
 
-namespace APBA_PortManagementAPI.Domain.Vessels
+namespace APBA_PortManagementAPI.Backend.Domain.Vessels
 {
     /// <summary>
     /// Data Transfer Object (DTO) representing a vessel within the port management system.

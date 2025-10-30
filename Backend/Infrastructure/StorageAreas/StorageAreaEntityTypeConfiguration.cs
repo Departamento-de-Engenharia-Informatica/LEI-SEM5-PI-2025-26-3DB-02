@@ -1,11 +1,11 @@
-using APBA_PortManagementAPI.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.StorageAreas;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using APBA_PortManagementAPI.Domain.StorageAreas;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Infrastructure.StorageAreas
+namespace APBA_PortManagementAPI.Backend.Infrastructure.StorageAreas
 {
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="StorageArea"/> aggregate.

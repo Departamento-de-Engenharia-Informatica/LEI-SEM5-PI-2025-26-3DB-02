@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using APBA_PortManagementAPI.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Infrastructure.Shared
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Shared
 {
     /// <summary>
     /// Custom EF Core <see cref="ValueConverterSelector"/> that automatically registers

@@ -1,7 +1,7 @@
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
 
-namespace APBA_PortManagementAPI.Domain.CargoManifests
+namespace APBA_PortManagementAPI.Backend.Domain.CargoManifests
 {
     /// <summary>
     /// Detailed Cargo Manifest DTO used for API responses and updates.

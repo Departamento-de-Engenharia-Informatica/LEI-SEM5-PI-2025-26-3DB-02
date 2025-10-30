@@ -1,18 +1,14 @@
-using System;
-using System.Collections.Generic;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Resources;
-using APBA_PortManagementAPI.Domain.Resources.Dtos;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Resources;
+using APBA_PortManagementAPI.Backend.Domain.Resources.Dtos;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resource
 {
     /// <summary>
     /// Lean integration tests for the <see cref="Resource"/> aggregate (no HTTP layer).
@@ -80,7 +76,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             };
 
             var created  = await svc.AddAsync(dto);
-            var reloaded = await repo.GetByIdAsync(new StringId<Resource>(created.Id));
+            var reloaded = await repo.GetByIdAsync(new StringId<Backend.Domain.Resources.Resource>(created.Id));
 
             Assert.NotNull(reloaded);
             Assert.Equal(AvailabilityType.Active, reloaded!.AvailabilityType);
@@ -121,7 +117,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             };
 
             await svc.AddAsync(dto);
-            var r = await repo.GetByIdAsync(new StringId<Resource>("RES-UNV-01"));
+            var r = await repo.GetByIdAsync(new StringId<Backend.Domain.Resources.Resource>("RES-UNV-01"));
 
             Assert.NotNull(r);
             Assert.Equal(AvailabilityType.Unavailable, r!.AvailabilityType);
@@ -138,7 +134,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var agg = new Resource(
+                    var agg = new Backend.Domain.Resources.Resource(
                         id: "RES-UP-CLR",
                         name: new Name("Yard", "Crane10"),
                         resourceType: ResourceType.Yard_Crane,
@@ -167,8 +163,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 Active       = true
             };
 
-            await svc.UpdateAsync(new StringId<Resource>(dto.Id), dto);
-            var r = await repo.GetByIdAsync(new StringId<Resource>(dto.Id));
+            await svc.UpdateAsync(new StringId<Backend.Domain.Resources.Resource>(dto.Id), dto);
+            var r = await repo.GetByIdAsync(new StringId<Backend.Domain.Resources.Resource>(dto.Id));
 
             Assert.NotNull(r);
             Assert.Equal(AvailabilityType.Active, r!.AvailabilityType);
@@ -181,7 +177,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    var agg = new Resource(
+                    var agg = new Backend.Domain.Resources.Resource(
                         id: "RES-UP-SET",
                         name: new Name("Truck", "Internal12"),
                         resourceType: ResourceType.Truck,
@@ -216,8 +212,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                 UnavailReason     = "Downtime"
             };
 
-            await svc.UpdateAsync(new StringId<Resource>(dto.Id), dto);
-            var r = await repo.GetByIdAsync(new StringId<Resource>(dto.Id));
+            await svc.UpdateAsync(new StringId<Backend.Domain.Resources.Resource>(dto.Id), dto);
+            var r = await repo.GetByIdAsync(new StringId<Backend.Domain.Resources.Resource>(dto.Id));
 
             Assert.NotNull(r);
             Assert.Equal(new Name("Terminal", "Tractor99").AsString(), r!.Name.AsString());
@@ -237,7 +233,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Resources.Add(new Resource(
+                    db.Resources.Add(new Backend.Domain.Resources.Resource(
                         id: "RES-DEL-01",
                         name: new Name("Aux", "Truck01"),
                         resourceType: ResourceType.Truck,
@@ -252,10 +248,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             var svc  = scope.ServiceProvider.GetRequiredService<ResourceService>();
             var repo = scope.ServiceProvider.GetRequiredService<IResourceRepository>();
 
-            var deleted = await svc.DeleteAsync(new StringId<Resource>("RES-DEL-01"));
+            var deleted = await svc.DeleteAsync(new StringId<Backend.Domain.Resources.Resource>("RES-DEL-01"));
             Assert.NotNull(deleted);
 
-            var still = await repo.GetByIdAsync(new StringId<Resource>("RES-DEL-01"));
+            var still = await repo.GetByIdAsync(new StringId<Backend.Domain.Resources.Resource>("RES-DEL-01"));
             Assert.Null(still);
         }
 
@@ -265,7 +261,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, profile: "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Resources.Add(new Resource(
+                    db.Resources.Add(new Backend.Domain.Resources.Resource(
                         id: "RES-LST-01",
                         name: new Name("Yard", "Crane10"),
                         resourceType: ResourceType.Yard_Crane,
@@ -273,7 +269,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Resources
                         capacity: new OperationalCapacity(20, 1, null),
                         availabilityType: AvailabilityType.Active,
                         active: true));
-                    db.Resources.Add(new Resource(
+                    db.Resources.Add(new Backend.Domain.Resources.Resource(
                         id: "RES-LST-02",
                         name: new Name("Terminal", "Tractor10"),
                         resourceType: ResourceType.Terminal_Tractor,

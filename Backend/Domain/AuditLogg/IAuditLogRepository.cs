@@ -1,7 +1,6 @@
-﻿using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Shared;
+﻿using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.AuditLogg
+namespace APBA_PortManagementAPI.Backend.Domain.AuditLogg
 {
     /// <summary>
     /// Repository interface for persisting <see cref="AuditLog"/> entities.

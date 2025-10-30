@@ -1,8 +1,6 @@
-﻿using APBA_PortManagementAPI.Domain.AuditLogg;
-using APBA_PortManagementAPI.Domain.AuditLogg.Dtos;
-using APBA_PortManagementAPI.Domain.Shared;
+﻿using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.AuditLogg.Mappers
+namespace APBA_PortManagementAPI.Backend.Domain.AuditLogg
 {
     /// <summary>
     /// Maps between <see cref="AuditLog"/> domain entities and <see cref="AuditLogDto"/>.

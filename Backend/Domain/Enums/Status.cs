@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.Enums
+namespace APBA_PortManagementAPI.Backend.Domain.Enums
 {
     /// <summary>
     /// Represents the lifecycle stages of a vessel visit or scaling request.

@@ -1,17 +1,16 @@
-using System.Linq;
-using APBA_PortManagementAPI.Domain.AuditLogg;
-using APBA_PortManagementAPI.Domain.AuditLogg.Mappers;
-using APBA_PortManagementAPI.Domain.CargoManifests;
-using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent;
-using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.Vessels;
+using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Vessels;
+using APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos;
 
-namespace APBA_PortManagementAPI.Domain.VesselVisits
+namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits
 {
     /// <summary>
     /// Application service for managing <see cref="VesselVisit"/> aggregates.
@@ -372,17 +371,17 @@ namespace APBA_PortManagementAPI.Domain.VesselVisits
 
                         // null-safe + fully qualified to avoid type conflicts
                         var containers = (mDto.Containers ?? Enumerable
-                                .Empty<APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerDto>())
+                                .Empty<ContainerDto>())
                             .Select(cDto =>
                             {
                                 var space =
-                                    new APBA_PortManagementAPI.Domain.CargoManifests.Containers.ContainerSpaceStruct(
+                                    new ContainerSpaceStruct(
                                         row: cDto.Space.Row,
                                         bay: cDto.Space.Bay,
                                         tier: cDto.Space.Tier
                                     );
 
-                                return APBA_PortManagementAPI.Domain.CargoManifests.Containers.Container.Create(
+                                return Container.Create(
                                     containerId: cDto.Id,
                                     description: cDto.Description,
                                     space: space

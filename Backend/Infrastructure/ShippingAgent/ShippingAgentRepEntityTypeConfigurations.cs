@@ -1,10 +1,11 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Nested;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
+namespace APBA_PortManagementAPI.Backend.Infrastructure.ShippingAgent
 {
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="ShippingAgentRep"/> aggregate root.

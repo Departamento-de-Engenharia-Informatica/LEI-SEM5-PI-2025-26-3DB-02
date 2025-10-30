@@ -1,12 +1,11 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Mappers;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Nested;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.DTO;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Mappers;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Service
 {
     public class ShippingAgentRepService : IShippingAgentRepService
     {

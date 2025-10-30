@@ -1,9 +1,8 @@
-﻿using APBA_PortManagementAPI.Domain.AuditLogg;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure.Shared;
+﻿using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Infrastructure.Shared;
 
-namespace  APBA_PortManagementAPI.Infrastructure.AuditLogg
+namespace  APBA_PortManagementAPI.Backend.Infrastructure.AuditLogg
 {
     /// <summary>
     /// EF Core implementation of <see cref="IAuditLogRepository"/>.

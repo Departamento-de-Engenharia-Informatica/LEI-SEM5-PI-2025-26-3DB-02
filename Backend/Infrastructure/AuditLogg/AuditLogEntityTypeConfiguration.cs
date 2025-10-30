@@ -1,9 +1,8 @@
-﻿using APBA_PortManagementAPI.Domain.AuditLogg;
-using APBA_PortManagementAPI.Domain.VesselVisits;
+﻿using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace APBA_PortManagementAPI.Infrastructure.AuditLogg
+namespace APBA_PortManagementAPI.Backend.Infrastructure.AuditLogg
 {
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="AuditLog"/> entity.

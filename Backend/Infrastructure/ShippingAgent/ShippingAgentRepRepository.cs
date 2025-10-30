@@ -1,9 +1,10 @@
-using APBA_PortManagementAPI.Domain.ShippingAgent;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Infrastructure.Shared;
 using Microsoft.EntityFrameworkCore;
 
-namespace APBA_PortManagementAPI.Infrastructure.ShippingAgent
+namespace APBA_PortManagementAPI.Backend.Infrastructure.ShippingAgent
 {
     /// <summary>
     /// Entity Framework Core implementation of <see cref="IShippingAgentRepRepository"/>.

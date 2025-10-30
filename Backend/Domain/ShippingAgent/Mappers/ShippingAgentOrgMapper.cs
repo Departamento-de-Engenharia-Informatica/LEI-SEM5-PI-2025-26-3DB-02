@@ -1,9 +1,9 @@
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.DTO;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.ShippingAgent.Mappers
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Mappers
 {
     public static class ShippingAgentOrgMapper
     {

@@ -1,12 +1,12 @@
-using APBA_PortManagementAPI.Domain.CargoManifests;
-using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.VesselVisits;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.VesselVisits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace APBA_PortManagementAPI.Infrastructure.CargoManifests
+namespace APBA_PortManagementAPI.Backend.Infrastructure.CargoManifests
 {
     /// <summary>
     /// EF Core configuration for the <see cref="CargoManifest"/> aggregate.

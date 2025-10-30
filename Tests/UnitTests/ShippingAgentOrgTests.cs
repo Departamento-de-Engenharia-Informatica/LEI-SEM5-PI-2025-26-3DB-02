@@ -1,9 +1,8 @@
-using System;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.AggRoot;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Domain.Tests.ShippingAgent
+namespace APBA_PortManagementAPI.Tests.UnitTests
 {
     /// <summary>
     /// Unit tests for the ShippingAgentOrg aggregate root (domain level only).

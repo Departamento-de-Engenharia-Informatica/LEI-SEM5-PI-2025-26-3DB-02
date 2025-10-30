@@ -1,10 +1,7 @@
-using System.Text.Json.Serialization;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Nested;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.ShippingAgent.Nested
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.DTO
 {
     public class CreateShippingAgentRepDto
     {

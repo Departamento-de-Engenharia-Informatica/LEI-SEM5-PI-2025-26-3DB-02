@@ -1,9 +1,9 @@
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.VesselVisits
+namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits
 {
     /// <summary>
     /// Defines the contract for a repository that manages <see cref="VesselVisit"/> aggregates.

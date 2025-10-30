@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.Qualifications
+namespace APBA_PortManagementAPI.Backend.Domain.Qualifications
 {
     /// <summary>
     /// Aggregate root representing a professional qualification that can be assigned to operational staff or resources.

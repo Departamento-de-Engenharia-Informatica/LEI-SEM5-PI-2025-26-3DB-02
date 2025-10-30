@@ -1,17 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.StorageAreas;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.StorageAreas;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageArea
 {
     /// <summary>
     /// Integration tests for the StorageArea aggregate at the **Aggregate level**.
@@ -64,7 +60,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             Assert.NotNull(created);
             Assert.Equal("SA-1", created.Id);
 
-            var reloaded = await repo.GetByIdAsync(new StringId<StorageArea>("SA-1"));
+            var reloaded = await repo.GetByIdAsync(new StringId<Backend.Domain.StorageAreas.StorageArea>("SA-1"));
             Assert.NotNull(reloaded);
             Assert.Equal(StorageType.Yard, reloaded.Type);
             Assert.Equal(500, reloaded.MaximumCapacity.Capacity);
@@ -78,9 +74,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-10"), new Name("Main","Quay"), 
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-10"), new Name("Main","Quay"), 
                         100,12,10, new Location("T1","B1")));
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-11"), new Name("East","Pier"), 
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-11"), new Name("East","Pier"), 
                         110,13,11, new Location("T1","B2")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -107,7 +103,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             var created = await app.AddAsync(dto);
             Assert.NotNull(created);
 
-            var after = await repo.GetByIdAsync(new StringId<StorageArea>("SA-2"));
+            var after = await repo.GetByIdAsync(new StringId<Backend.Domain.StorageAreas.StorageArea>("SA-2"));
             Assert.NotNull(after);
             Assert.Equal(2, after.Docks.Count);
             Assert.Contains(after.Docks, d => d.Id.AsString() == "D-10");
@@ -120,7 +116,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-DUP",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(100),
@@ -150,7 +146,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-U1",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(100),
@@ -177,7 +173,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             var updated = await app.UpdateAsync(dto);
             Assert.NotNull(updated);
 
-            var after = await repo.GetByIdAsync(new StringId<StorageArea>("SA-U1"));
+            var after = await repo.GetByIdAsync(new StringId<Backend.Domain.StorageAreas.StorageArea>("SA-U1"));
             Assert.NotNull(after);
             Assert.Equal(StorageType.Warehouse, after.Type);
             Assert.Equal(150, after.MaximumCapacity.Capacity);
@@ -193,7 +189,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-UO",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(100),
@@ -223,11 +219,11 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-21"), new Name("Main","Berth"), 
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-21"), new Name("Main","Berth"), 
                         100,12,10, new Location("T1","B1")));
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-22"), new Name("East","Quay"), 
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-22"), new Name("East","Quay"), 
                         120,14,12, new Location("T2","B3")));
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-U2",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(100),
@@ -254,7 +250,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             var updated = await app.UpdateAsync(dto);
             Assert.NotNull(updated);
 
-            var after = await repo.GetByIdAsync(new StringId<StorageArea>("SA-U2"));
+            var after = await repo.GetByIdAsync(new StringId<Backend.Domain.StorageAreas.StorageArea>("SA-U2"));
             Assert.NotNull(after);
             Assert.Equal(2, after.Docks.Count);
             Assert.Contains(after.Docks, d => d.Id.AsString() == "D-21");
@@ -267,8 +263,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-31"), new Name("Main","Quay"), 100,12,10, new Location("T1","B1")));
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-31"), new Name("Main","Quay"), 100,12,10, new Location("T1","B1")));
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-U3",
                         type: StorageType.Warehouse,
                         maximumCapacity: TeuCapacity.Create(300),
@@ -300,7 +296,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-DEL",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(100),
@@ -314,10 +310,10 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             var app  = sp.GetRequiredService<StorageAreaService>();
             var repo = sp.GetRequiredService<IStorageAreaRepository>();
 
-            var deleted = await app.DeleteAsync(new StringId<StorageArea>("SA-DEL"));
+            var deleted = await app.DeleteAsync(new StringId<Backend.Domain.StorageAreas.StorageArea>("SA-DEL"));
             Assert.NotNull(deleted);
 
-            var still = await repo.GetByIdAsync(new StringId<StorageArea>("SA-DEL"));
+            var still = await repo.GetByIdAsync(new StringId<Backend.Domain.StorageAreas.StorageArea>("SA-DEL"));
             Assert.Null(still);
         }
 
@@ -327,8 +323,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create("SA-A", StorageType.Yard,      TeuCapacity.Create(100), TeuCapacity.Create(10), new Location("T1","Y1")));
-                    db.StorageAreas.Add(StorageArea.Create("SA-B", StorageType.Warehouse, TeuCapacity.Create(200), TeuCapacity.Create(20), new Location("T2","W2")));
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create("SA-A", StorageType.Yard,      TeuCapacity.Create(100), TeuCapacity.Create(10), new Location("T1","Y1")));
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create("SA-B", StorageType.Warehouse, TeuCapacity.Create(200), TeuCapacity.Create(20), new Location("T2","W2")));
                     await db.SaveChangesAsync(ct);
                 });
 
@@ -348,15 +344,15 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create("SA-X", StorageType.Yard, TeuCapacity.Create(50), TeuCapacity.Create(5), new Location("T1","Y9")));
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create("SA-X", StorageType.Yard, TeuCapacity.Create(50), TeuCapacity.Create(5), new Location("T1","Y9")));
                     await db.SaveChangesAsync(ct);
                 });
 
             using var scope = _factory.Services.CreateScope();
             var app = scope.ServiceProvider.GetRequiredService<StorageAreaService>();
 
-            var found  = await app.GetByIdAsync(new StringId<StorageArea>("SA-X"));
-            var absent = await app.GetByIdAsync(new StringId<StorageArea>("SA-Z"));
+            var found  = await app.GetByIdAsync(new StringId<Backend.Domain.StorageAreas.StorageArea>("SA-X"));
+            var absent = await app.GetByIdAsync(new StringId<Backend.Domain.StorageAreas.StorageArea>("SA-Z"));
 
             Assert.NotNull(found);
             Assert.Equal("SA-X", found.Id);

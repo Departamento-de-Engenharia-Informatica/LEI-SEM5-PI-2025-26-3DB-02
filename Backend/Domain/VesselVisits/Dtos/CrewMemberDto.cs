@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.VesselVisits.Dtos
+namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
 {
     /// <summary>
     /// DTO that represents a single crew member.

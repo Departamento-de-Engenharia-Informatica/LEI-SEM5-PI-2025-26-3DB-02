@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
-namespace APBA_PortManagementAPI.Domain.Authentication
+namespace APBA_PortManagementAPI.Backend.Domain.Authentication
 {
     /// <summary>
     /// Development-only authentication handler that treats the <c>Authorization</c> header

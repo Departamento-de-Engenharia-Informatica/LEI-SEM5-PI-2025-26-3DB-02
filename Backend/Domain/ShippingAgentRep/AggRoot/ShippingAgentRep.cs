@@ -1,8 +1,8 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Nested;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.ShippingAgent
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.AggRoot
 {
     public sealed class ShippingAgentRep : IAggregateRoot<CitizenId>
     {

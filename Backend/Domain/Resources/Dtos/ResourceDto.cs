@@ -1,6 +1,4 @@
-using System;
-
-namespace APBA_PortManagementAPI.Domain.Resources.Dtos
+namespace APBA_PortManagementAPI.Backend.Domain.Resources.Dtos
 {
     /// <summary>
     /// Read model returned by the API for a <c>Resource</c>.

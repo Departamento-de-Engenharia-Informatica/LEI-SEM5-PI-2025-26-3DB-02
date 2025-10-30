@@ -1,24 +1,15 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.CargoManifests;
-using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.VesselVisits;
-using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
-using APBA_PortManagementAPI.Infrastructure;
-using Microsoft.EntityFrameworkCore;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselVisits;
+using APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisit
 {
     /// Integration tests for the VesselVisit aggregate at the **Aggregate level**.
     /// SUT = Aggregate (black-box).
@@ -51,7 +42,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-100"), new Name("Main", "Quay"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-100"), new Name("Main", "Quay"),
                         300, 16, 14, new Location("T1", "B1")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -76,7 +67,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             Assert.Equal("VV-1", created.Id);
             Assert.Equal(Status.InProgress, created.Status);
 
-            var reloaded = await repo.GetByIdAsync(new StringId<VesselVisit>("VV-1"));
+            var reloaded = await repo.GetByIdAsync(new StringId<Backend.Domain.VesselVisits.VesselVisit>("VV-1"));
             Assert.NotNull(reloaded);
             Assert.Equal("D-100", reloaded.AssignedDock.AsString());
             Assert.Single(reloaded.CargoManifests);
@@ -109,7 +100,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-101"), new Name("East", "Pier"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-101"), new Name("East", "Pier"),
                         250, 14, 12, new Location("T1", "B2")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -135,7 +126,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-202"), new Name("Crew", "Dock"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-202"), new Name("Crew", "Dock"),
                         220, 13, 11, new Location("T1", "B4")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -171,7 +162,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-103"), new Name("South", "Quay"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-103"), new Name("South", "Quay"),
                         280, 15, 13, new Location("T2", "B1")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -200,7 +191,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-201"), new Name("Haz", "Pier"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-201"), new Name("Haz", "Pier"),
                         250, 14, 12, new Location("T1", "B2")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -231,8 +222,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(
-                        new StringId<Dock>("D-UNI"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(
+                        new StringId<Backend.Domain.Docks.Dock>("D-UNI"),
                         new Name("Uni", "Dock"),
                         lengthM: 200, depthM: 14, maxDraftM: 12,
                         new Location("T1", "B1")));
@@ -305,7 +296,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             var deleted = await app.DeleteAsync("VV-DEL");
             Assert.NotNull(deleted);
 
-            var still = await repo.GetByIdAsync(new StringId<VesselVisit>("VV-DEL"));
+            var still = await repo.GetByIdAsync(new StringId<Backend.Domain.VesselVisits.VesselVisit>("VV-DEL"));
             Assert.Null(still);
         }
 
@@ -315,9 +306,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-160"), new Name("M", "1"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-160"), new Name("M", "1"),
                         200, 12, 10, new Location("T1", "B1")));
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-161"), new Name("M", "2"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-161"), new Name("M", "2"),
                         200, 12, 10, new Location("T1", "B2")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -338,7 +329,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             Assert.Contains(all, v => v.Id == "VV-G1");
             Assert.Contains(all, v => v.Id == "VV-G2");
 
-            var one = await app.GetByIdAsync(new StringId<VesselVisit>("VV-G2"));
+            var one = await app.GetByIdAsync(new StringId<Backend.Domain.VesselVisits.VesselVisit>("VV-G2"));
             Assert.NotNull(one);
             Assert.Equal("VV-G2", one.Id);
         }
@@ -351,7 +342,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.VesselVisits
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>(dockId), new Name("Seed", "Dock"),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>(dockId), new Name("Seed", "Dock"),
                         300, 16, 14, new Location("T1", "B1")));
                     await db.SaveChangesAsync(ct);
                 });

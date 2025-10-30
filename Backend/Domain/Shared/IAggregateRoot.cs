@@ -1,4 +1,4 @@
-﻿namespace APBA_PortManagementAPI.Domain.Shared
+﻿namespace APBA_PortManagementAPI.Backend.Domain.Shared
 {
     /// <summary>
     /// Defines the contract for Aggregate Roots in Domain-Driven Design (DDD).

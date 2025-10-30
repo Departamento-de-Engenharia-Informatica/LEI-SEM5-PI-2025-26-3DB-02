@@ -1,7 +1,7 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.Docks
+namespace APBA_PortManagementAPI.Backend.Domain.Docks
 {
     /// <summary>
     /// Repository interface for accessing and managing Dock aggregates.

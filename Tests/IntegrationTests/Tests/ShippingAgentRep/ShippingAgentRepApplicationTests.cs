@@ -1,21 +1,15 @@
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Nested;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Services;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.DTO;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Nested;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Service;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentReps
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentRep
 {
     public class ShippingAgentRepApplicationTests 
         : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
@@ -37,7 +31,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentReps
                     db.ShippingAgentReps.RemoveRange(db.ShippingAgentReps);
                     await db.SaveChangesAsync(ct);
 
-                    db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                    db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                         new TaxNumber("111111111"),
                         new Name("Main", "Org"),
                         new Address("Rua das Flores 10", "Lisbon", "1000-001", "Portugal")));
@@ -98,12 +92,12 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentReps
                     db.ShippingAgentReps.RemoveRange(db.ShippingAgentReps);
                     await db.SaveChangesAsync(ct);
 
-                    var org = new ShippingAgentOrg(
+                    var org = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                         new TaxNumber("222222222"),
                         new Name("Org", "Base"),
                         new Address("Rua Nova 5", "Porto", "4000-001", "Portugal"));
 
-                    var rep = new ShippingAgentRep(
+                    var rep = new Backend.Domain.ShippingAgentRep.AggRoot.ShippingAgentRep(
                         new CitizenId("900002222"),
                         new Name("Old", "Name"),
                         "OldCountry",
@@ -150,12 +144,12 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentReps
                     db.ShippingAgentReps.RemoveRange(db.ShippingAgentReps);
                     await db.SaveChangesAsync(ct);
 
-                    var org = new ShippingAgentOrg(
+                    var org = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                         new TaxNumber("333333333"),
                         new Name("Main", "Org"),
                         new Address("Rua Central 9", "Lisbon", "1000-002", "Portugal"));
 
-                    var rep = new ShippingAgentRep(
+                    var rep = new Backend.Domain.ShippingAgentRep.AggRoot.ShippingAgentRep(
                         new CitizenId("900003333"),
                         new Name("Delete", "Me"),
                         "Portugal",
@@ -189,7 +183,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentReps
                     db.ShippingAgentReps.RemoveRange(db.ShippingAgentReps);
                     await db.SaveChangesAsync(ct);
 
-                    var org = new ShippingAgentOrg(
+                    var org = new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                         new TaxNumber("444444444"),
                         new Name("Global", "Org"),
                         new Address("Rua do Comércio 1", "Lisbon", "1000-003", "Portugal"));
@@ -197,13 +191,13 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentReps
                     db.ShippingAgentOrgs.Add(org);
 
                     db.ShippingAgentReps.AddRange(
-                        new ShippingAgentRep(
+                        new Backend.Domain.ShippingAgentRep.AggRoot.ShippingAgentRep(
                             new CitizenId("900004444"),
                             new Name("Alpha", "Rep"),
                             "Portugal",
                             new ScalingRequest(new StringId<ScalingRequest>("5"), "Desc", Status.Approved),
                             org.Id),
-                        new ShippingAgentRep(
+                        new Backend.Domain.ShippingAgentRep.AggRoot.ShippingAgentRep(
                             new CitizenId("900005555"),
                             new Name("Beta", "Rep"),
                             "Spain",

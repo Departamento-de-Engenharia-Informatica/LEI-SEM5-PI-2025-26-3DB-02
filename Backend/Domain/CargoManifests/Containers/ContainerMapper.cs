@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace APBA_PortManagementAPI.Domain.CargoManifests.Containers
+namespace APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers
 {
     /// <summary>
     /// Maps between Container domain objects and DTOs.

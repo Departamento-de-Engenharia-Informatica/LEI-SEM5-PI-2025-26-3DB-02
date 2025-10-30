@@ -1,22 +1,16 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.StorageAreas;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.StorageAreas;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.AspNetCore.Mvc.Testing;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageArea
 {
     /// <summary>
     /// Integration tests for the StorageArea API endpoints at the **Application level**.
@@ -61,7 +55,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
                 await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                     async (db, ct) =>
                     {
-                        db.StorageAreas.Add(StorageArea.Create(
+                        db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                             id: "SA-1",
                             type: StorageType.Yard,
                             maximumCapacity: TeuCapacity.Create(100),
@@ -83,7 +77,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-2",
                         type: StorageType.Warehouse,
                         maximumCapacity: TeuCapacity.Create(200),
@@ -132,7 +126,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-3",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(500),
@@ -161,7 +155,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-4",
                         type: StorageType.Warehouse,
                         maximumCapacity: TeuCapacity.Create(100),
@@ -196,7 +190,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-DEL",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(50),
@@ -219,9 +213,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-10"), new Name("Main", "Berth"), 
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-10"), new Name("Main", "Berth"), 
                         120, 14, 12, new Location("T1", "B3")));
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-11"), new Name("East", "Quay"),  
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-11"), new Name("East", "Quay"),  
                         150, 16, 14, new Location("T2", "B7")));
                     await db.SaveChangesAsync(ct);
                 });
@@ -252,7 +246,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-7",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(200),
@@ -287,7 +281,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-8",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(80),
@@ -326,9 +320,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-31"), new Name("Main", "Quay"), 100, 12, 10, new Location("T1", "B1")));
-                    db.Docks.Add(new Dock(new StringId<Dock>("D-32"), new Name("East", "Pier"), 110, 13, 11, new Location("T1", "B2")));
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-31"), new Name("Main", "Quay"), 100, 12, 10, new Location("T1", "B1")));
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(new StringId<Backend.Domain.Docks.Dock>("D-32"), new Name("East", "Pier"), 110, 13, 11, new Location("T1", "B2")));
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-9",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(300),
@@ -373,7 +367,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.StorageAreas
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.StorageAreas.Add(StorageArea.Create(
+                    db.StorageAreas.Add(Backend.Domain.StorageAreas.StorageArea.Create(
                         id: "SA-10",
                         type: StorageType.Yard,
                         maximumCapacity: TeuCapacity.Create(400),

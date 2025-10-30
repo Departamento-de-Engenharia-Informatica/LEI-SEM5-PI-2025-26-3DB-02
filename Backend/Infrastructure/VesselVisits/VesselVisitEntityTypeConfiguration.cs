@@ -1,12 +1,11 @@
-using APBA_PortManagementAPI.Domain.CargoManifests;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselVisits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using APBA_PortManagementAPI.Domain.VesselVisits;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Infrastructure.VesselVisits
+namespace APBA_PortManagementAPI.Backend.Infrastructure.VesselVisits
 {
     /// <summary>
     /// Entity Framework Core configuration for the <see cref="VesselVisit"/> aggregate.

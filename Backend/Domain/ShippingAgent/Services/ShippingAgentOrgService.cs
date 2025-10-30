@@ -1,15 +1,13 @@
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ShippingAgent.DTO;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Org;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Mappers;
-using APBA_PortManagementAPI.Domain.ShippingAgent.Nested;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.Vessels;
-using APBA_PortManagementAPI.Infrastructure;
-using EnvironmentName = Microsoft.AspNetCore.Hosting.EnvironmentName;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.DTO;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Mappers;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Repository;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.DTO;
+using APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Service;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 
-namespace APBA_PortManagementAPI.Domain.ShippingAgent.Services
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgent.Services
 {
     public class ShippingAgentOrgService
     {

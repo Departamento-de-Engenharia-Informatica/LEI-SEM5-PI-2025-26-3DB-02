@@ -1,6 +1,6 @@
-﻿using APBA_PortManagementAPI.Domain.Shared;
+﻿using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.AuditLogg
+namespace APBA_PortManagementAPI.Backend.Domain.AuditLogg
 {
     public sealed class AuditLog : IAggregateRoot<StringId<AuditLog>>
     {

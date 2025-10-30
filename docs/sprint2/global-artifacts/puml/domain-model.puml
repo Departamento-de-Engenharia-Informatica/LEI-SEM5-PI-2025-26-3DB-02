@@ -1,0 +1,343 @@
+@startuml
+skinparam shadowing true
+skinparam left to right
+
+Title Domain Model – APBA Smart Port Management System
+
+package "Vessel Aggregate" {
+
+    class Vessel <<entity>> {
+        -IMO: IMO
+        +name: Name
+    }
+
+    class IMO <<value object>> {
+        +IMO: String
+    }
+
+    enum PriorityType <<enum>> {
+        +High
+        +Normal
+        +Low
+    }
+}
+
+package "Vessel Type Aggregate" {
+
+    class VesselType <<entity>> {
+        -name: Name
+        +description: String
+    }
+
+    class VesselDimension <<value object>> {
+        +length: Float
+        +width: Float
+        +height: Float
+    }
+
+    class TEUcapacity <<value object>> {
+        +capacity: Float
+    }
+}
+
+package "Shipping Agent Aggregate" {
+
+  
+
+    class ShippingAgentOrg <<entity>> {
+        -id: TaxNumber
+        +legalName: Name
+        +alternativeName: Name
+    }
+  class TaxNumber <<value object>> {
+        +number : String
+    }   
+      class Address <<value object>> {
+            +street : String
+            +city : String
+            +postalCode : String
+            +country : String
+        } 
+}
+class Name <<value object>> {
+        +firstName : String
+        +lastName : String
+    }
+package "Shipping Agent Representative Root" {
+class ShippingAgentRepresentative <<entity>> {
+        -citizenId: CitizenIdName
+        +nationality: String
+        +active: Boolean (Active | Inactive)
+    }
+    class ScalingRequest <<entity>> {
+            -id: String
+            +description: String
+        }
+         class Email <<value object>> {
+                +email : String
+            }
+     class PhoneNumber <<value object>> {
+            +number : String
+        }
+         class CitizenId <<value object>> {
+                +number : String
+            }
+
+}
+    
+enum Status <<enum>> {
+    +IN_PROGRESS
+    +SUBMITTED
+    +APPROVED
+    +REJECTED
+    +CANCELLED
+}
+
+package "Vessel Visit Aggregate" {
+    class VesselVisit <<entity>> {
+        -id: String
+        +ETA: DateTime
+        +ETD: DateTime
+        +specialRequirements: String
+        +justification: String
+    }
+
+    note right of VesselVisit
+        has an associated dock if
+        Status is APPROVED and has
+        a justification if Status
+        is REJECTED
+    end note
+
+    class CrewInformation <<value object>> {
+        +captainName: Name
+        +crewMembersNumber: Float
+        +securityOfficers: List<Name>
+    }
+
+    class CrewMember <<entity>> {
+        -citizenId: CitizenId
+        +name: Name
+        +nationality: String
+    }
+
+    note right of CrewInformation
+        registered security
+        officers only if
+        the type of cargo is
+        dangerous
+    end note
+}
+
+package "Cargo Manifest Aggregate" {
+    class CargoManifest <<entity>> {
+        -id: String
+        +description: String
+    }
+
+    enum CargoType <<enum>> {
+        +GENERAL
+        +REEFER
+        +HAZMAT
+        +OVERSIZE
+        +DANGEROUS
+    }
+    
+    package "Container Aggregate" {
+        class Container <<entity>> {
+            -id: ContainerID
+            +description: String
+        }
+    
+        class ContainerID <<value object>> {
+            +number: String
+        }
+    
+        class ContainerSpaceStruct <<value object>> {
+            +rows: Float
+            +bays: Float
+            +tiers: Float
+        }
+    }
+}
+
+package "StorageArea Aggregate" {
+    class StorageArea <<entity>> {
+        -id: String
+        +maximumCapacity: TEUcapacity
+        +currentOccupancy: TEUcapacity
+        +complementaryInformation: String
+        +location: Location
+    }
+
+    enum StorageType <<enum>> {
+        +YARD
+        +WAREHOUSE
+    }
+}
+
+package "Dock Aggregate" {
+    class Dock <<entity>> {
+        -code: String
+        +name: Name
+        +lengthM: Float
+        +depthM: Float
+        +maxDraftM: Float
+    }
+
+    class Location <<value object>> {
+        +terminalName: String
+        +berthCode: String
+    }
+}
+
+package "Resource Aggregate" {
+    class Resource <<entity>> {
+        -id: String
+        +name: Name
+        +active: Boolean (Active | Inactive)
+    }
+
+    class SetupTime <<value object>> {
+        +setupTime: Float
+        +description: String
+    }
+
+    class OperationalCapacity <<value object>> {
+        +containersPerHour: Float 'NULLABLE'
+        +containersPerTrip: Float 'NULLABLE'
+        +avgSpeedKmPerHour: Float 'NULLABLE'
+    }
+
+    enum ResourceType <<enum>> {
+        +STS_CRANE
+        +YARD_CRANE
+        +TRUCK
+        +TERMINAL_TRACTOR
+        +OTHER
+    }
+}
+
+package "Operational Staff Aggregate" {
+    class OperationalStaff <<entity>> {
+        -id: MecanographicNumber
+        +name: Name
+        +phoneNumber: PhoneNumber
+        +email: Email
+        +active: Boolean (Active | Inactive)
+    }
+
+    class MecanographicNumber <<value object>> {
+        +Number : String
+    }
+}
+
+package "Availability Relationships" {
+    enum AvailabilityType <<enum>> {
+        +ACTIVE
+        +UNAVAILABLE
+        +OUT_OF_SERVICE
+    }
+    
+    class UnavailabilityWindow <<value object>> {
+        +start: DateTime
+        +end: DateTime
+        +reason: String
+    }
+    
+    note right of UnavailabilityWindow
+            registered unavailability window
+            only if 
+            the AvailabilityType is
+            out of service (optional for inactive) 
+    end note
+    
+    enum UnavailabilityKind <<enum>> {
+        +MAINTENANCE
+        +CONTRACT_LIMIT
+        +LEAVE
+        +TRAINING
+        +OTHER
+    }
+}
+
+class Shift <<value object>> {
+    +shiftStart: DateTime
+    +shiftEnd: DateTime
+    +until: DateTime 'NULLABLE'
+}
+
+enum Recurrence <<enum>> {
+    +NONE
+    +WEEKLY
+}
+package "Qualification Aggregate" {
+    class Qualification <<entity>> {
+        -id: String
+        +description: String
+    }
+}
+
+
+Resource --> "1" ResourceType : has
+ResourceType --> "1" OperationalCapacity : has
+Resource --> "1..*" Qualification : requires
+Resource --> "1" AvailabilityType : has
+Resource --> "0..*" Shift : has
+Resource --> "0..*" SetupTime : has
+Resource --> "0..1" OperationalStaff : is managed by
+
+OperationalStaff --> "0..*" UnavailabilityWindow : can have
+Resource --> "0..*" UnavailabilityWindow : can have
+Dock --> "0..*" UnavailabilityWindow : can have
+
+OperationalStaff --> "1..*" Qualification : has
+OperationalStaff --> "0.." Shift : has
+OperationalStaff --> "1" AvailabilityType : has
+OperationalStaff --> "1" MecanographicNumber : has
+
+Shift --> "0..*" Recurrence : has
+UnavailabilityWindow --> "1" UnavailabilityKind : has
+
+StorageArea --> "1" StorageType : has
+
+ShippingAgentOrg --> "1" Vessel : has
+ShippingAgentOrg --> "1..*" ShippingAgentRepresentative : has
+ShippingAgentRepresentative --> "0..*" ScalingRequest : makes
+ShippingAgentRepresentative --> "0..*" VesselVisit : makes
+ShippingAgentRepresentative --> "1" PhoneNumber : have
+ShippingAgentRepresentative --> "1" Email : have
+ShippingAgentRepresentative --> "1" Name : have
+ShippingAgentOrg --> "1" Name : have
+ShippingAgentOrg --> "1" TaxNumber : have
+
+VesselVisit --> "1" Status : has
+VesselVisit --> "1..*" CargoManifest : have
+VesselVisit --> "0/1" CrewInformation : have
+VesselVisit --> "1" Dock : is assigned
+VesselVisit --> "1" Vessel : to an authorized
+
+Dock "1" <--> "1..*" Resource : uses
+Dock "1..*" <-- StorageArea : serves
+Dock --> "1" AvailabilityType : has
+Dock --> "1" Location : has
+Dock --> "1..*" VesselType : is associated
+
+CargoManifest --> "1" StorageArea : can have (in a shipping manifest)
+CargoManifest --> "1" CargoType : has
+CargoManifest --> "1..*" Container : has a number
+
+Vessel --> "1" VesselType : has
+Container --> "1" ContainerSpaceStruct : has
+Container --> "1" ContainerID : has
+Vessel --> "1" IMO : has
+Vessel --> "1" VesselDimension : has
+VesselType --> "1" VesselDimension : has a max
+VesselType --> "1" TEUcapacity : has
+
+ScalingRequest --> "1" Status : has
+ShippingAgentOrg --> "1" Address : has
+Vessel --> "1" PriorityType : has
+CrewInformation --> "1..*" CrewMember : have
+ShippingAgentRepresentative --> "1" CitizenId : has
+@enduml

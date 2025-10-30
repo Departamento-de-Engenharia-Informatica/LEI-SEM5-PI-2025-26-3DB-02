@@ -1,12 +1,10 @@
-using System;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.OperationalStaffs;
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI;
+using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Tests.IntegrationTests;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
@@ -20,7 +18,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications
     ///   → IQualificationRepository / IOperationalStaffRepository / IUnitOfWork (Infrastructure abstractions)
     ///     → APBA_PortManagementDbContext (EF Core)
     ///       → Domain Aggregate (<see cref="Qualification"/>) and relation to <see cref="OperationalStaff"/>
-    ///         → SQLite in-memory DB (configured by <see cref="IntegrationTestsWebApplicationFactory{TEntryPoint}"/>)
+    ///         → SQLite in-memory DB (configured by <see cref="IntegrationTestsWebApplicationFactory{TProgram}"/>)
     ///
     /// Data setup uses <see cref="Utilities.ReinitializeDbForTestsAsync"/>:
     ///   - Runs BootstrapOrchestrator for the selected profile ("dev" recommended here)

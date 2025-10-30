@@ -1,15 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.Resources.Dtos;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Infrastructure;
-using Microsoft.EntityFrameworkCore;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.Resources.Dtos;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 
-namespace APBA_PortManagementAPI.Domain.Resources
+namespace APBA_PortManagementAPI.Backend.Domain.Resources
 {
     /// <summary>
     /// Application service for CRUD operations on <see cref="Resource"/> aggregates.

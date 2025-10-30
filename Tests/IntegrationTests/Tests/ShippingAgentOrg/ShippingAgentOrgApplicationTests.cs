@@ -1,15 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.ShippingAgent.AggRoot;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.AspNetCore.Mvc.Testing;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrgs
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrg
 {
     /// <summary>
     /// Application-level integration tests for ShippingAgentOrgController.
@@ -37,11 +34,11 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrgs
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None, async (db, ct) =>
             {
-                db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                     new TaxNumber("555555551"),
                     new Name("Evergreen", "Marine"),
                     new Address("Demo Street 1", "Genoa", "16121", "Italy")));
-                db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                     new TaxNumber("555555552"),
                     new Name("MSC", "Shipping"),
                     new Address("Rua da Doca", "Madrid", "28001", "Spain")));
@@ -68,7 +65,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrgs
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None, async (db, ct) =>
             {
-                db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                     new TaxNumber("999999001"),
                     new Name("Oceanic", "Lines"),
                     new Address("Rua Azul", "Lisboa", "1000-001", "Portugal")));
@@ -129,7 +126,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrgs
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None, async (db, ct) =>
             {
-                db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                     new TaxNumber("123123123"),
                     new Name("Old", "Agency"),
                     new Address("Rua Velha", "Porto", "4000-100", "Portugal")));
@@ -173,7 +170,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrgs
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None, async (db, ct) =>
             {
-                db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                     new TaxNumber("111111111"),
                     new Name("Old", "Org"),
                     new Address("Rua Antiga", "Lisboa", "1000-111", "Portugal")));
@@ -221,7 +218,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrgs
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None, async (db, ct) =>
             {
-                db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                     new TaxNumber("222222222"),
                     new Name("Delete", "Me"),
                     new Address("Rua Excluir", "Faro", "8000-100", "Portugal")));
@@ -243,11 +240,11 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrgs
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None, async (db, ct) =>
             {
-                db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                     new TaxNumber("333333333"),
                     new Name("Oceanic", "Logistics"),
                     new Address("Rua Nova", "Porto", "4000-100", "Portugal")));
-                db.ShippingAgentOrgs.Add(new ShippingAgentOrg(
+                db.ShippingAgentOrgs.Add(new Backend.Domain.ShippingAgent.AggRoot.ShippingAgentOrg(
                     new TaxNumber("444444444"),
                     new Name("Atlantic", "Lines"),
                     new Address("Rua do Mar", "Lisboa", "1000-300", "Portugal")));

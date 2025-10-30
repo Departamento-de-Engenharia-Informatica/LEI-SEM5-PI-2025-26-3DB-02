@@ -1,9 +1,9 @@
-using APBA_PortManagementAPI.Domain.OperationalStaffs;
-using APBA_PortManagementAPI.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace APBA_PortManagementAPI.Infrastructure.OperationalStaffs
+namespace APBA_PortManagementAPI.Backend.Infrastructure.OperationalStaffs
 {
     /// <summary>
     /// EF Core mapping for the <see cref="OperationalStaff"/> aggregate.

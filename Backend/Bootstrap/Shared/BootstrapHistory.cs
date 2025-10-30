@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Bootstrap.Shared
+namespace APBA_PortManagementAPI.Backend.Bootstrap.Shared
 {
     /// <summary>
     /// Persistence record indicating that a bootstrapper has run.

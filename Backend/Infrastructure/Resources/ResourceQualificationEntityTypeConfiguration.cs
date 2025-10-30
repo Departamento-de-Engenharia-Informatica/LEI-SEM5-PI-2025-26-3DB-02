@@ -1,10 +1,10 @@
-using APBA_PortManagementAPI.Domain.Qualifications;
-using APBA_PortManagementAPI.Domain.Resources;
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Backend.Domain.Resources;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace APBA_PortManagementAPI.Infrastructure.Resources
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Resources
 {
     /// <summary>
     /// EF Core configuration for the explicit join entity between

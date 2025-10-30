@@ -1,8 +1,8 @@
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 using Microsoft.EntityFrameworkCore;
-using APBA_PortManagementAPI.Domain.Shared;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
-namespace APBA_PortManagementAPI.Infrastructure.Shared
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Shared
 {
     /// <summary>
     /// Generic base repository implementing standard CRUD operations for aggregate roots.

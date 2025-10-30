@@ -1,11 +1,11 @@
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.Qualifications;
+using APBA_PortManagementAPI;
+using APBA_PortManagementAPI.Backend.Domain.Qualifications;
+using APBA_PortManagementAPI.Tests.IntegrationTests;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.AspNetCore.Mvc.Testing;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.Qualifications

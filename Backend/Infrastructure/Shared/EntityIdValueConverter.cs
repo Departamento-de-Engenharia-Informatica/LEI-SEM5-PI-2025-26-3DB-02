@@ -1,7 +1,7 @@
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using APBA_PortManagementAPI.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Infrastructure.Shared
+namespace APBA_PortManagementAPI.Backend.Infrastructure.Shared
 {
     /// <summary>
     /// Generic value converter for mapping strongly-typed <see cref="EntityId"/> objects

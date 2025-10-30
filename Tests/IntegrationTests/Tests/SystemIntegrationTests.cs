@@ -1,22 +1,17 @@
-using System;
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using APBA_PortManagementAPI.Domain.CargoManifests;
-using APBA_PortManagementAPI.Domain.CargoManifests.Containers;
-using APBA_PortManagementAPI.Domain.Docks;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
-using APBA_PortManagementAPI.Domain.VesselVisits.Dtos;
-using APBA_PortManagementAPI.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
+using APBA_PortManagementAPI.Backend.Domain.CargoManifests.Containers;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
+using APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos;
+using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
 using Microsoft.AspNetCore.Mvc.Testing;
-using WebApi.IntegrationTests.Helpers;
 using Xunit;
 
-namespace APBA_PortManagementAPI.Tests.IntegrationTests
+namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests
 {
     /// <summary>
     /// Comprehensive end-to-end system integration tests covering all Vessel Visit workflows,
@@ -357,8 +352,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
-                    db.Docks.Add(new Dock(
-                        new StringId<Dock>(dockId),
+                    db.Docks.Add(new Backend.Domain.Docks.Dock(
+                        new StringId<Backend.Domain.Docks.Dock>(dockId),
                         new Name("System", "Dock"), 
                         220, 16, 14,
                         new Location("T-SYS", "B-SYS")));

@@ -1,7 +1,7 @@
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
+using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 
-namespace APBA_PortManagementAPI.Domain.OperationalStaffs
+namespace APBA_PortManagementAPI.Backend.Domain.OperationalStaffs
 {
     /// <summary>
     /// Data Transfer Object for creating a new OperationalStaff member.

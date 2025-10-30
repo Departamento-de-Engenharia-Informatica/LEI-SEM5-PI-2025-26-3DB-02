@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Domain.StorageAreas
+namespace APBA_PortManagementAPI.Backend.Domain.StorageAreas
 {
     /// <summary>
     /// Repository interface for managing <see cref="StorageArea"/> entities.

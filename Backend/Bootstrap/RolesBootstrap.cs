@@ -1,10 +1,10 @@
-using APBA_PortManagementAPI.Bootstrap.Shared;
-using APBA_PortManagementAPI.Domain.Authentication;
-using APBA_PortManagementAPI.Domain.ValueObjects;
-using APBA_PortManagementAPI.Infrastructure;
+using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Authentication;
+using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Email = APBA_PortManagementAPI.Backend.Domain.ValueObjects.Email;
 
-namespace APBA_PortManagementAPI.Bootstrap
+namespace APBA_PortManagementAPI.Backend.Bootstrap
 {
     /// <summary>
     /// Initializes baseline user-role associations for development or test environments.

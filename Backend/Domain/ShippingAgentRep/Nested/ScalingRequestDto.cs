@@ -1,8 +1,7 @@
 using System.Text.Json.Serialization;
-using APBA_PortManagementAPI.Domain.Enums;
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
 
-namespace APBA_PortManagementAPI.Domain.ShippingAgent.DTO
+namespace APBA_PortManagementAPI.Backend.Domain.ShippingAgentRep.Nested
 {
     public class ScalingRequestDto
     {

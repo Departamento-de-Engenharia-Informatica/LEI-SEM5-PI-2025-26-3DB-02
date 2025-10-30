@@ -1,6 +1,6 @@
-using APBA_PortManagementAPI.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
 
-namespace APBA_PortManagementAPI.Infrastructure
+namespace APBA_PortManagementAPI.Backend.Infrastructure
 {
     /// <summary>
     /// Concrete implementation of the Unit of Work pattern.

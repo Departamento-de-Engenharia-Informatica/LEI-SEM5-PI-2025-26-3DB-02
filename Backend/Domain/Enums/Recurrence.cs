@@ -1,4 +1,4 @@
-namespace APBA_PortManagementAPI.Domain.Enums
+namespace APBA_PortManagementAPI.Backend.Domain.Enums
 {
     /// <summary>
     /// Defines how a shift or schedule recurs over time.
