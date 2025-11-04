@@ -28,7 +28,9 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits
                 v.VesselId.AsString(),
                 v.Justification,
                 v.CrewInformation?.ToDto(),
-                v.CargoManifests.Select(m => m.ToDto()).ToList()
+                v.CargoManifests.Select(m => m.ToDto()).ToList(),
+                v.UnloadingTime.HasValue ? (int?)v.UnloadingTime.Value.TotalMinutes : null,
+                v.LoadingTime.HasValue   ? (int?)v.LoadingTime.Value.TotalMinutes   : null
             );
 
         /// <summary>
@@ -56,7 +58,7 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits
                         mDto.Description,
                         mDto.CargoType
                     );
-                    
+
                     var containers = (mDto.Containers)
                         .Select(cDto =>
                         {
@@ -73,7 +75,7 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits
                             );
                         })
                         .ToList();
-                    
+
                     manifest.ReplaceContainers(containers);
 
                     return manifest;
@@ -83,8 +85,8 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits
             var assignedDock = new StringId<Dock>(dto.AssignedDockId);
 
             var assignedRepresentative = new CitizenId(dto.RepresentativeId);
-            
-            return new VesselVisit(
+
+            var visit = new VesselVisit(
                 new StringId<VesselVisit>(dto.Id),
                 dto.EtaUtc,
                 dto.EtdUtc,
@@ -94,6 +96,17 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits
                 crewInfo,
                 manifests
             );
+
+            // NEW: planned durations
+            if (dto.UnloadingMinutes is not null || dto.LoadingMinutes is not null)
+            {
+                visit.SetPlannedHandlingTimes(
+                    unloading: dto.UnloadingMinutes.HasValue ? TimeSpan.FromMinutes(dto.UnloadingMinutes.Value) : null,
+                    loading: dto.LoadingMinutes.HasValue ? TimeSpan.FromMinutes(dto.LoadingMinutes.Value) : null
+                );
+            }
+
+            return visit;
         }
 
         // Nested helpers

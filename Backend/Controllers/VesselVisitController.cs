@@ -41,10 +41,10 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetAll()
         {
             var visits = await _service.GetAllAsync();
-            
+
             if (visits.Count == 0)
                 return NotFound("No Vessel Visits have been registered.");
-            
+
             return Ok(visits);
         }
 
@@ -164,7 +164,8 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         /// <param name="justification">Text explaining the rejection reason.</param>
         [HttpPut("{id}/reject")]
         [Authorize(Roles = nameof(Role.PortAuthorityOfficer))]
-        public async Task<ActionResult<VesselVisitDto>> Reject(string id, [FromBody] string justification, string OfficerId)
+        public async Task<ActionResult<VesselVisitDto>> Reject(string id, [FromBody] string justification,
+            string OfficerId)
         {
             try
             {
@@ -203,7 +204,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
                 return BadRequest(new { ex.Message });
             }
         }
-        
+
         /// <summary>
         /// PUT: api/VesselVisit/{id}
         /// Partially updates a Vessel Visit while it is IN_PROGRESS (Id/Status are never changed).
@@ -216,7 +217,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         {
             if (dto is null)
                 return BadRequest("Body is required.");
-            
+
             var noFields =
                 dto.EtaUtc is null &&
                 dto.EtdUtc is null &&
@@ -240,7 +241,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
                 return Conflict(ex.Message);
             }
         }
-        
+
 
         /// <summary>
         /// GET: api/VesselVisit/search  
@@ -272,5 +273,44 @@ namespace APBA_PortManagementAPI.Backend.Controllers
             return Ok(result);
         }
         
+        /// <summary>
+        /// Retrieves a simplified list of all Vessel Visits, exposing only the fields
+        /// required by the external Scheduling and Planning system (Prolog).
+        /// </summary>
+        /// <remarks>
+        /// This endpoint is intended for external integration with scheduling algorithms,
+        /// such as Prolog-based optimization. It reduces payload size and complexity by
+        /// returning only the essential data fields.
+        /// </remarks>
+        /// <returns>
+        /// A list of <see cref="VesselVisitForSchedulingAndPlanningDto"/> objects.  
+        /// Returns <c>404 Not Found</c> if no vessel visits exist.
+        /// </returns>
+        [HttpGet("ForSchedulingAndPlanning")]
+        [AllowAnonymous]
+        public async Task<ActionResult<IEnumerable<VesselVisitForSchedulingAndPlanningDto>>> GetForSchedulingAndPlanning()
+        {
+            // Fetch all visits in the full data model format
+            var visits = await _service.GetAllAsync();
+
+            // Project only the fields required by external scheduling/planning logic
+            var result = visits.Select(v =>
+                new VesselVisitForSchedulingAndPlanningDto(
+                    Id: v.Id,
+                    VesselId: v.VesselId,
+                    Eta: v.Eta,
+                    Etd: v.Etd,
+                    UnloadingMinutes: v.UnloadingMinutes,
+                    LoadingMinutes: v.LoadingMinutes,
+                    AssignedDockId: v.AssignedDockId?.EntityID
+                )
+            ).ToList();
+
+            // Return 404 if no data exists
+            if (result.Count == 0)
+                return NotFound("No Vessel Visits have been registered.");
+
+            return Ok(result);
+        }
     }
 }

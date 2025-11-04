@@ -18,16 +18,22 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
 
         /// <summary>Estimated Time of Departure (UTC).</summary>
         public DateTime Etd { get; set; }
+        
+        /// <summary> Optional planned unloading duration in minutes (must be &gt;= 0 if provided).</summary>
+        public int? UnloadingMinutes { get; set; }
+
+        /// <summary> Optional planned loading duration in minutes (must be &gt;= 0 if provided).</summary>
+        public int? LoadingMinutes { get; set; }
 
         /// <summary>Current status (InProgress, Submitted, Approved, Rejected, Cancelled).</summary>
         public Status Status { get; set; }
 
         /// <summary>Assigned dock ID (when Approved); null otherwise.</summary>
         public StringId<Dock> AssignedDockId { get; set; }
-        
-        /// <summary>The Id of the Shipping Agent Representative which submits this Vessel Visit</summary>
-        public string  RepresentativeId { get; set; }
-        
+
+        /// <summary>The ID of the Shipping Agent Representative which submits this Vessel Visit</summary>
+        public string RepresentativeId { get; set; }
+
         /// <summary>Vessel assigned</summary>
         public string VesselId { get; set; }
 
@@ -43,16 +49,6 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
         /// <summary>
         /// Initializes a new instance of the <see cref="VesselVisitDto"/> class.
         /// </summary>
-        /// <param name="id"></param>
-        /// <param name="etaUtc"></param>
-        /// <param name="etdUtc"></param>
-        /// <param name="status"></param>
-        /// <param name="assignedDockId"></param>
-        /// <param name="representativeId"></param>
-        /// <param name="vesselId"></param>
-        /// <param name="justification"></param>
-        /// <param name="crewInfo"></param>
-        /// <param name="manifests"></param>
         public VesselVisitDto(
             string id,
             DateTime etaUtc,
@@ -63,7 +59,9 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
             string vesselId,
             string? justification = null,
             CrewInformationDto? crewInfo = null,
-            List<CargoManifestDto>? manifests = null)
+            List<CargoManifestDto>? manifests = null,
+            int? unloadingMinutes = null,
+            int? loadingMinutes = null)
         {
             Id = id;
             Eta = etaUtc;
@@ -75,6 +73,8 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
             Justification = justification;
             CrewInfo = crewInfo;
             Manifests = manifests ?? new();
+            UnloadingMinutes = unloadingMinutes;
+            LoadingMinutes = loadingMinutes;
         }
     }
 }
