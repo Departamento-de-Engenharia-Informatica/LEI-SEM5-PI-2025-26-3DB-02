@@ -15,30 +15,28 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
 
         /// <summary>ETD (UTC).</summary>
         public DateTime EtdUtc { get; set; }
+        
+        /// <summary> Optional planned unloading duration in minutes (must be &gt;= 0 if provided).</summary>
+        public int? UnloadingMinutes { get; set; }
+
+        /// <summary> Optional planned loading duration in minutes (must be &gt;= 0 if provided).</summary>
+        public int? LoadingMinutes { get; set; }
 
         /// <summary>Assigned dock ID (when Approved); null otherwise.</summary>
         public string AssignedDockId { get; set; }
-        
+
         /// <summary>The Id of the Shipping Agent Representative which submits this Vessel Visit.</summary>
-        public string RepresentativeId { get; set; } 
+        public string RepresentativeId { get; set; }
 
         /// <summary>Optional initial crew summary.</summary>
         public CrewInformationDto? CrewInfo { get; set; }
-        
+
         /// <summary>Optional initial manifests (by ID and flags).</summary>
         public List<CargoManifestDto>? Manifests { get; set; }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CreatingVesselVisitDto"/> class.
         /// </summary>
-        /// <param name="id"></param>
-        /// <param name="etaUtc"></param>
-        /// <param name="etdUtc"></param>
-        /// <param name="assignedDockId"></param>
-        /// <param name="representativeId"></param>
-        /// <param name="crewInfo"></param>
-        /// <param name="manifests"></param>
-        /// <exception cref="ArgumentNullException"></exception>
         public CreatingVesselVisitDto(
             string id,
             DateTime etaUtc,
@@ -46,9 +44,14 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
             string assignedDockId,
             string representativeId,
             CrewInformationDto? crewInfo = null,
-            List<CargoManifestDto>? manifests = null)
+            List<CargoManifestDto>? manifests = null,
+            int? unloadingMinutes = null,
+            int? loadingMinutes = null)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
+            if (unloadingMinutes is < 0) throw new ArgumentOutOfRangeException(nameof(unloadingMinutes));
+            if (loadingMinutes is < 0) throw new ArgumentOutOfRangeException(nameof(loadingMinutes));
+
             Id = id;
             EtaUtc = etaUtc;
             EtdUtc = etdUtc;
@@ -56,6 +59,8 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits.Dtos
             RepresentativeId = representativeId;
             CrewInfo = crewInfo;
             Manifests = manifests;
+            UnloadingMinutes = unloadingMinutes;
+            LoadingMinutes = loadingMinutes;
         }
     }
 }
