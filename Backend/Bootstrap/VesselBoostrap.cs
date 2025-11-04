@@ -122,67 +122,6 @@ public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBoot
                 Priority = VesselPriority.Low,
                 Operator = new Name("Bob", "Johnson"),
                 Owner = feederOrg
-            },
-
-            new
-            {
-                Imo = new Imo(1122336),
-                Name = new Name("Ever", "Pride"),
-                Description = "ULCV sister ship for high-priority routes.",
-                Type = containerVt,
-                Priority = VesselPriority.High,
-                Operator = new Name("Marco", "Rossi"),
-                Owner = evergreenOrg
-            },
-            new
-            {
-                Imo = new Imo(2233443),
-                Name = new Name("MSC", "Aurora"),
-                Description = "Panamax-class, Atlantic service.",
-                Type = panamaxVt,
-                Priority = VesselPriority.Normal,
-                Operator = new Name("Laura", "Gonzalez"),
-                Owner = mscOrg
-            },
-            new
-            {
-                Imo = new Imo(3344550),
-                Name = new Name("Feeder", "Beta"),
-                Description = "Regional feeder for short-sea ops.",
-                Type = feederVt,
-                Priority = VesselPriority.Low,
-                Operator = new Name("Kenji", "Sato"),
-                Owner = feederOrg
-            },
-            new
-            {
-                Imo = new Imo(4455667),
-                Name = new Name("Feeder", "Gamma"),
-                Description = "Regional feeder, night shifts.",
-                Type = feederVt,
-                Priority = VesselPriority.Low,
-                Operator = new Name("Sofia", "Silva"),
-                Owner = feederOrg
-            },
-            new
-            {
-                Imo = new Imo(5566774),
-                Name = new Name("Ever", "Summit"),
-                Description = "ULCV for Europe–US East Coast.",
-                Type = containerVt,
-                Priority = VesselPriority.High,
-                Operator = new Name("Peter", "Kowalski"),
-                Owner = evergreenOrg
-            },
-            new
-            {
-                Imo = new Imo(6677881),
-                Name = new Name("MSC", "Nova"),
-                Description = "Panamax-class with reefer focus.",
-                Type = panamaxVt,
-                Priority = VesselPriority.Normal,
-                Operator = new Name("Amira", "Hassan"),
-                Owner = mscOrg
             }
         };
 
@@ -203,7 +142,7 @@ public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBoot
             if (s.Type is null)
                 db.VesselTypes.Add(vt);
 
-
+            
             // Create vessel
             var vessel = new Vessel(s.Imo, s.Name, s.Description, vt, s.Priority, s.Operator, s.Owner);
             db.Vessels.Add(vessel);
