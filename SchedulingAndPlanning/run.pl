@@ -3,9 +3,13 @@
 
 :- use_module(library(http/json)).
 :- use_module(config).
-:- use_module(vesselvisitcontroller).
-:- use_module(vesselcontroller).
 :- use_module(algorithms).
+:- use_module('controllers/vesselcontroller.pl').
+:- use_module('controllers/vesselvisitcontroller.pl').
+:- use_module('controllers/storageareacontroller.pl').
+:- use_module('controllers/dockcontroller.pl').
+:- use_module('controllers/operationalstaffcontroller.pl').
+:- use_module('controllers/resourcecontroller.pl').
 
 /*
  * Print all vessels with minimal data: IMO and Name.
@@ -13,18 +17,18 @@
 show_vessels :-
     config:base_url(Base),
     config:default_auth(Auth),
-    vessel_controller:get_all_vessels(Base, Auth, Raw),
-    vessel_controller:project_vessels_min(Raw, Min),
+    vesselcontroller:get_all_vessels(Base, Auth, Raw),
+    vesselcontroller:project_vessels_min(Raw, Min),
     print_pretty_json(Min).
 
 /*
- * Print raw vessel visits from the backend (no transformation).
+ * Print vessel visits from the backend with the desire information.
  */
 show_vessel_visits :-
     config:base_url(Base),
     config:default_auth(Auth),
-    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, Visits),
-    print_pretty_json(Visits).
+    vesselvisitcontroller:get_all_vessel_visits_raw(Base, Auth, VisitsJson),
+    json_write(current_output, VisitsJson, [width(100)]), nl.
 
 /*
  * Print normalized vessel visits with vessel names applied.
@@ -33,11 +37,47 @@ show_vessel_visits_norm :-
     config:base_url(Base),
     config:default_auth(Auth),
     vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
-    vessel_controller:get_all_vessels(Base, Auth, RawVessels),
-    vessel_controller:project_vessels_index(RawVessels, NameIdx),
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
     vesselvisitcontroller:normalize_visits_for_algo(RawVisits, NameIdx, Norm),
     print_pretty_json(Norm).
 
+/*
+ * Print storage areas from the backend (no transformation).
+ */
+show_storage_areas :-
+    config:base_url(Base),
+    config:default_auth(Auth),
+    storageareacontroller:get_all_storage_areas(Base, Auth, Areas),
+    json_write(current_output, Areas, [width(100)]), nl.
+
+/*
+ * Print docks from the backend (no transformation).
+ */
+show_docks :-
+    config:base_url(Base),
+    config:default_auth(Auth),
+    dockcontroller:get_all_docks(Base, Auth, Docks),
+    json_write(current_output, Docks, [width(100)]), nl.
+
+/*
+ * Print resources from the backend (no transformation).
+ */
+show_resources :-
+    config:base_url(Base),
+    config:default_auth(Auth),
+    resourcecontroller:get_all_resources(Base, Auth, Resources),
+    json_write(current_output, Resources, [width(100)]), nl.
+
+/*
+ * Print operational staffs from the backend (no transformation).
+ */
+show_staffs :-
+    config:base_url(Base),
+    config:default_auth(Auth),
+    operationalstaffcontroller:get_all_staffs(Base, Auth, Staff),
+    json_write(current_output, Staff, [width(100)]), nl.
+    
 /* ------------------------------------------------------------------
    JSON Printing Helpers
    ------------------------------------------------------------------ */
@@ -98,8 +138,8 @@ schedule_algorithm :-
         writeln('{"No Visits Fetched"}'), !
     ; true ),
 
-    vessel_controller:get_all_vessels(Base, Auth, RawVessels),
-    vessel_controller:project_vessels_index(RawVessels, NameIdx),
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
     vesselvisitcontroller:normalize_visits_for_algo(RawVisits, NameIdx, Norm),
 
     ( Norm == [] ->

@@ -1,5 +1,5 @@
 # ---------------------------------------------------
-# Script: run-app.ps1
+# Script: run-backend-app.ps1
 # Description: Cleans build folders, builds, tests, and runs the project in development mode.
 # ---------------------------------------------------
 

@@ -1,4 +1,4 @@
-:- module(vessel_controller, [
+:- module(vesselcontroller, [
     get_all_vessels/3,
     project_vessels_min/2,
     project_vessels_index/2  
