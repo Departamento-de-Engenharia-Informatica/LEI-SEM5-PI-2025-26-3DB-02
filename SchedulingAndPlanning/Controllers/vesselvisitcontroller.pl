@@ -11,7 +11,7 @@
 
 /*
  * HTTP GET to /api/VesselVisit/ForSchedulingAndPlanning.
- * Returns the raw list (or [] if not a list).
+ * Returns the list (or [] if not a list).
  */
 get_all_vessel_visits(BaseApi, AuthToken, Visits) :-
     endpoint_url(BaseApi, "/api/VesselVisit/ForSchedulingAndPlanning", Url),
@@ -22,6 +22,20 @@ get_all_vessel_visits(BaseApi, AuthToken, Visits) :-
         close(In)
     ),
     ( is_list(Raw) -> Visits = Raw ; Visits = [] ).
+
+/*
+ * HTTP GET to /api/VesselVisit/ForSchedulingAndPlanning.
+ * Returns the raw list (or [] if not a list).
+ */
+get_all_vessel_visits_raw(BaseApi, AuthToken, JsonTerms) :-
+    endpoint_url(BaseApi, "/api/VesselVisit/ForSchedulingAndPlanning", Url),
+    base_headers(AuthToken, Headers),
+    setup_call_cleanup(
+        http_open(Url, In, Headers),
+        json_read(In, JsonTerms, [json_object(term)]),
+        close(In)
+    ),
+    ( is_list(JsonTerms) -> true ; JsonTerms = [] ).
 
 /*
  * Normalizes raw visits into dicts the algorithm expects:

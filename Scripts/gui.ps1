@@ -118,7 +118,7 @@ $button2.Add_Click({
     if ([Windows.Forms.MessageBox]::Show(
             "This will Run the APBA Smart Port Management System. Continue?",
             "Confirm", 'YesNo','Warning') -ne 'Yes') { return }
-    Start-LocalBat "run-app.bat"
+    Start-LocalBat "run-backend-app.bat"
 })
 
 # Add controls to the form
