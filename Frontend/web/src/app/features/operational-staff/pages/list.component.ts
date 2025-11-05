@@ -58,9 +58,19 @@ export class ListComponent {
     });
   }
 
+
+
   runSearch() {
     const rawName = (this.nameInput() ?? '').trim();
     const rawQual = (this.qualIdInput() ?? '').trim();
+    const needActive = !!this.activeOnly();
+
+    // Segurança extra: nunca pesquisar com 1 char de nome
+    if (rawName.length === 1) {
+      this.searchRes.set([]);
+      this.errorSearch.set('Type at least 2 characters for Name, or clear the Name field.');
+      return;
+    }
 
     const norm = (s: string | null | undefined) =>
       (s ?? '')
@@ -68,16 +78,8 @@ export class ListComponent {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '');
 
-    const needActive = !!this.activeOnly();
-    const hasName   = rawName.length > 0;
-    const hasQual   = rawQual.length > 0;
-
-    // 🚫 Se só há nome e tem <2 chars, não pesquisar (nem no servidor)
-    if (this.isNameTooShort()) {
-      this.searchRes.set([]);
-      this.errorSearch.set('Type at least 2 characters for Name.');
-      return;
-    }
+    const hasName = rawName.length >= 2;     // só consideramos nome com >=2
+    const hasQual = rawQual.length > 0;
 
     const opts = {
       name: hasName ? rawName : undefined,
@@ -93,18 +95,14 @@ export class ListComponent {
       next: res => {
         const nameQ = norm(rawName);
         const qualQ = norm(rawQual);
-        const applyName = hasName && nameQ.length >= 2;   // startsWith
 
         const filtered = res.filter(s => {
           const first = norm(s.firstName);
           const last  = norm(s.lastName);
 
-          const byName =
-            !hasName ? true :
-              (applyName && (first.startsWith(nameQ) || last.startsWith(nameQ)));
-
+          // startsWith só quando nome tem >=2
+          const byName = !hasName || first.startsWith(nameQ) || last.startsWith(nameQ);
           const byActive = !needActive || s.active === true;
-
           const byQual =
             !hasQual ||
             (s.qualifications?.some(q =>
@@ -156,12 +154,17 @@ export class ListComponent {
     return '';
   }
 
-  // helper para saber se o campo Nome está “curto” e é o ÚNICO filtro
-  isNameTooShort(): boolean {
-    const raw = (this.nameInput() ?? '').trim();
-    const hasName = raw.length > 0;
-    const otherFilters = this.activeOnly() || (this.qualIdInput()?.trim().length ?? 0) > 0;
-    return hasName && raw.length < 2 && !otherFilters;
+  // 🔒 botão desativado se Name tiver exatamente 1 char
+  disableSearch(): boolean {
+    const n = (this.nameInput() ?? '').trim();
+    return n.length === 1;
   }
+
+// mensagem de ajuda (1 char)
+  isNameOneChar(): boolean {
+    const n = (this.nameInput() ?? '').trim();
+    return n.length === 1;
+  }
+
 }
 

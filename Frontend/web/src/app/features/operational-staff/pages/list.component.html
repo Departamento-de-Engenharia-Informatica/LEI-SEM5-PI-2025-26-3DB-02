@@ -101,33 +101,50 @@
         <h3>Search / Filter</h3>
       </header>
       <div class="card__body">
+
+        <!-- Name -->
         <div class="row">
           <label class="label">Name</label>
           <input
             class="input"
             placeholder="min 2 chars… e.g. Ana"
             (input)="onNameInput($any($event.target).value)"
+            (keyup.enter)="!disableSearch() && runSearch()"
             [value]="nameInput()"
           />
-          <small class="muted" *ngIf="isNameTooShort()">Min 2 characters required when Name is the only filter.</small>
+          <small class="muted" *ngIf="isNameOneChar()">
+            Min 2 characters required when Name is the only filter.
+          </small>
         </div>
 
+        <!-- Active only -->
         <div class="row">
           <label class="label">Active only</label>
-          <input type="checkbox" (change)="onActiveToggle($any($event.target).checked)"/>
+          <input
+            type="checkbox"
+            [checked]="activeOnly()"
+            (change)="onActiveToggle($any($event.target).checked)"
+          />
         </div>
 
+        <!-- Qualification ID -->
         <div class="row">
           <label class="label">Qualification ID</label>
           <input
             class="input"
             placeholder="e.g. Q-TRK-DRV"
             (input)="onQualInput($any($event.target).value)"
+            (keyup.enter)="!disableSearch() && runSearch()"
             [value]="qualIdInput()"
           />
         </div>
 
-        <button class="btn btn-primary btn-wide" (click)="runSearch()">Search</button>
+        <!-- Search Button -->
+        <div class="actions">
+          <button type="button" class="btn btn-primary btn-wide" (click)="runSearch()" [disabled]="disableSearch()">
+            Search
+          </button>
+        </div>
 
         <div *ngIf="loadingSearch()" class="state">Loading…</div>
         <div *ngIf="errorSearch()" class="state state--error">{{ errorSearch() }}</div>
