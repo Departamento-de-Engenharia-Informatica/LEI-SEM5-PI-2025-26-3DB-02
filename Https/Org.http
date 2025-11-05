@@ -1,5 +1,5 @@
 ### Create a new Shipping Agent Organizations
-POST http://localhost:5263/api/ShippingAgentOrg
+POST https://localhost:7096/api/ShippingAgentOrg
 Content-Type: application/json
 Accept: application/json
 
@@ -31,9 +31,9 @@ Accept: application/json
   }
 }
 ### Get all Organizations
-GET http://localhost:5263/api/ShippingAgentOrg
+GET https://localhost:7096/api/ShippingAgentOrg
 Accept: application/json
 
 ### Get Org by ID
-GET http://localhost:5263/api/ShippingAgentOrg/
+GET https://localhost:7096/api/ShippingAgentOrg/
 Accept: application/json

@@ -6,7 +6,7 @@
 /*
  * Base URL of the backend API.
  */
-base_url("http://localhost:5263").
+base_url("https://localhost:7096").
 
 /*
  * Optional authentication header.

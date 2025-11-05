@@ -1,5 +1,5 @@
 ### Create a new Shipping Agent Representative
-POST http://localhost:5263/api/ShippingAgentRep
+POST https://localhost:7096/api/ShippingAgentRep
 Content-Type: application/json
 Accept: application/json
 
@@ -19,9 +19,9 @@ Accept: application/json
 }
 
 ### Get all Representatives
-GET http://localhost:5263/api/ShippingAgentRep
+GET https://localhost:7096/api/ShippingAgentRep
 Accept: application/json
 
 ### Get Representative by ID
-GET http://localhost:5263/api/ShippingAgentRep/123456789
+GET https://localhost:7096/api/ShippingAgentRep/123456789
 Accept: application/json

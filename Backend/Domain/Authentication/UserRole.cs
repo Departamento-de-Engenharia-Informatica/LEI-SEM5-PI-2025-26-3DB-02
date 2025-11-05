@@ -3,29 +3,32 @@ using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 namespace APBA_PortManagementAPI.Backend.Domain.Authentication
 {
     /// <summary>
-    /// Represents the association between a user and their assigned role(s) within the system.
+    /// Association between a user identity and an internal role.
     /// </summary>
     public class UserRole
     {
-        /// <summary>
-        /// Unique identifier for the user-role record.
-        /// </summary>
+        /// <summary>Primary key.</summary>
         public Guid Id { get; set; }
 
-        /// <summary>
-        /// The username associated with this user (maybe used for display or authentication).
-        /// </summary>
+        /// <summary>Display or login username (DEV flow / optional in OIDC).</summary>
         public string Username { get; set; } = null!;
-        
-        /// <summary>
-        /// The user's email address (value object).
-        /// </summary>
+
+        /// <summary>User email (value object) used as the stable identity key.</summary>
         public Email Email { get; set; } = null!;
 
-        /// <summary>
-        /// The name of the role assigned to the user.
-        /// Must correspond to a value from the <see cref="Role"/> enum.
-        /// </summary>
-        public string RoleName { get; set; } = null!;
+        /// <summary>List of role names (the <see cref="Role"/> enum values).</summary>
+        public List<Role> Roles { get; set; } = new();
+
+        /// <summary>Whether this role assignment is active.</summary>
+        public bool IsActive { get; set; } = true;
+
+        /// <summary>When the assignment was activated.</summary>
+        public DateTimeOffset? ActivatedAtUtc { get; set; }
+
+        /// <summary>When the assignment was deactivated.</summary>
+        public DateTimeOffset? DeactivatedAtUtc { get; set; }
+
+        /// <summary>Optional reason for deactivation.</summary>
+        public string? DeactivationReason { get; set; }
     }
 }

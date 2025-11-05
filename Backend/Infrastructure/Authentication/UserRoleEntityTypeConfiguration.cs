@@ -1,3 +1,4 @@
+using System.Text.Json;
 using APBA_PortManagementAPI.Backend.Domain.Authentication;
 using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -48,7 +49,7 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure.Authentication
                 .HasMaxLength(100)
                 .IsRequired();
 
-            // Email (VO) + comparer
+            // Email VO conversion + comparer
             builder.Property(x => x.Email)
                 .HasConversion(
                     email => email.Address,
@@ -63,10 +64,29 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure.Authentication
                     v => v.Address.ToLowerInvariant().GetHashCode(),
                     v => Email.Create(v.Address)));
 
-            // Role name (now just a normal required column)
-            builder.Property(x => x.RoleName)
-                .HasMaxLength(100)
-                .IsRequired();
+            // List<Role> <-> JSON string (no HasColumnType here: provider-agnostic)
+            var rolesConverter = new ValueConverter<List<Role>, string>(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<List<Role>>(v, (JsonSerializerOptions?)null) ?? new List<Role>());
+
+            var rolesComparer = new ValueComparer<List<Role>>(
+                (l, r) => l != null && r != null && l.SequenceEqual(r),
+                v => v.Aggregate(0, (a, x) => HashCode.Combine(a, x.GetHashCode())),
+                v => v.ToList());
+
+            builder.Property(x => x.Roles)
+                .HasConversion(rolesConverter)
+                .Metadata.SetValueComparer(rolesComparer);
+
+            builder.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            builder.Property(x => x.ActivatedAtUtc);
+            builder.Property(x => x.DeactivatedAtUtc);
+            builder.Property(x => x.DeactivationReason)
+                .HasMaxLength(500);
+
+            builder.HasIndex(x => x.Email).IsUnique();
         }
     }
 }

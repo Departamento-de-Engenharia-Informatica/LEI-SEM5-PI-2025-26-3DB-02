@@ -100,15 +100,22 @@ namespace APBA_PortManagementAPI.Backend.Domain.Authentication
         /// </summary>
         protected override async Task HandleForbiddenAsync(AuthenticationProperties properties)
         {
-            Response.StatusCode = StatusCodes.Status403Forbidden;
+            Response.StatusCode  = StatusCodes.Status403Forbidden;
             Response.ContentType = "application/json";
-            await Response.WriteAsync("""
+            
+            const string key = DbRolesClaimsTransformation.InactiveUserKey;
+
+            if (Context.Items.TryGetValue(key, out var msg) && msg is string reason && !string.IsNullOrWhiteSpace(reason))
             {
-              "title":"Forbidden",
-              "status":403,
-              "detail":"You do not have permission to perform this action."
+                await Response.WriteAsync($$"""
+                                            {"title":"Inactive","status":403,"detail":"{{reason}}"}
+                                            """);
+                return;
             }
-            """);
+            
+            await Response.WriteAsync("""
+                                      {"title":"Forbidden","status":403,"detail":"You do not have permission to perform this action."}
+                                      """);
         }
 
         /// <summary>
@@ -130,33 +137,42 @@ namespace APBA_PortManagementAPI.Backend.Domain.Authentication
         }
 
         /// <summary>
-        /// Provides a compiled regular expression used to validate usernames.
+        /// Provides a compiled regular expression for validating usernames in development mode.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// This method is automatically generated at compile-time by the 
-        /// <see cref="System.Text.RegularExpressions.GeneratedRegexAttribute"/> 
-        /// and returns a precompiled <see cref="Regex"/> instance for efficiency.
+        /// This method is generated at compile-time by the
+        /// <see cref="System.Text.RegularExpressions.GeneratedRegexAttribute"/>, producing
+        /// an optimized <see cref="Regex"/> instance for high-performance validation.
         /// </para>
         /// <para>
-        /// The expression <c>^[A-Za-z0-9._-]{3,50}$</c> enforces the following rules:
+        /// The pattern <c>^[\p{L}\p{N}._\- ]{3,50}$</c> enforces the following rules:
         /// </para>
         /// <list type="bullet">
-        ///   <item><description>Allows only uppercase and lowercase letters (<c>A–Z</c>, <c>a–z</c>), digits (<c>0–9</c>), dots (<c>.</c>), underscores (<c>_</c>), and hyphens (<c>-</c>).</description></item>
-        ///   <item><description>Requires a minimum length of <b>3</b> characters and a maximum of <b>50</b>.</description></item>
-        ///   <item><description>Rejects any whitespace or special characters (e.g., spaces, @, #, $, etc.).</description></item>
+        ///   <item><description>
+        ///     Supports all Unicode letters (<c>\p{L}</c>), digits (<c>\p{N}</c>), 
+        ///     dots (<c>.</c>), underscores (<c>_</c>), hyphens (<c>-</c>), and spaces (<c> </c>).
+        ///   </description></item>
+        ///   <item><description>
+        ///     Enforces a minimum length of <b>3</b> and a maximum of <b>50</b> characters.
+        ///   </description></item>
+        ///   <item><description>
+        ///     Rejects all other symbols (e.g., <c>@</c>, <c>#</c>, <c>$</c>, line breaks, etc.).
+        ///   </description></item>
         /// </list>
         /// <para>
-        /// Example of valid usernames:
-        /// <c>"admin_user"</c>, <c>"John.Doe"</c>, <c>"port-operator"</c>.
-        /// Example of invalid usernames:
-        /// <c>"a@"</c>, <c>"A B"</c>, <c>"user!"</c>.
+        /// <b>Examples of valid usernames:</b>
+        /// <c>"PortOfficer"</c>, <c>"Ana Maria"</c>, <c>"Diogo Gonçalves"</c>, <c>"Tito_01"</c>.
+        /// </para>
+        /// <para>
+        /// <b>Examples of invalid usernames:</b>
+        /// <c>"@@@"</c>, <c>"ab"</c> (too short), <c>"João!"</c> (invalid symbol).
         /// </para>
         /// </remarks>
         /// <returns>
-        /// A compiled <see cref="Regex"/> instance that can be used to validate username strings efficiently.
+        /// A precompiled <see cref="Regex"/> instance for efficient username validation.
         /// </returns>
-        [GeneratedRegex(@"^[A-Za-z0-9._-]{3,50}$")]
+        [GeneratedRegex(@"^[\p{L}\p{N}._\- ]{3,50}$")]
         private static partial Regex MyRegex();
     }
 }

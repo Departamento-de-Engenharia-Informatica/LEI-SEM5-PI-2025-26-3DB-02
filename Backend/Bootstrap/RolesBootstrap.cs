@@ -7,26 +7,16 @@ using Email = APBA_PortManagementAPI.Backend.Domain.ValueObjects.Email;
 namespace APBA_PortManagementAPI.Backend.Bootstrap
 {
     /// <summary>
-    /// Initializes baseline user-role associations for development or test environments.
+    /// Seeds one <see cref="UserRole"/> row per user (unique by Email) with a list of <see cref="Role"/> values.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// This bootstrapper creates one test user per system role defined in the
-    /// <see cref="Role"/> enumeration, ensuring that each role has at least one
-    /// associated email for quick testing and authorization validation.
+    /// Idempotent: re-running will upsert the user row, merge roles (distinct), refresh the username,
+    /// and enforce the desired active state.
     /// </para>
     /// <para>
-    /// It is idempotent — running it multiple times will not duplicate entries
-    /// in the <c>UserRoles</c> table.
-    /// </para>
-    /// <para>
-    /// Example of inserted users:
-    /// <list type="bullet">
-    /// <item><description><c>admin@example.com</c> → Administrator</description></item>
-    /// <item><description><c>officer@example.com</c> → PortAuthorityOfficer</description></item>
-    /// <item><description><c>agent@example.com</c> → ShippingAgentRepresentative</description></item>
-    /// <item><description><c>operator@example.com</c> → LogisticsOperator</description></item>
-    /// </list>
+    /// Note: <c>IsActive</c> applies to the whole profile (all roles). For negative-path tests,
+    /// an inactive profile is included.
     /// </para>
     /// </remarks>
     public class RolesBootstrap : IDataBootstrapper
@@ -53,56 +43,113 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
         }
 
         /// <summary>
-        /// Executes the bootstrap routine to seed default user-role entries.
+        /// Executes the bootstrap routine, inserting or updating per-user role profiles.
         /// </summary>
-        /// <param name="ct">Optional cancellation token for async operations.</param>
         public async Task BootstrapAsync(CancellationToken ct = default)
         {
-            // Default test users for each system role
-            var users = new List<(Role Role, string Email, string Username)>
+            var users = new List<(string Email, string Username, Role[] Roles, bool IsActive, string? Reason)>
             {
-                (Role.Administrator, "admin@example.com", "AdminUser"),
-                (Role.PortAuthorityOfficer, "officer@example.com", "PortOfficer"),
-                (Role.ShippingAgentRepresentative, "agent@example.com", "AgentRep"),
-                (Role.LogisticsOperator, "operator@example.com", "LogOps"),
-                (Role.PortAuthorityOfficer, "diogomsgoncalves566@gmail.com", "Diogo Gonçalves"),
-                (Role.Administrator, "diogomsgoncalves566@gmail.com", "Diogo Gonçalves"),
-                (Role.LogisticsOperator, "diogomsgoncalves566@gmail.com", "Diogo Gonçalves"),
-                (Role.ShippingAgentRepresentative, "diogomsgoncalves566@gmail.com", "Diogo Gonçalves")
+                // Default active users
+                ("admin@example.com",    "AdminUser", [Role.Administrator],             true,  null),
+                ("officer@example.com",  "PortOfficer", [Role.PortAuthorityOfficer],      true,  null),
+                ("agent@example.com",    "AgentRep", [Role.ShippingAgentRepresentative], true,  null),
+                ("operator@example.com", "LogOps", [Role.LogisticsOperator],         true,  null),
+
+                // Inactive profile for negative-path tests
+                ("inactive_operator@example.com", "InactiveOps",
+                    [Role.LogisticsOperator], false, "Inactive by default for testing"),
+
+                // Personal sample: multiple roles on the same profile
+                ("diogomsgoncalves566@gmail.com", "Diogo Gonçalves",
+                    [
+                        Role.PortAuthorityOfficer,
+                        Role.Administrator,
+                        Role.LogisticsOperator,
+                        Role.ShippingAgentRepresentative
+                    ],
+                    true, null)
             };
 
-            foreach (var (role, emailStr, username) in users)
+            foreach (var (emailStr, username, roles, isActive, reason) in users)
             {
                 var email = Email.Create(emailStr);
-                await Ensure(email, username, role.ToString(), ct);
+                await EnsureOrMergeUserAsync(email, username, roles, isActive, reason, ct);
             }
 
             await _db.SaveChangesAsync(ct);
         }
 
         /// <summary>
-        /// Ensures that a specific user-role combination exists in the database.
+        /// Ensures a single user row exists for <paramref name="email"/> and merges roles (distinct).
+        /// Also refreshes the username and enforces the desired active state.
         /// </summary>
-        /// <param name="email">The user's email address (value object).</param>
-        /// <param name="username">The user's username.</param>
-        /// <param name="roleName">The name of the assigned role.</param>
-        /// <param name="ct">Optional cancellation token.</param>
-        private async Task Ensure(Email email, string username, string roleName, CancellationToken ct)
+        private async Task EnsureOrMergeUserAsync(
+            Email email,
+            string username,
+            IEnumerable<Role> roles,
+            bool isActive,
+            string? reason,
+            CancellationToken ct)
         {
-            var exists = await _db.UserRoles
-                .AnyAsync(x => x.Email == email, ct);
+            var now = DateTimeOffset.UtcNow;
 
-            if (!exists)
+            var user = await _db.UserRoles
+                .FirstOrDefaultAsync(u => u.Email == email, ct);
+
+            if (user is null)
             {
-                _db.UserRoles.Add(new UserRole
+                user = new UserRole
                 {
                     Id = Guid.NewGuid(),
                     Email = email,
                     Username = username,
-                    RoleName = roleName
-                });
+                    Roles = roles.Distinct().ToList(), // enum distinct
+                    IsActive = isActive,
+                    ActivatedAtUtc = isActive ? now : null,
+                    DeactivatedAtUtc = !isActive ? now : null,
+                    DeactivationReason = !isActive ? reason : null
+                };
 
-                Console.WriteLine($"Added user '{username}' ({email.Address}) with role '{roleName}'.");
+                _db.UserRoles.Add(user);
+                Console.WriteLine($"[RolesBootstrap] Added '{username}' ({email.Address}) with roles [{string.Join(", ", user.Roles)}] [{(isActive ? "ACTIVE" : "INACTIVE")}].");
+                return;
+            }
+
+            // Refresh username if changed
+            if (!string.Equals(user.Username, username, StringComparison.Ordinal))
+                user.Username = username;
+
+            // Merge roles (distinct)
+            var current = user.Roles.ToHashSet();
+            var added = false;
+            foreach (var r in roles)
+                if (current.Add(r)) added = true;
+
+            if (added)
+                user.Roles = current.ToList();
+
+            // Enforce desired active state
+            if (user.IsActive != isActive)
+            {
+                user.IsActive = isActive;
+                if (isActive)
+                {
+                    user.ActivatedAtUtc = now;
+                    user.DeactivatedAtUtc = null;
+                    user.DeactivationReason = null;
+                    Console.WriteLine($"[RolesBootstrap] Activated '{username}' ({email.Address}).");
+                }
+                else
+                {
+                    user.ActivatedAtUtc = null;
+                    user.DeactivatedAtUtc = now;
+                    user.DeactivationReason = reason;
+                    Console.WriteLine($"[RolesBootstrap] Deactivated '{username}' ({email.Address}).");
+                }
+            }
+            else
+            {
+                Console.WriteLine($"[RolesBootstrap] Exists '{username}' ({email.Address}) with roles [{string.Join(", ", user.Roles)}] [{(user.IsActive ? "ACTIVE" : "INACTIVE")}].");
             }
         }
     }

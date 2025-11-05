@@ -121,7 +121,6 @@ namespace APBA_PortManagementAPI
             ConfigureCoreMiddleware(app);
             ConfigureSwaggerUi(app, Configuration);
             ConfigureReDocUi(app);
-            ConfigureUnauthorizedLogging(app);
             ConfigureEndpoints(app);
         }
 
@@ -133,6 +132,9 @@ namespace APBA_PortManagementAPI
         {
             // Unit of Work
             services.AddTransient<IUnitOfWork, UnitOfWork>();
+            
+            // Http Context Accessor
+            services.AddHttpContextAccessor();
 
             // Vessel services
             services.AddTransient<IVesselRepository, VesselRepository>();
@@ -315,162 +317,219 @@ namespace APBA_PortManagementAPI
         }
 
         /// <summary>
-        /// Registers and configures API authentication, authorization, and MVC controllers.
+        /// Registers authentication, authorization, and MVC controllers for the API.
         /// </summary>
         /// <param name="services">The DI service collection used to register framework services.</param>
-        /// <param name="config"> Application configuration. </param>
+        /// <param name="config">Application configuration (appsettings.json, environment variables, etc.).</param>
         /// <remarks>
-        /// Authentication pipeline:
+        /// <b>Authentication flow overview</b>
         /// <list type="number">
         ///   <item>
-        ///     <description><b>AuthHandler (DEV only):</b> accepts <c>Authorization: &lt;email|username&gt;</c> for quick local testing.</description>
+        ///     <description><b>Auth0 JWT Bearer:</b> Validates access tokens issued by Auth0.  
+        ///     Tokens must be signed, not encrypted (JWS), and contain a matching <c>audience</c> claim.</description>
         ///   </item>
         ///   <item>
-        ///     <description><b>GoogleJwt (JWT Bearer):</b> validates Google <i>ID tokens</i> sent as
-        ///     <c>Authorization: Bearer &lt;id_token&gt;</c>. Issuer must be <c>https://accounts.google.com</c>
-        ///     and audience must match <c>Google:ClientId</c> (optionally also the OAuth Playground client in DEV).</description>
+        ///     <description><b>DEV AuthHandler (Development only):</b>  
+        ///     Allows <c>Authorization: test@example.com</c> or <c>Authorization: username</c> without JWT,
+        ///     to speed up backend development without the UI.</description>
         ///   </item>
         ///   <item>
-        ///     <description><b>PolicyScheme "Smart":</b> selects the scheme per request:
-        ///     if the header starts with <c>Bearer </c> → use GoogleJwt; otherwise use <c>AuthHandler</c> in Development,
-        ///     or require GoogleJwt (401) in non-Development environments.</description>
+        ///     <description><b>Smart Policy Scheme:</b>  
+        ///     If the request contains <c>Authorization: Bearer &lt;token&gt;</c> → use Auth0 JWT.  
+        ///     Otherwise, in Development → use <c>AuthHandler</c>.  
+        ///     In Production → return <c>401 Unauthorized</c>.</description>
         ///   </item>
         /// </list>
-        /// After successful authentication, <see cref="DbRolesClaimsTransformation"/> enriches the principal with
-        /// <see cref="System.Security.Claims.ClaimTypes.Role"/> claims from the <c>UserRoles</c> table,
-        /// enabling <c>[Authorize(Roles = "...")]</c>.
+        ///
+        /// <b>Post-authentication role enrichment:</b>
+        /// <para>
+        /// After authentication succeeds, <see cref="DbRolesClaimsTransformation"/> loads internal roles from the
+        /// <c>UserRoles</c> table and appends them as <see cref="System.Security.Claims.ClaimTypes.Role"/> claims,
+        /// enabling ASP.NET Core attributes like <c>[Authorize(Roles = "PortOfficer")]</c>.
+        /// </para>
         /// </remarks>
         private static void ConfigureAuthAndControllers(IServiceCollection services, IConfiguration config)
         {
-            var authority = config["OIDC:Authority"];
-            var audience = config["OIDC:Audience"];
-
-            services.AddAuthentication(options =>
-                {
-                    options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
-                    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-                })
-                .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
-                {
-                    options.Authority = authority;
-                    options.Audience = audience;
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        NameClaimType = "name",
-                        RoleClaimType = "role",
-                        ValidateIssuer = true,
-                        ValidateAudience = true,
-                        ClockSkew = TimeSpan.FromSeconds(60)
-                    };
-
-                    options.Events = new JwtBearerEvents
-                    {
-                        OnAuthenticationFailed = ctx =>
-                        {
-                            ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
-                                .CreateLogger("JWT").LogWarning(ctx.Exception, "JWT auth failed");
-                            return Task.CompletedTask;
-                        }
-                    };
-                });
-
-            // Handler DEV
-            services.AddAuthentication()
-                .AddScheme<AuthenticationSchemeOptions, AuthHandler>(AuthHandler.Scheme, null);
+            // 1) Configure JWT Bearer authentication for Auth0
             services.AddAuthentication(options =>
                 {
                     options.DefaultScheme = "Smart";
                     options.DefaultChallengeScheme = "Smart";
                 })
-                .AddPolicyScheme("Smart", "Smart selector", policy =>
+                .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
                 {
-                    policy.ForwardDefaultSelector = ctx =>
+                    options.Authority = config["OIDC:Authority"]!;
+                    options.Audience = config["OIDC:Audience"]!;
+                    options.TokenValidationParameters = new TokenValidationParameters
                     {
-                        var auth = ctx.Request.Headers.Authorization.ToString();
-                        if (!string.IsNullOrWhiteSpace(auth) &&
-                            auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-                            return JwtBearerDefaults.AuthenticationScheme;
-                        return AuthHandler.Scheme;
+                        NameClaimType = "name",
+                        ValidateIssuer = true,
+                        ValidateAudience = true,
+                        ClockSkew = TimeSpan.FromSeconds(60)
+                    };
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnChallenge = async context =>
+                        {
+                            if (context.HttpContext.Items.TryGetValue(DbRolesClaimsTransformation.InactiveUserKey, out var msg))
+                            {
+                                context.HandleResponse();
+                                context.Response.StatusCode  = StatusCodes.Status403Forbidden;
+                                context.Response.ContentType = "application/json";
+                                await context.Response.WriteAsync($$"""
+                                                                    {"title":"Inactive","status":403,"detail":"{{msg}}"}
+                                                                    """);
+                                return;
+                            }
+                            context.HandleResponse();
+                            context.Response.StatusCode  = StatusCodes.Status401Unauthorized;
+                            context.Response.ContentType = "application/json";
+                            await context.Response.WriteAsync("""
+                                                              {"title":"Unauthorized","status":401,"detail":"Authentication is required to access this resource."}
+                                                              """);
+                        },
+                        OnForbidden = async context =>
+                        {
+                            var detail = context.HttpContext.Items.TryGetValue(DbRolesClaimsTransformation.InactiveUserKey, out var msg)
+                                ? msg?.ToString()
+                                : "You do not have permission to perform this action.";
+                            context.Response.StatusCode  = StatusCodes.Status403Forbidden;
+                            context.Response.ContentType = "application/json";
+                            await context.Response.WriteAsync($$"""
+                                                                {"title":"Forbidden","status":403,"detail":"{{detail}}"}
+                                                                """);
+                        }
                     };
                 });
 
+            // 2) DEV-only authentication (no JWT required)
+            services.AddAuthentication()
+                .AddScheme<AuthenticationSchemeOptions, AuthHandler>(AuthHandler.Scheme, _ => { });
+
+            // 3) "Smart" policy scheme selects the correct handler per request
+            services.AddAuthentication()
+                .AddPolicyScheme("Smart", "Smart Auth Selector", policy =>
+                {
+                    policy.ForwardDefaultSelector = ctx =>
+                        IsBearerToken(ctx)
+                            ? JwtBearerDefaults.AuthenticationScheme
+                            : AuthHandler.Scheme;
+                });
+
+            // 4) Append DB role claims after authentication succeeds
             services.AddScoped<IClaimsTransformation, DbRolesClaimsTransformation>();
+
+            // 5) Authorization + MVC + JSON config
             services.AddAuthorization();
             services.AddControllers()
-                .AddJsonOptions(options =>
+                .AddJsonOptions(o =>
                 {
-                    options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
-                    options.JsonSerializerOptions.IncludeFields = true;
-                    options.JsonSerializerOptions.Converters.Add(
+                    o.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+                    o.JsonSerializerOptions.IncludeFields = true;
+                    o.JsonSerializerOptions.Converters.Add(
                         new System.Text.Json.Serialization.JsonStringEnumConverter());
                 });
         }
 
         /// <summary>
-        /// Adds and configures Swagger (OpenAPI) generation services.
+        /// Returns <c>true</c> if the request contains an Authorization header starting with "Bearer ".
         /// </summary>
-        /// <param name="services">The DI service collection used to register Swagger services.</param>
-        /// <param name="config"> Application configuration. </param>
+        private static bool IsBearerToken(HttpContext ctx)
+        {
+            var header = ctx.Request.Headers.Authorization.ToString();
+            return !string.IsNullOrWhiteSpace(header) &&
+                   header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Registers and configures Swagger (OpenAPI) generation, including OAuth2 integration for Auth0
+        /// and a development-only header authentication option.
+        /// </summary>
+        /// <param name="services">The DI service collection.</param>
+        /// <param name="config">Application configuration (appsettings, environment variables, etc.).</param>
+        /// <remarks>
+        /// This method configures:
+        /// <list type="bullet">
+        ///   <item><description><b>Auth0 OAuth2 (Authorization Code + PKCE):</b>  
+        ///   Used by Swagger UI to authenticate against Auth0 and obtain an access token.</description></item>
+        ///
+        ///   <item><description><b>Development Header Login:</b>  
+        ///   Allows calling secured endpoints in Development without OAuth by sending  
+        ///   <c>Authorization: test@example.com</c>.</description></item>
+        /// </list>
+        /// </remarks>
         private static void ConfigureSwaggerGen(IServiceCollection services, IConfiguration config)
         {
-            var authority = config["OIDC:Authority"]
-                            ?? throw new InvalidOperationException("Missing OIDC:Authority in configuration");
-
             services.AddEndpointsApiExplorer();
             services.AddSwaggerGen(options =>
             {
+                // 1) OpenAPI metadata
                 options.SwaggerDoc(SwaggerVersion, new OpenApiInfo
                 {
-                    Title = ApiTitle, Version = SwaggerVersion, Description = ApiDescription
+                    Title = ApiTitle,
+                    Version = SwaggerVersion,
+                    Description = ApiDescription
                 });
-
-                // For Production
-                options.AddSecurityDefinition("oidc", new OpenApiSecurityScheme
+                
+                // 2) Auth0 OAuth2 definition (Authorization Code + PKCE)
+                options.AddSecurityDefinition("Auth0", new OpenApiSecurityScheme
                 {
                     Type = SecuritySchemeType.OAuth2,
+                    Description = "Auth0 (OAuth2/OpenID - Authorization Code Flow with PKCE)",
                     Flows = new OpenApiOAuthFlows
                     {
                         AuthorizationCode = new OpenApiOAuthFlow
                         {
-                            AuthorizationUrl = new Uri($"{authority}/authorize"),
-                            TokenUrl = new Uri($"{authority}/oauth/token"),
+                            AuthorizationUrl = new Uri($"{config["OIDC:Authority"]}/authorize"),
+                            TokenUrl = new Uri($"{config["OIDC:Authority"]}/oauth/token"),
                             Scopes = new Dictionary<string, string>
                             {
-                                { "openid", "OpenID" },
-                                { "profile", "User profile" },
-                                { "email", "User email" },
-                                { "api.read",  "Read APBA API" },
-                                { "api.write", "Write APBA API" }
+                                { "openid", "OpenID Connect" },
+                                { "profile", "User profile information" },
+                                { "email", "User email address" },
+                                { "api.read", "Read access to APBA API" },
+                                { "api.write", "Write access to APBA API" }
                             }
                         }
                     }
                 });
 
+                // Require Auth0 on all endpoints (unless overridden)
                 options.AddSecurityRequirement(new OpenApiSecurityRequirement
                 {
                     {
                         new OpenApiSecurityScheme
                         {
-                            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "oidc" }
+                            Reference = new OpenApiReference
+                            {
+                                Type = ReferenceType.SecurityScheme,
+                                Id = "Auth0"
+                            }
                         },
-                        ["openid", "profile", "email"]
+                        ["openid", "profile", "email", "api.read", "api.write"]
                     }
                 });
                 
-                // For Development
-                options.AddSecurityDefinition("Login (Dev)", new OpenApiSecurityScheme
+                // 3) Development-only auth: raw "Authorization" header
+                options.AddSecurityDefinition("Development - Login", new OpenApiSecurityScheme
                 {
-                    Type = SecuritySchemeType.ApiKey,
-                    In = ParameterLocation.Header,
                     Name = "Authorization",
-                    Description = "Insert email/username"
+                    In = ParameterLocation.Header,
+                    Type = SecuritySchemeType.ApiKey,
+                    Description =
+                        "Insert email/username directly."
                 });
+
                 options.AddSecurityRequirement(new OpenApiSecurityRequirement
                 {
                     {
                         new OpenApiSecurityScheme
                         {
-                            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Login (Dev)" }
+                            Reference = new OpenApiReference
+                            {
+                                Type = ReferenceType.SecurityScheme,
+                                Id = "Development - Login"
+                            }
                         },
                         Array.Empty<string>()
                     }
@@ -493,27 +552,6 @@ namespace APBA_PortManagementAPI
                         .AllowAnyHeader()
                         .AllowAnyMethod()
                         .AllowCredentials());
-            });
-        }
-
-
-        /// <summary>
-        /// Adds middleware to log 401/403 responses for auditing unauthorized access attempts.
-        /// </summary>
-        /// <param name="app">The application builder.</param>
-        private static void ConfigureUnauthorizedLogging(IApplicationBuilder app)
-        {
-            app.Use(async (ctx, next) =>
-            {
-                await next();
-
-                if (ctx.Response.StatusCode is 401 or 403)
-                {
-                    var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AuthZ");
-                    var sub = ctx.User.FindFirst("sub")?.Value ?? "(anon)";
-                    logger.LogWarning("Denied {Status} for {Method} {Path} (sub={Sub})",
-                        ctx.Response.StatusCode, ctx.Request.Method, ctx.Request.Path, sub);
-                }
             });
         }
 
@@ -567,35 +605,44 @@ namespace APBA_PortManagementAPI
         /// <summary>
         /// Configures and serves the Swagger UI at the configured route prefix.
         /// </summary>
-        /// <param name="app">The application builder used to compose the middleware pipeline.</param>
-        /// <param name="config"> Application configuration. </param>
+        /// <param name="app">The application builder.</param>
+        /// <param name="config">Application configuration.</param>
         private static void ConfigureSwaggerUi(IApplicationBuilder app, IConfiguration config)
         {
             app.UseSwaggerUI(options =>
             {
-                // Defines where the Swagger JSON is located
+                // Where the OpenAPI document lives
                 options.SwaggerEndpoint(SwaggerJsonUrl, $"{ApiTitle} {SwaggerVersion}");
-
-                // Defines the URL path where the Swagger UI is served (e.g., /swagger)
+                // Serve the UI at /swagger
                 options.RoutePrefix = SwaggerRoutePrefix;
 
-                // Sets the title shown in the browser tab
+                // Browser tab title
                 options.DocumentTitle = $"Swagger UI - {ApiTitle}";
 
+                // Optional second endpoint (kept for convenience)
                 options.SwaggerEndpoint($"/swagger/{SwaggerVersion}/swagger.json", ApiTitle);
 
-                var clientId = config["OIDC:ClientId"]
-                               ?? throw new InvalidOperationException("Missing OIDC:ClientId in configuration");
-
-                var audience = config["OIDC:Audience"]
-                               ?? throw new InvalidOperationException("Missing OIDC:Audience in configuration");
-
-                options.OAuthClientId(clientId);
+                // ---- OAuth2 (Auth0) ----
+                // Swagger UI is a public client running in the browser:
+                // Use Authorization Code + PKCE, no client secret.
+                options.OAuthClientId(config["OIDC:ClientId"]!);
                 options.OAuthUsePkce();
+                options.OAuthAppName($"{ApiTitle} Swagger UI");
+                options.OAuthScopeSeparator(" ");
+
+                // Ensure we request an access token for our API (Auth0 requires 'audience')
                 options.OAuthAdditionalQueryStringParams(new Dictionary<string, string>
                 {
-                    ["audience"] = audience
+                    ["audience"] = config["OIDC:Audience"]!
                 });
+
+                // ---- UX niceties ----
+                // Do not persist tokens in localStorage; fresh auth each reload.
+                options.ConfigObject.AdditionalItems["persistAuthorization"] = false;
+                // Show request duration in the UI
+                options.DisplayRequestDuration();
+                // Support direct linking to operations
+                options.EnableDeepLinking();
             });
         }
 
