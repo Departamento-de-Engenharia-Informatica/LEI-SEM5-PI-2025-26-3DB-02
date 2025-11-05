@@ -1,25 +1,21 @@
-import { QualificationDto } from './qualification.dto';
-
-/**
- * Representa um membro de staff operacional.
- * NOTE: MecanographicNumber é uma ENTIDADE no backend,
- * mas no frontend é representada como string (valor do identificador).
- */
 export interface OperationalStaffDto {
-  id: string;                         // GUID/ID interno
-  mecanographicNumber: string;        // entidade no backend → string aqui
-  shortName: string;                  // “short name” (Sprint A)
+  id: string;                 // mecanographic number (10 dígitos)
+  firstName: string;
+  lastName: string;
   email: string;
-  phone?: string;
+  phoneNumber: string;
+  active: boolean;
+  availability: 'Active' | 'Unavailable' | 'OutOfService';
 
-  // janela operacional (podes ajustar conforme o backend devolver)
-  availabilityWindow?: {
-    startUtc: string; // ISO string
-    endUtc: string;   // ISO string
-  };
-
-  status: 'available' | 'unavailable';
-
-  // qualificações associadas
-  qualifications: QualificationDto[];
+  qualifications: { id: string; description: string }[];
+  shifts: {
+    start: string;            // ISO
+    end: string;              // ISO
+    until?: string | null;
+    recurrence?: number;      // vem como enum numérico
+  }[];
+  unavailabilityWindows: {
+    start: string; end: string; reason: string;
+    kind: number;             // enum numérico
+  }[];
 }

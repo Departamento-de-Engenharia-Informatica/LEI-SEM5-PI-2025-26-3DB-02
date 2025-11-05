@@ -112,12 +112,22 @@ namespace APBA_PortManagementAPI.Backend.Domain.OperationalStaffs
         /// <summary>Reactivates the staff member.</summary>
         public void Activate() => Active = true;
 
-        /// <summary>Updates contact information.</summary>
+        /// <summary>Updates contact information.(name + contact)</summary>
         public void UpdateContactInfo(Name name, PhoneNumber phone, Email email)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
             PhoneNumber = phone ?? throw new ArgumentNullException(nameof(phone));
             Email = email ?? throw new ArgumentNullException(nameof(email));
+        }
+        
+        /// <summary>Updates contact information.(Only email and/or phoneNumber)</summary>
+        public void UpdateContactChannels(Email? email = null, PhoneNumber? phone = null)
+        {
+            if (email is null && phone is null)
+                throw new ArgumentException("Deve fornecer pelo menos um dos campos: email ou phone.");
+
+            if (email is not null) Email = email;
+            if (phone is not null) PhoneNumber = phone;
         }
 
         // ---------------- Shifts & Qualifications ----------------

@@ -12,7 +12,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
     /// API controller for managing operational staff (US 2.2.11).
     /// </summary>
     /// <remarks>
-    /// Exposes endpoints to create, read, update contact & availability, activate/deactivate,
+    /// Exposes endpoints to create, read, update contact & availability (via PATCH), activate/deactivate,
     /// manage qualifications and shifts, and search/filter staff.
     /// </remarks>
     [ApiController]
@@ -40,12 +40,10 @@ namespace APBA_PortManagementAPI.Backend.Controllers
             public List<string>? QualificationIds { get; set; }
         }
 
-        public sealed class UpdateContactRequest
+        public sealed class PatchContactRequest
         {
-            [Required] public string FirstName { get; set; } = default!;
-            [Required] public string LastName { get; set; } = default!;
-            [Required, EmailAddress] public string Email { get; set; } = default!;
-            [Required] public string PhoneNumber { get; set; } = default!;
+            [EmailAddress] public string? Email { get; set; }
+            public string? PhoneNumber { get; set; }
         }
 
         public sealed class UpdateAvailabilityRequest
@@ -136,19 +134,22 @@ namespace APBA_PortManagementAPI.Backend.Controllers
             }
         }
 
-        /// <summary>PUT: api/OperationalStaff/{id}/contact — update name/email/phone.</summary>
-        [HttpPut("{id}/contact")]
+        /// <summary>PATCH: api/OperationalStaff/{id}/contact — update partial of email/phoneNumber.</summary>
+        [HttpPatch("{id}/contact")]
         [Authorize(Roles = nameof(Role.LogisticsOperator))]
-        public async Task<ActionResult<OperationalStaffDto>> UpdateContact(string id, [FromBody] UpdateContactRequest req)
+        public async Task<ActionResult<OperationalStaffDto>> UpdateContact(string id, [FromBody] PatchContactRequest req)
         {
             try
             {
-                var updated = await _service.UpdateContactInfoAsync(
-                    new MecanographicNumber(id),
-                    new Name(req.FirstName, req.LastName),
-                    PhoneNumber.Create(req.PhoneNumber),
-                    Email.Create(req.Email));
+                var hasEmail = !string.IsNullOrWhiteSpace(req.Email);
+                var hasPhone = !string.IsNullOrWhiteSpace(req.PhoneNumber);
+                if (!hasEmail && !hasPhone)
+                    return BadRequest("Fornece pelo menos um dos campos: email ou phoneNumber.");
 
+                Email? email = hasEmail ? Email.Create(req.Email!) : null;
+                PhoneNumber? phone = hasPhone ? PhoneNumber.Create(req.PhoneNumber!) : null;
+
+                var updated = await _service.UpdateContactChannelsAsync(new MecanographicNumber(id), email, phone);
                 if (updated is null) return NotFound($"Staff '{id}' not found.");
                 return Ok(updated);
             }
@@ -158,8 +159,8 @@ namespace APBA_PortManagementAPI.Backend.Controllers
             }
         }
 
-        /// <summary>PUT: api/OperationalStaff/{id}/availability — update availability (+ optional window).</summary>
-        [HttpPut("{id}/availability")]
+        /// <summary>PATCH: api/OperationalStaff/{id}/availability — update availability (+ optional window).</summary>
+        [HttpPatch("{id}/availability")]
         [Authorize(Roles = nameof(Role.LogisticsOperator))]
         public async Task<ActionResult<OperationalStaffDto>> UpdateAvailability(string id, [FromBody] UpdateAvailabilityRequest req)
         {

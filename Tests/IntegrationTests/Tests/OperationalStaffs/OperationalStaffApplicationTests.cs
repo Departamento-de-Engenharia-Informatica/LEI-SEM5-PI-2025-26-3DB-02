@@ -7,12 +7,11 @@ using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using APBA_PortManagementAPI.Tests.IntegrationTests;
 using APBA_PortManagementAPI.Tests.IntegrationTests.Helpers;
-using Microsoft.AspNetCore.Mvc.Testing; 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
 {
-
     /// <summary>
     /// Integration tests for OperationalStaff API at the **Application level**.
     /// SUT = ASP.NET API + Application layer (caixa-preta).
@@ -61,7 +60,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 {
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000101"),
-                        new Name("Get","Me"),
+                        new Name("Get", "Me"),
                         PhoneNumber.Create("+351910001001"),
                         Email.Create("get.me@example.com"),
                         true, AvailabilityType.Active));
@@ -73,9 +72,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
 
             var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
             Assert.Equal("0000000101", ReadId(json.RootElement));
-            
+
             Assert.Equal("Get", ReadFirstName(json.RootElement));
-            Assert.Equal("Me",  ReadLastName(json.RootElement));
+            Assert.Equal("Me", ReadLastName(json.RootElement));
         }
 
         // -------------------- POST Create --------------------
@@ -95,7 +94,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 availability = "Active",
                 qualificationIds = (string[]?)null
             };
-            
+
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var resp = await _client.PostAsJsonAsync("/api/operationalstaff", body);
@@ -103,9 +102,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
 
             var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
             Assert.Equal("0000000200", ReadId(json.RootElement));
-            
+
             Assert.Equal("Alice", ReadFirstName(json.RootElement));
-            Assert.Equal("Ops",   ReadLastName(json.RootElement));
+            Assert.Equal("Ops", ReadLastName(json.RootElement));
         }
 
         [Fact(DisplayName = "POST /api/operationalstaff → falha quando ID já existe (BadRequest)")]
@@ -116,7 +115,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 {
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000201"),
-                        new Name("Dup","Guy"),
+                        new Name("Dup", "Guy"),
                         PhoneNumber.Create("+351910002001"),
                         Email.Create("dup@example.com"),
                         true, AvailabilityType.Active));
@@ -132,7 +131,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 phoneNumber = "+351910002001",
                 availability = "Active"
             };
-            
+
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var resp = await _client.PostAsJsonAsync("/api/operationalstaff", dup);
@@ -141,53 +140,61 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
 
         // -------------------- PUT Contact --------------------
 
-        [Fact(DisplayName = "PUT /api/operationalstaff/{id}/contact → atualiza contacto")]
-        public async Task Put_Contact_Updates()
+        [Fact(DisplayName =
+            "PATCH /api/operationalstaff/{id}/contact → atualiza email/phone parcialmente e mantém o nome")]
+        public async Task Patch_Contact_Updates_Email_And_Phone_Only()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000300"),
-                        new Name("Old","Name"),
+                        new Name("Old", "Name"),
                         PhoneNumber.Create("+351910003000"),
                         Email.Create("old@example.com"),
                         true, AvailabilityType.Active));
                     await db.SaveChangesAsync(ct);
                 });
 
+            // body APENAS com os campos parciais permitidos
             var body = new
             {
-                firstName = "New",
-                lastName = "Name",
                 email = "new@example.com",
                 phoneNumber = "+351919993000"
             };
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
-            
-            var resp = await _client.PutAsJsonAsync("/api/operationalstaff/0000000300/contact", body);
+
+            var req = new HttpRequestMessage(HttpMethod.Patch, "/api/operationalstaff/0000000300/contact")
+            {
+                Content = JsonContent.Create(body)
+            };
+            var resp = await _client.SendAsync(req);
             resp.EnsureSuccessStatusCode();
 
             var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-            
-            Assert.Equal("New", ReadFirstName(json.RootElement));
-            
+
+            // Nome mantém-se (não é alterado por este PATCH)
+            Assert.Equal("Old", ReadFirstName(json.RootElement));
+            Assert.Equal("Name", ReadLastName(json.RootElement));
+
+            // Contactos são atualizados
             Assert.Equal("new@example.com", ReadEmail(json.RootElement));
             Assert.Equal("+351919993000", ReadPhone(json.RootElement));
         }
 
         // -------------------- PUT Availability --------------------
 
-        [Fact(DisplayName = "PUT /api/operationalstaff/{id}/availability → Active limpa janelas; OutOfService sem janela dá 400")]
-        public async Task Put_Availability_Rules()
+        [Fact(DisplayName =
+            "PATCH /api/operationalstaff/{id}/availability → Active limpa janelas; OutOfService sem janela dá 400")]
+        public async Task Patch_Availability_Rules()
         {
             await Utilities.ReinitializeDbForTestsAsync(_factory.Services, "dev", CancellationToken.None,
                 async (db, ct) =>
                 {
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000400"),
-                        new Name("Avail","Test"),
+                        new Name("Avail", "Test"),
                         PhoneNumber.Create("+351910004000"),
                         Email.Create("avail@example.com"),
                         true, AvailabilityType.Active));
@@ -201,25 +208,36 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 window = new
                 {
                     start = DateTime.UtcNow.Date.AddDays(1).AddHours(8),
-                    end   = DateTime.UtcNow.Date.AddDays(1).AddHours(12),
+                    end = DateTime.UtcNow.Date.AddDays(1).AddHours(12),
                     reason = "Leave",
                     kind = "Leave"
                 }
             };
-            
+
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
-            
-            var r1 = await _client.PutAsJsonAsync("/api/operationalstaff/0000000400/availability", reqUnavail);
+
+            // PATCH #1: Unavailable + window
+            var r1 = await _client.SendAsync(
+                new HttpRequestMessage(HttpMethod.Patch, "/api/operationalstaff/0000000400/availability")
+                {
+                    Content = JsonContent.Create(reqUnavail)
+                });
             r1.EnsureSuccessStatusCode();
 
-            // Active → limpa
-            var r2 = await _client.PutAsJsonAsync("/api/operationalstaff/0000000400/availability",
-                new { availability = "Active", window = (object?)null });
+            // PATCH #2: Active → limpa janelas
+            var r2 = await _client.SendAsync(
+                new HttpRequestMessage(HttpMethod.Patch, "/api/operationalstaff/0000000400/availability")
+                {
+                    Content = JsonContent.Create(new { availability = "Active", window = (object?)null })
+                });
             r2.EnsureSuccessStatusCode();
 
-            // OutOfService sem janela → 400
-            var r3 = await _client.PutAsJsonAsync("/api/operationalstaff/0000000400/availability",
-                new { availability = "OutOfService", window = (object?)null });
+            // PATCH #3: OutOfService sem janela → 400
+            var r3 = await _client.SendAsync(
+                new HttpRequestMessage(HttpMethod.Patch, "/api/operationalstaff/0000000400/availability")
+                {
+                    Content = JsonContent.Create(new { availability = "OutOfService", window = (object?)null })
+                });
             Assert.Equal(HttpStatusCode.BadRequest, r3.StatusCode);
         }
 
@@ -233,13 +251,13 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 {
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000500"),
-                        new Name("Act","Toggle"),
+                        new Name("Act", "Toggle"),
                         PhoneNumber.Create("+351910005000"),
                         Email.Create("toggle@example.com"),
                         true, AvailabilityType.Active));
                     await db.SaveChangesAsync(ct);
                 });
-            
+
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             var d = await _client.PostAsync("/api/operationalstaff/0000000500/deactivate", content: null);
@@ -264,16 +282,17 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 {
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000600"),
-                        new Name("Qual","Add"),
+                        new Name("Qual", "Add"),
                         PhoneNumber.Create("+351910006000"),
                         Email.Create("qual.add@example.com"),
                         true, AvailabilityType.Active));
                     await db.SaveChangesAsync(ct);
                 });
-            
+
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
-            var resp = await _client.PostAsync("/api/operationalstaff/0000000600/qualifications/Q-STS-OP", content: null);
+            var resp = await _client.PostAsync("/api/operationalstaff/0000000600/qualifications/Q-STS-OP",
+                content: null);
             resp.EnsureSuccessStatusCode();
 
             var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
@@ -290,17 +309,18 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                     // usaremos o service/repo via controller, por isso só seed do staff
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000601"),
-                        new Name("Qual","Del"),
+                        new Name("Qual", "Del"),
                         PhoneNumber.Create("+351910006001"),
                         Email.Create("qual.del@example.com"),
                         true, AvailabilityType.Active));
                     await db.SaveChangesAsync(ct);
                 });
-            
+
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
 
             // add
-            var add = await _client.PostAsync("/api/operationalstaff/0000000601/qualifications/Q-RTG-OP", content: null);
+            var add = await _client.PostAsync("/api/operationalstaff/0000000601/qualifications/Q-RTG-OP",
+                content: null);
             add.EnsureSuccessStatusCode();
 
             // remove
@@ -322,7 +342,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 {
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000700"),
-                        new Name("Shift","Guy"),
+                        new Name("Shift", "Guy"),
                         PhoneNumber.Create("+351910007000"),
                         Email.Create("shift@example.com"),
                         true, AvailabilityType.Active));
@@ -332,13 +352,13 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
             var s1 = new
             {
                 start = DateTime.UtcNow.Date.AddDays(1).AddHours(6),
-                end   = DateTime.UtcNow.Date.AddDays(1).AddHours(14),
+                end = DateTime.UtcNow.Date.AddDays(1).AddHours(14),
                 until = (DateTime?)null,
                 recurrence = "None"
             };
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
-            
+
             // Add
             var addResp = await _client.PostAsJsonAsync("/api/operationalstaff/0000000700/shifts", s1);
             addResp.EnsureSuccessStatusCode();
@@ -347,7 +367,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
             var s2 = new
             {
                 start = DateTime.UtcNow.Date.AddDays(1).AddHours(13),
-                end   = DateTime.UtcNow.Date.AddDays(1).AddHours(16),
+                end = DateTime.UtcNow.Date.AddDays(1).AddHours(16),
                 until = (DateTime?)null,
                 recurrence = "None"
             };
@@ -381,14 +401,14 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 {
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000801"),
-                        new Name("Mario","Rossi"),
+                        new Name("Mario", "Rossi"),
                         PhoneNumber.Create("+351910008001"),
                         Email.Create("mario@example.com"),
                         true, AvailabilityType.Active));
 
                     db.OperationalStaffs.Add(new OperationalStaff(
                         new MecanographicNumber("0000000802"),
-                        new Name("Maria","Silva"),
+                        new Name("Maria", "Silva"),
                         PhoneNumber.Create("+351910008002"),
                         Email.Create("maria@example.com"),
                         true, AvailabilityType.Active));
@@ -397,7 +417,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 });
 
             _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
-            
+
             // atribui qual a um deles via API
             await _client.PostAsync("/api/operationalstaff/0000000802/qualifications/Q-STS-OP", content: null);
 
@@ -422,7 +442,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
             Assert.Contains(j3.RootElement.EnumerateArray(),
                 e => ReadId(e) == "0000000801");
         }
-        
+
         // -------------------- Helpers para JSON dynâmico --------------------
 
         private static string? ReadId(JsonElement root)
@@ -441,6 +461,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                     if (p.Value.ValueKind == JsonValueKind.String)
                         return p.Value.GetString();
             }
+
             return null;
         }
 
@@ -459,6 +480,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                     if (p.Value.ValueKind == JsonValueKind.String)
                         return p.Value.GetString();
             }
+
             return null;
         }
 
@@ -482,13 +504,15 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                     if (p.Value.ValueKind == JsonValueKind.String)
                         return p.Value.GetString();
             }
+
             return null;
         }
-        
+
         private static string? ReadFirstName(JsonElement root)
         {
             if (root.TryGetProperty("name", out var nameEl) && nameEl.ValueKind == JsonValueKind.Object)
-                if (nameEl.TryGetProperty("firstName", out var fn)) return fn.GetString();
+                if (nameEl.TryGetProperty("firstName", out var fn))
+                    return fn.GetString();
 
             if (root.TryGetProperty("firstName", out var flatFn) && flatFn.ValueKind == JsonValueKind.String)
                 return flatFn.GetString();
@@ -503,7 +527,8 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
         private static string? ReadLastName(JsonElement root)
         {
             if (root.TryGetProperty("name", out var nameEl) && nameEl.ValueKind == JsonValueKind.Object)
-                if (nameEl.TryGetProperty("lastName", out var ln)) return ln.GetString();
+                if (nameEl.TryGetProperty("lastName", out var ln))
+                    return ln.GetString();
 
             if (root.TryGetProperty("lastName", out var flatLn) && flatLn.ValueKind == JsonValueKind.String)
                 return flatLn.GetString();
@@ -517,6 +542,5 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
 
             return null;
         }
-        
     }
 }

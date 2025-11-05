@@ -1,1 +1,154 @@
-<p>list works!</p>
+<section class="staff">
+  <h2>Operational Staff</h2>
+
+  <div class="grid">
+    <!-- CARD 1: LIST ALL -->
+    <section class="card">
+      <header class="card__header">
+        <h3>List Staff</h3>
+      </header>
+      <div class="card__body">
+        <div class="toolbar">
+          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
+        </div>
+
+        <div *ngIf="loadingAll()" class="state">Loading…</div>
+        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+
+        <ul *ngIf="!loadingAll() && !errorAll() && items().length" class="list">
+          <li *ngFor="let s of items()" class="list__item">
+            <span class="mono id">{{ idOf(s) }}</span>
+            — <b>{{ s.firstName }} {{ s.lastName }}</b>
+            <small class="muted"> · {{ s.email }} · {{ s.phoneNumber }}</small>
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="s.active" [class.inactive]="!s.active">
+                {{ s.active ? 'Active' : 'Inactive' }}
+              </i>
+              <span class="chip">{{ s.availability }}</span>
+              <span class="muted" *ngIf="s.qualifications?.length">
+                ·
+                <ng-container *ngFor="let q of s.qualifications; let last = last">
+                  {{ q.description }}<span *ngIf="!last">, </span>
+                </ng-container>
+              </span>
+            </div>
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingAll() && !errorAll() && !items().length" class="state">
+          Click "Fetch all" to load staff.
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 2: GET BY ID -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by ID</h3>
+      </header>
+      <div class="card__body">
+        <div class="row">
+          <label class="label">ID</label>
+          <input
+            class="input"
+            placeholder="e.g. 1234567890"
+            (input)="onIdInput($any($event.target).value)"
+            [value]="idInput()"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchById()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingById()" class="state">Loading…</div>
+        <div *ngIf="errorById()" class="state state--error">{{ errorById() }}</div>
+
+        <div *ngIf="!loadingById() && !errorById() && resultById()" class="result">
+          <p class="title">
+            <b>{{ resultById()!.firstName }} {{ resultById()!.lastName }}</b>
+            <small class="muted"> ({{ idOf(resultById()) }})</small>
+          </p>
+          <p>{{ resultById()!.email }} · {{ resultById()!.phoneNumber }}</p>
+          <div class="subline">
+            <i [class.badge]="true" [class.active]="resultById()!.active" [class.inactive]="!resultById()!.active">
+              {{ resultById()!.active ? 'Active' : 'Inactive' }}
+            </i>
+            <span class="chip">{{ resultById()!.availability }}</span>
+          </div>
+
+          <div *ngIf="resultById()!.qualifications?.length">
+            <small class="muted">Qualifications:</small>
+            <ul class="bullets">
+              <li *ngFor="let q of resultById()!.qualifications">
+                {{ q.id }} — {{ q.description }}
+              </li>
+            </ul>
+          </div>
+
+          <div *ngIf="resultById()!.unavailabilityWindows?.length">
+            <small class="muted">Unavailability:</small>
+            <ul class="bullets">
+              <li *ngFor="let w of resultById()!.unavailabilityWindows">
+                {{ w.start | date:'short' }} – {{ w.end | date:'short' }} — {{ w.reason }}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 3: SEARCH / FILTER -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Search / Filter</h3>
+      </header>
+      <div class="card__body">
+        <div class="row">
+          <label class="label">Name</label>
+          <input
+            class="input"
+            placeholder="min 2 chars… e.g. Ana"
+            (input)="onNameInput($any($event.target).value)"
+            [value]="nameInput()"
+          />
+          <small class="muted" *ngIf="isNameTooShort()">Min 2 characters required when Name is the only filter.</small>
+        </div>
+
+        <div class="row">
+          <label class="label">Active only</label>
+          <input type="checkbox" (change)="onActiveToggle($any($event.target).checked)"/>
+        </div>
+
+        <div class="row">
+          <label class="label">Qualification ID</label>
+          <input
+            class="input"
+            placeholder="e.g. Q-TRK-DRV"
+            (input)="onQualInput($any($event.target).value)"
+            [value]="qualIdInput()"
+          />
+        </div>
+
+        <button class="btn btn-primary btn-wide" (click)="runSearch()">Search</button>
+
+        <div *ngIf="loadingSearch()" class="state">Loading…</div>
+        <div *ngIf="errorSearch()" class="state state--error">{{ errorSearch() }}</div>
+
+        <ul *ngIf="!loadingSearch() && !errorSearch() && searchRes().length" class="list">
+          <li *ngFor="let s of searchRes()" class="list__item">
+            <b>{{ s.firstName }} {{ s.lastName }}</b>
+            — <span class="mono id">{{ idOf(s) }}</span>
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="s.active" [class.inactive]="!s.active">
+                {{ s.active ? 'Active' : 'Inactive' }}
+              </i>
+              <span class="chip">{{ s.availability }}</span>
+            </div>
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingSearch() && !errorSearch() && !searchRes().length" class="state">
+          Set filters and click "Search".
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
