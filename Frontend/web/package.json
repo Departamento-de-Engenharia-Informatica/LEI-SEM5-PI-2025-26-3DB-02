@@ -9,7 +9,7 @@
   "packageManager": "npm@10.8.2",
   "scripts": {
     "preinstall": "node ./scripts/check-node-version.js || exit 1",
-    "start": "ng serve",
+    "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build",
     "test": "ng test",
     "watch": "ng build --watch --configuration development",

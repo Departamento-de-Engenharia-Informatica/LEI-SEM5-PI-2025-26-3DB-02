@@ -1,1 +1,85 @@
-<p>list works!</p>
+<section class="qualifications">
+  <h2>Qualifications</h2>
+
+  <div class="grid">
+    <!-- CARD 1: LIST ALL -->
+    <section class="card">
+      <header class="card__header">
+        <h3>List Qualifications</h3>
+      </header>
+
+      <div class="card__body">
+        <div class="toolbar">
+          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
+        </div>
+
+        <div *ngIf="loadingAll()" class="state">Loading…</div>
+        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+
+        <ul *ngIf="!loadingAll() && !errorAll() && items().length" class="list">
+          <li *ngFor="let q of items()" class="list__item">
+            <b>{{ q.id }}</b> — {{ q.description }}
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingAll() && !errorAll() && !items().length" class="state">
+          Click "Fetch all" to load qualifications.
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 2: GET BY ID -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by ID</h3>
+      </header>
+
+      <div class="card__body">
+        <div class="row">
+          <label class="label">ID</label>
+          <input
+            class="input"
+            placeholder="e.g. Q-TRK-DRV"
+            (input)="onIdInput($any($event.target).value)"
+            [value]="idInput()"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchById()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingById()" class="state">Loading…</div>
+        <div *ngIf="errorById()" class="state state--error">{{ errorById() }}</div>
+
+        <div *ngIf="!loadingById() && !errorById() && resultById()" class="result">
+          <p><b>{{ resultById()!.id }}</b> — {{ resultById()!.description }}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 3: GET BY DESCRIPTION -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by Description</h3>
+      </header>
+
+      <div class="card__body">
+        <div class="row">
+          <label class="label">Description</label>
+          <input
+            class="input"
+            placeholder="e.g. Truck Driver"
+            (input)="onDescInput($any($event.target).value)"
+            [value]="descInput()"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchByDescription()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingByDesc()" class="state">Loading…</div>
+        <div *ngIf="errorByDesc()" class="state state--error">{{ errorByDesc() }}</div>
+
+        <div *ngIf="!loadingByDesc() && !errorByDesc() && resultByDesc()" class="result">
+          <p><b>{{ resultByDesc()!.id }}</b> — {{ resultByDesc()!.description }}</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
