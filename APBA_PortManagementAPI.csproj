@@ -155,7 +155,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="Backend\" />
       <Folder Include="Frontend\" />
     </ItemGroup>
 

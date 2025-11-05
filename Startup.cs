@@ -33,6 +33,7 @@ using APBA_PortManagementAPI.Backend.Infrastructure.VesselVisits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using AuthHandler = APBA_PortManagementAPI.Backend.Domain.Authentication.AuthHandler;
@@ -85,26 +86,15 @@ namespace APBA_PortManagementAPI
         private IConfiguration Configuration { get; }
 
         /// <summary>
-        /// Current hosting environment (Development, Staging, Production).
-        /// Used to enable/disable dev-only features and env-specific behavior.
-        /// </summary>
-        private readonly IWebHostEnvironment _environment;
-
-        /// <summary>
         /// Initializes a new instance of <see cref="Startup"/>.
         /// </summary>
         /// <param name="configuration">
         /// The application configuration root injected by the host. Typical sources include
         /// <c>appsettings.json</c>, environment variables, and user secrets.
         /// </param>
-        /// <param name="environment">
-        /// The hosting environment abstraction indicating the current environment name and content/web roots.
-        /// Used by service registration and middleware to branch logic (e.g., Development vs Production).
-        /// </param>
-        public Startup(IConfiguration configuration, IWebHostEnvironment environment)
+        public Startup(IConfiguration configuration)
         {
             Configuration = configuration;
-            _environment = environment;
         }
 
         /// <summary>
@@ -115,8 +105,9 @@ namespace APBA_PortManagementAPI
         {
             ConfigureDbContext(services);
             ConfigureMyServices(services);
-            ConfigureAuthAndControllers(services, Configuration, _environment);
-            ConfigureSwaggerGen(services);
+            ConfigureAuthAndControllers(services, Configuration);
+            ConfigureSwaggerGen(services, Configuration);
+            ConfigureCors(services);
         }
 
         /// <summary>
@@ -128,8 +119,9 @@ namespace APBA_PortManagementAPI
         {
             ConfigureEnvironment(app, env);
             ConfigureCoreMiddleware(app);
-            ConfigureSwaggerUi(app);
+            ConfigureSwaggerUi(app, Configuration);
             ConfigureReDocUi(app);
+            ConfigureUnauthorizedLogging(app);
             ConfigureEndpoints(app);
         }
 
@@ -326,12 +318,7 @@ namespace APBA_PortManagementAPI
         /// Registers and configures API authentication, authorization, and MVC controllers.
         /// </summary>
         /// <param name="services">The DI service collection used to register framework services.</param>
-        /// <param name="config">
-        /// Application configuration. Must contain <c>Google:ClientId</c> for validating Google ID tokens (OpenID Connect).
-        /// </param>
-        /// <param name="env">
-        /// Hosting environment. In <c>Development</c>, a lightweight header-based dev handler is allowed for local testing.
-        /// </param>
+        /// <param name="config"> Application configuration. </param>
         /// <remarks>
         /// Authentication pipeline:
         /// <list type="number">
@@ -353,28 +340,43 @@ namespace APBA_PortManagementAPI
         /// <see cref="System.Security.Claims.ClaimTypes.Role"/> claims from the <c>UserRoles</c> table,
         /// enabling <c>[Authorize(Roles = "...")]</c>.
         /// </remarks>
-        private static void ConfigureAuthAndControllers(IServiceCollection services, IConfiguration config,
-            IHostEnvironment env)
+        private static void ConfigureAuthAndControllers(IServiceCollection services, IConfiguration config)
         {
-            services.AddAuthentication()
-                .AddScheme<AuthenticationSchemeOptions, AuthHandler>(AuthHandler.Scheme, null)
-                .AddJwtBearer("GoogleJwt", options =>
+            var authority = config["OIDC:Authority"];
+            var audience = config["OIDC:Audience"];
+
+            services.AddAuthentication(options =>
                 {
-                    options.Authority = "https://accounts.google.com";
+                    options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+                    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                })
+                .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+                {
+                    options.Authority = authority;
+                    options.Audience = audience;
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
+                        NameClaimType = "name",
+                        RoleClaimType = "role",
                         ValidateIssuer = true,
-                        ValidIssuer = "https://accounts.google.com",
                         ValidateAudience = true,
-                        ValidAudiences =
-                        [
-                            config["Google:ClientId"],
-                            "407408718192.apps.googleusercontent.com"
-                        ],
-                        NameClaimType = "email"
+                        ClockSkew = TimeSpan.FromSeconds(60)
+                    };
+
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnAuthenticationFailed = ctx =>
+                        {
+                            ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+                                .CreateLogger("JWT").LogWarning(ctx.Exception, "JWT auth failed");
+                            return Task.CompletedTask;
+                        }
                     };
                 });
 
+            // Handler DEV
+            services.AddAuthentication()
+                .AddScheme<AuthenticationSchemeOptions, AuthHandler>(AuthHandler.Scheme, null);
             services.AddAuthentication(options =>
                 {
                     options.DefaultScheme = "Smart";
@@ -385,18 +387,15 @@ namespace APBA_PortManagementAPI
                     policy.ForwardDefaultSelector = ctx =>
                     {
                         var auth = ctx.Request.Headers.Authorization.ToString();
-
                         if (!string.IsNullOrWhiteSpace(auth) &&
                             auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-                            return "GoogleJwt";
-
-                        return env.IsDevelopment() ? AuthHandler.Scheme : "GoogleJwt";
+                            return JwtBearerDefaults.AuthenticationScheme;
+                        return AuthHandler.Scheme;
                     };
                 });
 
-            services.AddAuthorization();
             services.AddScoped<IClaimsTransformation, DbRolesClaimsTransformation>();
-
+            services.AddAuthorization();
             services.AddControllers()
                 .AddJsonOptions(options =>
                 {
@@ -411,8 +410,12 @@ namespace APBA_PortManagementAPI
         /// Adds and configures Swagger (OpenAPI) generation services.
         /// </summary>
         /// <param name="services">The DI service collection used to register Swagger services.</param>
-        private static void ConfigureSwaggerGen(IServiceCollection services)
+        /// <param name="config"> Application configuration. </param>
+        private static void ConfigureSwaggerGen(IServiceCollection services, IConfiguration config)
         {
+            var authority = config["OIDC:Authority"]
+                            ?? throw new InvalidOperationException("Missing OIDC:Authority in configuration");
+
             services.AddEndpointsApiExplorer();
             services.AddSwaggerGen(options =>
             {
@@ -421,33 +424,46 @@ namespace APBA_PortManagementAPI
                     Title = ApiTitle, Version = SwaggerVersion, Description = ApiDescription
                 });
 
-                // 1) Google Bearer
-                options.AddSecurityDefinition("Login", new OpenApiSecurityScheme
+                // For Production
+                options.AddSecurityDefinition("oidc", new OpenApiSecurityScheme
                 {
-                    Type = SecuritySchemeType.Http,
-                    Scheme = "bearer",
-                    BearerFormat = "JWT",
-                    In = ParameterLocation.Header,
-                    Name = "Authorization",
-                    Description = "Paste 'Google ID Token' (JWT)"
-                });
-
-                // 2) Raw header for dev handler
-                options.AddSecurityDefinition("Login (Dev)", new OpenApiSecurityScheme
-                {
-                    Type = SecuritySchemeType.ApiKey,
-                    In = ParameterLocation.Header,
-                    Name = "Authorization",
-                    Description = "Type your email or username"
+                    Type = SecuritySchemeType.OAuth2,
+                    Flows = new OpenApiOAuthFlows
+                    {
+                        AuthorizationCode = new OpenApiOAuthFlow
+                        {
+                            AuthorizationUrl = new Uri($"{authority}/authorize"),
+                            TokenUrl = new Uri($"{authority}/oauth/token"),
+                            Scopes = new Dictionary<string, string>
+                            {
+                                { "openid", "OpenID" },
+                                { "profile", "User profile" },
+                                { "email", "User email" },
+                                { "api.read",  "Read APBA API" },
+                                { "api.write", "Write APBA API" }
+                            }
+                        }
+                    }
                 });
 
                 options.AddSecurityRequirement(new OpenApiSecurityRequirement
                 {
                     {
                         new OpenApiSecurityScheme
-                            { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Login" } },
-                        Array.Empty<string>()
+                        {
+                            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "oidc" }
+                        },
+                        ["openid", "profile", "email"]
                     }
+                });
+                
+                // For Development
+                options.AddSecurityDefinition("Login (Dev)", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.ApiKey,
+                    In = ParameterLocation.Header,
+                    Name = "Authorization",
+                    Description = "Insert email/username"
                 });
                 options.AddSecurityRequirement(new OpenApiSecurityRequirement
                 {
@@ -462,12 +478,51 @@ namespace APBA_PortManagementAPI
             });
         }
 
+        /// <summary>
+        /// Configures CORS policy for the SPA front-end.
+        /// </summary>
+        /// <param name="services">The DI service collection.</param>
+        private void ConfigureCors(IServiceCollection services)
+        {
+            var spaOrigins = Configuration.GetSection("Spa:Origins").Get<string[]>();
+
+            services.AddCors(options =>
+            {
+                options.AddPolicy("SpaCors", p =>
+                    p.WithOrigins(spaOrigins ?? [])
+                        .AllowAnyHeader()
+                        .AllowAnyMethod()
+                        .AllowCredentials());
+            });
+        }
+
+
+        /// <summary>
+        /// Adds middleware to log 401/403 responses for auditing unauthorized access attempts.
+        /// </summary>
+        /// <param name="app">The application builder.</param>
+        private static void ConfigureUnauthorizedLogging(IApplicationBuilder app)
+        {
+            app.Use(async (ctx, next) =>
+            {
+                await next();
+
+                if (ctx.Response.StatusCode is 401 or 403)
+                {
+                    var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AuthZ");
+                    var sub = ctx.User.FindFirst("sub")?.Value ?? "(anon)";
+                    logger.LogWarning("Denied {Status} for {Method} {Path} (sub={Sub})",
+                        ctx.Response.StatusCode, ctx.Request.Method, ctx.Request.Path, sub);
+                }
+            });
+        }
+
         // Helpers: Pipeline
 
         /// <summary>
         /// Applies environment-specific middleware configuration.
         /// <para>
-        /// In Development, enables the Developer Exception Page. In other environments, enables HSTS.
+        /// In Development, enable the Developer Exception Page. In other environments, enables HSTS.
         /// </para>
         /// </summary>
         /// <param name="app">The application builder used to compose the middleware pipeline.</param>
@@ -498,6 +553,9 @@ namespace APBA_PortManagementAPI
             app.UseHttpsRedirection();
             app.UseRouting();
 
+            // CORS 
+            app.UseCors("SpaCors");
+
             // Enables the built-in authentication and authorization middleware
             app.UseAuthentication();
             app.UseAuthorization();
@@ -510,7 +568,8 @@ namespace APBA_PortManagementAPI
         /// Configures and serves the Swagger UI at the configured route prefix.
         /// </summary>
         /// <param name="app">The application builder used to compose the middleware pipeline.</param>
-        private static void ConfigureSwaggerUi(IApplicationBuilder app)
+        /// <param name="config"> Application configuration. </param>
+        private static void ConfigureSwaggerUi(IApplicationBuilder app, IConfiguration config)
         {
             app.UseSwaggerUI(options =>
             {
@@ -522,6 +581,21 @@ namespace APBA_PortManagementAPI
 
                 // Sets the title shown in the browser tab
                 options.DocumentTitle = $"Swagger UI - {ApiTitle}";
+
+                options.SwaggerEndpoint($"/swagger/{SwaggerVersion}/swagger.json", ApiTitle);
+
+                var clientId = config["OIDC:ClientId"]
+                               ?? throw new InvalidOperationException("Missing OIDC:ClientId in configuration");
+
+                var audience = config["OIDC:Audience"]
+                               ?? throw new InvalidOperationException("Missing OIDC:Audience in configuration");
+
+                options.OAuthClientId(clientId);
+                options.OAuthUsePkce();
+                options.OAuthAdditionalQueryStringParams(new Dictionary<string, string>
+                {
+                    ["audience"] = audience
+                });
             });
         }
 
