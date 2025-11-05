@@ -1,0 +1,36 @@
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { QualificationService } from '../services/qualification.service';
+import type { CreatingQualificationDto } from '../models/qualification.dto';
+
+@Component({
+  selector: 'app-qualification-create',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './create.component.html',
+  styleUrls: ['./create.component.scss']
+})
+export class QualificationCreateComponent {
+  private fb = inject(FormBuilder);
+  private svc = inject(QualificationService);
+  private router = inject(Router);
+
+  form = this.fb.group({
+    description: ['', [Validators.required, Validators.minLength(3)]],
+  });
+
+  submit() {
+    if (this.form.invalid) return;
+    const dto = this.form.value as CreatingQualificationDto;
+    this.svc.create(dto).subscribe({
+      next: () => this.router.navigate(['/qualifications']),
+      error: err => alert(err?.error?.message ?? 'Error creating qualification')
+    });
+  }
+
+  cancel() {
+    this.router.navigate(['/qualifications']);
+  }
+}

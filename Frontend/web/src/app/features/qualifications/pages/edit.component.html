@@ -1,0 +1,20 @@
+<section class="page">
+  <h2>Edit Qualification</h2>
+
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="label">Current ID</label>
+    <input class="input" formControlName="currentId" placeholder="e.g. Q-FST-DRVE" />
+
+    <label class="label">New Description (optional)</label>
+    <input class="input" formControlName="description" placeholder="leave blank to keep current" />
+
+    <p class="hint">
+      Note: Changing the ID is not supported. You can update the description only.
+    </p>
+
+    <div class="actions">
+      <button type="button" (click)="cancel()">Cancel</button>
+      <button type="submit" [disabled]="form.invalid || submitting">Save</button>
+    </div>
+  </form>
+</section>

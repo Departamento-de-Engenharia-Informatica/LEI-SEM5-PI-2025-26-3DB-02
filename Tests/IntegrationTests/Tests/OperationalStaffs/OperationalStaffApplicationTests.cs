@@ -416,11 +416,14 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                     await db.SaveChangesAsync(ct);
                 });
 
-            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com");
-
-            // atribui qual a um deles via API
-            await _client.PostAsync("/api/operationalstaff/0000000802/qualifications/Q-STS-OP", content: null);
-
+            // 🔐 garantir role certa para endpoints protegidos
+            _client.DefaultRequestHeaders.Remove("Authorization");
+            _client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "operator@example.com"); // LogisticsOperator
+            
+            // atribui qual a um deles via API (e confirma sucesso)
+            var addQual = await _client.PostAsync("/api/operationalstaff/0000000802/qualifications/Q-STS-OP", content: null);
+            addQual.EnsureSuccessStatusCode();
+            
             // by name contains "Mar"
             var byName = await _client.GetAsync("/api/operationalstaff/search?name=Mar");
             byName.EnsureSuccessStatusCode();
@@ -435,7 +438,9 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.OperationalStaffs
                 e => ReadId(e) == "0000000802");
 
             // by active=false (deactivate um e procura)
-            await _client.PostAsync("/api/operationalstaff/0000000801/deactivate", content: null);
+            var deact = await _client.PostAsync("/api/operationalstaff/0000000801/deactivate", content: null);
+            deact.EnsureSuccessStatusCode();
+
             var inactive = await _client.GetAsync("/api/operationalstaff/search?active=false");
             inactive.EnsureSuccessStatusCode();
             var j3 = JsonDocument.Parse(await inactive.Content.ReadAsStringAsync());

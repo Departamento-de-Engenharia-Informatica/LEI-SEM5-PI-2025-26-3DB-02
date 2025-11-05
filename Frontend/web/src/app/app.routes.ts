@@ -32,8 +32,10 @@ export const routes: Routes = [
   },
   {
     path: 'qualifications',
-    loadComponent: () =>
-      import('./features/qualifications/pages/list.component').then(m => m.ListComponent)
+    loadChildren: () =>
+      import('./features/qualifications/qualifications.routes').then(
+        (m) => m.qualificationsRoutes
+      )
   },
   { path: 'shipping-agents/orgs',
     loadComponent: () =>

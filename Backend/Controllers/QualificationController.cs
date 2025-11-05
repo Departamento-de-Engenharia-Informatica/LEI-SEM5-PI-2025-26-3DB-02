@@ -3,6 +3,7 @@ using APBA_PortManagementAPI.Backend.Domain.Qualifications;
 using APBA_PortManagementAPI.Backend.Domain.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace APBA_PortManagementAPI.Backend.Controllers
 {
@@ -78,7 +79,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         /// </summary>
         /// <param name="dto">DTO containing the qualification description.</param>
         [HttpPost]
-        [Authorize(Roles = nameof(Role.LogisticsOperator))]
+        [Authorize(Roles = nameof(Role.LogisticsOperator) + "," + nameof(Role.Administrator))]
         public async Task<ActionResult<QualificationDto>> Create([FromBody] CreatingQualificationDto dto)
         {
             if (dto is null) return BadRequest("Body is required.");
@@ -106,7 +107,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         /// <param name="id">Qualification ID to update.</param>
         /// <param name="dto">DTO with the new description (ID must match the URL).</param>
         [HttpPut("{id}")]
-        [Authorize(Roles = nameof(Role.LogisticsOperator))]
+        [Authorize(Roles = nameof(Role.LogisticsOperator) + "," + nameof(Role.Administrator))]
         public async Task<ActionResult<QualificationDto>> Update(string id, [FromBody] QualificationDto dto)
         {
             if (dto is null) return BadRequest("Body is required.");
@@ -138,7 +139,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         /// Intended primarily for development/testing cleanup.
         /// </summary>
         [HttpDelete("{id}")]
-        [Authorize(Roles = nameof(Role.LogisticsOperator))]
+        [Authorize(Roles = nameof(Role.LogisticsOperator) + "," + nameof(Role.Administrator))]
         public async Task<ActionResult<QualificationDto>> Delete(string id)
         {
             try

@@ -1,0 +1,17 @@
+<section class="page">
+  <h2>Delete Qualification</h2>
+
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="label">ID</label>
+    <input class="input" formControlName="id" placeholder="e.g. Q-TRK-DRV" />
+
+    <small class="error" *ngIf="form.controls.id.touched && form.controls.id.invalid">
+      ID is required.
+    </small>
+
+    <div class="actions">
+      <button type="button" (click)="cancel()">Cancel</button>
+      <button type="submit" [disabled]="form.invalid">Delete</button>
+    </div>
+  </form>
+</section>

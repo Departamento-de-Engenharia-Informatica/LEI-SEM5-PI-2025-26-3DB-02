@@ -1,0 +1,7 @@
+.title { margin: .5rem 0 1rem; }
+.subnav {
+  display: flex; gap: .75rem; margin-bottom: .75rem;
+  a { text-decoration: none; padding: .25rem .5rem; border-radius: 4px; }
+  a.active { background: #eef; }
+}
+.content { padding: .25rem 0; }

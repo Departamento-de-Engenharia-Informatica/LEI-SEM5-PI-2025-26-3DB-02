@@ -30,8 +30,7 @@ export class QualificationService {
   }
 
   // PUT /api/qualifications/{id}
-  update(id: string, dto: QualificationDto): Observable<QualificationDto> {
-    // backend UpdateAsync exige id + description; enviamos o DTO completo
+  update(id: string, dto: CreatingQualificationDto): Observable<QualificationDto> {
     return this.http.put<QualificationDto>(`${this.base}/${id}`, dto);
   }
 

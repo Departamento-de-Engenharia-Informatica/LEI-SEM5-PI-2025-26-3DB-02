@@ -156,6 +156,7 @@
 
     <ItemGroup>
       <Folder Include="Frontend\" />
+      <Folder Include="Frontend\web\src\app\shared\" />
     </ItemGroup>
 
     <PropertyGroup>
