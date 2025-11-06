@@ -1,30 +1,22 @@
-using System.Collections.Generic;
+using System;
 
 namespace APBA_PortManagementAPI.Backend.Planning.DTOs
 {
     /// <summary>
-    /// Request object to define the input for scheduling vessel operations for a given day.
-    /// The client sends this to trigger the daily planning.
+    /// DTO sent by the SPA to request the execution of the daily scheduling
+    /// algorithm (US 3.4.2 – "Schedule loading/unloading operations for a day").
+    /// 
+    /// The client does NOT provide the vessel visits or resources. The planning
+    /// module itself will retrieve all required operational data from the
+    /// existing back-end APIs (Vessel Visits, Resources, Staff, etc.).
     /// </summary>
-    public class ScheduleDailyRequestDto
+    public sealed class ScheduleDailyRequestDto
     {
         /// <summary>
-        /// List of vessel visits to be scheduled.
-        /// Each item contains the necessary base info (ETA, ETD, load/unload times, etc.).
+        /// Target day (UTC) for which the schedule must be generated.
+        /// Time component is ignored; only the date is relevant.
+        /// Example: 2025-02-14 means "plan all visits occurring on Feb 14".
         /// </summary>
-        public List<VesselVisitDto> Visits { get; set; } = new();
-    }
-
-    /// <summary>
-    /// Data structure representing the required minimal data for a vessel visit,
-    /// used as raw input to the scheduling algorithm.
-    /// </summary>
-    public class VesselVisitDto
-    {
-        public string VesselName { get; set; } = string.Empty;
-        public int Eta { get; set; }          // Relative hour of ETA
-        public int Tdep { get; set; }         // Relative hour of departure
-        public int UnloadHours { get; set; }  // Hours to unload cargo
-        public int LoadHours { get; set; }    // Hours to load cargo
+        public DateOnly Date { get; set; }
     }
 }

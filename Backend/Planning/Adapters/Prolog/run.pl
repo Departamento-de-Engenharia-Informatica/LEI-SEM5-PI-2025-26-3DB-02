@@ -156,17 +156,21 @@ schedule_algorithm :-
         totalDelay=TotalDelay
     ]),
 
+    % (Opcional) Se o teu adaptador espera só JSON, remove a linha abaixo:
     writeln('JSON Result:'),
     json_write(current_output, PrettyResult, [width(100)]), nl.
 
 /*
  * Pretty formatting for sequence items in the result.
+ * Reads desiredDeparture directly from the algorithm’s dict.
  */
 seq_item_pretty(D, json([
     name=Name,
     startUnload=StartUnload,
-    endLoad=EndLoad
+    endLoad=EndLoad,
+    desiredDeparture=Desired
 ])) :-
-    get_dict(name,        D, Name),
-    get_dict(startUnload, D, StartUnload),
-    get_dict(endLoad,     D, EndLoad).
+    get_dict(name,             D, Name),
+    get_dict(startUnload,      D, StartUnload),
+    get_dict(endLoad,          D, EndLoad),
+    get_dict(desiredDeparture, D, Desired).

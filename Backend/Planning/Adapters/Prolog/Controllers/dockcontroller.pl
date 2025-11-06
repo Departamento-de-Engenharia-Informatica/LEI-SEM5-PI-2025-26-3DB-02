@@ -3,7 +3,6 @@
     get_docks_by_name/4,
     get_docks_by_vessel_type/4,
     get_docks_by_location/5,
-    
     project_docks_min/2,
     project_docks_index/2
 ]).
@@ -13,22 +12,29 @@
 :- use_module(library(apply)).
 
 /*
- * Performs GET to /api/Dock and returns the raw list (json([...]) terms).
- * Using json_object(term) preserves the original field order for printing.
+ * Performs GET /api/Dock and returns the raw list as json([...]) terms.
+ * We use [json_object(term)] to preserve original field order for pretty printing.
+ * HTTPS is enabled by passing config:tls_options/1 into http_open/3.
  */
 get_all_docks(BaseApi, AuthToken, Docks) :-
     format(string(UrlStr), "~w/api/Dock", [BaseApi]),
     atom_string(Url, UrlStr),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        % Setup: prepare TLS and open HTTPS stream
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
+        % Goal: read JSON preserving terms
         json_read(In, Docks, [json_object(term)]),
+        % Cleanup: close stream
         close(In)
     ),
     ( is_list(Docks) -> true ; Docks = [] ).
 
 /*
  * GET /api/Dock/by-name/{name}
+ * Name is URL-encoded in a simplified way (spaces -> %20).
  */
 get_docks_by_name(BaseApi, AuthToken, Name, Docks) :-
     url_encode_(Name, NameEnc),
@@ -36,7 +42,9 @@ get_docks_by_name(BaseApi, AuthToken, Name, Docks) :-
     atom_string(Url, UrlStr),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read(In, Docks, [json_object(term)]),
         close(In)
     ),
@@ -51,7 +59,9 @@ get_docks_by_vessel_type(BaseApi, AuthToken, VesselTypeName, Docks) :-
     atom_string(Url, UrlStr),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read(In, Docks, [json_object(term)]),
         close(In)
     ),
@@ -59,7 +69,7 @@ get_docks_by_vessel_type(BaseApi, AuthToken, VesselTypeName, Docks) :-
 
 /*
  * GET /api/Dock/by-location?terminal=...&berth=...
- * (se 'berth' for "", envia mesmo assim)
+ * If berth is "", we still send it (backend handles it).
  */
 get_docks_by_location(BaseApi, AuthToken, Terminal, Berth, Docks) :-
     url_encode_(Terminal, TEnc),
@@ -69,7 +79,9 @@ get_docks_by_location(BaseApi, AuthToken, Terminal, Berth, Docks) :-
     atom_string(Url, UrlStr),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read(In, Docks, [json_object(term)]),
         close(In)
     ),
@@ -77,7 +89,7 @@ get_docks_by_location(BaseApi, AuthToken, Terminal, Berth, Docks) :-
 
 /*
  * Projects docks into a simplified form: [{id, name}, ...].
- * Works whether Raw is json([...]) terms or dicts.
+ * Works whether Raw is json([...]) terms or dicts (we convert).
  */
 project_docks_min(Raw, Out) :-
     json_term_to_dict(Raw, Dicts),
@@ -91,7 +103,7 @@ project_docks_min(Raw, Out) :-
     ).
 
 /*
- * Creates a dict mapping DockId -> Name.
+ * Creates a dict mapping DockId -> Name for quick indexing.
  */
 project_docks_index(Raw, IndexDict) :-
     json_term_to_dict(Raw, Dicts),
@@ -105,7 +117,7 @@ project_docks_index(Raw, IndexDict) :-
     ),
     dict_pairs(IndexDict, _, Pairs).
 
-/* ---- Helpers ---- */
+/* ---- HTTP helpers ---- */
 
 base_headers(AuthToken, Headers) :-
     Common = [request_header('Accept'='application/json'), timeout(30)],
@@ -114,13 +126,14 @@ base_headers(AuthToken, Headers) :-
     ;   Headers = Common
     ).
 
-% Replace spaces with %20 (sufficient for common names).
+% Simple URL encoding: spaces -> %20 (sufficient for common names).
 url_encode_(S0, S) :-
     ( string(S0) -> true ; term_string(S0, S1), !, S0 = S1 ),
     split_string(S0, " ", "", Parts),
     atomics_to_string(Parts, "%20", S).
 
-/* Converts json([...]) -> dicts (recursive), so you can use get_dict/3 */
+/* ---- Conversions json([...]) <-> dict ---- */
+
 json_term_to_dict(json(Pairs), Dict) :-
     maplist(kv_convert_, Pairs, KVs),
     dict_pairs(Dict, _, KVs).
@@ -131,7 +144,8 @@ json_term_to_dict(Value, Value).
 kv_convert_(Key=Val0, Key-Val) :-
     json_term_to_dict(Val0, Val).
 
-/* Extract dock ID; accepts string/atom/number */
+/* ---- tolerant extractors ---- */
+
 safe_dock_id(D, Id) :-
     ( get_dict(id, D, Id0)
     ; get_dict(dockId, D, Id0)
@@ -141,9 +155,6 @@ safe_dock_id(D, Id) :-
     ; number(Id0) -> number_string(Id0, Id)
     ).
 
-/* Extract dock name; accepts:
-   - name as string
-   - name as dict with firstName/lastName (or entityID) */
 safe_dock_name(D, Name) :-
     ( get_dict(name, D, N),
       ( string(N) -> Name = N

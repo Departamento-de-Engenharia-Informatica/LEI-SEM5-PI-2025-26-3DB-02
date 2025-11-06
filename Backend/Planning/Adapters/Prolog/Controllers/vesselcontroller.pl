@@ -1,7 +1,7 @@
 :- module(vesselcontroller, [
     get_all_vessels/3,
     project_vessels_min/2,
-    project_vessels_index/2  
+    project_vessels_index/2
 ]).
 
 :- use_module(library(http/http_open)).
@@ -9,7 +9,9 @@
 :- use_module(library(apply)).
 
 /*
- * Performs GET to /api/Vessel and returns the raw list of vessel dicts.
+ * Performs GET /api/Vessel and returns the raw list as dicts.
+ * We use json_read_dict/2 (not json_object(term)) because downstream uses get_dict/3.
+ * HTTPS is enabled by passing config:tls_options/1 to http_open/3.
  */
 get_all_vessels(BaseApi, AuthToken, Vessels) :-
     format(string(UrlStr), "~w/api/Vessel", [BaseApi]),
@@ -20,7 +22,9 @@ get_all_vessels(BaseApi, AuthToken, Vessels) :-
     ;   Headers = BaseHeaders
     ),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read_dict(In, Raw),
         close(In)
     ),
@@ -40,7 +44,7 @@ project_vessels_min(Raw, Out) :-
     ).
 
 /*
- * Creates a dict mapping IMO -> Name.
+ * Creates an index IMO -> Name.
  */
 project_vessels_index(Raw, IndexDict) :-
     findall(
@@ -53,7 +57,7 @@ project_vessels_index(Raw, IndexDict) :-
     ),
     dict_pairs(IndexDict, _, Pairs).
 
-/* ---- Helpers ---- */
+/* ---- tolerant extractors ---- */
 
 safe_imo(V, IMO) :-
     get_dict(id, V, IdDict),

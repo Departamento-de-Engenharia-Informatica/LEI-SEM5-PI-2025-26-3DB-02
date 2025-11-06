@@ -1,5 +1,6 @@
 :- module(vesselvisitcontroller, [
     get_all_vessel_visits/3,
+    get_all_vessel_visits_raw/3,
     normalize_visits_for_algo/3
 ]).
 
@@ -10,28 +11,32 @@
 :- use_module(library(date)).
 
 /*
- * HTTP GET to /api/VesselVisit/ForSchedulingAndPlanning.
- * Returns the list (or [] if not a list).
+ * HTTP GET /api/VesselVisit/ForSchedulingAndPlanning
+ * Returns the list as dicts (or [] if not a list).
+ * We use json_read_dict/2 to ease field access via get_dict/3.
  */
 get_all_vessel_visits(BaseApi, AuthToken, Visits) :-
     endpoint_url(BaseApi, "/api/VesselVisit/ForSchedulingAndPlanning", Url),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read_dict(In, Raw),
         close(In)
     ),
     ( is_list(Raw) -> Visits = Raw ; Visits = [] ).
 
 /*
- * HTTP GET to /api/VesselVisit/ForSchedulingAndPlanning.
- * Returns the raw list (or [] if not a list).
+ * Same endpoint, but returning json([...]) terms for pretty printing.
  */
 get_all_vessel_visits_raw(BaseApi, AuthToken, JsonTerms) :-
     endpoint_url(BaseApi, "/api/VesselVisit/ForSchedulingAndPlanning", Url),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read(In, JsonTerms, [json_object(term)]),
         close(In)
     ),
@@ -41,7 +46,7 @@ get_all_vessel_visits_raw(BaseApi, AuthToken, JsonTerms) :-
  * Normalizes raw visits into dicts the algorithm expects:
  *   _{name, eta, tdep, tload, tunload}
  * - Filters out visits without ETA/ETD.
- * - Converts ISO times to epoch, then to relative hours.
+ * - Converts ISO-8601 timestamps to epoch seconds and then to relative hours.
  * - Maps vesselId (string/int) -> vessel name via NameIdx (IMO -> Name).
  */
 normalize_visits_for_algo(Raw, NameIdx, Out) :-
@@ -54,7 +59,7 @@ normalize_visits_for_algo(Raw, NameIdx, Out) :-
         maplist(to_alg_tuple(MinEta), Tmp, Out)
     ).
 
-/* ---------- helpers: HTTP ----------- */
+/* ---------- helpers: HTTP ---------- */
 
 endpoint_url(Base, Path, Url) :-
     format(string(S), "~w~w", [Base, Path]),
@@ -67,22 +72,23 @@ base_headers(AuthToken, Headers) :-
     ;   Headers = Common
     ).
 
-/* ---------- helpers: data guards ----------- */
+/* ---------- helpers: guards / conversions ---------- */
 
 visit_has_times(V) :-
     get_dict(eta, V, ETA), nonvar(ETA), ETA \= @(null),
     get_dict(etd, V, ETD), nonvar(ETD), ETD \= @(null).
 
-/* Try/catch wrapper so bad entries don't break normalization */
+% Protect normalization against malformed entries
 try_visit_epoch(NameIdx, V, E) :-
     catch(visit_epoch(NameIdx, V, E), _, E = fail).
 
 /*
  * Internal representation:
  *   visit(Name, EtaSec, EtdSec, UnloadMin, LoadMin)
+ * Name resolution prefers mapping vesselId(IMO) -> NameIdx; then falls back.
  */
 visit_epoch(NameIdx, V, visit(Name, EtaS, EtdS, U, L)) :-
-    % Resolve name: by vesselId -> IMO -> NameIdx, else fallback
+    % Resolve display name
     ( get_dict(vesselId, V, IMOAny),
       imo_key(IMOAny, Key),
       get_dict(Key, NameIdx, N) ->
@@ -93,14 +99,12 @@ visit_epoch(NameIdx, V, visit(Name, EtaS, EtdS, U, L)) :-
         term_string(IMO2, Name)
     ; Name = "unknown"
     ),
-
-    % Timestamps
+    % Parse timestamps
     get_dict(eta, V, EtaIso),
     get_dict(etd, V, EtdIso),
     iso_8601_epoch_safe(EtaIso, EtaS),
     iso_8601_epoch_safe(EtdIso, EtdS),
-
-    % Minutes (defensive defaults, clamp to >= 0)
+    % Minutes (defensive defaults, clamp >= 0)
     ( get_dict(unloadingMinutes, V, U0) -> U1 = U0 ; U1 = 0 ),
     ( get_dict(loadingMinutes,   V, L0) -> L1 = L0 ; L1 = 0 ),
     ( integer(U1), U1 >= 0 -> U = U1 ; U = 0 ),
@@ -115,8 +119,8 @@ min_eta_fold(visit(_, Eta, _, _, _), Acc, Next) :-
     ( Eta < Acc -> Next = Eta ; Next = Acc ).
 
 /*
- * Build final dict for the algorithm.
- * Relative hours since earliest ETA, and minutes rounded to hours.
+ * Build final dict required by the algorithm:
+ * Relative hours since earliest ETA; minute fields rounded to hours.
  */
 to_alg_tuple(MinEta, visit(Name, EtaS, EtdS, U, L), Out) :-
     ETA_H   is integer((EtaS - MinEta) / 3600),
@@ -131,9 +135,9 @@ to_alg_tuple(MinEta, visit(Name, EtaS, EtdS, U, L), Out) :-
         tunload-U_H
     ]).
 
-/* ---------- helpers: parsing / keys ----------- */
+/* ---------- helpers: parsing / keys ---------- */
 
-/* Normalize vesselId (string/atom/number) to integer IMO key */
+% Normalize vesselId (string/atom/number) to integer IMO key
 imo_key(IMOAny, Key) :-
     ( integer(IMOAny) -> Key = IMOAny
     ; string(IMOAny)  -> number_string(Key, IMOAny)
@@ -161,7 +165,7 @@ to_string_(S, S) :- string(S), !.
 to_string_(A, S) :- atom(A),   !, atom_string(A, S).
 to_string_(T, S) :- term_string(T, S).
 
-/* Remove ".ssssss" immediately before 'Z' if present */
+% Remove ".ssssss" immediately before 'Z' if present
 strip_fraction_(S0, S) :-
     ( sub_string(S0, DotPos, 1, _, "."),
       sub_string(S0, _, 1, 0, "Z"),
@@ -171,6 +175,6 @@ strip_fraction_(S0, S) :-
     ;  S = S0
     ).
 
-/* Ensure trailing Z (UTC) */
+% Ensure trailing Z (UTC)
 ensure_z_suffix_(S0, S) :-
     ( sub_string(S0, _, 1, 0, "Z") -> S = S0 ; string_concat(S0, "Z", S) ).

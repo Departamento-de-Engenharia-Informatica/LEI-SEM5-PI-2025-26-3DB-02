@@ -9,7 +9,9 @@
 :- use_module(library(apply)).
 
 /*
- * Performs GET to /api/StorageArea and returns the raw list of dicts.
+ * Performs GET /api/StorageArea and returns the raw list as dicts.
+ * We use json_read_dict/2 so downstream projections can use get_dict/3 directly.
+ * HTTPS is enabled via tls_options/1 coming from the config module.
  */
 get_all_storage_areas(BaseApi, AuthToken, Areas) :-
     format(string(UrlStr), "~w/api/StorageArea", [BaseApi]),
@@ -20,15 +22,17 @@ get_all_storage_areas(BaseApi, AuthToken, Areas) :-
     ;   Headers = BaseHeaders
     ),
     setup_call_cleanup(
-       http_open(Url, In, Headers),
-       json_read(In, Areas, [json_object(term)]),
-       close(In)
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
+        json_read_dict(In, Areas),
+        close(In)
     ),
     ( is_list(Areas) -> true ; Areas = [] ).
 
 /*
  * Projects storage areas into a simplified form: [{id, name}, ...].
- * (tolerant to missing fields)
+ * Tolerant to different shapes (id/name or areaId/code).
  */
 project_storage_areas_min(Raw, Out) :-
     findall(
@@ -41,7 +45,7 @@ project_storage_areas_min(Raw, Out) :-
     ).
 
 /*
- * Creates a dict mapping AreaId -> Name.
+ * Creates an index AreaId -> Name.
  */
 project_storage_areas_index(Raw, IndexDict) :-
     findall(
@@ -54,19 +58,17 @@ project_storage_areas_index(Raw, IndexDict) :-
     ),
     dict_pairs(IndexDict, _, Pairs).
 
-/* ---- Helpers ---- */
+/* ---- tolerant extractors ---- */
 
-% Accepts id in common shapes (string/atom/number or nested); fails if none.
 safe_area_id(A, Id) :-
     ( get_dict(id, A, Id0)
-    ; get_dict(areaId, A, Id0)    % fallback if DTO uses areaId
+    ; get_dict(areaId, A, Id0)
     ),
     ( string(Id0) -> Id = Id0
     ; atom(Id0)   -> atom_string(Id0, Id)
     ; number(Id0) -> number_string(Id0, Id)
     ).
 
-% Builds a display name; tries `name`, then `code`, then empty string.
 safe_area_name(A, Name) :-
     ( get_dict(name, A, N), N \== @(null) -> true
     ; get_dict(code, A, N)                -> true

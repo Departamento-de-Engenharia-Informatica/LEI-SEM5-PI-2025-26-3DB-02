@@ -1,6 +1,5 @@
 :- module(resourcecontroller, [
     get_all_resources/3,
-
     project_resources_min/2,
     project_resources_index/2
 ]).
@@ -10,8 +9,9 @@
 :- use_module(library(apply)).
 
 /*
- * Performs GET to /api/Resource and returns the raw list (json([...]) terms).
- * Using json_object(term) preserves original field order for printing.
+ * Performs GET /api/Resource and returns the raw list as json([...]) terms.
+ * We keep [json_object(term)] to preserve field order for printing.
+ * HTTPS is handled by passing config:tls_options/1 to http_open/3.
  */
 get_all_resources(BaseApi, AuthToken, Resources) :-
     format(string(UrlStr), "~w/api/Resource", [BaseApi]),
@@ -22,15 +22,17 @@ get_all_resources(BaseApi, AuthToken, Resources) :-
     ;   Headers = BaseHeaders
     ),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read(In, Resources, [json_object(term)]),
         close(In)
     ),
     ( is_list(Resources) -> true ; Resources = [] ).
 
 /*
- * Projects resources into a simplified form: [{id, name, resourceType}, ...].
- * Works whether input is json([...]) terms or dicts.
+ * Projects resources to a simple shape: [{id, name, resourceType}, ...].
+ * Works whether input is json([...]) terms or dicts (we convert).
  */
 project_resources_min(Raw, Out) :-
     json_term_to_dict(Raw, Dicts),
@@ -45,7 +47,7 @@ project_resources_min(Raw, Out) :-
     ).
 
 /*
- * Creates a dict mapping ResourceId -> Name.
+ * Creates an index ResourceId -> Name.
  */
 project_resources_index(Raw, IndexDict) :-
     json_term_to_dict(Raw, Dicts),
@@ -59,9 +61,8 @@ project_resources_index(Raw, IndexDict) :-
     ),
     dict_pairs(IndexDict, _, Pairs).
 
-/* ---- Helpers ---- */
+/* ---- Conversions json([...]) <-> dict ---- */
 
-% Converts json([...]) -> dicts (recursive), so you can use get_dict/3
 json_term_to_dict(json(Pairs), Dict) :-
     maplist(kv_convert_, Pairs, KVs),
     dict_pairs(Dict, _, KVs).
@@ -72,7 +73,8 @@ json_term_to_dict(Value, Value).
 kv_convert_(Key=Val0, Key-Val) :-
     json_term_to_dict(Val0, Val).
 
-% Extract Id; accepts string/atom/number
+/* ---- tolerant extractors ---- */
+
 safe_res_id(D, Id) :-
     ( get_dict(id, D, Id0)
     ; get_dict(resourceId, D, Id0)
@@ -82,7 +84,6 @@ safe_res_id(D, Id) :-
     ; number(Id0) -> number_string(Id0, Id)
     ).
 
-% Extract Name; attempts name (string) directly
 safe_res_name(D, Name) :-
     ( get_dict(name, D, N), N \== @(null) -> true ; N = "" ),
     ( string(N) -> Name = N
@@ -91,7 +92,6 @@ safe_res_name(D, Name) :-
     ; Name = ""
     ).
 
-% Extract ResourceType; return "" if missing
 safe_res_type(D, Type) :-
     ( get_dict(resourceType, D, T), T \== @(null) -> true ; T = "" ),
     ( string(T) -> Type = T

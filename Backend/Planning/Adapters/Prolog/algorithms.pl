@@ -99,8 +99,9 @@ compare_shortest_delay(SeqTriplets,S):-
  */
 compute_best_schedule(VesselsAlg, SequenceJson, TotalDelay) :-
     setup_call_cleanup(
-        (retractall(vessel(_,_,_,_,_)),
-         maplist(assert_vessel, VesselsAlg)),
+        ( retractall(vessel(_,_,_,_,_)),
+          maplist(assert_vessel, VesselsAlg)
+        ),
         solve(SequenceJson, TotalDelay),
         retractall(vessel(_,_,_,_,_))
     ).
@@ -111,14 +112,30 @@ assert_vessel(D) :-
 /*
  * solve(-SequenceJson, -Delay)
  *
- * Wrapper calling the core logic and adapting the response.
+ * Wrapper that runs the core search and adapts the result into JSON-ready dicts.
+ * - SequenceJson : list of dicts with {name, startUnload, endLoad, desiredDeparture}.
+ * - Delay        : total delay (in HOURS) computed by the algorithm.
  */
 solve(SeqJson, Delay) :-
-    (obtain_seq_shortest_delay(Seq, Delay) ->
+    ( obtain_seq_shortest_delay(Seq, Delay) ->
         seq_to_json(Seq, SeqJson)
-    ;   SeqJson = [], Delay = 0).
+    ;   SeqJson = [], Delay = 0
+    ).
 
+/*
+ * seq_to_json(+Triples, -JsonList)
+ *
+ * Converts the internal sequence [(Name,StartUnload,EndLoad)|…] into a list
+ * of JSON dicts and attaches each vessel’s desired departure time (TDep)
+ * fetched from the asserted fact vessel/5.
+ *
+ * Note: TDep is in HOURS, consistent with the rest of the algorithm.
+ */
 seq_to_json([], []).
 seq_to_json([(Name, StartUnload, EndLoad)|Rest],
-            [_{name: Name, startUnload: StartUnload, endLoad: EndLoad}|JsonRest]) :-
+            [_{ name: Name,
+                startUnload: StartUnload,
+                endLoad: EndLoad,
+                desiredDeparture: TDep } | JsonRest]) :-
+    vessel(Name, _, TDep, _, _),
     seq_to_json(Rest, JsonRest).

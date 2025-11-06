@@ -2,7 +2,6 @@
     get_all_staffs/3,
     get_staff_by_id/4,
     search_staff/6,
-
     project_staff_min/2,
     project_staff_index/2
 ]).
@@ -14,13 +13,16 @@
 /*
  * GET /api/OperationalStaff
  * Returns the raw list as json([...]) terms (field order preserved).
+ * HTTPS: we pass tls_options/1 from config.
  */
 get_all_staffs(BaseApi, AuthToken, Staff) :-
     format(string(UrlStr), "~w/api/OperationalStaff", [BaseApi]),
     atom_string(Url, UrlStr),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read(In, Staff, [json_object(term)]),
         close(In)
     ),
@@ -28,6 +30,7 @@ get_all_staffs(BaseApi, AuthToken, Staff) :-
 
 /*
  * GET /api/OperationalStaff/{id}
+ * Id is URL-encoded in a simple way (spaces -> %20).
  */
 get_staff_by_id(BaseApi, AuthToken, Id, StaffOne) :-
     url_encode_(Id, IdEnc),
@@ -35,27 +38,27 @@ get_staff_by_id(BaseApi, AuthToken, Id, StaffOne) :-
     atom_string(Url, UrlStr),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read(In, StaffOne, [json_object(term)]),
         close(In)
     ).
 
 /*
  * GET /api/OperationalStaff/search?name=...&active=...&qualificationId=...
- * (parameters are optional; only send those with non-empty values)
- * Note: in the backend, this endpoint requires Role.LogisticsOperator.
+ * Only sends parameters that have a non-empty value.
+ * Backend requires Role.LogisticsOperator for this endpoint.
  */
 search_staff(BaseApi, AuthToken, NameOpt, ActiveOpt, QualIdOpt, Staff) :-
-    query_params_([
-        name-NameOpt,
-        active-ActiveOpt,
-        qualificationId-QualIdOpt
-    ], QS),
+    query_params_([name-NameOpt, active-ActiveOpt, qualificationId-QualIdOpt], QS),
     format(string(UrlStr), "~w/api/OperationalStaff/search~w", [BaseApi, QS]),
     atom_string(Url, UrlStr),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
-        http_open(Url, In, Headers),
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
         json_read(In, Staff, [json_object(term)]),
         close(In)
     ),
@@ -63,7 +66,7 @@ search_staff(BaseApi, AuthToken, NameOpt, ActiveOpt, QualIdOpt, Staff) :-
 
 /*
  * Minimum projection: [{id, name, availability}]
- * Works whether the source is json([...]) or dicts.
+ * Works whether Raw is json([...]) terms or dicts (we convert).
  */
 project_staff_min(Raw, Out) :-
     json_term_to_dict(Raw, Dicts),
@@ -78,7 +81,7 @@ project_staff_min(Raw, Out) :-
     ).
 
 /*
- * Index Id -> Name (for quick lookups).
+ * Index Id -> Name for quick lookups.
  */
 project_staff_index(Raw, IndexDict) :-
     json_term_to_dict(Raw, Dicts),
@@ -92,7 +95,7 @@ project_staff_index(Raw, IndexDict) :-
     ),
     dict_pairs(IndexDict, _, Pairs).
 
-/* ---------- Helpers HTTP / URL ---------- */
+/* ---------- HTTP / URL helpers ---------- */
 
 base_headers(AuthToken, Headers) :-
     Common = [request_header('Accept'='application/json'), timeout(30)],
@@ -101,13 +104,13 @@ base_headers(AuthToken, Headers) :-
     ;   Headers = Common
     ).
 
-% Basic encoding: replaces spaces with %20 (sufficient for common names/IDs)
+% Basic encoding: replaces spaces with %20 (sufficient for common values)
 url_encode_(S0, S) :-
     ( string(S0) -> S1 = S0 ; term_string(S0, S1) ),
     split_string(S1, " ", "", Parts),
     atomics_to_string(Parts, "%20", S).
 
-% Builds query string only with parameters present (not empty)
+% Build query string including only present parameters
 query_params_(Pairs, QS) :-
     include(has_value_, Pairs, Filled),
     ( Filled == [] ->
@@ -141,9 +144,8 @@ json_term_to_dict(Value, Value).
 kv_convert_(Key=Val0, Key-Val) :-
     json_term_to_dict(Val0, Val).
 
-/* ---------- Tolerant extractors ---------- */
+/* ---------- tolerant extractors ---------- */
 
-% Id do staff (mecanographic number como string)
 safe_staff_id(D, Id) :-
     ( get_dict(id, D, Id0)
     ; get_dict(staffId, D, Id0)
@@ -154,7 +156,7 @@ safe_staff_id(D, Id) :-
     ; Id = ""
     ).
 
-% Full name: accepts string or dict {firstName,lastName} / {entityID, ...}
+% Full name: accepts string or dict {firstName,lastName} / {entityID,...}
 safe_staff_name(D, Name) :-
     ( get_dict(name, D, N) -> true ; N = "" ),
     ( string(N) -> Name = N
@@ -172,7 +174,7 @@ safe_staff_name(D, Name) :-
     ; Name = ""
     ).
 
-% Availability if it exists; otherwise "", maintaining stable interface
+% Availability if present; empty string otherwise (stable shape)
 safe_staff_availability(D, Avail) :-
     ( get_dict(availability, D, A) -> true ; A = "" ),
     to_string_(A, Avail).

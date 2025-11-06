@@ -154,6 +154,15 @@
         <None Remove="Migrations\**" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Content Include="Planning/Adapters/Prolog/**/*.pl">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+
+
+
+
     <PropertyGroup>
         <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
     </PropertyGroup>
