@@ -154,11 +154,6 @@
         <None Remove="Migrations\**" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="Frontend\" />
-      <Folder Include="Frontend\web\src\app\shared\" />
-    </ItemGroup>
-
     <PropertyGroup>
         <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
     </PropertyGroup>

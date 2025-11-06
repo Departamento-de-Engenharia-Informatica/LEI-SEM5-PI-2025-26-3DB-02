@@ -24,9 +24,9 @@ function Run-Step($message, $command) {
 }
 
 # Project paths
-$apiProject = "APBA_PortManagementAPI.csproj"
-$testProject = "Tests\Tests.csproj"
-$testFolder = "Tests"
+$apiProject = "Backend\APBA_PortManagementAPI.csproj"
+$testProject = "Backend\Tests\Tests.csproj"
+$testFolder = "Backend\Tests"
 
 # ----------------------------
 # Step 1: Delete bin and obj folders inside Tests
@@ -54,5 +54,5 @@ if (Test-Path $objPath) {
 Run-Step "Cleaning the project..." { dotnet clean $apiProject }
 Run-Step "Building the project..." { dotnet build $apiProject }
 Run-Step "Running tests..." { dotnet test $testProject }
-Run-Step "Bootstrapping the development environment..." { dotnet run -- --bootstrap --bootstrap-profile=dev }
-Run-Step "Starting the application..." { dotnet run }
+Run-Step "Bootstrapping the development environment..." { dotnet run --project $apiProject -- --bootstrap --bootstrap-profile=dev }
+Run-Step "Starting the application..." { dotnet run --project $apiProject }
