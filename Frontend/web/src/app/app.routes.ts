@@ -27,8 +27,10 @@ export const routes: Routes = [
   },
   {
     path: 'operational-staff',
-    loadComponent: () =>
-      import('./features/operational-staff/pages/list.component').then(m => m.ListComponent)
+    loadChildren: () =>
+      import('./features/operational-staff/operational-staff.routes').then(
+        (m) => m.operationalStaffRoutes
+      )
   },
   {
     path: 'qualifications',

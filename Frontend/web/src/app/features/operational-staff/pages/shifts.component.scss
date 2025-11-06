@@ -1,0 +1,4 @@
+:host { display: block; padding: 1rem; }
+.form { display: grid; gap: .75rem; max-width: 560px; }
+.input, select { padding: .5rem .6rem; border: 1px solid #ccc; border-radius: .5rem; }
+.actions { display: flex; gap: .5rem; }

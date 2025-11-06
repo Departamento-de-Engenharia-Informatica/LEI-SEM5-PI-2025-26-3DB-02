@@ -1,0 +1,31 @@
+<<section class="page">
+  <h2>Availability</h2>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+    <label>Staff ID</label>
+    <input class="input" formControlName="id" />
+
+    <label>Availability</label>
+    <select class="input" formControlName="availability">
+      <option *ngFor="let a of availabilityOptions" [value]="a">{{ a }}</option>
+    </select>
+
+    <fieldset>
+      <legend>Unavailability window (required for Unavailable/OutOfService)</legend>
+      <label>Start (local → sent as UTC)</label>
+      <input type="datetime-local" class="input" formControlName="windowStart" />
+      <label>End (local → sent as UTC)</label>
+      <input type="datetime-local" class="input" formControlName="windowEnd" />
+      <label>Reason</label>
+      <input class="input" formControlName="windowReason" />
+      <label>Kind</label>
+      <select class="input" formControlName="windowKind">
+        <option *ngFor="let k of kindOptions" [value]="k">{{ k }}</option>
+      </select>
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" (click)="cancel()">Cancel</button>
+      <button type="submit" [disabled]="form.invalid">Save</button>
+    </div>
+  </form>
+</section>

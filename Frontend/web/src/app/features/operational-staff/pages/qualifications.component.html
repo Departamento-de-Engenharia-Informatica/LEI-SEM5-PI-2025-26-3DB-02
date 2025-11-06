@@ -1,0 +1,16 @@
+<section class="page">
+  <h2>Manage Qualifications</h2>
+  <form [formGroup]="form" class="form">
+    <label>Staff ID</label>
+    <input class="input" formControlName="id" />
+
+    <label>Qualification ID</label>
+    <input class="input" formControlName="qualificationId" placeholder="e.g. Q-STS-OP" />
+
+    <div class="actions">
+      <button type="button" (click)="add()">Add</button>
+      <button type="button" (click)="remove()">Remove</button>
+      <button type="button" (click)="back()">Back</button>
+    </div>
+  </form>
+</section>

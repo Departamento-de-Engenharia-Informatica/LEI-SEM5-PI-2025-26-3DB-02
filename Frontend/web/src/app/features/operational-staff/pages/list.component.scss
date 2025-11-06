@@ -10,8 +10,12 @@ h2 { margin: .25rem 0 1rem; }
   grid-template-columns: 1.2fr .9fr .9fr;
   gap: 1rem;
 }
-@media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
 
+@media (max-width: 1024px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+/* ---- Card ---- */
 .card {
   background: #fff;
   border: 1px solid #e6e6e6;
@@ -19,23 +23,43 @@ h2 { margin: .25rem 0 1rem; }
   box-shadow: 0 1px 2px rgba(0,0,0,.04);
   overflow: hidden;
 
-  &__header { padding: .75rem 1rem; border-bottom: 1px solid #eee; }
-  &__body { padding: 1rem; }
+  &__header {
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #eee;
+  }
+
+  &__body {
+    padding: 1rem;
+  }
 }
 
-.toolbar { margin-bottom: .75rem; }
+/* ---- Controls / inputs ---- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .75rem;
+
+  .hint { color: #777; font-size: .9rem; }
+}
 
 .row {
   display: flex;
   align-items: center;
   gap: .5rem;
-  margin-bottom: .5rem;
   flex-wrap: wrap;
+  margin-bottom: .5rem;
 }
-.label { min-width: 120px; color: #333; }
+
+.actions {
+  margin: .5rem 0 .25rem;
+}
+
+.label { min-width: 86px; color: #333; }
+
 .input {
   padding: .5rem .65rem;
-  min-width: 260px;
+  min-width: 280px;
   border: 1px solid #ccc;
   border-radius: 6px;
 }
@@ -51,17 +75,22 @@ h2 { margin: .25rem 0 1rem; }
 
   &:hover { background: #e9e9e9; }
 }
+
 .btn-primary {
   background: #222;
   color: #fff;
   border-color: #222;
+
   &:hover { background: #111; }
 }
+
 .btn-wide { min-width: 110px; }
 
+/* ---- States ---- */
 .state { margin-top: .5rem; color: #444; }
 .state--error { color: #b00020; }
 
+/* ---- Lists & details ---- */
 .list {
   list-style: none;
   margin: 0; padding: 0;
@@ -69,20 +98,62 @@ h2 { margin: .25rem 0 1rem; }
   &__item {
     padding: .45rem 0;
     border-bottom: 1px solid #eee;
+
+    .subline {
+      margin-top: .25rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
   }
 }
 
-.subline { margin-top: .15rem; display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
-.chip {
-  background:#f4f4f6; border:1px solid #eee;
-  padding:.1rem .4rem; border-radius:.4rem; font-size:.75rem;
+.bullets {
+  margin: .25rem 0 .5rem;
+  padding-left: 1.25rem;
+  list-style: disc;
 }
 
-.badge { padding:.05rem .4rem; border-radius:.4rem; font-size:.75rem; border:1px solid transparent; }
-.badge.active   { background:#e9f8ef; color:#0f7a33; border-color:#cfeedd; }
-.badge.inactive { background:#fbebea; color:#a12424; border-color:#f3d1cf; }
+/* ---- Small helpers ---- */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+.id   { font-size: .92rem; }
 
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
-.id { letter-spacing: .2px; }
-.bullets { margin:.25rem 0 0 1rem; }
-.title { margin:.25rem 0; }
+.muted { color: #6b6b6b; }
+
+/* status badge (Active / Inactive) */
+.badge {
+  padding: .1rem .5rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  border: 1px solid transparent;
+  background: #f0f0f0;
+  color: #333;
+
+  &.active {
+    background: #e6f6ea;
+    color: #106e2f;
+    border-color: #c9ecd3;
+  }
+
+  &.inactive {
+    background: #fdeaea;
+    color: #9b1c1c;
+    border-color: #f6c9c9;
+  }
+}
+
+/* availability chip */
+.chip {
+  padding: .1rem .5rem;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #2d3b55;
+  font-size: .8rem;
+  border: 1px solid #dde5f0;
+}
+
+/* result title inside the details card */
+.result .title {
+  margin: .35rem 0 .25rem;
+}

@@ -1,0 +1,27 @@
+<section class="page">
+  <h2>Manage Shifts</h2>
+  <form [formGroup]="form" class="form">
+    <label>Staff ID</label>
+    <input class="input" formControlName="id" />
+
+    <label>Start (local → sent as UTC)</label>
+    <input type="datetime-local" class="input" formControlName="start" />
+
+    <label>End (local → sent as UTC)</label>
+    <input type="datetime-local" class="input" formControlName="end" />
+
+    <label>Until (UTC, optional)</label>
+    <input type="datetime-local" class="input" formControlName="until" />
+
+    <label>Recurrence</label>
+    <select class="input" formControlName="recurrence">
+      <option *ngFor="let r of recurrenceOptions" [value]="r">{{ r }}</option>
+    </select>
+
+    <div class="actions">
+      <button type="button" (click)="add()">Add</button>
+      <button type="button" (click)="remove()">Remove</button>
+      <button type="button" (click)="back()">Back</button>
+    </div>
+  </form>
+</section>

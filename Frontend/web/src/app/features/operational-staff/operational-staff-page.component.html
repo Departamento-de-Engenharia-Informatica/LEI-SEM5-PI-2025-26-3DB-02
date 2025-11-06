@@ -1,0 +1,15 @@
+<h1 class="title">Operational Staff</h1>
+
+<nav class="subnav">
+  <a routerLink="./" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">List</a>
+  <a routerLink="./new" routerLinkActive="active">Create</a>
+  <a routerLink="./edit-contact" routerLinkActive="active">Edit Contact</a>
+  <a routerLink="./availability" routerLinkActive="active">Availability</a>
+  <a routerLink="./activate" routerLinkActive="active">Activate/Deactivate</a>
+  <a routerLink="./qualifications" routerLinkActive="active">Qualifications</a>
+  <a routerLink="./shifts" routerLinkActive="active">Shifts</a>
+</nav>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>

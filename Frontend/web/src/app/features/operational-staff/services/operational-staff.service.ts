@@ -6,7 +6,7 @@ import { OperationalStaffDto } from '../models/operational-staff.dto';
 @Injectable({ providedIn: 'root' })
 export class OperationalStaffService {
   private http = inject(HttpClient);
-  private base = '/api/OperationalStaff';
+  private base = '/api/operationalStaff';
 
   /** GET: api/OperationalStaff */
   list(): Observable<OperationalStaffDto[]> {
@@ -42,5 +42,55 @@ export class OperationalStaffService {
         return throwError(() => err);
       })
     );
+  }
+
+  /** POST: api/OperationalStaff */
+  create(dto: any): Observable<any> {
+    return this.http.post<any>(this.base, dto);
+  }
+
+  /** PATCH: api/OperationalStaff/{id}/contact */
+  updateContact(id: string, dto: { email?: string; phoneNumber?: string }): Observable<any> {
+    return this.http.patch<any>(`${this.base}/${encodeURIComponent(id)}/contact`, dto);
+  }
+
+  /** PATCH: api/OperationalStaff/{id}/availability */
+  updateAvailability(id: string, dto: any): Observable<any> {
+    return this.http.patch<any>(`${this.base}/${encodeURIComponent(id)}/availability`, dto);
+  }
+
+  /** POST: api/OperationalStaff/{id}/activate */
+  activate(id: string): Observable<any> {
+    return this.http.post<any>(`${this.base}/${encodeURIComponent(id)}/activate`, null);
+  }
+
+  /** POST: api/OperationalStaff/{id}/deactivate */
+  deactivate(id: string): Observable<any> {
+    return this.http.post<any>(`${this.base}/${encodeURIComponent(id)}/deactivate`, null);
+  }
+
+  /** POST: api/OperationalStaff/{id}/qualifications/{qualificationId} */
+  addQualification(id: string, qid: string): Observable<any> {
+    return this.http.post<any>(`${this.base}/${encodeURIComponent(id)}/qualifications/${encodeURIComponent(qid)}`, null);
+  }
+
+  /** DELETE: api/OperationalStaff/{id}/qualifications/{qualificationId} */
+  removeQualification(id: string, qid: string): Observable<any> {
+    return this.http.delete<any>(`${this.base}/${encodeURIComponent(id)}/qualifications/${encodeURIComponent(qid)}`);
+  }
+
+  /** POST: api/OperationalStaff/{id}/shifts → body = shift info */
+  addShift(id: string, shift: any): Observable<any> {
+    return this.http.post<any>(`${this.base}/${encodeURIComponent(id)}/shifts`, shift);
+  }
+
+  /**
+   * DELETE: api/OperationalStaff/{id}/shifts → body = shift info
+   * Usamos .request porque HttpClient.delete NÃO suporta body direto
+   */
+  removeShift(id: string, shift: any): Observable<any> {
+    return this.http.request<any>('DELETE', `${this.base}/${encodeURIComponent(id)}/shifts`, {
+      body: shift
+    });
   }
 }

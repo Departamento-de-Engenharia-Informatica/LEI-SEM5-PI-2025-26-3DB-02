@@ -1,0 +1,12 @@
+<section class="page">
+  <h2>Activate / Deactivate</h2>
+  <form [formGroup]="form" class="form">
+    <label>ID</label>
+    <input class="input" formControlName="id" />
+    <div class="actions">
+      <button type="button" (click)="deactivate()">Deactivate</button>
+      <button type="button" (click)="activate()">Activate</button>
+      <button type="button" (click)="back()">Back</button>
+    </div>
+  </form>
+</section>

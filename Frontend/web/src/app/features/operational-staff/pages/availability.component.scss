@@ -1,0 +1,6 @@
+:host { display: block; padding: 1rem; }
+.form { display: grid; gap: .75rem; max-width: 560px; }
+fieldset { border: 1px dashed #bbb; border-radius: .5rem; padding: .75rem; }
+legend { padding: 0 .25rem; }
+.input, select { padding: .5rem .6rem; border: 1px solid #ccc; border-radius: .5rem; }
+.actions { display: flex; gap: .5rem; }

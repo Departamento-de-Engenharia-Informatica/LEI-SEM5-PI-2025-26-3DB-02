@@ -1,0 +1,31 @@
+<section class="page">
+  <h2>Create Staff</h2>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+    <label>ID</label>
+    <input class="input" formControlName="id" placeholder="e.g. 0000000100" />
+
+    <label>First name</label>
+    <input class="input" formControlName="firstName" />
+
+    <label>Last name</label>
+    <input class="input" formControlName="lastName" />
+
+    <label>Email</label>
+    <input class="input" formControlName="email" />
+
+    <label>Phone</label>
+    <input class="input" formControlName="phoneNumber" />
+
+    <label>Availability</label>
+    <select class="input" formControlName="availability">
+      <option value="Active">Active</option>
+      <option value="Unavailable">Unavailable</option>
+      <option value="OutOfService">OutOfService</option>
+    </select>
+
+    <div class="actions">
+      <button type="button" (click)="cancel()">Cancel</button>
+      <button type="submit" [disabled]="form.invalid">Save</button>
+    </div>
+  </form>
+</section>
