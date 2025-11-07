@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { OperationalStaffService } from '../services/operational-staff.service';
+import {CreatingOperationalStaffDto} from '../models/operational-staff.dto';
 
 @Component({
   selector: 'app-operational-staff-create',
@@ -27,13 +28,23 @@ export class OperationalStaffCreateComponent {
 
   submit() {
     if (this.form.invalid) return;
-    const dto = { ...this.form.value, qualificationIds: null };
-    this.svc.create(dto).subscribe({
-      next: () => this.router.navigate(['/operational-staff']),
+
+    const body = this.form.value as CreatingOperationalStaffDto;
+
+    this.svc.create(body).subscribe({
+      next: () => {
+        alert('Staff created');
+        this.router.navigate(['/operational-staff']);
+      },
       error: (err) => {
-        const msg = err?.error?.message ?? err?.statusText ?? 'Error creating staff';
-        alert(`${msg} (status: ${err?.status ?? 'n/a'})`);
-      }
+        if (err?.status === 400) {
+          alert(err?.error?.message ?? 'Bad request');
+        } else if (err?.status === 401 || err?.status === 403) {
+          alert('Not authorized.');
+        } else {
+          alert(err?.error?.message ?? 'Error creating staff');
+        }
+      },
     });
   }
 

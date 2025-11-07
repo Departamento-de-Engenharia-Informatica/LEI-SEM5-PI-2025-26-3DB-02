@@ -157,3 +157,21 @@ h2 { margin: .25rem 0 1rem; }
 .result .title {
   margin: .35rem 0 .25rem;
 }
+
+.stack { margin-top: .35rem; }
+
+.bullets {
+  margin: .25rem 0 .5rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.tag {
+  margin-left: .35rem;
+  padding: 0 .45rem;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #2d3b55;
+  font-size: .75rem;
+  border: 1px solid #dde5f0;
+}

@@ -49,3 +49,12 @@ export interface UpdateAvailabilityDto {
   availability: AvailabilityType;
   window: UnavailabilityWindowDto | null;
 }
+
+export interface CreatingOperationalStaffDto {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  availability: AvailabilityType;
+}

@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { OperationalStaffService } from '../services/operational-staff.service';
-import type { ShiftDto, Recurrence } from '../models/operational-staff.dto';
+import { ShiftDto, Recurrence } from '../models/operational-staff.dto';
 
 @Component({
   selector: 'app-operational-staff-shifts',
@@ -17,15 +17,17 @@ export class OperationalStaffShiftsComponent {
   private svc = inject(OperationalStaffService);
   private router = inject(Router);
 
-  readonly recurrenceOptions: Recurrence[] = ['None','Weekly'];
+  recurrenceOptions: Recurrence[] = ['None', 'Weekly'];
 
   form = this.fb.group({
-    id: ['', [Validators.required]],
-    start: ['', [Validators.required]],
-    end:   ['', [Validators.required]],
-    until: [''],
-    recurrence: ['None' as Recurrence]
+    id: ['', [Validators.required, Validators.minLength(5)]],
+    start: ['', Validators.required],      // datetime-local
+    end: ['', Validators.required],        // datetime-local
+    until: [''],                           // datetime-local (opcional)
+    recurrence: ['None' as Recurrence, Validators.required],
   });
+
+
 
   private iso(value?: string | null): string | undefined {
     return value ? new Date(value).toISOString() : undefined;
@@ -53,7 +55,14 @@ export class OperationalStaffShiftsComponent {
 
     this.svc.addShift(this.form.value.id!, shift).subscribe({
       next: () => alert('Shift added'),
-      error: (err) => alert(err?.error?.message ?? 'Error adding shift')
+      error: err => {
+        const msg =
+          err?.error?.detail ||
+          err?.error?.message ||
+          err?.message ||
+          'Error adding shift';
+        alert(msg);
+      },
     });
   }
 
@@ -67,9 +76,19 @@ export class OperationalStaffShiftsComponent {
 
     this.svc.removeShift(this.form.value.id!, shift).subscribe({
       next: () => alert('Shift removed'),
-      error: (err) => alert(err?.error?.message ?? 'Error removing shift')
+      error: err => {
+        const msg =
+          err?.error?.detail ||
+          err?.error?.message ||
+          err?.message ||
+          'Error removing shift';
+        alert(msg);
+      },
     });
   }
 
-  back() { this.router.navigate(['/operational-staff']); }
+
+  back() {
+    this.router.navigate(['/operational-staff']);
+  }
 }

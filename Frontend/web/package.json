@@ -8,8 +8,10 @@
   },
   "packageManager": "npm@10.8.2",
   "scripts": {
-    "preinstall": "node ./scripts/check-node-version.js || exit 1",
+    "preinstall": "node scripts/check-node-version.js",
     "start": "ng serve --proxy-config proxy.conf.json",
+    "dev:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-dev.ps1",
+    "dev": "npm run dev:win",
     "build": "ng build",
     "test": "ng test",
     "watch": "ng build --watch --configuration development",

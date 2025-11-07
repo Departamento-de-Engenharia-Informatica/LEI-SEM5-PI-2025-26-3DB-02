@@ -2,6 +2,7 @@
   <h2>Operational Staff</h2>
 
   <div class="grid">
+
     <!-- CARD 1: LIST ALL -->
     <section class="card">
       <header class="card__header">
@@ -20,18 +21,52 @@
             <span class="mono id">{{ idOf(s) }}</span>
             — <b>{{ s.firstName }} {{ s.lastName }}</b>
             <small class="muted"> · {{ s.email }} · {{ s.phoneNumber }}</small>
+
             <div class="subline">
               <i [class.badge]="true" [class.active]="s.active" [class.inactive]="!s.active">
                 {{ s.active ? 'Active' : 'Inactive' }}
               </i>
+              <small class="muted">Availability:</small>
               <span class="chip">{{ s.availability }}</span>
-              <span class="muted" *ngIf="s.qualifications?.length">
-                ·
-                <ng-container *ngFor="let q of s.qualifications; let last = last">
-                  {{ q.description }}<span *ngIf="!last">, </span>
-                </ng-container>
-              </span>
             </div>
+
+            <!-- ✅ QUALIFICATIONS (bullets) -->
+            <div *ngIf="s.qualifications?.length" class="stack">
+              <small class="muted">Qualifications:</small>
+              <ul class="bullets">
+                <li *ngFor="let q of s.qualifications">
+                  {{ q.id }} — {{ q.description }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- ✅ SHIFTS -->
+            <div *ngIf="s.shifts?.length" class="stack">
+              <small class="muted">Shifts:</small>
+              <ul class="bullets">
+                <li *ngFor="let sh of s.shifts">
+                  {{ sh.start | date:'dd/MM/yyyy, HH:mm' }} – {{ sh.end | date:'dd/MM/yyyy, HH:mm' }}
+                  <span *ngIf="sh.until">&nbsp;until {{ sh.until | date:'dd/MM/yyyy, HH:mm' }}</span>
+                  <span *ngIf="sh.recurrence">
+                    &nbsp; <small class="muted">Recurrence:</small>
+                    <span class="tag">{{ sh.recurrence }}</span>
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- ✅ UNAVAILABILITY -->
+            <div *ngIf="s.unavailabilityWindows?.length" class="stack">
+              <small class="muted">Unavailability:</small>
+              <ul class="bullets">
+                <li *ngFor="let w of s.unavailabilityWindows">
+                  {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
+                  <small class="muted">Kind:</small>
+                  <span class="tag">{{ w.kind }}</span>
+                </li>
+              </ul>
+            </div>
+
           </li>
         </ul>
 
@@ -67,13 +102,16 @@
             <small class="muted"> ({{ idOf(resultById()) }})</small>
           </p>
           <p>{{ resultById()!.email }} · {{ resultById()!.phoneNumber }}</p>
+
           <div class="subline">
             <i [class.badge]="true" [class.active]="resultById()!.active" [class.inactive]="!resultById()!.active">
               {{ resultById()!.active ? 'Active' : 'Inactive' }}
             </i>
+            <small class="muted">Availability:</small>
             <span class="chip">{{ resultById()!.availability }}</span>
           </div>
 
+          <!-- ✅ QUALIFICATIONS -->
           <div *ngIf="resultById()!.qualifications?.length">
             <small class="muted">Qualifications:</small>
             <ul class="bullets">
@@ -83,14 +121,33 @@
             </ul>
           </div>
 
+          <!-- ✅ UNAVAILABILITY -->
           <div *ngIf="resultById()!.unavailabilityWindows?.length">
             <small class="muted">Unavailability:</small>
             <ul class="bullets">
               <li *ngFor="let w of resultById()!.unavailabilityWindows">
-                {{ w.start | date:'short' }} – {{ w.end | date:'short' }} — {{ w.reason }}
+                {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
+                <small class="muted">Kind:</small>
+                <span class="tag">{{ w.kind }}</span>
               </li>
             </ul>
           </div>
+
+          <!-- ✅ SHIFTS -->
+          <div *ngIf="resultById()!.shifts?.length">
+            <small class="muted">Shifts:</small>
+            <ul class="bullets">
+              <li *ngFor="let sh of resultById()!.shifts">
+                {{ sh.start | date:'dd/MM/yyyy, HH:mm' }} – {{ sh.end | date:'dd/MM/yyyy, HH:mm' }}
+                <span *ngIf="sh.until">&nbsp;until {{ sh.until | date:'dd/MM/yyyy, HH:mm' }}</span>
+                <span *ngIf="sh.recurrence">
+                  &nbsp; <small class="muted">Recurrence:</small>
+                  <span class="tag">{{ sh.recurrence }}</span>
+                </span>
+              </li>
+            </ul>
+          </div>
+
         </div>
       </div>
     </section>
@@ -153,12 +210,52 @@
           <li *ngFor="let s of searchRes()" class="list__item">
             <b>{{ s.firstName }} {{ s.lastName }}</b>
             — <span class="mono id">{{ idOf(s) }}</span>
+
             <div class="subline">
               <i [class.badge]="true" [class.active]="s.active" [class.inactive]="!s.active">
                 {{ s.active ? 'Active' : 'Inactive' }}
               </i>
+              <small class="muted">Availability:</small>
               <span class="chip">{{ s.availability }}</span>
             </div>
+
+            <!-- ✅ QUALIFICATIONS -->
+            <div *ngIf="s.qualifications?.length" class="stack">
+              <small class="muted">Qualifications:</small>
+              <ul class="bullets">
+                <li *ngFor="let q of s.qualifications">
+                  {{ q.id }} — {{ q.description }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- ✅ SHIFTS -->
+            <div *ngIf="s.shifts?.length" class="stack">
+              <small class="muted">Shifts:</small>
+              <ul class="bullets">
+                <li *ngFor="let sh of s.shifts">
+                  {{ sh.start | date:'dd/MM/yyyy, HH:mm' }} – {{ sh.end | date:'dd/MM/yyyy, HH:mm' }}
+                  <span *ngIf="sh.until">&nbsp;until {{ sh.until | date:'dd/MM/yyyy, HH:mm' }}</span>
+                  <span *ngIf="sh.recurrence">
+                    &nbsp; <small class="muted">Recurrence:</small>
+                    <span class="tag">{{ sh.recurrence }}</span>
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- ✅ UNAVAILABILITY -->
+            <div *ngIf="s.unavailabilityWindows?.length" class="stack">
+              <small class="muted">Unavailability:</small>
+              <ul class="bullets">
+                <li *ngFor="let w of s.unavailabilityWindows">
+                  {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
+                  <small class="muted">Kind:</small>
+                  <span class="tag">{{ w.kind }}</span>
+                </li>
+              </ul>
+            </div>
+
           </li>
         </ul>
 
@@ -167,5 +264,6 @@
         </div>
       </div>
     </section>
+
   </div>
 </section>

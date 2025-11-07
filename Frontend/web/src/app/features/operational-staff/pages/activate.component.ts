@@ -24,7 +24,14 @@ export class OperationalStaffActivateComponent {
     if (this.form.invalid) return;
     this.svc.activate(this.form.value.id!).subscribe({
       next: () => alert('Activated'),
-      error: (err) => alert(err?.error?.message ?? 'Error activating')
+      error: err => {
+        const msg =
+          err?.error?.detail ||
+          err?.error?.message ||
+          err?.message ||
+          'Error Activating';
+        alert(msg);
+      },
     });
   }
 
@@ -32,7 +39,14 @@ export class OperationalStaffActivateComponent {
     if (this.form.invalid) return;
     this.svc.deactivate(this.form.value.id!).subscribe({
       next: () => alert('Deactivated'),
-      error: (err) => alert(err?.error?.message ?? 'Error deactivating')
+      error: err => {
+        const msg =
+          err?.error?.detail ||
+          err?.error?.message ||
+          err?.message ||
+          'Error Deactivating';
+        alert(msg);
+      },
     });
   }
 

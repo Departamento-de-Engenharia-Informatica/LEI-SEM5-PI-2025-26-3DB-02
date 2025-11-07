@@ -2,9 +2,10 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { OperationalStaffService } from '../services/operational-staff.service';
-import type { AvailabilityType, UnavailabilityKind, UpdateAvailabilityDto } from '../models/operational-staff.dto';
+
+type Availability = 'Active' | 'Unavailable' | 'OutOfService';
+type UnavailabilityKind = 'Maintenance' | 'ContractLimit' | 'Leave' | 'Training' | 'Other';
 
 @Component({
   selector: 'app-operational-staff-availability',
@@ -18,62 +19,69 @@ export class OperationalStaffAvailabilityComponent {
   private svc = inject(OperationalStaffService);
   private router = inject(Router);
 
-  readonly availabilityOptions: AvailabilityType[] = ['Active','Unavailable','OutOfService'];
-  readonly kindOptions: UnavailabilityKind[] = ['Maintenance','ContractLimit','Leave','Training','Other'];
+  availabilityOptions: Availability[] = ['Active', 'Unavailable', 'OutOfService'];
+  kindOptions: UnavailabilityKind[] = ['Maintenance', 'ContractLimit', 'Leave', 'Training', 'Other'];
 
   form = this.fb.group({
-    id: ['', [Validators.required]],
-    availability: ['Active' as AvailabilityType, [Validators.required]],
+    id: ['', [Validators.required, Validators.minLength(5)]],
+    availability: ['Active' as Availability, Validators.required],
     windowStart: [''],
     windowEnd: [''],
     windowReason: [''],
-    windowKind: ['Other' as UnavailabilityKind]
+    windowKind: ['Maintenance' as UnavailabilityKind],
   });
 
-  private toIsoUTC(value?: string | null): string | undefined {
-    if (!value) return undefined;
-    // input type="datetime-local" → local time; converte para UTC ISO
-    return new Date(value).toISOString();
+  private toUtcIso(s?: string | null): string | undefined {
+    if (!s) return undefined;
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? undefined : d.toISOString();
   }
 
-  async submit() {
+  submit() {
     if (this.form.invalid) return;
 
-    const id = this.form.value.id!;
-    const availability = this.form.value.availability as AvailabilityType;
+    const id = (this.form.value.id ?? '').toString().trim();
+    const availability = this.form.value.availability as Availability;
 
-    const startISO = this.toIsoUTC(this.form.value.windowStart);
-    const endISO   = this.toIsoUTC(this.form.value.windowEnd);
+    let window: {
+      start: string; end: string; reason: string; kind: UnavailabilityKind;
+    } | null = null;
 
-    let dto: UpdateAvailabilityDto;
+    if (availability !== 'Active') {
+      const startIso = this.toUtcIso(this.form.value.windowStart);
+      const endIso = this.toUtcIso(this.form.value.windowEnd);
+      const reason = (this.form.value.windowReason ?? '').toString().trim();
+      const kind = this.form.value.windowKind as UnavailabilityKind;
 
-    if (availability === 'Active') {
-      dto = { availability, window: null }; // limpa janelas
-    } else {
-      if (!startISO || !endISO) {
-        alert('For Unavailable/OutOfService you must provide Start and End.');
+      if (!startIso || !endIso || !reason) {
+        alert('For Unavailable/OutOfService you must fill Start, End and Reason.');
         return;
       }
-      dto = {
-        availability,
-        window: {
-          start: startISO,
-          end: endISO,
-          reason: this.form.value.windowReason || 'Unavailability',
-          kind: (this.form.value.windowKind as UnavailabilityKind) || 'Other'
-        }
-      };
+      window = { start: startIso, end: endIso, reason, kind };
+    } else {
+      // Active limpa janelas
+      window = null;
     }
 
-    try {
-      await firstValueFrom(this.svc.updateAvailability(id, dto));
-      alert('Availability updated');
-      this.router.navigate(['/operational-staff']);
-    } catch (err: any) {
-      const msg = err?.error?.message ?? err?.statusText ?? 'Error updating availability';
-      alert(msg);
-    }
+    this.svc.setAvailability(id, { availability, window }).subscribe({
+      next: () => {
+        alert('Availability updated');
+        this.router.navigate(['/operational-staff']);
+      },
+      error: err => {
+        const status = err?.status;
+        if (status === 400 || status === 404) {
+          alert(err?.error?.message ?? 'Bad request');
+        } else if (status === 401 || status === 403) {
+          alert('Not authorized.');
+        } else {
+          alert(err?.error?.message ?? 'Error updating availability');
+        }
+      }
+    });
   }
 
-  cancel() { this.router.navigate(['/operational-staff']); }
+  cancel() {
+    this.router.navigate(['/operational-staff']);
+  }
 }
