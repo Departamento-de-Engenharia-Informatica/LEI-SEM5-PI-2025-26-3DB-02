@@ -26,7 +26,14 @@ export class QualificationCreateComponent {
     const dto = this.form.value as CreatingQualificationDto;
     this.svc.create(dto).subscribe({
       next: () => this.router.navigate(['/qualifications']),
-      error: err => alert(err?.error?.message ?? 'Error creating qualification')
+      error: err => {
+        const msg =
+          err?.error?.detail ||
+          err?.error?.message ||
+          err?.message ||
+          'Error creating qualification';
+        alert(msg);
+      }
     });
   }
 

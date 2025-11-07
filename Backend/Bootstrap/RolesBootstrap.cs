@@ -98,20 +98,19 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
 
             if (user is null)
             {
-                user = new UserRole
-                {
-                    Id = Guid.NewGuid(),
-                    Email = email,
-                    Username = username,
-                    Roles = roles.Distinct().ToList(), // enum distinct
-                    IsActive = isActive,
-                    ActivatedAtUtc = isActive ? now : null,
-                    DeactivatedAtUtc = !isActive ? now : null,
-                    DeactivationReason = !isActive ? reason : null
-                };
+                var entity = new UserRole(
+                    Guid.NewGuid(),
+                    email,
+                    username,
+                    roles.Distinct().ToList(),
+                    isActive,
+                    reason,
+                    activatedAtUtc: isActive ? now : null,
+                    deactivatedAtUtc: !isActive ? now : null
+                );
 
-                _db.UserRoles.Add(user);
-                Console.WriteLine($"[RolesBootstrap] Added '{username}' ({email.Address}) with roles [{string.Join(", ", user.Roles)}] [{(isActive ? "ACTIVE" : "INACTIVE")}].");
+                _db.UserRoles.Add(entity);
+                Console.WriteLine($"[RolesBootstrap] Added '{username}' ({email.Address}) ...");
                 return;
             }
 

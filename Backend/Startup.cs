@@ -5,6 +5,7 @@ using APBA_PortManagementAPI.Backend.Bootstrap;
 using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
 using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
 using APBA_PortManagementAPI.Backend.Domain.Authentication;
+using APBA_PortManagementAPI.Backend.Domain.Authentication.Auth0;
 using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
 using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
@@ -108,7 +109,7 @@ namespace APBA_PortManagementAPI
         public void ConfigureServices(IServiceCollection services)
         {
             ConfigureDbContext(services);
-            ConfigureMyServices(services);
+            ConfigureMyServices(services, Configuration);
             ConfigureAuthAndControllers(services, Configuration);
             ConfigureSwaggerGen(services, Configuration);
             ConfigureCors(services);
@@ -132,7 +133,8 @@ namespace APBA_PortManagementAPI
         /// Registers domain-specific repositories and services in the dependency injection container.
         /// </summary>
         /// <param name="services">The dependency injection container used to register types.</param>
-        private static void ConfigureMyServices(IServiceCollection services)
+        /// <param name="configuration">Application configuration.</param>
+        private static void ConfigureMyServices(IServiceCollection services, IConfiguration configuration)
         {
             // Unit of Work
             services.AddTransient<IUnitOfWork, UnitOfWork>();
@@ -186,10 +188,8 @@ namespace APBA_PortManagementAPI
             // AuditLog services
             services.AddTransient<IAuditLogRepository, AuditLogRepository>();
             services.AddTransient<AuditLoggerService>();
-
-            // ------------------------------------------------------------
-// Prolog Scheduler Adapter (robust: supports env overrides & search)
-// ------------------------------------------------------------
+            
+            // Prolog Scheduler Adapter (robust: supports env overrides & search)
             services.AddSingleton<IPrologSchedulerAdapter>(sp =>
             {
                 var envSwipl = Environment.GetEnvironmentVariable("PROLOG_SWIPL");
@@ -278,6 +278,11 @@ namespace APBA_PortManagementAPI
             // Scheduling application service (depends on IPrologSchedulerAdapter)
             services.AddTransient<ISchedulingService, SchedulingService>();
 
+            // User Services
+            services.Configure<Auth0Options>(configuration.GetSection("OIDC"));
+            services.AddHttpClient<IAuth0Provisioner, Auth0SignupProvisioner>();
+            services.AddTransient<UserService>();
+            
             // Bootstrap
             services.AddScoped<BootstrapOrchestrator>();
             services.AddScoped<IDataBootstrapper, VesselTypeBootstrap>();

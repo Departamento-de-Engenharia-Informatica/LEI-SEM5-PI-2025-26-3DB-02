@@ -33,7 +33,14 @@ export class QualificationDeleteComponent {
         alert('Qualification deleted');
         this.router.navigate(['/qualifications']);
       },
-      error: err => alert(err?.error?.message ?? 'Error deleting')
+      error: err => {
+        const msg =
+          err?.error?.detail ||
+          err?.error?.message ||
+          err?.message ||
+          'Error deleting qualification';
+        alert(msg);
+      },
     });
   }
 

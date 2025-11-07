@@ -1,6 +1,8 @@
 using System.Net;
+using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Threading.Tasks;
 using APBA_PortManagementAPI;
 using APBA_PortManagementAPI.Backend.Domain.Qualifications;
 using APBA_PortManagementAPI.Tests.IntegrationTests;
