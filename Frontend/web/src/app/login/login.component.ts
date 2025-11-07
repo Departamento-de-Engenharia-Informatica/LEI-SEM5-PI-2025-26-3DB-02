@@ -33,7 +33,6 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     const canvas: HTMLCanvasElement = this.el.nativeElement.querySelector('#scene');
     const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 
-    // --- Fit ao viewport + HiDPI ---
     const fit = () => {
       canvas.style.width = window.innerWidth + 'px';
       canvas.style.height = window.innerHeight + 'px';
@@ -46,7 +45,6 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     this.resizeHandler = () => fit();
     window.addEventListener('resize', this.resizeHandler);
 
-    // --- Parâmetros e helpers ---
     const TAU = Math.PI * 2;
     const params = {
       skyWarm: '#ffdca8',
@@ -397,7 +395,6 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       ctx.restore();
     }
 
-    // --- Loop de animação ---
     const start = performance.now();
     const frame = (now: number) => {
       const w = canvas.clientWidth;

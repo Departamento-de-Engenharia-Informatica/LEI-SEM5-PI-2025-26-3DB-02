@@ -26,7 +26,7 @@ bootstrapApplication(AppComponent, {
         httpInterceptor: {
           allowedList: [`${environment.apiBaseUrl}/*`, { uri: '/api/*' }]
         },
-        cacheLocation: 'localstorage',
+        cacheLocation: 'memory',
         useRefreshTokens: true
       })
     ),
