@@ -20,7 +20,7 @@ export class QualificationEditComponent {
 
   form = this.fb.group({
     currentId: ['', [Validators.required, Validators.minLength(1)]],
-    description: [''] // opcional (se vazio, mantém a atual)
+    description: ['']
   });
 
   submitting = false;
@@ -33,20 +33,17 @@ export class QualificationEditComponent {
     const newDesc = (this.form.value.description ?? '').trim();
 
     try {
-      // 1) buscar atual
       const current = await firstValueFrom(this.svc.getById(currentId));
 
-      // 2) construir DTO mantendo o ID e a descrição caso campo esteja vazio
       const dto: QualificationDto = {
-        id: current.id, // 👈 ID NÃO MUDA
+        id: current.id,
         description: newDesc.length ? newDesc : (current.description ?? '')
       };
 
-      // 3) atualizar com o mesmo ID na URL e no body
       await firstValueFrom(this.svc.update(currentId, dto));
 
       alert('Qualification updated');
-      this.router.navigate(['/qualifications']);
+      this.router.navigate(['/app/qualifications']);
     } catch (err: any) {
       const msg =
         typeof err?.error === 'string'
@@ -59,6 +56,6 @@ export class QualificationEditComponent {
   }
 
   cancel() {
-    this.router.navigate(['/qualifications']);
+    this.router.navigate(['/app/qualifications']);
   }
 }

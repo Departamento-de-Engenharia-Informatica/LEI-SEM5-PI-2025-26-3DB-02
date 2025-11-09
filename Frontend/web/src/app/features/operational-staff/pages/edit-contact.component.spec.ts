@@ -5,6 +5,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 
 import { OperationalStaffEditContactComponent } from './edit-contact.component';
 import { OperationalStaffService } from '../services/operational-staff.service';
+import {of} from 'rxjs';
 
 describe('OperationalStaffEditContactComponent', () => {
   let component: OperationalStaffEditContactComponent;
@@ -35,7 +36,8 @@ describe('OperationalStaffEditContactComponent', () => {
   });
 
   it('should call service.updateContact() when id + at least one field provided', async () => {
-    svc.updateContact.and.returnValue({ toPromise: async () => ({}), subscribe: () => ({}) } as any);
+    // @ts-ignore
+    svc.updateContact.and.returnValue(of(void 0));
 
     component.form.patchValue({ id: '0000000100', email: 'new@example.com' });
     await component.submit();

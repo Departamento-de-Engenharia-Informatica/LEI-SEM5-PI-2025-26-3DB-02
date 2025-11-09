@@ -23,13 +23,13 @@ describe('QualificationEditComponent', () => {
     const fixture = TestBed.createComponent(QualificationEditComponent);
     const c = fixture.componentInstance;
 
-    // currentId obrigatório; só alteramos description (newId vazio → mantém)
-    c.form.setValue({ currentId: 'Q1', newId: '', description: 'New desc' });
+    // @ts-ignore
+    c.form.patchValue({ currentId: 'Q1', newId: '', description: 'New desc' });
 
     await c.submit();
 
     expect(svcStub.getById).toHaveBeenCalledWith('Q1');
     expect(svcStub.update).toHaveBeenCalledWith('Q1', { id: 'Q1', description: 'New desc' });
-    expect(routerStub.navigate).toHaveBeenCalledWith(['/qualifications']);
+    expect(routerStub.navigate).toHaveBeenCalledWith(['/app/qualifications']);
   });
 });

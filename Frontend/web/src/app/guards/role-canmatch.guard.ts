@@ -14,14 +14,14 @@ export class RoleGuard implements CanActivate {
     return this.me.getMe().pipe(
       map(u => {
         if (!u.active) {
-          this.router.navigate(['/acess-denied'], { queryParams: { reason: 'inactive' }, replaceUrl: true });
+          this.router.navigate(['/access-denied'], { queryParams: { reason: 'inactive' }, replaceUrl: true });
           return false;
         }
         if (required.length === 0) return true;
 
         const ok = u.roles?.some(r => required.some(req => r.toLowerCase() === req.toLowerCase()));
         if (!ok) {
-          this.router.navigate(['/acess-denied'], { queryParams: { reason: 'forbidden' }, replaceUrl: true });
+          this.router.navigate(['/access-denied'], { queryParams: { reason: 'forbidden' }, replaceUrl: true });
           return false;
         }
         return true;

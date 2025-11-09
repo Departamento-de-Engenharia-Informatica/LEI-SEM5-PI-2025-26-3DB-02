@@ -144,7 +144,7 @@ import { ActivatedRoute } from '@angular/router';
     }
   `]
 })
-export class AcessDeniedComponent {
+export class AccessDeniedComponent {
   reason: string | null = null;
 
   constructor(route: ActivatedRoute) {

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { Router } from '@angular/router';
+import {Router} from '@angular/router';
 import { QualificationCreateComponent } from './create.component';
 import { QualificationService } from '../services/qualification.service';
 
@@ -24,6 +24,6 @@ describe('QualificationCreateComponent', () => {
     c.submit();
 
     expect(svcStub.create).toHaveBeenCalledWith({ description: 'New desc' });
-    expect(routerStub.navigate).toHaveBeenCalledWith(['/qualifications']);
+    expect(routerStub.navigate).toHaveBeenCalledWith(['/app/qualifications']);
   });
 });

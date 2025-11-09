@@ -50,5 +50,5 @@ export class OperationalStaffActivateComponent {
     });
   }
 
-  back() { this.router.navigate(['/operational-staff']); }
+  back() { this.router.navigate(['/app/operational-staff']); }
 }

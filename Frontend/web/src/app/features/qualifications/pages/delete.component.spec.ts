@@ -33,7 +33,7 @@ describe('QualificationDeleteComponent', () => {
 
     expect(confirmSpy).toHaveBeenCalled();
     expect(svcStub.delete).toHaveBeenCalledWith('Q-TRK-DRV');
-    expect(routerStub.navigate).toHaveBeenCalledWith(['/qualifications']);
+    expect(routerStub.navigate).toHaveBeenCalledWith(['/app/qualifications']);
   });
 
   it('should NOT delete when user cancels', () => {

@@ -88,6 +88,6 @@ export class OperationalStaffQualificationsComponent {
   }
 
   back() {
-    this.router.navigate(['/operational-staff']);
+    this.router.navigate(['/app/operational-staff']);
   }
 }

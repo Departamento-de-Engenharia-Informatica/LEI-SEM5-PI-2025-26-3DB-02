@@ -31,7 +31,7 @@ export class QualificationDeleteComponent {
     this.svc.delete(id).subscribe({
       next: () => {
         alert('Qualification deleted');
-        this.router.navigate(['/qualifications']);
+        this.router.navigate(['/app/qualifications']);
       },
       error: err => {
         const msg =

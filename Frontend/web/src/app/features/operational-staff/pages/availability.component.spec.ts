@@ -12,7 +12,7 @@ describe('OperationalStaffAvailabilityComponent', () => {
   let svc: jasmine.SpyObj<OperationalStaffService>;
 
   beforeEach(async () => {
-    svc = jasmine.createSpyObj('OperationalStaffService', ['updateAvailability']);
+    svc = jasmine.createSpyObj('OperationalStaffService', ['setAvailability']);
 
     await TestBed.configureTestingModule({
       imports: [
@@ -35,21 +35,20 @@ describe('OperationalStaffAvailabilityComponent', () => {
   });
 
   it('should send window=null for Active', async () => {
-    svc.updateAvailability.and.returnValue({ toPromise: async () => ({}), subscribe: () => ({}) } as any);
+    svc.setAvailability.and.returnValue({ toPromise: async () => ({}), subscribe: () => ({}) } as any);
 
     component.form.patchValue({ id: '0000000100', availability: 'Active' });
     await component.submit();
 
-    expect(svc.updateAvailability).toHaveBeenCalledWith('0000000100', {
+    expect(svc.setAvailability).toHaveBeenCalledWith('0000000100', {
       availability: 'Active',
       window: null
     });
   });
 
   it('should require window for Unavailable and call service', async () => {
-    svc.updateAvailability.and.returnValue({ toPromise: async () => ({}), subscribe: () => ({}) } as any);
+    svc.setAvailability.and.returnValue({ toPromise: async () => ({}), subscribe: () => ({}) } as any);
 
-    // simula inputs datetime-local (interpretados como local pelo componente)
     component.form.patchValue({
       id: '0000000101',
       availability: 'Unavailable',
@@ -60,6 +59,6 @@ describe('OperationalStaffAvailabilityComponent', () => {
     });
 
     await component.submit();
-    expect(svc.updateAvailability).toHaveBeenCalled();
+    expect(svc.setAvailability).toHaveBeenCalled();
   });
 });

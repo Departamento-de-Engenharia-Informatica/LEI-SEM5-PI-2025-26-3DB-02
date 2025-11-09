@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ListComponent } from './list.component';
 import { QualificationService } from '../services/qualification.service';
+import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {RouterTestingModule} from '@angular/router/testing';
 
 describe('Qualification ListComponent', () => {
   let component: ListComponent;
@@ -22,7 +24,11 @@ describe('Qualification ListComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ListComponent],                     // standalone component
+      imports: [
+        ListComponent,
+        HttpClientTestingModule,
+        RouterTestingModule
+      ],
       providers: [{ provide: QualificationService, useValue: mockService }]
     }).compileComponents();
 

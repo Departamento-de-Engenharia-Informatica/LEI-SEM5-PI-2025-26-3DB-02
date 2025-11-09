@@ -34,7 +34,7 @@ export class OperationalStaffCreateComponent {
     this.svc.create(body).subscribe({
       next: () => {
         alert('Staff created');
-        this.router.navigate(['/operational-staff']);
+        this.router.navigate(['/app/operational-staff']);
       },
       error: (err) => {
         if (err?.status === 400) {

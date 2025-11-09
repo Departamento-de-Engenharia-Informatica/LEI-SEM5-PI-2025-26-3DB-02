@@ -12,6 +12,6 @@ export class AuthCallbackComponent {
   constructor(auth: AuthService, router: Router) {
     auth.isAuthenticated$
       .pipe(filter(Boolean), take(0))
-      .subscribe(() => router.navigateByUrl('/app'));
+      .subscribe(() => router.navigateByUrl('/app/home'));
   }
 }

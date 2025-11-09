@@ -1,5 +1,5 @@
 import { RoleGuard } from './guards/role-canmatch.guard';
-import {AcessDeniedComponent} from './guards/acess-denied.component';
+import {AccessDeniedComponent} from './guards/access-denied.component';
 import {LoggedInRedirectGuard} from './guards/logged-in-redirect.guard';
 import {AuthGuard} from '@auth0/auth0-angular';
 import {InactiveBlockGuard} from './guards/inactive-block.guard';
@@ -12,7 +12,7 @@ export const routes: Routes = [
   { path: 'login', canActivate: [LoggedInRedirectGuard],
     loadComponent: () => import('./login/login.component').then(m => m.LoginComponent) },
 
-  { path: 'acess-denied', component: AcessDeniedComponent },
+  { path: 'access-denied', component: AccessDeniedComponent },
 
   { path: 'activate', component: ActivateComponent },
 
@@ -21,12 +21,12 @@ export const routes: Routes = [
 
   {
     path: 'app',
-    canActivate: [AuthGuard, InactiveBlockGuard],
+    canActivate: [AuthGuard],
     loadComponent: () => import('./shell/shell.component').then(m => m.ShellComponent),
-    canActivateChild: [AuthGuard],
+    canActivateChild: [AuthGuard, InactiveBlockGuard],
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { path: 'home', loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
+      { path: 'home', data: { allowInactive: true }, loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
 
       { path: 'vessels',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },

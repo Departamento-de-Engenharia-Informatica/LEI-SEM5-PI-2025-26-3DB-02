@@ -38,7 +38,7 @@ import { environment } from '../../environments/environment';
                (mouseenter)="moveIndicator($event)">Resources</a>
 
             <a routerLink="/app/operational-staff" *appHasAnyRole="['LogisticsOperator','Administrator']" routerLinkActive="active"
-               (mouseenter)="moveIndicator($event)">Staff</a>
+               (mouseenter)="moveIndicator($event)">Staffs</a>
 
             <a routerLink="/app/qualifications" *appHasAnyRole="['LogisticsOperator','Administrator']" routerLinkActive="active"
                (mouseenter)="moveIndicator($event)">Qualifications</a>

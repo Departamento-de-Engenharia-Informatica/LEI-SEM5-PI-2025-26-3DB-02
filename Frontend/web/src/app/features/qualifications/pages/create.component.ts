@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { QualificationService } from '../services/qualification.service';
 import type { CreatingQualificationDto } from '../models/qualification.dto';
 
@@ -25,7 +25,10 @@ export class QualificationCreateComponent {
     if (this.form.invalid) return;
     const dto = this.form.value as CreatingQualificationDto;
     this.svc.create(dto).subscribe({
-      next: () => this.router.navigate(['/qualifications']),
+      next: () => {
+        alert('Qualification created successfully.');
+        this.router.navigate(['/app/qualifications']);
+      },
       error: err => {
         const msg =
           err?.error?.detail ||
@@ -38,6 +41,6 @@ export class QualificationCreateComponent {
   }
 
   cancel() {
-    this.router.navigate(['/qualifications']);
+    this.router.navigate(['/app/qualifications']);
   }
 }

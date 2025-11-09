@@ -66,7 +66,7 @@ export class OperationalStaffAvailabilityComponent {
     this.svc.setAvailability(id, { availability, window }).subscribe({
       next: () => {
         alert('Availability updated');
-        this.router.navigate(['/operational-staff']);
+        this.router.navigate(['/app/operational-staff']);
       },
       error: err => {
         const status = err?.status;
@@ -82,6 +82,6 @@ export class OperationalStaffAvailabilityComponent {
   }
 
   cancel() {
-    this.router.navigate(['/operational-staff']);
+    this.router.navigate(['/app/operational-staff']);
   }
 }

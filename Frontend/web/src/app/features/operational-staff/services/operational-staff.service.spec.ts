@@ -3,6 +3,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 
 import { OperationalStaffService } from './operational-staff.service';
 import { OperationalStaffDto } from '../models/operational-staff.dto';
+import {RouterTestingModule} from '@angular/router/testing';
 
 describe('OperationalStaffService', () => {
   let service: OperationalStaffService;
@@ -25,7 +26,10 @@ describe('OperationalStaffService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [
+        HttpClientTestingModule,
+        RouterTestingModule,
+      ],
     });
     service = TestBed.inject(OperationalStaffService);
     httpMock = TestBed.inject(HttpTestingController);

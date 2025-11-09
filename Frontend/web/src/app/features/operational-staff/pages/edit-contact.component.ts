@@ -38,12 +38,12 @@ export class OperationalStaffEditContactComponent {
     try {
       await firstValueFrom(this.svc.updateContact(id, body));
       alert('Contact updated');
-      this.router.navigate(['/operational-staff']);
+      this.router.navigate(['/app/operational-staff']);
     } catch (err: any) {
       const msg = err?.error?.message ?? err?.statusText ?? 'Error updating contact';
       alert(msg);
     }
   }
 
-  cancel() { this.router.navigate(['/operational-staff']); }
+  cancel() { this.router.navigate(['/app/operational-staff']); }
 }
