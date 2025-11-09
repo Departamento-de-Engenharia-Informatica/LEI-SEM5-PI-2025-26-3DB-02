@@ -64,10 +64,9 @@ type Member = { name: string; role: string; avatar?: string; linkedin?: string; 
     </section>
 
     <!-- THREE.JS PORT -->
-    <!-- THREE.JS PORT -->
     <section class="three-wrap" aria-label="3D Port visualisation">
-      <h2 class="section-title" appInView="right" [delay]="120"> 3D Port Visualization</h2>
-      <p class="section-sub" appInView="right" [delay]="240"> Interactive view of terminals, cranes and vessel positions.</p>
+      <h2 class="section-title" appInView="up" [delay]="120"> 3D Port Visualization</h2>
+      <p class="section-sub" appInView="up" [delay]="240"> Interactive view of terminals, cranes and vessel positions.</p>
 
       <div class="frame" appInView="up" [delay]="360">
         <iframe

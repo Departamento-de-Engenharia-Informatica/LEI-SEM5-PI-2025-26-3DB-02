@@ -66,6 +66,12 @@ namespace APBA_PortManagementAPI.Backend.Controllers
                 if (!ok || created is null)
                     return BadRequest(new { title = "BadRequest", detail = error });
                 
+                var (sent, sendErr) = await _service.SendActivationLinkAsync(created.Id);
+                if (!sent)
+                {
+                    Response.Headers.Append("X-Warning", $"Activation email not sent: {sendErr}");
+                }
+                
                 return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
             }
             catch (Exception ex)

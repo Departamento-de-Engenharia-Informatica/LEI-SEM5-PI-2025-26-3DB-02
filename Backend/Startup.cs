@@ -1,6 +1,4 @@
 using System.Data.Common;
-using System.IO;
-using System.Linq;
 using APBA_PortManagementAPI.Backend.Bootstrap;
 using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
 using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
@@ -8,6 +6,7 @@ using APBA_PortManagementAPI.Backend.Domain.Authentication;
 using APBA_PortManagementAPI.Backend.Domain.Authentication.Auth0;
 using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Notifications;
 using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Backend.Domain.Qualifications;
 using APBA_PortManagementAPI.Backend.Domain.Resources;
@@ -282,6 +281,7 @@ namespace APBA_PortManagementAPI
             services.Configure<Auth0Options>(configuration.GetSection("OIDC"));
             services.AddHttpClient<IAuth0Provisioner, Auth0SignupProvisioner>();
             services.AddTransient<UserService>();
+            services.AddTransient<IEmailSender, SmtpEmailSender>();
             
             // Bootstrap
             services.AddScoped<BootstrapOrchestrator>();

@@ -4,6 +4,7 @@ import {LoggedInRedirectGuard} from './guards/logged-in-redirect.guard';
 import {AuthGuard} from '@auth0/auth0-angular';
 import {InactiveBlockGuard} from './guards/inactive-block.guard';
 import {Routes} from '@angular/router';
+import {ActivateComponent} from './guards/activate.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -12,6 +13,8 @@ export const routes: Routes = [
     loadComponent: () => import('./login/login.component').then(m => m.LoginComponent) },
 
   { path: 'acess-denied', component: AcessDeniedComponent },
+
+  { path: 'activate', component: ActivateComponent },
 
   { path: 'callback',
     loadComponent: () => import('./auth-callback/auth-callback.component').then(m => m.AuthCallbackComponent) },
