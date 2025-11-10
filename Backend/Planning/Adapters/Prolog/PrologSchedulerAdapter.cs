@@ -76,7 +76,6 @@ namespace APBA_PortManagementAPI.Backend.Planning.Adapters.Prolog
                         Name = it.name ?? string.Empty,
                         StartUnload = it.startUnload,
                         EndLoad = it.endLoad,
-                        // may be absent in JSON => null
                         DesiredDeparture = it.desiredDeparture
                     });
                 }
