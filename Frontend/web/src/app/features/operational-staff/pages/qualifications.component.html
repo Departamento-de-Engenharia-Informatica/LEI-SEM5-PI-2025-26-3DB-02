@@ -1,16 +1,25 @@
-<section class="page">
-  <h2>Manage Qualifications</h2>
-  <form [formGroup]="form" class="form">
-    <label>Staff ID</label>
-    <input class="input" formControlName="id" />
+<section class="qual">
+  <div class="card">
+    <span class="eyebrow">Staff · Qualifications</span>
+    <h1 class="title">Manage Qualifications</h1>
+    <p class="subtitle">Attach or remove capability codes from an operator.</p>
 
-    <label>Qualification ID</label>
-    <input class="input" formControlName="qualificationId" placeholder="e.g. Q-STS-OP" />
+    <form [formGroup]="form" class="form">
+      <label class="label">Staff ID</label>
+      <input class="input" formControlName="id" placeholder="e.g. 1234567890" />
 
-    <div class="actions">
-      <button type="button" (click)="add()">Add</button>
-      <button type="button" (click)="remove()">Remove</button>
-      <button type="button" (click)="back()">Back</button>
-    </div>
-  </form>
+      <label class="label">Qualification ID</label>
+      <input class="input" formControlName="qualificationId" placeholder="e.g. Q-STS-OP" />
+
+      <p class="hint">
+        <b>Format:</b> <code>Q-XXX-YYY</code> (e.g. <code>Q-TRK-DRV</code>).
+      </p>
+
+      <div class="actions">
+        <button type="button" class="btn primary" (click)="add()">Add</button>
+        <button type="button" class="btn danger"  (click)="remove()">Remove</button>
+        <button type="button" class="btn ghost"   (click)="back()">Back</button>
+      </div>
+    </form>
+  </div>
 </section>

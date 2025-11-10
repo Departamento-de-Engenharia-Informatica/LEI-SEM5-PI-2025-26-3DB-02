@@ -1,1 +1,130 @@
-<p>home works!</p>
+<section class="intro-banner">
+  <div class="intro-text">
+    <h2>Step into the <span>Future of Port Management</span></h2>
+    <p>The next generation of coordination for Algeciras Bay Port Authority</p>
+  </div>
+</section>
+
+<section class="hero" aria-label="APBA SmartPort hero" appInView="up">
+  <div class="hero-bg" [ngStyle]="{'background-image': 'url(' + port + ')'}"></div>
+  <div class="hero-overlay"></div>
+
+  <div class="hero-inner">
+    <div class="glass on-dark" appInView="up">
+      <h1 class="headline">
+        <span>APBA</span>
+        <span class="grad"> SmartPort</span>
+      </h1>
+      <p>Coordination of maritime operations & resource allocation</p>
+      <a routerLink="/app/vessel-visits" class="btn">View Vessel Visits</a>
+    </div>
+  </div>
+</section>
+
+<header class="section-header on-dark" appInView="up">
+  <h2>Latest Updates</h2>
+  <p>Stay up to date with the latest developments and integrations.</p>
+</header>
+
+<section class="announcements">
+  <article class="tile" *ngFor="let a of announcements" [ngClass]="a.variant" appInView="up" [delay]="120">
+    <div class="tile-media" [style.background-image]="'url(' + a.image + ')'"></div>
+    <div class="tile-overlay"></div>
+    <div class="tile-content" [class.on-dark]="a.variant==='dark'" [class.on-light]="a.variant!=='dark'">
+      <div class="eyebrow" *ngIf="a.badge">{{ a.badge }}</div>
+      <h3 class="tile-title">{{ a.title }}</h3>
+      <p class="tile-sub" *ngIf="a.subtitle">{{ a.subtitle }}</p>
+      <div class="tile-cta">
+        <a *ngIf="a.link" [routerLink]="a.link" class="pill">Find out more</a>
+        <a *ngIf="a.external" [href]="a.external" target="_blank" rel="noopener" class="pill">Abrir</a>
+      </div>
+    </div>
+  </article>
+</section>
+
+<header class="section-header on-light" appInView="up">
+  <h2>Platform Highlights</h2>
+  <p>Explore the SmartPort ecosystem built for efficiency, security and scalability.</p>
+</header>
+
+<section class="panels">
+  <article class="panel dark align-left" appInView="up" [delay]="120">
+    <div class="panel-inner">
+      <div class="panel-eyebrow">Novo</div>
+      <h2>Real-time Coordination</h2>
+      <p>Live visibility over vessel visits, dock slots and resource usage.</p>
+      <a routerLink="/app/vessel-visits" class="link">Open Vessel Visits →</a>
+    </div>
+  </article>
+
+  <article class="panel light align-right" appInView="up" [delay]="240">
+    <div class="panel-inner">
+      <div class="panel-eyebrow blue">Segurança Avançada</div>
+      <h2>Secure by Design</h2>
+      <p>External authentication with Auth0 and strict role-based access.</p>
+      <a routerLink="/app/users" class="link">← Manage Users & Roles</a>
+    </div>
+  </article>
+</section>
+
+<header class="section-header on-dark" appInView="up">
+  <h2>Impact Metrics</h2>
+  <p>Our continuous optimization brings measurable improvements.</p>
+</header>
+
+<section class="metrics" aria-label="Key metrics">
+  <div class="metric" appInView="up" [delay]="120">
+    <div class="num">~60%</div>
+    <div class="label">Faster turnaround</div>
+  </div>
+  <div class="metric" appInView="up" [delay]="240">
+    <div class="num">24/7</div>
+    <div class="label">Operational visibility</div>
+  </div>
+  <div class="metric" appInView="up" [delay]="360">
+    <div class="num">0</div>
+    <div class="label">Passwords stored</div>
+  </div>
+  <div class="metric" appInView="up" [delay]="480">
+    <div class="num">5</div>
+    <div class="label">Members building it</div>
+  </div>
+</section>
+
+<header class="section-header on-light" appInView="up">
+  <h2>Interactive Visualization</h2>
+  <p>See the port come alive in 3D with real-time vessel data.</p>
+</header>
+
+<section class="three-wrap" aria-label="3D Port visualisation">
+  <div class="frame" appInView="up" [delay]="240">
+    <iframe class="three-iframe" src="/assets/three-port/index.html" title="3D Port" loading="lazy"></iframe>
+  </div>
+</section>
+
+<header class="section-header on-dark" appInView="up">
+  <h2>The Team Behind It</h2>
+  <p>Engineers, designers, and innovators bringing SmartPort to life.</p>
+</header>
+
+<section class="team" aria-label="Development team">
+  <div class="team-grid" appInView="up" [delay]="360">
+    <article class="member" *ngFor="let m of members">
+      <div class="avatar" [ngStyle]="{'background-image': 'url(' + (m.avatar || placeholder) + ')'}"></div>
+      <h3>{{ m.name }}</h3>
+      <p class="role">{{ m.role }}</p>
+      <div class="links" *ngIf="m.linkedin || m.github">
+        <a *ngIf="m.linkedin" [href]="m.linkedin" target="_blank" rel="noopener">LinkedIn</a>
+        <a *ngIf="m.github" [href]="m.github" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="cta" appInView="up" [delay]="120">
+  <div class="cta-card">
+    <h2>Ready to streamline port operations?</h2>
+    <p>Plan, assign and monitor — all in one place.</p>
+    <a routerLink="/app" class="btn">Open Dashboard</a>
+  </div>
+</section>
