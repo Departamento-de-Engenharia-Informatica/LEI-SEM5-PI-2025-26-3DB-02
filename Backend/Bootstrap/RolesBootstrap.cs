@@ -67,6 +67,38 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
                         Role.LogisticsOperator,
                         Role.ShippingAgentRepresentative
                     ],
+                    true, null),
+                ("1230785@isep.ipp.pt", "Rui Cordeiro",
+                    [
+                        Role.PortAuthorityOfficer,
+                        Role.Administrator,
+                        Role.LogisticsOperator,
+                        Role.ShippingAgentRepresentative
+                    ],
+                    true, null),
+                ("1231699@isep.ipp.pt", "Daniel Novo",
+                    [
+                        Role.PortAuthorityOfficer,
+                        Role.Administrator,
+                        Role.LogisticsOperator,
+                        Role.ShippingAgentRepresentative
+                    ],
+                    true, null),
+                ("1231498@isep.ipp.pt", "Paulo Mendes",
+                    [
+                        Role.PortAuthorityOfficer,
+                        Role.Administrator,
+                        Role.LogisticsOperator,
+                        Role.ShippingAgentRepresentative
+                    ],
+                    true, null),
+                ("1231729@isep.ipp.pt", "Tomás Coutinho",
+                    [
+                        Role.PortAuthorityOfficer,
+                        Role.Administrator,
+                        Role.LogisticsOperator,
+                        Role.ShippingAgentRepresentative
+                    ],
                     true, null)
             };
 
