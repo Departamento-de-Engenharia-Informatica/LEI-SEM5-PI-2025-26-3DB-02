@@ -1,34 +1,68 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
+using APBA_PortManagementAPI.Backend.Domain.Resources;
+using APBA_PortManagementAPI.Backend.Domain.Shared;
+using APBA_PortManagementAPI.Backend.Domain.StorageAreas;
 using APBA_PortManagementAPI.Backend.Planning.Adapters.Prolog;
 using APBA_PortManagementAPI.Backend.Planning.DTOs;
 
 namespace APBA_PortManagementAPI.Backend.Planning.Services
 {
     /// <summary>
-    /// Computes the daily plan for vessel operations (load/unload).
-    /// Calls Prolog for the optimal sequence and calculates per-vessel delay.
+    /// Computes the daily plan for vessel operations (loading/unloading).
+    /// Uses a Prolog scheduler to determine the optimal sequence and computes per-vessel delay.
     /// </summary>
     public sealed class SchedulingService : ISchedulingService
     {
         private readonly IPrologSchedulerAdapter _prolog;
+        private readonly IDockRepository _dockRepo;
+        private readonly IStorageAreaRepository _storageRepo;
+        private readonly IResourceRepository _resourceRepo;
+        private readonly IOperationalStaffRepository _staffRepo;
 
-        public SchedulingService(IPrologSchedulerAdapter prolog)
+        /// <summary>
+        /// Initializes a new instance of <see cref="SchedulingService"/>.
+        /// </summary>
+        /// <param name="prolog">Prolog scheduler adapter.</param>
+        /// <param name="storageRepo">Storage area repository.</param>
+        /// <param name="resourceRepo">Resource repository.</param>
+        /// <param name="staffRepo">Operational staff repository.</param>
+        /// <param name="dockRepo">Dock repository.</param>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="prolog"/> is null.</exception>
+        public SchedulingService(
+            IPrologSchedulerAdapter prolog,
+            IStorageAreaRepository storageRepo,
+            IResourceRepository resourceRepo,
+            IOperationalStaffRepository staffRepo,
+            IDockRepository dockRepo)
         {
             _prolog = prolog ?? throw new ArgumentNullException(nameof(prolog));
+            _storageRepo = storageRepo;
+            _resourceRepo = resourceRepo;
+            _staffRepo = staffRepo;
+            _dockRepo = dockRepo;
         }
 
+        /// <summary>
+        /// Computes the daily schedule for the specified date.
+        /// Calls Prolog to get the optimal sequence and calculates per-vessel delay in minutes.
+        /// </summary>
+        /// <param name="date">The date for which to compute the schedule.</param>
+        /// <returns>A <see cref="DailyPlanDto"/> containing the scheduled assignments and delays.</returns>
         public async Task<DailyPlanDto> ComputeDailyAsync(DateOnly date)
         {
-            // 1) Ask Prolog for the optimal sequence and total delay (HOURS).
-            var (seq, totalDelayHours) = await _prolog.RunAsync().ConfigureAwait(false);
+            // 1) Ask Prolog for the optimal sequence and total delay (in hours)
+            var (seq, _) = await _prolog.RunAsync(date).ConfigureAwait(false);
 
-            // 2) Strongly-typed mapping (no dynamics, no null surprises).
-            var steps = seq ?? Array.Empty<PrologSequenceItem>();
+            var assignments = new List<ScheduledAssignmentDto>();
+            var warnings = new List<string>();
 
-            var assignments = steps.Select(s =>
+            if (seq.Count == 0)
+            {
+                warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
+            }
+            
+            foreach (var s in seq)
             {
                 // All values are in HOURS
                 var desiredDeparture = s.DesiredDeparture ?? 0;
@@ -36,35 +70,130 @@ namespace APBA_PortManagementAPI.Backend.Planning.Services
                 var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
                 var delayMinutes = checked(delayHours * 60);
 
-                return new ScheduledAssignmentDto
+                // Await the async repository calls
+                var dock = await _dockRepo.GetDockIdAsync(new StringId<Dock>("Dock-FDR-1"));
+                var crane = await _resourceRepo.GetByIdAsync(new StringId<Resource>("RES-FDR-STS-01"));
+                var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
+                var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
+
+                if (crane == null || storage == null || staff == null) continue;
+
+                ValidateAssignment(dock, crane, storage, staff, date);
+
+                assignments.Add(new ScheduledAssignmentDto
                 {
                     VesselId = s.Name,
                     StartHour = s.StartUnload,
                     EndHour = s.EndLoad,
                     DesiredDepartureHour = desiredDeparture,
                     DelayMinutes = delayMinutes,
+                    DockId = dock.Id.ToString(),
+                    CraneId = crane.Id.ToString(),
+                    StorageId = storage.Id.ToString(),
+                    StaffIds = [staff.Name.ToString()]
+                });
+            }
 
-                    // placeholders until you wire real resources
-                    DockId = "D1",
-                    CraneId = "CR-01",
-                    StorageId = "YARD-A",
-                    StaffIds = new[] { "S1" }
-                };
-            }).ToList();
-
-            // 3) Aggregate delay (minutes). If you prefer Prolog's aggregate: use totalDelayHours * 60.
+            // Aggregate total delay (in minutes)
             var totalDelayMinutes = assignments.Sum(a => a.DelayMinutes);
-            // var totalDelayMinutes = totalDelayHours * 60;
 
             return new DailyPlanDto
             {
                 Date = date,
                 TotalDelayMinutes = totalDelayMinutes,
                 ScheduledVessels = assignments.Count,
-                UnscheduledVessels = 0,
                 Assignments = assignments,
-                Warnings = Array.Empty<string>()
+                Warnings = warnings.ToArray()
             };
+        }
+
+        /// <summary>
+        /// Ensures that the dock contains the required resource.
+        /// </summary>
+        /// <param name="dock">Dock to check.</param>
+        /// <param name="resource">Resource to validate.</param>
+        /// <exception cref="InvalidOperationException">Thrown if the resource is not available at the dock.</exception>
+        private static void EnsureDockHasResource(Dock dock, Resource resource)
+        {
+            ArgumentNullException.ThrowIfNull(dock);
+            ArgumentNullException.ThrowIfNull(resource);
+
+            if (!dock.Resources.Any(r => r.Id.Equals(resource.Id)))
+                throw new InvalidOperationException($"Dock {dock.Name} does not have resource {resource.Id}.");
+        }
+
+        /// <summary>
+        /// Ensures that the dock has access to the specified storage area.
+        /// </summary>
+        /// <param name="dock">Dock to check.</param>
+        /// <param name="storage">Storage area to validate.</param>
+        /// <exception cref="InvalidOperationException">Thrown if the dock does not have access to the storage area.</exception>
+        private static void EnsureDockHasStorage(Dock dock, StorageArea storage)
+        {
+            ArgumentNullException.ThrowIfNull(dock);
+            ArgumentNullException.ThrowIfNull(storage);
+
+            if (!dock.Resources.OfType<Resource>()
+                    .Any(_ => storage.Docks.Any(d => d.Id == dock.Id)))
+            {
+                throw new InvalidOperationException($"Dock {dock.Name} does not have access to storage {storage.Id}.");
+            }
+        }
+
+        /// <summary>
+        /// Ensures that the staff is qualified for the resource and available on the given date.
+        /// </summary>
+        /// <param name="staff">Staff member to validate.</param>
+        /// <param name="resource">Resource to operate.</param>
+        /// <param name="date">Date of the assignment.</param>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown if the staff is not qualified or unavailable on the given date.
+        /// </exception>
+        private static void EnsureStaffCanOperateResource(
+            OperationalStaff staff,
+            Resource resource,
+            DateOnly date)
+        {
+            ArgumentNullException.ThrowIfNull(staff);
+            ArgumentNullException.ThrowIfNull(resource);
+
+            // ---------- Check qualification ----------
+            var requiredQualificationIds = resource.Qualifications.Select(q => q.Id).ToHashSet();
+            var staffQualificationIds = staff.Qualifications.Select(q => q.Id).ToHashSet();
+
+            if (!requiredQualificationIds.Overlaps(staffQualificationIds))
+                throw new InvalidOperationException(
+                    $"Staff {staff.Name} does not have any required qualifications to operate {resource.Id}.");
+
+            // ---------- Check availability for the specific date ----------
+            var busy = staff.UnavailabilityWindows.Any(window =>
+                date >= DateOnly.FromDateTime(window.Start) &&
+                date <= DateOnly.FromDateTime(window.End)
+            );
+
+            if (busy)
+                throw new InvalidOperationException(
+                    $"Staff {staff.Name} is not available on {date:yyyy-MM-dd}.");
+        }
+
+        /// <summary>
+        /// Validates that all resources for an assignment are available and consistent.
+        /// </summary>
+        /// <param name="dock">Dock for the assignment.</param>
+        /// <param name="crane">Crane resource.</param>
+        /// <param name="storage">Storage area.</param>
+        /// <param name="staff">Staff member.</param>
+        /// <param name="date">Date of the assignment.</param>
+        private static void ValidateAssignment(
+            Dock dock,
+            Resource crane,
+            StorageArea storage,
+            OperationalStaff staff,
+            DateOnly date)
+        {
+            EnsureDockHasResource(dock, crane);
+            EnsureDockHasStorage(dock, storage);
+            EnsureStaffCanOperateResource(staff, crane, date);
         }
     }
 }

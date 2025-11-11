@@ -33,11 +33,6 @@ namespace APBA_PortManagementAPI.Backend.Planning.DTOs
         public int ScheduledVessels { get; init; }
 
         /// <summary>
-        /// Number of vessels that could not be scheduled (e.g., lack of resources/staff).
-        /// </summary>
-        public int UnscheduledVessels { get; init; }
-
-        /// <summary>
         /// Ordered list of computed assignments (one per vessel operation).
         /// The order typically reflects the sequencing produced by the algorithm.
         /// </summary>

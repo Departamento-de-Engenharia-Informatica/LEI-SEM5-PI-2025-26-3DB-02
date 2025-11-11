@@ -16,7 +16,7 @@ namespace APBA_PortManagementAPI.Backend.Planning.Adapters.Prolog
         /// sequence: ordered list of items (name, startUnload, endLoad)<br/>
         /// totalDelayHours: total delay in hours (as produced by Prolog)
         /// </returns>
-        Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunAsync();
+        Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunAsync(DateOnly date);
     }
 
     /// <summary>

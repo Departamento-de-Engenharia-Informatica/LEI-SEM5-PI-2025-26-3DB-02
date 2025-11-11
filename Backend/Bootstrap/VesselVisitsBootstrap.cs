@@ -90,14 +90,14 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
         var knownImos = await db.Vessels.Select(v => v.Id).ToListAsync(ct);
 
         var now = DateTime.UtcNow;
-        
+
         var specs = new List<VisitSpec>
         {
             // Feeder Alpha (9876543)
             new(
                 VisitId: "Visit-FDR-001",
                 DockId: "Dock-FDR-1",
-                EtaUtc: now.AddHours(6),
+                EtaUtc: now.AddHours(0),
                 EtdUtc: now.AddHours(63),
                 Crew: Crew("Arnaldo", ("314897456", "Joao", "Maria", "Portugues")),
                 Manifests:
@@ -132,8 +132,8 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             new(
                 VisitId: "Visit-ULCV-001",
                 DockId: "Dock-PMX-1",
-                EtaUtc: now.AddHours(12),
-                EtdUtc: now.AddHours(72),
+                EtaUtc: now.AddHours(40),
+                EtdUtc: now.AddHours(60),
                 Crew: Crew("Carla", ("200000111", "Miguel", "Santos", "Portugues"),
                     ("200000112", "Ana", "Neves", "Portugues")),
                 Manifests:
@@ -150,8 +150,8 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             new(
                 VisitId: "Visit-ULCV-002",
                 DockId: "Dock-PMX-1",
-                EtaUtc: now.AddHours(30),
-                EtdUtc: now.AddHours(90),
+                EtaUtc: now.AddHours(52),
+                EtdUtc: now.AddHours(80),
                 Crew: Crew("Rui", ("210000001", "Tiago", "Costa", "Portugues")),
                 Manifests:
                 [
@@ -161,7 +161,7 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
                 VesselImo: Imo(4455667),
                 RepresentativeId: "900000007"
             ),
-            
+
             // ➊ PMX com carga perigosa
             new(
                 VisitId: "Visit-PMX-DANG-001",
@@ -174,7 +174,7 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
                     Manifest("M-PMX-DNG-001", "IMDG class flammables", CargoType.Dangerous,
                         ("TRIU2222226", "Class 3 liquids", 20, 30, 40))
                 ],
-                VesselImo: Imo(6677881),       
+                VesselImo: Imo(6677881),
                 RepresentativeId: "900000003"
             ),
 
@@ -182,15 +182,15 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             new(
                 VisitId: "Visit-FDR-003",
                 DockId: "Dock-FDR-1",
-                EtaUtc: now.AddHours(36),
-                EtdUtc: now.AddHours(70),
+                EtaUtc: now.AddHours(27),
+                EtdUtc: now.AddHours(40),
                 Crew: Crew("Miguel", ("500000001", "Paulo", "Ferreira", "Brasileiro")),
                 Manifests:
                 [
                     Manifest("M-FDR-003", "Chemicals", CargoType.Dangerous,
                         ("TRIU2222231", "Chlorine", 18, 28, 38))
                 ],
-                VesselImo: Imo(1122336),        
+                VesselImo: Imo(1122336),
                 RepresentativeId: "900000005"
             ),
 
@@ -198,8 +198,8 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             new(
                 VisitId: "Visit-PMX-002",
                 DockId: "Dock-PMX-1",
-                EtaUtc: now.AddHours(8),
-                EtdUtc: now.AddHours(40),
+                EtaUtc: now.AddHours(61),
+                EtdUtc: now.AddHours(90),
                 Crew: Crew("Carlos", ("200000001", "Igor", "Silva", "Brasileiro")),
                 Manifests:
                 [
@@ -214,8 +214,8 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             new(
                 VisitId: "Visit-FDR-002",
                 DockId: "Dock-FDR-1",
-                EtaUtc: now.AddHours(10),
-                EtdUtc: now.AddHours(30),
+                EtaUtc: now.AddHours(36),
+                EtdUtc: now.AddHours(70),
                 Crew: Crew("Nuno", ("400000001", "Jose", "Alves", "Portugues")),
                 Manifests:
                 [
@@ -229,8 +229,8 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             new(
                 VisitId: "Visit-ULCV-003",
                 DockId: "Dock-FDR-1",
-                EtaUtc: now.AddHours(36),
-                EtdUtc: now.AddHours(70),
+                EtaUtc: now.AddHours(74),
+                EtdUtc: now.AddHours(100),
                 Crew: Crew("Miguel", ("500000001", "Paulo", "Ferreira", "Brasileiro")),
                 Manifests:
                 [
@@ -239,7 +239,52 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
                 ],
                 VesselImo: Imo(5566774),
                 RepresentativeId: "900000005"
-            )
+            ),
+
+            // VK
+            new(
+                VisitId: "Visit-VK",
+                DockId: "Dock-PMX-1",
+                EtaUtc: now.AddHours(81),
+                EtdUtc: now.AddHours(110),
+                Crew: Crew("Helena", ("101010101", "Rita", "Lopes", "Portugues")),
+                Manifests:
+                [
+                    Manifest("M-VK", "General cargo K", CargoType.General)
+                ],
+                VesselImo: Imo(2345686),
+                RepresentativeId: "900000010"
+            ),
+
+            // VL
+            new(
+                VisitId: "Visit-VL",
+                DockId: "Dock-PMX-1",
+                EtaUtc: now.AddHours(90),
+                EtdUtc: now.AddHours(140),
+                Crew: Crew("Alice", ("111213141", "Sara", "Dias", "Portugues")),
+                Manifests:
+                [
+                    Manifest("M-VL", "General cargo L", CargoType.General)
+                ],
+                VesselImo: Imo(5678905),
+                RepresentativeId: "900000011"
+            ),
+
+            // VM
+            new(
+                VisitId: "Visit-VM",
+                DockId: "Dock-PMX-1",
+                EtaUtc: now.AddHours(112),
+                EtdUtc: now.AddHours(140),
+                Crew: Crew("Bruno", ("121314151", "Tiago", "Moura", "Portugues")),
+                Manifests:
+                [
+                    Manifest("M-VM", "General cargo M", CargoType.General)
+                ],
+                VesselImo: Imo(4567898),
+                RepresentativeId: "900000012"
+            ),
         };
 
         foreach (var s in specs)
@@ -306,28 +351,28 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             {
                 case "Visit-FDR-001":
                     visit.SetPlannedHandlingTimes(
-                        unloading: TimeSpan.FromHours(10),
-                        loading: TimeSpan.FromHours(16)
+                        unloading: TimeSpan.FromHours(16),
+                        loading: TimeSpan.FromHours(10)
                     );
                     break;
 
                 case "Visit-PMX-REEFER-001":
                     visit.SetPlannedHandlingTimes(
-                        unloading: TimeSpan.FromHours(9),
-                        loading: TimeSpan.FromHours(7)
+                        unloading: TimeSpan.FromHours(7),
+                        loading: TimeSpan.FromHours(9)
                     );
                     break;
 
                 case "Visit-PMX-DANG-001":
                     visit.SetPlannedHandlingTimes(
-                        unloading: TimeSpan.FromHours(5),
-                        loading: TimeSpan.FromHours(12)
+                        unloading: TimeSpan.FromHours(12),
+                        loading: TimeSpan.FromHours(5)
                     );
                     break;
 
                 case "Visit-FDR-003":
                     visit.SetPlannedHandlingTimes(
-                        unloading: TimeSpan.FromHours(12),
+                        unloading: TimeSpan.FromHours(8),
                         loading: TimeSpan.FromHours(0)
                     );
                     break;
@@ -335,35 +380,63 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
                 case "Visit-FDR-002":
                     visit.SetPlannedHandlingTimes(
                         unloading: TimeSpan.FromHours(0),
-                        loading: TimeSpan.FromHours(8)
+                        loading: TimeSpan.FromHours(12)
                     );
                     break;
-                
+
                 case "Visit-ULCV-001":
                     visit.SetPlannedHandlingTimes(
-                        unloading: TimeSpan.FromHours(14),
-                        loading: TimeSpan.FromHours(10)
+                        unloading: TimeSpan.FromHours(6),
+                        loading: TimeSpan.FromHours(8)
                     );
                     break;
 
                 case "Visit-ULCV-002":
                     visit.SetPlannedHandlingTimes(
-                        unloading: TimeSpan.FromHours(11),
+                        unloading: TimeSpan.FromHours(10),
                         loading: TimeSpan.FromHours(9)
                     );
                     break;
 
-                case "Visit-PMX-002": 
+                case "Visit-PMX-002":
                     visit.SetPlannedHandlingTimes(
-                        unloading: TimeSpan.FromHours(6),
-                        loading: TimeSpan.FromHours(10)
+                        unloading: TimeSpan.FromHours(8),
+                        loading: TimeSpan.FromHours(13)
                     );
                     break;
 
                 case "Visit-ULCV-003":
                     visit.SetPlannedHandlingTimes(
-                        unloading: TimeSpan.FromHours(12),
+                        unloading: TimeSpan.FromHours(7),
+                        loading: TimeSpan.FromHours(7)
+                    );
+                    break;
+                
+                case "Visit-VK":
+                    visit.SetPlannedHandlingTimes(
+                        unloading: TimeSpan.FromHours(8),
+                        loading: TimeSpan.FromHours(6)
+                    );
+                    break;
+
+                case "Visit-VL":
+                    visit.SetPlannedHandlingTimes(
+                        unloading: TimeSpan.FromHours(18),
+                        loading: TimeSpan.FromHours(22)
+                    );
+                    break;
+
+                case "Visit-VM":
+                    visit.SetPlannedHandlingTimes(
+                        unloading: TimeSpan.FromHours(7),
                         loading: TimeSpan.FromHours(8)
+                    );
+                    break;
+
+                case "Visit-VN":
+                    visit.SetPlannedHandlingTimes(
+                        unloading: TimeSpan.FromHours(12),
+                        loading: TimeSpan.FromHours(13)
                     );
                     break;
             }

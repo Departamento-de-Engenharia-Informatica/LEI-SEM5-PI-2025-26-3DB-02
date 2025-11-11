@@ -183,6 +183,46 @@ public sealed class VesselBootstrap(APBA_PortManagementDbContext db) : IDataBoot
                 Priority = VesselPriority.Normal,
                 Operator = new Name("Amira", "Hassan"),
                 Owner = mscOrg
+            },
+            new
+            {
+                Imo = new Imo(2345686),
+                Name = new Name("MSC", "Orion"),
+                Description = "Panamax-class with general cargo focus.",
+                Type = panamaxVt,
+                Priority = VesselPriority.Normal,
+                Operator = new Name("Amira", "Hassan"),
+                Owner = mscOrg
+            },
+            new
+            {
+                Imo = new Imo(3456781),
+                Name = new Name("CMA", "Polaris"),
+                Description = "Feedership for short-sea routes.",
+                Type = containerVt,
+                Priority = VesselPriority.Normal,
+                Operator = new Name("Luis", "Ferreira"),
+                Owner = evergreenOrg
+            },
+            new
+            {
+                Imo = new Imo(4567898),
+                Name = new Name("HPL", "Aurora"),
+                Description = "ULCV for Asia-Europe trunk service.",
+                Type = feederVt,
+                Priority = VesselPriority.High,
+                Operator = new Name("Carla", "Santos"),
+                Owner = feederOrg
+            },
+            new
+            {
+                Imo = new Imo(5678905),
+                Name = new Name("EVER", "Zenith"),
+                Description = "Panamax-class with reefer focus.",
+                Type = panamaxVt,
+                Priority = VesselPriority.Normal,
+                Operator = new Name("Igor", "Silva"),
+                Owner = mscOrg
             }
         };
 

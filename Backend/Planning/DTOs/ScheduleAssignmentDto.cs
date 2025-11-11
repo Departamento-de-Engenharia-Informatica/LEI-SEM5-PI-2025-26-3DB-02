@@ -18,17 +18,17 @@ namespace APBA_PortManagementAPI.Backend.Planning.DTOs
         /// <summary>
         /// Assigned dock identifier (one vessel per dock at a time).
         /// </summary>
-        public string DockId { get; init; } = "D1";
+        public string? DockId { get; init; }
 
         /// <summary>
         /// Assigned crane identifier (one crane per operation).
         /// </summary>
-        public string CraneId { get; init; } = "CR-01";
+        public string? CraneId { get; init; }
 
         /// <summary>
         /// Assigned storage area identifier (single storage considered for this sprint).
         /// </summary>
-        public string StorageId { get; init; } = "YARD-A";
+        public string? StorageId { get; init; }
 
         /// <summary>
         /// Staff identifiers assigned to this operation. At this stage a single

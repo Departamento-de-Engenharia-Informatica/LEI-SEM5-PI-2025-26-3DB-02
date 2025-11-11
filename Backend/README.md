@@ -134,7 +134,7 @@ dotnet run
 Use the `--` separator to pass application arguments:
 
 ```bash
-dotnet run -- --bootstrap --bootstrap-profile=dev
+dotnet run --project APBA_PortManagementAPI.csproj -- --bootstrap --bootstrap-profile=dev
 ```
 
 - `--bootstrap` → runs data seeding and exits  
@@ -203,7 +203,7 @@ dotnet restore && dotnet build
 dotnet ef database update -s APBA_PortManagementAPI -p APBA_PortManagementAPI
 
 # 4) (Optional) Seed data
-dotnet run -- --bootstrap --bootstrap-profile=dev
+dotnet run --project APBA_PortManagementAPI.csproj -- --bootstrap --bootstrap-profile=dev
 
 # 5) Start the API
 dotnet run

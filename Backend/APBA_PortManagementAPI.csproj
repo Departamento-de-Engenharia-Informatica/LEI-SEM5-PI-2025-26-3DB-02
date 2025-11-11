@@ -155,7 +155,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Content Include="Planning/Adapters/Prolog/**/*.pl">
+        <Content Include="Planning/Prolog/**/*.pl">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </Content>
     </ItemGroup>

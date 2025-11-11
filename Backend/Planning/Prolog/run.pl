@@ -125,41 +125,54 @@ print_pretty_json(Data) :-
 /* ------------------------------------------------------------------
    Main Scheduling Entry Point
    ------------------------------------------------------------------ */
-
 /*
- * Fetch, normalize, run scheduling algorithm, output JSON result.
+ * schedule_algorithm(+DateAtom)
+ * Filters visits only on the exact given date.
  */
-schedule_algorithm :-
+schedule_algorithm(DateAtom) :-
     config:base_url(Base),
     config:default_auth(Auth),
-
     vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
-    ( RawVisits == [] ->
-        writeln('{"No Visits Fetched"}'), !
-    ; true ),
+
+    % Filter visits on the given date or after
+    include({DateAtom}/[Visit]>>visit_on_or_after_date(DateAtom, Visit), RawVisits, FilteredVisits),
 
     vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
     vesselcontroller:project_vessels_index(RawVessels, NameIdx),
-    vesselvisitcontroller:normalize_visits_for_algo(RawVisits, NameIdx, Norm),
+    vesselvisitcontroller:normalize_visits_for_algo(FilteredVisits, NameIdx, Norm),
 
+    % Ensure JSON is always valid
     ( Norm == [] ->
-        writeln('{"No Valid Visits after Normalization"}'), !
-    ; true ),
+        PrettyResult = json([count=0, sequence=[], totalDelay=0])
+    ;
+        algorithms:compute_best_schedule(Norm, Sequence, TotalDelay),
+        length(Norm, Count),
+        maplist(seq_item_pretty, Sequence, PrettySeq),
+        PrettyResult = json([count=Count, sequence=PrettySeq, totalDelay=TotalDelay])
+    ),
 
-    algorithms:compute_best_schedule(Norm, Sequence, TotalDelay),
-    length(Norm, Count),
-    maplist(seq_item_pretty, Sequence, PrettySeq),
-
-    PrettyResult = json([
-        count=Count,
-        sequence=PrettySeq,
-        totalDelay=TotalDelay
-    ]),
-
-    % (Opcional) Se o teu adaptador espera só JSON, remove a linha abaixo:
-    writeln('JSON Result:'),
     json_write(current_output, PrettyResult, [width(100)]), nl.
 
+
+% --- Helper: convert DateAtom 'YYYY-MM-DD' into Y, M, D ---
+date_atom_to_ymd(DateAtom, Y, M, D) :-
+    atomic_list_concat([YStr,MStr,DStr], '-', DateAtom),
+    atom_number(YStr, Y),
+    atom_number(MStr, M),
+    atom_number(DStr, D).
+
+% --- Helper: checks if the visit is on or after the given date ---
+visit_on_or_after_date(DateAtom, Visit) :-
+    date_atom_to_ymd(DateAtom, Y, M, D),
+    get_dict(eta, Visit, EtaStr),
+    parse_time(EtaStr, EtaStamp),
+    stamp_date_time(EtaStamp, date(EtaY,EtaM,EtaD,_,_,_,_,_,_), 'UTC'),
+    % check if ETA is on the same day or later
+    (EtaY > Y ;
+     (EtaY =:= Y, EtaM > M) ;
+     (EtaY =:= Y, EtaM =:= M, EtaD >= D)
+    ).
+    
 /*
  * Pretty formatting for sequence items in the result.
  * Reads desiredDeparture directly from the algorithm’s dict.
