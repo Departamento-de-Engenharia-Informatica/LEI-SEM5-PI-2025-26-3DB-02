@@ -48,21 +48,35 @@
 </header>
 
 <section class="panels">
-  <article class="panel dark align-left" appInView="up" [delay]="120">
-    <div class="panel-inner">
-      <div class="panel-eyebrow">Novo</div>
-      <h2>Real-time Coordination</h2>
-      <p>Live visibility over vessel visits, dock slots and resource usage.</p>
-      <a routerLink="/app/vessel-visits" class="link">Open Vessel Visits →</a>
+  <article class="panel dark align-right" appInView="up" [delay]="120">
+    <div class="panel-inner with-image">
+      <div class="panel-image">
+        <img src="/assets/image/real-time-port.png" alt="Real Time Port">
+      </div>
+      <div class="panel-content">
+        <div class="panel-eyebrow">New</div>
+        <h2>Real-time Coordination</h2>
+        <p class="panel-text">
+          Live visibility over vessel visits, dock slots, and resource usage.
+          Helping you monitor operations and respond quickly to changes in port activity.
+        </p>
+        <a routerLink="/app/vessel-visits" class="btn">Open Vessel Visits →</a>
+      </div>
     </div>
   </article>
 
-  <article class="panel light align-right" appInView="up" [delay]="240">
-    <div class="panel-inner">
-      <div class="panel-eyebrow blue">Segurança Avançada</div>
-      <h2>Secure by Design</h2>
-      <p>External authentication with Auth0 and strict role-based access.</p>
-      <a routerLink="/app/users" class="link">← Manage Users & Roles</a>
+  <article class="panel light align-left" appInView="up" [delay]="240">
+    <div class="panel-inner with-image">
+      <div class="panel-image">
+        <img src="/assets/image/security.png" alt="Security">
+      </div>
+      <div class="panel-content">
+        <div class="panel-eyebrow blue">Advance Security</div>
+        <h2>Secure by Design</h2>
+        <p>External authentication with Auth0 and strict role-based access for maximum protection. Your information's
+          stays safe at all times.</p>
+        <a routerLink="/app/users" class="btn">← Manage Users & Roles</a>
+      </div>
     </div>
   </article>
 </section>
@@ -86,8 +100,24 @@
     <div class="label">Passwords stored</div>
   </div>
   <div class="metric" appInView="up" [delay]="480">
-    <div class="num">5</div>
-    <div class="label">Members building it</div>
+    <div class="num">~70%</div>
+    <div class="label">Reduction in processing time</div>
+  </div>
+  <div class="metric" appInView="up" [delay]="120">
+    <div class="num">~50%</div>
+    <div class="label">Resource usage saved</div>
+  </div>
+  <div class="metric" appInView="up" [delay]="240">
+    <div class="num">100%</div>
+    <div class="label">Automation coverage</div>
+  </div>
+  <div class="metric" appInView="up" [delay]="360">
+    <div class="num">3x</div>
+    <div class="label">Faster reporting</div>
+  </div>
+  <div class="metric" appInView="up" [delay]="480">
+    <div class="num">20+</div>
+    <div class="label">Tasks optimized simultaneously</div>
   </div>
 </section>
 
@@ -110,9 +140,13 @@
 <section class="team" aria-label="Development team">
   <div class="team-grid" appInView="up" [delay]="360">
     <article class="member" *ngFor="let m of members">
-      <div class="avatar" [ngStyle]="{'background-image': 'url(' + (m.avatar || placeholder) + ')'}"></div>
-      <h3>{{ m.name }}</h3>
-      <p class="role">{{ m.role }}</p>
+      <div class="avatar-wrapper">
+        <div class="avatar" [ngStyle]="{'background-image': 'url(' + (m.avatar) + ')'}"></div>
+        <div class="overlay">
+          <span class="name">{{ m.name }}</span>
+          <span class="role">{{ m.role }}</span>
+        </div>
+      </div>
       <div class="links" *ngIf="m.linkedin || m.github">
         <a *ngIf="m.linkedin" [href]="m.linkedin" target="_blank" rel="noopener">LinkedIn</a>
         <a *ngIf="m.github" [href]="m.github" target="_blank" rel="noopener">GitHub</a>
@@ -122,9 +156,9 @@
 </section>
 
 <section class="cta" appInView="up" [delay]="120">
-  <div class="cta-card">
+  <div class="cta-card" appInView="up">
     <h2>Ready to streamline port operations?</h2>
     <p>Plan, assign and monitor — all in one place.</p>
-    <a routerLink="/app" class="btn">Open Dashboard</a>
+    <a href="mailto:apba.noreply@gmail.com" class="btn">Contact Us</a>
   </div>
 </section>

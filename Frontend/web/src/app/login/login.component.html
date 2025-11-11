@@ -1,7 +1,9 @@
 <canvas id="scene"></canvas>
 
-<section class="card" *ngIf="!(auth.isLoading$ | async)">
+<section class="login-card" *ngIf="!(auth.isLoading$ | async)">
+  <img src="/assets/image/logo_web.png" alt="APBA SmartPort Logo" class="company-logo" />
   <h1>APBA SmartPort</h1>
-  <p>System for the management and coordination of maritime operations and resource allocation</p>
+  <img src="/assets/image/logo.png" alt="Algeciras Logo" class="logo" />
+  <p class="highlight-text">Manage and coordinate maritime operations seamlessly</p>
   <button class="btn" (click)="signIn()">Sign In</button>
 </section>
