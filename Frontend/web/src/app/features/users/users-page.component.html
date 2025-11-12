@@ -1,0 +1,21 @@
+<header class="page-header" appInView="up">
+  <div class="header-inner">
+    <h1 class="page-title">
+      <span class="icon">👤</span>
+      System Users
+    </h1>
+    <p class="page-subtitle">
+      Manage user accounts, access roles and activation status.
+    </p>
+  </div>
+
+  <nav class="subnav">
+    <a routerLink="./" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">List</a>
+    <a routerLink="./new" routerLinkActive="active">Create</a>
+    <a routerLink="./edit" routerLinkActive="active">Edit</a>
+  </nav>
+</header>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>

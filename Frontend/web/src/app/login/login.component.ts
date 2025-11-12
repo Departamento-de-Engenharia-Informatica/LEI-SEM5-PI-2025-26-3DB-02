@@ -328,51 +328,77 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       ctx.restore();
     }
 
-    function drawStackedContainers(deckX: number, deckW: number, deckTop: number, vh: number) {
+    interface ContainerCell {
+      x: number; y: number; w: number; h: number;
+      color: string; panelsR: number; panelsC: number;
+    }
+    const vesselContainers: ContainerCell[] = [];
+
+    function initVesselContainers(vw: number, vh: number) {
+      vesselContainers.length = 0;
+
       const cols = params.bayCols | 0;
       const rows = params.bayRows | 0;
-      const gap = params.containerGap * 0.1;
+      const gap  = params.containerGap * 0.1;
+      const deckPadL = vw * 0.12;
+      const deckPadR = vw * 0.22;
+      const deckTop  = -vh * 0.02;
+      const deckX    = deckPadL + 6;
+      const deckW    = vw - deckPadL - deckPadR - 12;
+
       const cellW = (deckW - gap * (cols - 1)) / cols;
       const cellH = Math.min(vh * 0.12, cellW * 0.55);
 
+      let seed = 12345;
+      const rand = () => (seed = (seed * 1664525 + 1013904223) | 0, ((seed >>> 0) % 1000) / 1000);
+
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const randXOffset = Math.random() * gap - gap * 0.5;
-          const randYOffset = Math.random() * gap - gap * 0.5;
-
           const offset = (rows > 1 ? (rows - 1 - r) * (cellW * 0.02) : 0);
-          const x = deckX + c * (cellW + gap) + offset + randXOffset;
-          const y = deckTop - (r + 1) * (cellH + gap) + randYOffset;
+          const jitterX = (rand() - 0.5) * gap;
+          const jitterY = (rand() - 0.5) * gap;
+
+          const x = deckX + c * (cellW + gap) + offset + jitterX;
+          const y = deckTop - (r + 1) * (cellH + gap) + jitterY;
 
           const baseColor = params.containerPalette[(c + r * 2) % params.containerPalette.length];
-          const grad = ctx.createLinearGradient(x, y, x, y + cellH);
-          grad.addColorStop(0, lightenColor(baseColor, 0.1));
-          grad.addColorStop(1, baseColor);
-          ctx.fillStyle = grad;
-          drawRoundedRect(ctx, x, y, cellW, cellH, 3);
-          ctx.fill();
+          const panelsR = 1 + ((c + r) % 2);
+          const panelsC = 1 + ((c * 2 + r) % 2);
 
-          ctx.save();
+          vesselContainers.push({
+            x, y, w: cellW, h: cellH,
+            color: baseColor,
+            panelsR, panelsC
+          });
+        }
+      }
+    }
 
-          ctx.globalAlpha = 0.25;
-          ctx.fillStyle = '#000';
-          ctx.fillRect(x + cellW - 2, y + 1, 2, cellH - 2);
-          ctx.fillRect(x + 1, y + cellH - 2, cellW - 2, 2);
-          ctx.globalAlpha = 1;
+    function drawStackedContainers() {
+      for (const cell of vesselContainers) {
+        const grad = ctx.createLinearGradient(cell.x, cell.y, cell.x, cell.y + cell.h);
+        grad.addColorStop(0, lightenColor(cell.color, 0.1));
+        grad.addColorStop(1, cell.color);
+        ctx.fillStyle = grad;
 
-          ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-          ctx.lineWidth = 1;
-          const panelRows = 1 + Math.floor(Math.random() * 2);
-          const panelCols = 1 + Math.floor(Math.random() * 2);
-          for (let pr = 0; pr < panelRows; pr++) {
-            for (let pc = 0; pc < panelCols; pc++) {
-              const px = x + pc * (cellW / panelCols);
-              const py = y + pr * (cellH / panelRows);
-              ctx.strokeRect(px + 2, py + 2, cellW / panelCols - 4, cellH / panelRows - 4);
-            }
+        drawRoundedRect(ctx, cell.x, cell.y, cell.w, cell.h, 3);
+        ctx.fill();
+
+        ctx.save();
+        ctx.globalAlpha = 0.25;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(cell.x + cell.w - 2, cell.y + 1, 2, cell.h - 2);
+        ctx.fillRect(cell.x + 1, cell.y + cell.h - 2, cell.w - 2, 2);
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+        ctx.lineWidth = 1;
+        for (let pr = 0; pr < cell.panelsR; pr++) {
+          for (let pc = 0; pc < cell.panelsC; pc++) {
+            const px = cell.x + pc * (cell.w / cell.panelsC);
+            const py = cell.y + pr * (cell.h / cell.panelsR);
+            ctx.strokeRect(px + 2, py + 2, cell.w / cell.panelsC - 4, cell.h / cell.panelsR - 4);
           }
-
-          ctx.restore();
         }
       }
     }
@@ -421,9 +447,8 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       ctx.fill();
 
       const deckPadL = vw * 0.12;
-      const deckPadR = vw * 0.22;
       const deckTop = deckY - vh * 0.02;
-      drawStackedContainers(deckPadL + 6, vw - deckPadL - deckPadR - 12, deckTop, vh);
+      drawStackedContainers();
 
       const bridgeW = vw * 0.22;
       const bridgeH = vh * 0.28;
@@ -626,7 +651,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
     function drawCrane(w: number, h: number, deckTop: number, t: number) {
       const cw = params.craneWidth;
-      const cx = w * (1 - params.craneRight) - cw;
+      const cx = w * (1.05 - params.craneRight) - cw;
       const cy = deckTop;
 
       const swing = (params.craneSwing * Math.sin(t * TAU * params.craneSwingSpeed)) * Math.PI / 180;
@@ -749,6 +774,9 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
     initFishes(canvas.clientWidth, canvas.clientHeight * params.waterHeight);
     initSeagulls(canvas.clientWidth, canvas.clientHeight);
+    const vw = params.vesselWidth;
+    const vh = vw * 0.22;
+    initVesselContainers(vw, vh);
 
     function drawSeagulls(ctx: CanvasRenderingContext2D, t: number, canvasWidth: number) {
       seagulls.forEach(g => {

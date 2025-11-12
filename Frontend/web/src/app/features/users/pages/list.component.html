@@ -1,1 +1,133 @@
-<p>list works!</p>
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">User Management</div>
+    <h2 class="users__title">Application Users</h2>
+    <p class="users__sub">List and inspect accounts, status & roles.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- CARD 1: LIST ALL -->
+    <section class="card">
+      <header class="card__header">
+        <h3>List Users</h3>
+        <p class="card__sub">Full roster with status and roles.</p>
+      </header>
+      <div class="card__body">
+        <div class="toolbar">
+          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
+          <span class="hint">Loads every registered user.</span>
+        </div>
+
+        <div *ngIf="loadingAll()" class="state">Loading…</div>
+        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+
+        <ul *ngIf="!loadingAll() && !errorAll() && items().length" class="list">
+          <li *ngFor="let u of items()" class="list__item">
+            <div class="item__top">
+              <span class="mono id">{{ u.id }}</span>
+              <strong class="name">{{ u.username || '—' }}</strong>
+              <span class="muted contact">· {{ u.email }}</span>
+            </div>
+
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="u.isActive" [class.inactive]="!u.isActive">
+                {{ u.isActive ? 'Active' : 'Inactive' }}
+              </i>
+
+              <ng-container *ngIf="u.activatedAtUtc">
+                <small class="muted">Activated:</small>
+                <span class="tag">{{ u.activatedAtUtc | date:'dd/MM/yyyy, HH:mm' }}</span>
+              </ng-container>
+
+              <ng-container *ngIf="u.deactivatedAtUtc">
+                <small class="muted">Deactivated:</small>
+                <span class="tag">{{ u.deactivatedAtUtc | date:'dd/MM/yyyy, HH:mm' }}</span>
+              </ng-container>
+            </div>
+
+            <div *ngIf="u.roles?.length" class="stack">
+              <small class="muted">Roles</small>
+              <div class="chips">
+                <span class="chip" *ngFor="let r of u.roles">{{ r }}</span>
+              </div>
+            </div>
+
+            <div *ngIf="!u.isActive && u.deactivationReason" class="stack">
+              <small class="muted">Deactivation reason</small>
+              <ul class="bullets">
+                <li>{{ u.deactivationReason }}</li>
+              </ul>
+            </div>
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingAll() && !errorAll() && !items().length" class="state">
+          Click <b>Fetch all</b> to load users.
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 2: GET BY ID -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by ID</h3>
+        <p class="card__sub">Look up a specific user.</p>
+      </header>
+      <div class="card__body">
+        <div class="row">
+          <label class="label">User ID</label>
+          <input
+            class="input"
+            placeholder="e.g. 7e1a2c3d-4b5f-6789-aaaa-bbccddeeff00"
+            (input)="onIdInput($any($event.target).value)"
+            [value]="idInput()"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchById()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingById()" class="state">Loading…</div>
+        <div *ngIf="errorById()" class="state state--error">{{ errorById() }}</div>
+
+        <div *ngIf="!loadingById() && !errorById() && resultById()" class="result">
+          <p class="title">
+            <b>{{ resultById()!.username || '—' }}</b>
+            <small class="muted"> ({{ resultById()!.id }})</small>
+          </p>
+          <p class="muted">{{ resultById()!.email }}</p>
+
+          <div class="subline">
+            <i [class.badge]="true" [class.active]="resultById()!.isActive" [class.inactive]="!resultById()!.isActive">
+              {{ resultById()!.isActive ? 'Active' : 'Inactive' }}
+            </i>
+
+            <ng-container *ngIf="resultById()!.activatedAtUtc">
+              <small class="muted">Activated:</small>
+              <span class="tag">{{ resultById()!.activatedAtUtc | date:'dd/MM/yyyy, HH:mm' }}</span>
+            </ng-container>
+
+            <ng-container *ngIf="resultById()!.deactivatedAtUtc">
+              <small class="muted">Deactivated:</small>
+              <span class="tag">{{ resultById()!.deactivatedAtUtc | date:'dd/MM/yyyy, HH:mm' }}</span>
+            </ng-container>
+          </div>
+
+          <div *ngIf="resultById()!.roles?.length" class="stack">
+            <small class="muted">Roles</small>
+            <div class="chips">
+              <span class="chip" *ngFor="let r of resultById()!.roles">{{ r }}</span>
+            </div>
+          </div>
+
+          <div *ngIf="!resultById()!.isActive && resultById()!.deactivationReason" class="stack">
+            <small class="muted">Deactivation reason</small>
+            <ul class="bullets">
+              <li>{{ resultById()!.deactivationReason }}</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</section>

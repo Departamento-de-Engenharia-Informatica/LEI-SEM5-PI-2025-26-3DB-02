@@ -70,7 +70,7 @@ export const routes: Routes = [
 
       { path: 'users',
         canActivate: [RoleGuard], data: { roles: ['Administrator'] },
-        loadComponent: () => import('./features/users/pages/list.component').then(m => m.ListComponent) },
+        loadChildren: () => import('./features/users/users.routes').then(m => m.usersRoutes) },
     ]
   },
 
