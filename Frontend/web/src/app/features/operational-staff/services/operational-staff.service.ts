@@ -81,7 +81,9 @@ export class OperationalStaffService {
   // ---------------------------- READS ----------------------------
   /** GET: /api/OperationalStaff */
   list(): Observable<OperationalStaffDto[]> {
-    return this.http.get<any[]>(this.base).pipe(map(arr => arr.map(x => this.mapStaff(x))));
+    return this.http
+      .get<any[]>(this.base)
+      .pipe(map(arr => arr.map(x => this.mapStaff(x))));
   }
 
   /** GET: /api/OperationalStaff/{id} */

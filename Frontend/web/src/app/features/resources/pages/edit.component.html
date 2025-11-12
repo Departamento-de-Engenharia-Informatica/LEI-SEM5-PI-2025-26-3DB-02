@@ -1,0 +1,64 @@
+<section class="resource">
+  <header class="resource__head">
+    <div class="eyebrow">Resource Management</div>
+    <h2 class="resource__title">Edit Resource</h2>
+    <p class="resource__sub">Edit details of the selected resource.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Edit Resource</h3>
+      </header>
+      <div class="card__body">
+        <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+          <div class="row">
+            <label class="label">Name</label>
+            <input class="input" formControlName="name" placeholder="Resource Name" />
+          </div>
+
+          <div class="row">
+            <label class="label">Resource Type</label>
+            <input class="input" formControlName="resourceType" placeholder="Resource Type" />
+          </div>
+
+          <div class="row">
+            <label class="label">Availability</label>
+            <select class="input" formControlName="availabilityType">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="MAINTENANCE">Maintenance</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="label">Qualifications</label>
+            <input class="input" formControlName="qualifications" placeholder="Qualification IDs" />
+          </div>
+
+          <div class="row">
+            <label class="label">Setup Time</label>
+            <input class="input" formControlName="setupTime" placeholder="Setup Time" type="number" />
+          </div>
+
+          <div class="row">
+            <label class="label">Capacity</label>
+            <input class="input" formControlName="capacity.containersPerHour" placeholder="Containers per Hour" />
+            <input class="input" formControlName="capacity.containersPerTrip" placeholder="Containers per Trip" />
+            <input class="input" formControlName="capacity.avgSpeedKmPerHour" placeholder="Avg Speed (km/h)" />
+          </div>
+
+          <div class="row">
+            <label class="label">Dock ID</label>
+            <input class="input" formControlName="dockId" placeholder="Dock ID" />
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn" (click)="cancel()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Save</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+</section>

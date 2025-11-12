@@ -1,0 +1,52 @@
+:host {
+  display: block;
+  padding: 1.5rem;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.input, select {
+  padding: .75rem 1rem;
+  border: 1px solid #333;
+  border-radius: .5rem;
+  background: rgba(255, 255, 255, .08);
+  color: #eaf2ff;
+  font-size: 1rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input:focus, select:focus {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, .2);
+}
+
+.actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+  justify-content: flex-start;
+}
+
+.btn {
+  padding: .75rem 1.25rem;
+  border-radius: 12px;
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+  cursor: pointer;
+  transition: background .2s, box-shadow .2s;
+}
+
+.btn:hover {
+  background: #1d4ed8;
+  box-shadow: 0 2px 5px rgba(29, 78, 216, .2);
+}
+
+.state--error {
+  color: #e11d48;
+}

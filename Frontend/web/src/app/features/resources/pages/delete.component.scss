@@ -1,0 +1,74 @@
+:host {
+  display: block;
+  padding: 1rem;
+}
+
+.confirm-delete {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.confirm-delete h2 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #f87171;
+}
+
+.confirm-delete p {
+  font-size: 1.2rem;
+  color: #d1d5db;
+}
+
+.actions {
+  display: flex;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+
+/* Delete specific styles */
+.card {
+  border-radius: 16px;
+  background: linear-gradient(180deg, #b91c1c, #9b1c1c);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, .22);
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.card__header {
+  padding: 1rem 1.1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+
+.card__header h3 {
+  color: #eaf2ff;
+  font-weight: 900;
+}
+
+.card__body {
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+.btn-danger {
+  background: #f87171;
+  border-color: #f87171;
+  box-shadow: 0 10px 24px rgba(239, 68, 68, .35);
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+  box-shadow: 0 12px 28px rgba(186, 28, 28, .4);
+}
+
+.btn-cancel {
+  background: #6b7280;
+  border-color: #6b7280;
+  box-shadow: 0 10px 24px rgba(107, 114, 128, .35);
+}
+
+.btn-cancel:hover {
+  background: #4b5563;
+  box-shadow: 0 12px 28px rgba(75, 85, 99, .4);
+}

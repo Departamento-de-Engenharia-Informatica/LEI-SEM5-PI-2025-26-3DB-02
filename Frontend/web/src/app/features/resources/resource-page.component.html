@@ -1,0 +1,20 @@
+<header class="page-header" appInView="up">
+  <div class="header-inner">
+    <h1 class="page-title">
+      <span class="icon">🛠️</span>
+      Resources
+    </h1>
+    <p class="page-subtitle">Manage and configure resources, including cranes, vehicles, and more.</p>
+  </div>
+
+  <nav class="subnav">
+    <a routerLink="./" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">List</a>
+    <a routerLink="./new" routerLinkActive="active">Create</a>
+    <a routerLink="./edit" routerLinkActive="active">Edit</a>
+    <a routerLink="./delete" routerLinkActive="active">Delete</a>
+  </nav>
+</header>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>

@@ -173,6 +173,24 @@ namespace APBA_PortManagementAPI.Backend.Controllers
             var deleted = await _service.DeleteAsync(rid);
             return deleted is null ? NotFound() : Ok(deleted);
         }
+        
+        [HttpGet("test")]
+        [AllowAnonymous]
+        public ActionResult<ResourceDto> Test()
+        {
+            var dto = new ResourceDto
+            {
+                Id = "test-01",
+                Name = "Test Resource",
+                Active = true,
+                Availability = "Active",
+                ResourceType = "Truck",
+                Qualifications = new()
+            };
+
+            return Ok(dto);
+        }
+
 
     }
 }

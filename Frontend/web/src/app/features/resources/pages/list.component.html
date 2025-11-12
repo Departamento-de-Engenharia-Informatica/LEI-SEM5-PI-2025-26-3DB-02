@@ -1,1 +1,279 @@
-<p>list works!</p>
+<section class="resource">
+  <header class="resource__head">
+    <div class="eyebrow">Resource Management</div>
+    <h2 class="resource__title">Resources</h2>
+    <p class="resource__sub">List, search and inspect capacity, unavailability windows & qualifications.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- CARD 1: LIST ALL -->
+    <section class="card">
+      <header class="card__header">
+        <h3>List Resources</h3>
+        <p class="card__sub">Full roster with status and capacity.</p>
+      </header>
+      <div class="card__body">
+        <div class="toolbar">
+          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
+          <span class="hint">Loads every registered resource.</span>
+        </div>
+
+        <div *ngIf="loadingAll()" class="state">Loading…</div>
+        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+
+        <ul *ngIf="!loadingAll() && !errorAll() && items().length" class="list">
+          <li *ngFor="let r of items()" class="list__item">
+            <div class="item__top">
+              <span class="mono id">{{ idOf(r) }}</span>
+              <strong class="name">{{ r.name }}</strong>
+              <span class="muted contact">· {{ r.resourceType }} · {{ r.availabilityType }}</span>
+            </div>
+
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="r.active" [class.inactive]="!r.active">
+                {{ r.active ? 'Active' : 'Inactive' }}
+              </i>
+              <small class="muted">Availability:</small>
+              <span class="chip" [ngClass]="{
+                'chip--active': r.availabilityType === 'ACTIVE',
+                'chip--inactive': r.availabilityType === 'INACTIVE',
+                'chip--maintenance': r.availabilityType === 'MAINTENANCE'
+              }">
+                {{ r.availabilityType }}
+              </span>
+            </div>
+
+            <div *ngIf="r.dockId" class="stack">
+              <small class="muted">Preferred Dock ID</small>
+              <div>{{ r.dockId }}</div>
+            </div>
+
+            <div *ngIf="r.setupTime != null" class="stack">
+              <small class="muted">Setup Time</small>
+              <div class="white-text">{{ r.setupTime }} min</div>
+            </div>
+
+
+
+            <div *ngIf="r.qualifications?.length" class="stack">
+              <small class="muted">Qualifications</small>
+              <ul class="bullets">
+                <li *ngFor="let q of r.qualifications">{{ q.id }} — {{ q.description }}</li>
+              </ul>
+            </div>
+
+            <div *ngIf="r.capacity" class="stack">
+              <small class="muted">Capacity</small>
+              <ul class="bullets">
+                <li>Containers per hour: {{ r.capacity.containersPerHour ?? 'N/A' }}</li>
+                <li>Containers per trip: {{ r.capacity.containersPerTrip ?? 'N/A' }}</li>
+                <li>Avg speed (km/h): {{ r.capacity.avgSpeedKmPerHour ?? 'N/A' }}</li>
+              </ul>
+            </div>
+
+            <div *ngIf="r.unavailabilityWindow?.length" class="stack">
+              <small class="muted">Unavailability</small>
+              <ul class="bullets">
+                <li *ngFor="let w of r.unavailabilityWindow">
+                  {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
+                  <small class="muted">Kind:</small><span class="tag">{{ w.kind }}</span>
+                </li>
+              </ul>
+            </div>
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingAll() && !errorAll() && !items().length" class="state">
+          Click <b>Fetch all</b> to load resources.
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 2: GET BY ID -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by ID</h3>
+        <p class="card__sub">Look up a specific resource.</p>
+      </header>
+      <div class="card__body">
+        <div class="row">
+          <label class="label">ID</label>
+          <input class="input" placeholder="e.g. 1234567890"
+                 (input)="onIdInput($any($event.target).value)" [value]="idInput()"/>
+          <button class="btn btn-primary btn-wide" (click)="fetchById()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingById()" class="state">Loading…</div>
+        <div *ngIf="errorById()" class="state state--error">{{ errorById() }}</div>
+
+        <div *ngIf="!loadingById() && !errorById() && resultById()" class="result">
+          <p class="title">
+            <b>{{ resultById()!.name }}</b>
+            <small class="muted">{{ resultById() ? idOf(resultById()!) : 'ID not available' }}</small>
+          </p>
+          <p class="muted">{{ resultById()!.resourceType }}</p>
+
+          <div class="subline">
+            <i [class.badge]="true" [class.active]="resultById()!.active" [class.inactive]="!resultById()!.active">
+              {{ resultById()!.active ? 'Active' : 'Inactive' }}
+            </i>
+            <small class="muted">Availability:</small>
+            <span class="chip" [ngClass]="{
+              'chip--active': resultById()!.availabilityType === 'ACTIVE',
+              'chip--inactive': resultById()!.availabilityType === 'INACTIVE',
+              'chip--maintenance': resultById()!.availabilityType === 'MAINTENANCE'
+            }">
+              {{ resultById()!.availabilityType }}
+            </span>
+          </div>
+
+          <div *ngIf="resultById()!.dockId" class="stack">
+            <small class="muted">Preferred Dock ID</small>
+            <div>{{ resultById()!.dockId }}</div>
+          </div>
+
+          <div *ngIf="resultById()!.setupTime != null" class="stack">
+            <small class="muted">Setup Time</small>
+            <div class="white-text">{{ resultById()!.setupTime }} min</div>
+          </div>
+
+
+          <div *ngIf="resultById()!.qualifications?.length" class="stack">
+            <small class="muted">Qualifications</small>
+            <ul class="bullets">
+              <li *ngFor="let q of resultById()!.qualifications">{{ q.id }} — {{ q.description }}</li>
+            </ul>
+          </div>
+
+          <div *ngIf="resultById()!.unavailabilityWindow?.length" class="stack">
+            <small class="muted">Unavailability</small>
+            <ul class="bullets">
+              <li *ngFor="let w of resultById()!.unavailabilityWindow">
+                {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
+                <small class="muted">Kind:</small><span class="tag">{{ w.kind }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 3: SEARCH / FILTER -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Search / Filter</h3>
+        <p class="card__sub">Combine filters to refine results.</p>
+      </header>
+      <div class="card__body">
+        <div class="row">
+          <label class="label">Name</label>
+          <input class="input" placeholder="min 2 chars… e.g. Resource"
+                 (input)="onNameInput($any($event.target).value)"
+                 (keyup.enter)="!disableSearch() && runSearch()" [value]="nameInput()"/>
+          <small class="muted" *ngIf="isNameOneChar()">Min 2 characters required when Name is the only filter.</small>
+        </div>
+
+        <div class="row">
+          <label class="label">Active only</label>
+          <label class="switch">
+            <input type="checkbox" [checked]="activeOnly()" (change)="onActiveToggle($any($event.target).checked)"/>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <label class="label">Qualification ID</label>
+          <input class="input" placeholder="e.g. Q-TRK-DRV"
+                 (input)="onQualInput($any($event.target).value)"
+                 (keyup.enter)="!disableSearch() && runSearch()" [value]="qualIdInput()"/>
+        </div>
+
+        <div class="row">
+          <label class="label">Dock ID</label>
+          <input class="input" placeholder="e.g. DOCK-01"
+                 (input)="onDockInput($any($event.target).value)"
+                 (keyup.enter)="!disableSearch() && runSearch()" [value]="dockInput()"/>
+        </div>
+
+        <div class="row">
+          <label class="label">Setup Min (>=)</label>
+          <input class="input" type="number" placeholder="e.g. 10"
+                 (input)="onSetupMinInput($any($event.target).valueAsNumber)"
+                 [value]="setupMinInput()"/>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary btn-wide"
+                  (click)="runSearch()" [disabled]="disableSearch()">Search
+          </button>
+        </div>
+
+        <div *ngIf="loadingSearch()" class="state">Loading…</div>
+        <div *ngIf="errorSearch()" class="state state--error">{{ errorSearch() }}</div>
+
+        <ul *ngIf="!loadingSearch() && !errorSearch() && searchRes().length" class="list">
+          <li *ngFor="let r of searchRes()" class="list__item">
+            <strong class="name">{{ r.name }}</strong>
+            <span class="mono id">— {{ idOf(r) }}</span>
+
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="r.active" [class.inactive]="!r.active">
+                {{ r.active ? 'Active' : 'Inactive' }}
+              </i>
+              <small class="muted">Availability:</small>
+              <span class="chip" [ngClass]="{
+                'chip--active': r.availabilityType === 'ACTIVE',
+                'chip--inactive': r.availabilityType === 'INACTIVE',
+                'chip--maintenance': r.availabilityType === 'MAINTENANCE'
+              }">
+                {{ r.availabilityType }}
+              </span>
+            </div>
+
+            <div *ngIf="r.dockId" class="stack">
+              <small class="muted">Preferred Dock ID</small>
+              <div>{{ r.dockId }}</div>
+            </div>
+
+            <div *ngIf="r.setupTime != null" class="stack">
+              <small class="muted">Setup Time</small>
+              <div class="white-text">{{ r.setupTime }} min</div>
+            </div>
+
+
+            <div *ngIf="r.qualifications?.length" class="stack">
+              <small class="muted">Qualifications</small>
+              <ul class="bullets">
+                <li *ngFor="let q of r.qualifications">{{ q.id }} — {{ q.description }}</li>
+              </ul>
+            </div>
+
+            <div *ngIf="r.capacity" class="stack">
+              <small class="muted">Capacity</small>
+              <ul class="bullets">
+                <li>Containers per hour: {{ r.capacity.containersPerHour ?? 'N/A' }}</li>
+                <li>Containers per trip: {{ r.capacity.containersPerTrip ?? 'N/A' }}</li>
+                <li>Avg speed (km/h): {{ r.capacity.avgSpeedKmPerHour ?? 'N/A' }}</li>
+              </ul>
+            </div>
+
+            <div *ngIf="r.unavailabilityWindow?.length" class="stack">
+              <small class="muted">Unavailability</small>
+              <ul class="bullets">
+                <li *ngFor="let w of r.unavailabilityWindow">
+                  {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
+                  <small class="muted">Kind:</small><span class="tag">{{ w.kind }}</span>
+                </li>
+              </ul>
+            </div>
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingSearch() && !errorSearch() && !searchRes().length" class="state">
+          Set filters and click <b>Search</b>.
+        </div>
+      </div>
+    </section>
+  </div>
+</section>

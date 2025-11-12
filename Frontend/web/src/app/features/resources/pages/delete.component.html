@@ -1,0 +1,23 @@
+<section class="resource">
+  <header class="resource__head">
+    <div class="eyebrow">Resource Management</div>
+    <h2 class="resource__title">Delete Resource</h2>
+    <p class="resource__sub">Confirm deletion of the selected resource.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Delete Resource</h3>
+      </header>
+      <div class="card__body">
+        <p>Are you sure you want to delete this resource?</p>
+
+        <div class="actions">
+          <button type="button" class="btn" (click)="cancel()">Cancel</button>
+          <button type="button" class="btn btn-danger" (click)="delete()">Delete</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>

@@ -1,10 +1,10 @@
 import { RoleGuard } from './guards/role-canmatch.guard';
-import {AccessDeniedComponent} from './guards/access-denied.component';
-import {LoggedInRedirectGuard} from './guards/logged-in-redirect.guard';
-import {AuthGuard} from '@auth0/auth0-angular';
-import {InactiveBlockGuard} from './guards/inactive-block.guard';
-import {Routes} from '@angular/router';
-import {ActivateComponent} from './guards/activate.component';
+import { AccessDeniedComponent } from './guards/access-denied.component';
+import { LoggedInRedirectGuard } from './guards/logged-in-redirect.guard';
+import { AuthGuard } from '@auth0/auth0-angular';
+import { InactiveBlockGuard } from './guards/inactive-block.guard';
+import { Routes } from '@angular/router';
+import { ActivateComponent } from './guards/activate.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -45,8 +45,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/storage-areas/pages/list.component').then(m => m.ListComponent) },
 
       { path: 'resources',
-        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
-        loadComponent: () => import('./features/resources/pages/list.component').then(m => m.ListComponent) },
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },
+        loadChildren: () => import('./features/resources/resource.routes').then(m => m.resourceRoutes) },
 
       { path: 'operational-staff',
         canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },

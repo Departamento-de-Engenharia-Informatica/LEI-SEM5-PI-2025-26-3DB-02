@@ -1,0 +1,40 @@
+<section class="page">
+  <h2>Create Resource</h2>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+    <label>ID</label>
+    <input class="input" formControlName="id" placeholder="e.g. 0000000100" />
+
+    <label>Name</label>
+    <input class="input" formControlName="name" />
+
+    <label>Resource Type</label>
+    <input class="input" formControlName="resourceType" />
+
+    <label>Availability</label>
+    <select class="input" formControlName="availabilityType">
+      <option value="ACTIVE">Active</option>
+      <option value="INACTIVE">Inactive</option>
+      <option value="MAINTENANCE">Maintenance</option>
+    </select>
+
+    <label>Setup Time (in minutes)</label>
+    <input class="input" formControlName="setupTime" type="number" />
+
+    <label>Containers per Hour</label>
+    <input class="input" formControlName="capacity.containersPerHour" type="number" />
+
+    <label>Containers per Trip</label>
+    <input class="input" formControlName="capacity.containersPerTrip" type="number" />
+
+    <label>Average Speed (km/h)</label>
+    <input class="input" formControlName="capacity.avgSpeedKmPerHour" type="number" />
+
+    <label>Unavailability Window</label>
+    <input class="input" formControlName="unavailabilityWindow" placeholder="e.g. Maintenance downtime" />
+
+    <div class="actions">
+      <button type="button" (click)="cancel()">Cancel</button>
+      <button type="submit" [disabled]="form.invalid">Save</button>
+    </div>
+  </form>
+</section>
