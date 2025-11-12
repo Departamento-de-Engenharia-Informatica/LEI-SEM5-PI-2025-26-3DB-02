@@ -1,18 +1,46 @@
-<section class="page">
-  <h2>Edit Contact</h2>
-  <form [formGroup]="form" (ngSubmit)="submit()" class="form">
-    <label>ID</label>
-    <input class="input" formControlName="id" placeholder="e.g. 0000000100" />
+<section class="qual">
+  <header class="qual__head center">
+    <div class="eyebrow">Staff · Edit Contact</div>
+    <h2 class="title">Edit Contact Information</h2>
+    <p class="subtitle">Update email or phone number of a staff member in the system.</p>
+  </header>
 
-    <label>New Email (optional)</label>
-    <input class="input" formControlName="email" placeholder="leave blank to keep" />
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Contact Details</h3>
+        <p class="card__sub">Provide a new email or phone number. Leave blank to keep the existing one.</p>
+      </header>
 
-    <label>New Phone (optional)</label>
-    <input class="input" formControlName="phoneNumber" placeholder="leave blank to keep" />
+      <div class="card__body">
+        <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+          <div class="row">
+            <label class="label" for="id">Staff ID *</label>
+            <input id="id" class="input" formControlName="id" placeholder="e.g. 0000000100" />
+          </div>
 
-    <div class="actions">
-      <button type="button" (click)="cancel()">Cancel</button>
-      <button type="submit" [disabled]="form.invalid">Save</button>
-    </div>
-  </form>
+          <div class="row">
+            <label class="label" for="email">New Email (optional)</label>
+            <input id="email" class="input" formControlName="email" placeholder="leave blank to keep" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="phoneNumber">New Phone (optional)</label>
+            <input id="phoneNumber" class="input" formControlName="phoneNumber" placeholder="leave blank to keep" />
+          </div>
+
+          <div class="toolbar">
+            <button type="button" class="btn ghost" (click)="cancel()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Save</button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Alertas -->
+        <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+      </div>
+    </section>
+  </div>
 </section>

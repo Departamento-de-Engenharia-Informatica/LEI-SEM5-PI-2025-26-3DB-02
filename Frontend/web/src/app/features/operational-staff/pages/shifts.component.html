@@ -1,27 +1,59 @@
-<section class="page">
-  <h2>Manage Shifts</h2>
-  <form [formGroup]="form" class="form">
-    <label>Staff ID</label>
-    <input class="input" formControlName="id" />
+<section class="qual">
+  <header class="qual__head center">
+    <div class="eyebrow">Staff · Shifts</div>
+    <h2 class="title">Manage Shifts</h2>
+    <p class="subtitle">Add or remove shifts for a staff member.</p>
+  </header>
 
-    <label>Start (local → sent as UTC)</label>
-    <input type="datetime-local" class="input" formControlName="start" />
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Shift Details</h3>
+        <p class="card__sub">Fill in the staff ID and shift times to add or remove a shift.</p>
+      </header>
 
-    <label>End (local → sent as UTC)</label>
-    <input type="datetime-local" class="input" formControlName="end" />
+      <div class="card__body">
+        <form [formGroup]="form" class="form">
+          <div class="row">
+            <label class="label" for="id">Staff ID *</label>
+            <input id="id" class="input" formControlName="id" placeholder="e.g. 1234567890" />
+          </div>
 
-    <label>Until (UTC, optional)</label>
-    <input type="datetime-local" class="input" formControlName="until" />
+          <div class="row">
+            <label class="label" for="start">Start (local → sent as UTC) *</label>
+            <input id="start" type="datetime-local" class="input" formControlName="start" />
+          </div>
 
-    <label>Recurrence</label>
-    <select class="input" formControlName="recurrence">
-      <option *ngFor="let r of recurrenceOptions" [value]="r">{{ r }}</option>
-    </select>
+          <div class="row">
+            <label class="label" for="end">End (local → sent as UTC) *</label>
+            <input id="end" type="datetime-local" class="input" formControlName="end" />
+          </div>
 
-    <div class="actions">
-      <button type="button" (click)="add()">Add</button>
-      <button type="button" (click)="remove()">Remove</button>
-      <button type="button" (click)="back()">Back</button>
-    </div>
-  </form>
+          <div class="row">
+            <label class="label" for="until">Until (UTC, optional)</label>
+            <input id="until" type="datetime-local" class="input" formControlName="until" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="recurrence">Recurrence</label>
+            <select id="recurrence" class="input" formControlName="recurrence">
+              <option *ngFor="let r of recurrenceOptions" [value]="r">{{ r }}</option>
+            </select>
+          </div>
+
+          <!-- Mensagens de sucesso / erro -->
+          <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+          <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+
+          <div class="toolbar">
+            <button type="button" class="btn primary" (click)="add()">Add</button>
+            <button type="button" class="btn danger" (click)="remove()">Remove</button>
+            <button type="button" class="btn ghost" (click)="back()">Back</button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
+      </div>
+    </section>
+  </div>
 </section>

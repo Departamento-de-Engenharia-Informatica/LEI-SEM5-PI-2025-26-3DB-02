@@ -1,24 +1,24 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ListComponent } from './list.component';
+import { VesselTypeListComponent } from './list.component';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {RouterTestingModule} from '@angular/router/testing';
 
 describe('ListComponent', () => {
-  let component: ListComponent;
-  let fixture: ComponentFixture<ListComponent>;
+  let component: VesselTypeListComponent;
+  let fixture: ComponentFixture<VesselTypeListComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
-        ListComponent,
+        VesselTypeListComponent,
         HttpClientTestingModule,
         RouterTestingModule
       ]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ListComponent);
+    fixture = TestBed.createComponent(VesselTypeListComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

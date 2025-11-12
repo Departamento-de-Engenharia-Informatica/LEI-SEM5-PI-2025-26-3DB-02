@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { OperationalStaffService } from '../services/operational-staff.service';
-import {CreatingOperationalStaffDto} from '../models/operational-staff.dto';
+import { CreatingOperationalStaffDto } from '../models/operational-staff.dto';
 
 @Component({
   selector: 'app-operational-staff-create',
@@ -23,8 +23,11 @@ export class OperationalStaffCreateComponent {
     lastName: ['', [Validators.required, Validators.minLength(2)]],
     email: ['', [Validators.required, Validators.email]],
     phoneNumber: ['', [Validators.required]],
-    availability: ['Active', [Validators.required]],   // Active | Unavailable | OutOfService
+    availability: ['Active', [Validators.required]],
   });
+
+  successMessage: string | null = null;
+  errorMessage: string | null = null;
 
   submit() {
     if (this.form.invalid) return;
@@ -34,16 +37,24 @@ export class OperationalStaffCreateComponent {
     this.svc.create(body).subscribe({
       next: () => {
         alert('Staff created');
-        this.router.navigate(['/app/operational-staff']);
+        this.successMessage = 'Staff successfully created!';
+        this.errorMessage = null;
+        this.form.reset({ availability: 'Active' });
+        setTimeout(() => this.router.navigate(['/app/operational-staff']), 1500);
       },
       error: (err) => {
+        let msg = 'Error creating staff';
         if (err?.status === 400) {
-          alert(err?.error?.message ?? 'Bad request');
+          msg = err?.error?.message ?? 'Bad request';
         } else if (err?.status === 401 || err?.status === 403) {
-          alert('Not authorized.');
+          msg = 'Not authorized.';
         } else {
-          alert(err?.error?.message ?? 'Error creating staff');
+          msg = err?.error?.message ?? msg;
         }
+
+        alert(msg);
+        this.errorMessage = msg;
+        this.successMessage = null;
       },
     });
   }

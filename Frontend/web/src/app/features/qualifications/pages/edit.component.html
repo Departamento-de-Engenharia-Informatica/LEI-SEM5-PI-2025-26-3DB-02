@@ -1,20 +1,48 @@
-<section class="page">
-  <h2>Edit Qualification</h2>
+<section class="qual">
+  <header class="qual__head center">
+    <div class="eyebrow">Qualifications · Edit</div>
+    <h2 class="title">Edit Qualification</h2>
+    <p class="subtitle">Update the description of an existing qualification.</p>
+  </header>
 
-  <form class="form" [formGroup]="form" (ngSubmit)="submit()">
-    <label class="label">Current ID</label>
-    <input class="input" formControlName="currentId" placeholder="e.g. Q-FST-DRVE" />
+  <div class="grid">
+    <section class="card">
+      <form [formGroup]="form" class="form">
+        <div class="row">
+          <label class="label" for="currentId">Current ID *</label>
+          <input
+            id="currentId"
+            class="input"
+            formControlName="currentId"
+            placeholder="e.g. Q-FST-DRVE"
+          />
+        </div>
 
-    <label class="label">New Description (optional)</label>
-    <input class="input" formControlName="description" placeholder="leave blank to keep current" />
+        <div class="row">
+          <label class="label" for="description">New Description (optional)</label>
+          <input
+            id="description"
+            class="input"
+            formControlName="description"
+            placeholder="leave blank to keep current"
+          />
+        </div>
 
-    <p class="hint">
-      Note: Changing the ID is not supported. You can update the description only.
-    </p>
+        <p class="hint">
+          Note: Changing the ID is not supported. You can update the description only.
+        </p>
 
-    <div class="actions">
-      <button type="button" (click)="cancel()">Cancel</button>
-      <button type="submit" [disabled]="form.invalid || submitting">Save</button>
-    </div>
-  </form>
+        <!-- Mensagens de sucesso / erro -->
+        <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+
+        <div class="toolbar">
+          <button type="button" class="btn ghost" (click)="cancel()" [disabled]="submitting">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitting">Save</button>
+        </div>
+
+        <p class="note">Fields marked * are required.</p>
+      </form>
+    </section>
+  </div>
 </section>

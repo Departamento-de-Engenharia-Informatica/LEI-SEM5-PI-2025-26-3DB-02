@@ -16,6 +16,9 @@ export class QualificationDeleteComponent {
   private svc = inject(QualificationService);
   private router = inject(Router);
 
+  successMessage: string | null = null;
+  errorMessage: string | null = null;
+
   form = this.fb.group({
     id: ['', [Validators.required, Validators.minLength(1)]],
   });
@@ -24,13 +27,14 @@ export class QualificationDeleteComponent {
     if (this.form.invalid) return;
 
     const id = this.form.value.id!;
-    // 🔒 confirmation
     const ok = window.confirm(`Are you sure you want to delete qualification "${id}"?`);
     if (!ok) return;
 
     this.svc.delete(id).subscribe({
       next: () => {
-        alert('Qualification deleted');
+        this.successMessage = `Qualification "${id}" deleted successfully.`;
+        this.errorMessage = null;
+        alert(this.successMessage);
         this.router.navigate(['/app/qualifications']);
       },
       error: err => {
@@ -39,10 +43,14 @@ export class QualificationDeleteComponent {
           err?.error?.message ||
           err?.message ||
           'Error deleting qualification';
+        this.errorMessage = msg;
+        this.successMessage = null;
         alert(msg);
       },
     });
   }
 
-  cancel() { this.router.navigate(['/qualifications']); }
+  cancel() {
+    this.router.navigate(['/app/qualifications']);
+  }
 }

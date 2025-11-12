@@ -1,4 +1,164 @@
-.page { padding: .75rem 0; }
-.form { max-width: 560px; display: grid; gap: .5rem; }
-.input { width: 100%; padding: .5rem; border:1px solid #ccc; border-radius:4px; }
-.actions { display:flex; gap:.5rem; justify-content:flex-end; margin-top:.5rem; }
+:host {
+  display: block;
+}
+
+/* --- Section base --- */
+.qual {
+  max-width: 560px;
+  text-align: center;
+  margin: 40px auto 80px;
+  padding: 8px 16px 16px;
+  animation: fadeInUp 0.6s ease both;
+}
+
+/* --- Card --- */
+.card {
+  padding: 2rem 2.25rem 2.5rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, .3);
+  backdrop-filter: blur(8px);
+  color: #eaf2ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+
+/* --- Header --- */
+.eyebrow {
+  display: inline-block;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .2px;
+  background: rgba(59, 130, 246, .18);
+  color: #cfe2ff;
+  backdrop-filter: blur(6px);
+}
+
+.title {
+  margin: .4rem 0 .25rem;
+  font-weight: 900;
+  font-size: clamp(1.6rem, 3.2vw, 2.1rem);
+  color: #eaf2ff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+
+.subtitle {
+  color: #c7d2fe;
+  margin: 0 0 1.2rem;
+  font-size: .95rem;
+  opacity: .9;
+}
+
+/* --- Form --- */
+.form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.label {
+  font-size: .95rem;
+  color: #cfe2ff;
+  font-weight: 600;
+  text-align: left;
+}
+
+.input {
+  padding: .65rem .8rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, .12);
+  outline: none;
+  transition: border .15s ease, box-shadow .15s ease;
+  width: 100%;
+}
+
+.input::placeholder {
+  color: #9fb3d9;
+  opacity: .8;
+}
+
+.input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, .25);
+}
+
+/* --- Botões --- */
+.actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2rem;
+  margin-top: 2rem;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 0.6rem 1.2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  font-weight: 700;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  box-shadow: 0 10px 24px rgba(29, 78, 216, 0.35);
+}
+
+.primary:hover {
+  background: #1e40af;
+  box-shadow: 0 12px 28px rgba(30, 64, 175, 0.4);
+}
+
+.danger {
+  background: rgba(239,68,68,0.15);
+  border: 1px solid rgba(239,68,68,0.35);
+  color: #fecaca;
+  box-shadow: 0 8px 20px rgba(239,68,68,0.25);
+}
+
+.danger:hover {
+  background: rgba(239,68,68,0.25);
+  border-color: rgba(239,68,68,0.55);
+}
+
+.ghost {
+  background: transparent;
+  color: #9fb3d9;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cfe2ff;
+}
+
+/* --- Fade-in effect --- */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

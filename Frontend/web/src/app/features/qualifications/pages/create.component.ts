@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { QualificationService } from '../services/qualification.service';
 import type { CreatingQualificationDto } from '../models/qualification.dto';
 
@@ -21,13 +21,19 @@ export class QualificationCreateComponent {
     description: ['', [Validators.required, Validators.minLength(3)]],
   });
 
+  successMessage: string | null = null;
+  errorMessage: string | null = null;
+
   submit() {
     if (this.form.invalid) return;
+
     const dto = this.form.value as CreatingQualificationDto;
     this.svc.create(dto).subscribe({
       next: () => {
         alert('Qualification created successfully.');
-        this.router.navigate(['/app/qualifications']);
+        this.successMessage = 'Qualification created successfully.';
+        this.errorMessage = null;
+        setTimeout(() => this.router.navigate(['/app/qualifications']), 1500);
       },
       error: err => {
         const msg =
@@ -36,6 +42,9 @@ export class QualificationCreateComponent {
           err?.message ||
           'Error creating qualification';
         alert(msg);
+
+        this.errorMessage = msg;
+        this.successMessage = null;
       }
     });
   }

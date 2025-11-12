@@ -1,17 +1,54 @@
-<section class="page">
-  <h2>Delete Qualification</h2>
+<section class="qual">
+  <header class="qual__head center">
+    <div class="eyebrow">Qualifications · Delete</div>
+    <h2 class="title">Delete Qualification</h2>
+    <p class="subtitle">Enter the ID of the qualification you want to remove from the system.</p>
+  </header>
 
-  <form class="form" [formGroup]="form" (ngSubmit)="submit()">
-    <label class="label">ID</label>
-    <input class="input" formControlName="id" placeholder="e.g. Q-TRK-DRV" />
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Qualification Control</h3>
+        <p class="card__sub">Provide the ID of the qualification to delete.</p>
+      </header>
 
-    <small class="error" *ngIf="form.controls.id.touched && form.controls.id.invalid">
-      ID is required.
-    </small>
+      <div class="card__body">
+        <form [formGroup]="form" class="form">
+          <div class="row">
+            <label class="label" for="id">ID *</label>
+            <input
+              id="id"
+              class="input"
+              formControlName="id"
+              placeholder="e.g. Q-TRK-DRV"
+            />
+          </div>
 
-    <div class="actions">
-      <button type="button" (click)="cancel()">Cancel</button>
-      <button type="submit" [disabled]="form.invalid">Delete</button>
-    </div>
-  </form>
+          <div class="toolbar">
+            <button
+              type="button"
+              class="btn ghost"
+              (click)="cancel()"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn danger"
+              [disabled]="form.invalid"
+              (click)="submit()"
+            >
+              Delete
+            </button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Alertas -->
+        <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+      </div>
+    </section>
+  </div>
 </section>

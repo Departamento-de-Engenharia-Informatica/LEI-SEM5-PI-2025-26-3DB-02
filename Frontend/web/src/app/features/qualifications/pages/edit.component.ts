@@ -24,10 +24,15 @@ export class QualificationEditComponent {
   });
 
   submitting = false;
+  successMessage: string | null = null;
+  errorMessage: string | null = null;
 
   async submit() {
     if (this.form.invalid) return;
     this.submitting = true;
+
+    this.successMessage = null;
+    this.errorMessage = null;
 
     const currentId = this.form.value.currentId!.trim();
     const newDesc = (this.form.value.description ?? '').trim();
@@ -42,13 +47,16 @@ export class QualificationEditComponent {
 
       await firstValueFrom(this.svc.update(currentId, dto));
 
-      alert('Qualification updated');
+      this.successMessage = 'Qualification updated successfully';
+      alert(this.successMessage);
+
       this.router.navigate(['/app/qualifications']);
     } catch (err: any) {
       const msg =
         typeof err?.error === 'string'
           ? err.error
           : err?.error?.message ?? err?.statusText ?? 'Error updating';
+      this.errorMessage = msg;
       alert(msg);
     } finally {
       this.submitting = false;

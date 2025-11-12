@@ -31,6 +31,10 @@ export class OperationalStaffAvailabilityComponent {
     windowKind: ['Maintenance' as UnavailabilityKind],
   });
 
+  loading = false;
+  success: string | null = null;
+  error: string | null = null;
+
   private toUtcIso(s?: string | null): string | undefined {
     if (!s) return undefined;
     const d = new Date(s);
@@ -39,6 +43,10 @@ export class OperationalStaffAvailabilityComponent {
 
   submit() {
     if (this.form.invalid) return;
+
+    this.loading = true;
+    this.success = null;
+    this.error = null;
 
     const id = (this.form.value.id ?? '').toString().trim();
     const availability = this.form.value.availability as Availability;
@@ -54,29 +62,36 @@ export class OperationalStaffAvailabilityComponent {
       const kind = this.form.value.windowKind as UnavailabilityKind;
 
       if (!startIso || !endIso || !reason) {
-        alert('For Unavailable/OutOfService you must fill Start, End and Reason.');
+        this.loading = false;
+        alert('⚠️ For Unavailable/OutOfService you must fill Start, End and Reason.');
+        this.error = 'For Unavailable/OutOfService you must fill Start, End and Reason.';
         return;
       }
       window = { start: startIso, end: endIso, reason, kind };
-    } else {
-      // Active limpa janelas
-      window = null;
     }
 
     this.svc.setAvailability(id, { availability, window }).subscribe({
       next: () => {
-        alert('Availability updated');
+        this.loading = false;
+        this.success = 'Availability successfully updated!';
+        alert('✅ Availability successfully updated!');
         this.router.navigate(['/app/operational-staff']);
       },
       error: err => {
+        this.loading = false;
         const status = err?.status;
+        let msg: string;
+
         if (status === 400 || status === 404) {
-          alert(err?.error?.message ?? 'Bad request');
+          msg = err?.error?.message ?? 'Bad request';
         } else if (status === 401 || status === 403) {
-          alert('Not authorized.');
+          msg = 'Not authorized.';
         } else {
-          alert(err?.error?.message ?? 'Error updating availability');
+          msg = err?.error?.message ?? 'Error updating availability';
         }
+
+        this.error = msg;
+        alert('⚠️ ' + msg);
       }
     });
   }

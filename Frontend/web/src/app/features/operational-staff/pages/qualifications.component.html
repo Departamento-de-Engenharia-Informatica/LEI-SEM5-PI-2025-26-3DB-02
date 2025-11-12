@@ -1,25 +1,46 @@
 <section class="qual">
-  <div class="card">
-    <span class="eyebrow">Staff · Qualifications</span>
-    <h1 class="title">Manage Qualifications</h1>
+  <header class="qual__head center">
+    <div class="eyebrow">Staff · Qualifications</div>
+    <h2 class="title">Manage Qualifications</h2>
     <p class="subtitle">Attach or remove capability codes from an operator.</p>
+  </header>
 
-    <form [formGroup]="form" class="form">
-      <label class="label">Staff ID</label>
-      <input class="input" formControlName="id" placeholder="e.g. 1234567890" />
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Qualification Details</h3>
+        <p class="card__sub">Provide Staff ID and Qualification ID to add or remove a capability code.</p>
+      </header>
 
-      <label class="label">Qualification ID</label>
-      <input class="input" formControlName="qualificationId" placeholder="e.g. Q-STS-OP" />
+      <div class="card__body">
+        <form [formGroup]="form" class="form">
+          <div class="row">
+            <label class="label" for="id">Staff ID *</label>
+            <input id="id" class="input" formControlName="id" placeholder="e.g. 1234567890" />
+          </div>
 
-      <p class="hint">
-        <b>Format:</b> <code>Q-XXX-YYY</code> (e.g. <code>Q-TRK-DRV</code>).
-      </p>
+          <div class="row">
+            <label class="label" for="qualificationId">Qualification ID *</label>
+            <input id="qualificationId" class="input" formControlName="qualificationId" placeholder="e.g. Q-STS-OP" />
+          </div>
 
-      <div class="actions">
-        <button type="button" class="btn primary" (click)="add()">Add</button>
-        <button type="button" class="btn danger"  (click)="remove()">Remove</button>
-        <button type="button" class="btn ghost"   (click)="back()">Back</button>
+          <p class="hint">
+            <b>Format:</b> <code>Q-XXX-YYY</code> (e.g. <code>Q-TRK-DRV</code>).
+          </p>
+
+          <!-- Mensagens de sucesso / erro -->
+          <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+          <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+
+          <div class="toolbar">
+            <button type="button" class="btn primary" (click)="add()">Add</button>
+            <button type="button" class="btn primary" (click)="remove()">Remove</button>
+            <button type="button" class="btn ghost" (click)="back()">Back</button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
       </div>
-    </form>
+    </section>
   </div>
 </section>

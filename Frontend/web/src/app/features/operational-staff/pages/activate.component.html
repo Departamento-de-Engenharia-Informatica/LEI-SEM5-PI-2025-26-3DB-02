@@ -1,18 +1,68 @@
 <section class="qual">
- <div class="card">
-   <span class="eyebrow">Staff · Activation/Deactivation</span>
-   <h1 class="title">Activate / Deactivate Staff</h1>
-   <p class="subtitle">Activates or Deactivates the staff on the system.</p>
+  <header class="qual__head center">
+    <div class="eyebrow">Staff · Activation/Deactivation</div>
+    <h2 class="title">Activate / Deactivate Staff</h2>
+    <p class="subtitle">Activate or deactivate a staff member in the system.</p>
+  </header>
 
-   <form [formGroup]="form" class="form">
-     <label>Staff ID</label>
-     <input class="input" formControlName="id" placeholder="e.g. 1234567890" />
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Staff Control</h3>
+        <p class="card__sub">Enter the staff ID and select an action.</p>
+      </header>
 
-     <div class="actions">
-       <button type="button" class="btn danger" (click)="deactivate()">Deactivate</button>
-       <button type="button" class="btn primary" (click)="activate()">Activate</button>
-       <button type="button" class="btn ghost" (click)="back()">Back</button>
-     </div>
-   </form>
- </div>
+      <div class="card__body">
+        <form [formGroup]="form" class="form">
+          <div class="row">
+            <label class="label" for="id">Staff ID *</label>
+            <input
+              id="id"
+              class="input"
+              formControlName="id"
+              placeholder="e.g. 1234567890"
+            />
+          </div>
+
+          <div class="toolbar">
+            <button
+              type="button"
+              class="btn danger"
+              (click)="deactivate()"
+              [disabled]="form.invalid || loading"
+            >
+              Deactivate
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="activate()"
+              [disabled]="form.invalid || loading"
+            >
+              Activate
+            </button>
+
+            <button
+              type="button"
+              class="btn ghost"
+              (click)="back()"
+              [disabled]="loading"
+            >
+              Back
+            </button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Estado de carregamento -->
+        <div *ngIf="loading" class="state">Processing...</div>
+
+        <!-- Alertas -->
+        <div *ngIf="success" class="alert-success">✅ {{ success }}</div>
+        <div *ngIf="error" class="alert-error">⚠️ {{ error }}</div>
+      </div>
+    </section>
+  </div>
 </section>

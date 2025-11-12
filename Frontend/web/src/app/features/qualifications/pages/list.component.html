@@ -1,29 +1,38 @@
-<section class="qualifications">
-  <h2>Qualifications</h2>
+<section class="qual">
+  <header class="qual__head center">
+    <div class="eyebrow">Staff · Qualifications</div>
+    <h2 class="title">Qualifications</h2>
+    <p class="subtitle">View, search, and inspect staff qualifications.</p>
+  </header>
 
   <div class="grid">
     <!-- CARD 1: LIST ALL -->
     <section class="card">
       <header class="card__header">
         <h3>List Qualifications</h3>
+        <p class="card__sub">Full roster of all staff qualifications.</p>
       </header>
 
       <div class="card__body">
         <div class="toolbar">
-          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
+          <button class="btn btn-primary btn-small" (click)="loadAll()">Fetch all</button>
+          <span class="hint">Loads every qualification registered.</span>
         </div>
 
         <div *ngIf="loadingAll()" class="state">Loading…</div>
-        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+        <div *ngIf="errorAll()" class="alert-error">{{ errorAll() }}</div>
 
         <ul *ngIf="!loadingAll() && !errorAll() && items().length" class="list">
           <li *ngFor="let q of items()" class="list__item">
-            <b>{{ q.id }}</b> — {{ q.description }}
+            <div class="item__top">
+              <span class="mono id">{{ q.id }}</span>
+              <strong class="name">{{ q.description || '—' }}</strong>
+            </div>
           </li>
         </ul>
 
         <div *ngIf="!loadingAll() && !errorAll() && !items().length" class="state">
-          Click "Fetch all" to load qualifications.
+          Click <b>Fetch all</b> to load qualifications.
         </div>
       </div>
     </section>
@@ -32,11 +41,12 @@
     <section class="card">
       <header class="card__header">
         <h3>Find by ID</h3>
+        <p class="card__sub">Search a specific qualification by its ID.</p>
       </header>
 
       <div class="card__body">
         <div class="row">
-          <label class="label">ID</label>
+          <label class="label">Qualification ID</label>
           <input
             class="input"
             placeholder="e.g. Q-TRK-DRV"
@@ -47,10 +57,13 @@
         </div>
 
         <div *ngIf="loadingById()" class="state">Loading…</div>
-        <div *ngIf="errorById()" class="state state--error">{{ errorById() }}</div>
+        <div *ngIf="errorById()" class="alert-error">{{ errorById() }}</div>
 
         <div *ngIf="!loadingById() && !errorById() && resultById()" class="result">
-          <p><b>{{ resultById()!.id }}</b> — {{ resultById()!.description }}</p>
+          <p class="title">
+            <b>{{ resultById()!.description || '—' }}</b>
+            <small class="muted"> ({{ resultById()!.id }})</small>
+          </p>
         </div>
       </div>
     </section>
@@ -59,6 +72,7 @@
     <section class="card">
       <header class="card__header">
         <h3>Find by Description</h3>
+        <p class="card__sub">Search qualifications by their description.</p>
       </header>
 
       <div class="card__body">
@@ -74,10 +88,13 @@
         </div>
 
         <div *ngIf="loadingByDesc()" class="state">Loading…</div>
-        <div *ngIf="errorByDesc()" class="state state--error">{{ errorByDesc() }}</div>
+        <div *ngIf="errorByDesc()" class="alert-error">{{ errorByDesc() }}</div>
 
         <div *ngIf="!loadingByDesc() && !errorByDesc() && resultByDesc()" class="result">
-          <p><b>{{ resultByDesc()!.id }}</b> — {{ resultByDesc()!.description }}</p>
+          <p class="title">
+            <b>{{ resultByDesc()!.description || '—' }}</b>
+            <small class="muted"> ({{ resultByDesc()!.id }})</small>
+          </p>
         </div>
       </div>
     </section>

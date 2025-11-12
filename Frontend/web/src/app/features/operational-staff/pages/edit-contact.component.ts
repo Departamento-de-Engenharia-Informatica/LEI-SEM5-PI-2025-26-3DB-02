@@ -23,27 +23,41 @@ export class OperationalStaffEditContactComponent {
     phoneNumber: ['']
   });
 
+  successMessage: string | null = null;
+  errorMessage: string | null = null;
+
   async submit() {
+    this.successMessage = null;
+    this.errorMessage = null;
+
     if (this.form.invalid) return;
+
     const id = this.form.value.id!;
     const body: any = {};
     if (this.form.value.email?.trim()) body.email = this.form.value.email.trim();
     if (this.form.value.phoneNumber?.trim()) body.phoneNumber = this.form.value.phoneNumber.trim();
 
     if (!('email' in body) && !('phoneNumber' in body)) {
-      alert('Provide at least Email or Phone.');
+      const msg = 'Provide at least Email or Phone.';
+      this.errorMessage = msg;
+      alert(msg);
       return;
     }
 
     try {
       await firstValueFrom(this.svc.updateContact(id, body));
-      alert('Contact updated');
+      const msg = 'Contact updated';
+      this.successMessage = msg;
+      alert(msg);
       this.router.navigate(['/app/operational-staff']);
     } catch (err: any) {
       const msg = err?.error?.message ?? err?.statusText ?? 'Error updating contact';
+      this.errorMessage = msg;
       alert(msg);
     }
   }
 
-  cancel() { this.router.navigate(['/app/operational-staff']); }
+  cancel() {
+    this.router.navigate(['/app/operational-staff']);
+  }
 }

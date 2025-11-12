@@ -27,7 +27,8 @@ export class OperationalStaffShiftsComponent {
     recurrence: ['None' as Recurrence, Validators.required],
   });
 
-
+  successMessage: string | null = null;
+  errorMessage: string | null = null;
 
   private iso(value?: string | null): string | undefined {
     return value ? new Date(value).toISOString() : undefined;
@@ -49,12 +50,22 @@ export class OperationalStaffShiftsComponent {
   }
 
   add() {
+    this.clearMessages();
     if (this.form.invalid) return;
+
     const shift = this.buildShift();
-    if (!shift) { alert('Start and End are required'); return; }
+    if (!shift) {
+      alert('Start and End are required');
+      this.errorMessage = 'Start and End are required';
+      return;
+    }
 
     this.svc.addShift(this.form.value.id!, shift).subscribe({
-      next: () => alert('Shift added'),
+      next: () => {
+        alert('Shift added');
+        this.successMessage = 'Shift added';
+        this.form.reset({ recurrence: 'None' });
+      },
       error: err => {
         const msg =
           err?.error?.detail ||
@@ -62,20 +73,31 @@ export class OperationalStaffShiftsComponent {
           err?.message ||
           'Error adding shift';
         alert(msg);
+        this.errorMessage = msg;
       },
     });
   }
 
   remove() {
+    this.clearMessages();
     if (this.form.invalid) return;
+
     const shift = this.buildShift();
-    if (!shift) { alert('Start and End are required'); return; }
+    if (!shift) {
+      alert('Start and End are required');
+      this.errorMessage = 'Start and End are required';
+      return;
+    }
 
     const ok = window.confirm('Remove this shift?');
     if (!ok) return;
 
     this.svc.removeShift(this.form.value.id!, shift).subscribe({
-      next: () => alert('Shift removed'),
+      next: () => {
+        alert('Shift removed');
+        this.successMessage = 'Shift removed';
+        this.form.reset({ recurrence: 'None' });
+      },
       error: err => {
         const msg =
           err?.error?.detail ||
@@ -83,12 +105,17 @@ export class OperationalStaffShiftsComponent {
           err?.message ||
           'Error removing shift';
         alert(msg);
+        this.errorMessage = msg;
       },
     });
   }
 
-
   back() {
     this.router.navigate(['/app/operational-staff']);
+  }
+
+  private clearMessages() {
+    this.successMessage = null;
+    this.errorMessage = null;
   }
 }

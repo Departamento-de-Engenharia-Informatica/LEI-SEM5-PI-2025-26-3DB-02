@@ -20,35 +20,61 @@ export class OperationalStaffActivateComponent {
     id: ['', [Validators.required]]
   });
 
+  loading = false;
+  success: string | null = null;
+  error: string | null = null;
+
   activate() {
     if (this.form.invalid) return;
+    this.loading = true;
+    this.success = null;
+    this.error = null;
+
     this.svc.activate(this.form.value.id!).subscribe({
-      next: () => alert('Activated'),
+      next: () => {
+        this.loading = false;
+        this.success = 'Staff successfully activated!';
+        alert('✅ Staff successfully activated!');
+      },
       error: err => {
+        this.loading = false;
         const msg =
           err?.error?.detail ||
           err?.error?.message ||
           err?.message ||
-          'Error Activating';
-        alert(msg);
+          'Error activating staff';
+        this.error = msg;
+        alert('⚠️ ' + msg);
       },
     });
   }
 
   deactivate() {
     if (this.form.invalid) return;
+    this.loading = true;
+    this.success = null;
+    this.error = null;
+
     this.svc.deactivate(this.form.value.id!).subscribe({
-      next: () => alert('Deactivated'),
+      next: () => {
+        this.loading = false;
+        this.success = 'Staff successfully deactivated!';
+        alert('✅ Staff successfully deactivated!');
+      },
       error: err => {
+        this.loading = false;
         const msg =
           err?.error?.detail ||
           err?.error?.message ||
           err?.message ||
-          'Error Deactivating';
-        alert(msg);
+          'Error deactivating staff';
+        this.error = msg;
+        alert('⚠️ ' + msg);
       },
     });
   }
 
-  back() { this.router.navigate(['/app/operational-staff']); }
+  back() {
+    this.router.navigate(['/app/operational-staff']);
+  }
 }
