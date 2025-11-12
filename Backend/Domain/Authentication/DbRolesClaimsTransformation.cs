@@ -7,123 +7,138 @@ using Microsoft.EntityFrameworkCore;
 namespace APBA_PortManagementAPI.Backend.Domain.Authentication
 {
     /// <summary>
-    /// Enriches an authenticated user principal with role claims retrieved from the database.
+    /// Claims transformer that reads the internal roles list for the authenticated user
+    /// and appends them as <see cref="ClaimTypes.Role"/> claims.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// This class implements <see cref="IClaimsTransformation"/> and runs automatically after
-    /// authentication succeeds. It adds role claims (<see cref="ClaimTypes.Role"/>) based on
-    /// the user's identity stored in the database (<c>UserRoles</c> table).
+    /// Works with both email- and username-based identities. Email is preferred if present.
+    /// Email is resolved from <see cref="ClaimTypes.Email"/>, "email", "emails",
+    /// or a custom namespaced claim (e.g., <c>https://apba.api/email</c>).
+    /// Username is resolved from "preferred_username", "upn", "nickname", "name",
+    /// or <see cref="ClaimsIdentity.Name"/> (when it does not look like an email).
     /// </para>
     /// <para>
-    /// Supports both <b>email-based</b> and <b>username-based</b> authentication:
-    /// </para>
-    /// <list type="bullet">
-    ///   <item><description><b>Email:</b> extracted from <c>ClaimTypes.Email</c> or the <c>"email"</c> claim.</description></item>
-    ///   <item><description><b>Username:</b> extracted from the <c>"preferred_username"</c> claim, 
-    ///   or from <see cref="ClaimsIdentity.Name"/> if it’s not an email address.</description></item>
-    /// </list>
-    /// <para>
-    /// Each valid role found in the database is converted into a <see cref="Claim"/> of type 
-    /// <see cref="ClaimTypes.Role"/>, allowing ASP.NET Core authorization attributes such as
-    /// <c>[Authorize(Roles = "Administrator")]</c> to work seamlessly.
+    /// This implementation targets the consolidated user row model where a single
+    /// <c>UserRole</c> record holds a <c>List&lt;string&gt; Roles</c> plus a profile-level
+    /// <c>IsActive</c>. If the profile is inactive or the list is empty, no roles are added.
     /// </para>
     /// </remarks>
-    public class DbRolesClaimsTransformation : IClaimsTransformation
+    public sealed class DbRolesClaimsTransformation : IClaimsTransformation
     {
         private readonly APBA_PortManagementDbContext _db;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="DbRolesClaimsTransformation"/> class.
+        /// Claim namespace used by the IdP action to emit custom claims in the access token.
+        /// Must match the namespace configured in Auth0 (e.g., <c>https://apba.api/</c>).
         /// </summary>
-        /// <param name="db">The EF Core database context used to query role assignments.</param>
-        public DbRolesClaimsTransformation(APBA_PortManagementDbContext db)
+        private const string ClaimNamespace = "https://apba.api/";
+        public const string InactiveUserKey = "InactiveUserReason";
+        private readonly IHttpContextAccessor _http;
+
+        public DbRolesClaimsTransformation(APBA_PortManagementDbContext db, IHttpContextAccessor http)
         {
             _db = db;
+            _http = http;
         }
 
         /// <summary>
-        /// Transforms the given <see cref="ClaimsPrincipal"/> by appending additional role claims
-        /// retrieved from the <c>UserRoles</c> table, based on the authenticated user's identity.
+        /// Appends role claims from the consolidated <c>UserRoles</c> row (list model)
+        /// to the authenticated principal.
         /// </summary>
-        /// <param name="principal">The authenticated user principal.</param>
-        /// <returns>
-        /// A <see cref="ClaimsPrincipal"/> enriched with role claims if any are found.
-        /// </returns>
         public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
         {
-            // Skip transformation if the user is not authenticated
-            if (principal.Identity?.IsAuthenticated != true)
+            // Only act on authenticated identities
+            if (principal.Identity is not ClaimsIdentity { IsAuthenticated: true } identity)
                 return principal;
 
-            // Attempt to read the user's email (from standard claim types)
-            var emailStr = principal.FindFirst(ClaimTypes.Email)?.Value
-                           ?? principal.FindFirst("email")?.Value;
+            // Resolve identity keys (prefer email)
+            var emailStr = ResolveEmail(principal);
+            var username = emailStr is null ? ResolveUsername(principal) : null;
 
-            // Attempt to read the username (from a custom claim)
-            var username = principal.FindFirst("preferred_username")?.Value;
+            // Load single consolidated row
+            UserRole? userRow = null;
 
-            // Fallback to the Name property if neither email nor username is explicitly present
-            var name = principal.Identity?.Name;
-
-            // We'll define a query variable that will later select roles for the identified user
-            IQueryable<string> q;
-
-            // --- Lookup by email ----------------------------------------------
             if (!string.IsNullOrWhiteSpace(emailStr))
             {
-                // Convert raw string to strongly typed Email value object
                 var email = Email.Create(emailStr);
-
-                // Query UserRoles table for roles associated with this email
-                q = _db.UserRoles
-                       .Where(x => x.Email == email)
-                       .Select(x => x.RoleName);
+                userRow = await _db.UserRoles.AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Email == email);
             }
-            
-            // --- Lookup by username -------------------------------------------
-            
-            else
+            else if (!string.IsNullOrWhiteSpace(username))
             {
-                // Determine which username to use:
-                // Prefer the explicit claim, fallback to Name if it looks like a username
-                var effectiveUsername = !string.IsNullOrWhiteSpace(username)
-                    ? username
-                    : (!string.IsNullOrWhiteSpace(name) && !name.Contains('@') ? name : null);
-
-                // If we still don't have a valid username, return the principal unchanged
-                if (string.IsNullOrWhiteSpace(effectiveUsername))
-                    return principal;
-
-                // Query UserRoles table for roles associated with this username
-                q = _db.UserRoles
-                       .Where(x => x.Username == effectiveUsername)
-                       .Select(x => x.RoleName);
+                userRow = await _db.UserRoles.AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Username == username);
             }
-
-            // Execute query and ensure roles are distinct
-            var roles = await q.Distinct().ToListAsync();
-
-            // If no roles found, nothing to enrich
-            if (roles.Count == 0)
+            
+            // If no user, just return: will continue with no roles.
+            if (userRow is null)
                 return principal;
 
-            // Cast the identity to ClaimsIdentity to add new claims
-            var identity = (ClaimsIdentity)principal.Identity!;
+            // If user is inactive: block entire request
+            // <-- AQUI: marcar inativo e sair sem lançar exceção
+            if (!userRow.IsActive)
+            {
+                _http.HttpContext?.Items.TryAdd(InactiveUserKey,
+                    userRow.DeactivationReason ?? "Your account is inactive. Contact system administration.");
+                return principal;
+            }
 
-            // Collect already-existing roles to prevent duplicates
+            // Convert enum roles to strings, distinct case-insensitive
+            var roles = userRow.Roles
+                .Select(r => r.ToString())
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (roles.Count == 0) return principal;
+
+            // Add only missing claims
             var existing = identity.FindAll(ClaimTypes.Role)
                                    .Select(c => c.Value)
                                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            // Add each missing role as a new claim
             foreach (var role in roles.Where(role => !existing.Contains(role)))
             {
                 identity.AddClaim(new Claim(ClaimTypes.Role, role));
             }
 
-            // Return the same principal (now enriched with roles)
             return principal;
+        }
+
+        /// <summary>
+        /// Attempts to resolve the user's email from standard and namespaced claims.
+        /// Returns <c>null</c> if none is present.
+        /// </summary>
+        private static string? ResolveEmail(ClaimsPrincipal principal)
+        {
+            var email =
+                principal.FindFirst(ClaimTypes.Email)?.Value ??
+                principal.FindFirst("email")?.Value ??
+                principal.FindFirst("emails")?.Value ??
+                principal.FindFirst($"{ClaimNamespace}email")?.Value;
+
+            return string.IsNullOrWhiteSpace(email) ? null : email;
+        }
+
+        /// <summary>
+        /// Attempts to resolve the user's username from common claims and falls back to
+        /// <see cref="ClaimsIdentity.Name"/> if it does not look like an email.
+        /// Returns <c>null</c> if none is suitable.
+        /// </summary>
+        private static string? ResolveUsername(ClaimsPrincipal principal)
+        {
+            var username =
+                principal.FindFirst("preferred_username")?.Value ??
+                principal.FindFirst("upn")?.Value ??
+                principal.FindFirst("nickname")?.Value ??
+                principal.FindFirst("name")?.Value;
+
+            if (!string.IsNullOrWhiteSpace(username))
+                return username;
+
+            var name = principal.Identity?.Name;
+            return !string.IsNullOrWhiteSpace(name) && !name.Contains('@') ? name : null;
         }
     }
 }

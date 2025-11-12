@@ -1,6 +1,7 @@
 using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
 using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
 using APBA_PortManagementAPI.Backend.Domain.Authentication;
+using APBA_PortManagementAPI.Backend.Domain.Authentication.Auth0;
 using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
 using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
@@ -51,12 +52,10 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure
         /// <summary>Operational resources (cranes, tractors, trucks, etc.).</summary>
         public DbSet<Resource> Resources { get; set; } = null!;
 
-        /// <summary>
-        /// Typed join entity for the many-to-many between <see cref="Resource"/> and <see cref="Qualification"/>.
-        /// Kept as a concrete entity for full EF tracking and configuration.
-        /// </summary>
+        /// <summary> Typed join entity for the many-to-many between Resources and Qualifications.</summary>
         public DbSet<ResourceQualification> ResourceQualifications { get; set; } = null!;
         
+        /// <summary>AuditLog.</summary>
         public DbSet<AuditLog> AuditLog { get; set; } = null!;
 
         /// <summary>Bootstrap execution history for reproducible seeding.</summary>
@@ -68,6 +67,8 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure
         /// <summary>Application user roles resolved from the database.</summary>
         public DbSet<UserRole> UserRoles => Set<UserRole>();
         
+        /// <summary>Application activationTokens for the User Activation account.</summary>
+        public DbSet<ActivationToken> ActivationTokens => Set<ActivationToken>();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class.

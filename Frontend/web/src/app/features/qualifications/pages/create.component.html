@@ -1,0 +1,55 @@
+<section class="qual">
+  <header class="qual__head center">
+    <div class="eyebrow">Qualifications · Create</div>
+    <h2 class="title">Create Qualification</h2>
+    <p class="subtitle">Enter a new qualification description for the system.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Qualification Details</h3>
+        <p class="card__sub">Provide the qualification description (min 3 characters).</p>
+      </header>
+
+      <div class="card__body">
+        <form [formGroup]="form" class="form">
+          <div class="row">
+            <label class="label" for="description">Description *</label>
+            <input
+              id="description"
+              class="input"
+              formControlName="description"
+              maxlength="120"
+              placeholder="e.g. Q-TRK-DRV"
+            />
+          </div>
+
+          <div class="toolbar">
+            <button
+              type="button"
+              class="btn ghost"
+              (click)="cancel()"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="form.invalid"
+              (click)="submit()"
+            >
+              Save
+            </button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Alertas -->
+        <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+      </div>
+    </section>
+  </div>
+</section>

@@ -7,73 +7,164 @@ import { OperationalStaffDto } from '../models/operational-staff.dto';
   standalone: true,
   selector: 'app-operational-staff-list',
   imports: [CommonModule],
-  template: `
-    <section class="staff-list">
-      <h2>Operational Staff</h2>
-
-      <div class="toolbar">
-        <input
-          placeholder="Search by name/email..."
-          (input)="search($any($event.target).value)"
-        />
-        <select (change)="filterStatus($any($event.target).value)">
-          <option value="">All</option>
-          <option value="available">Available</option>
-          <option value="unavailable">Unavailable</option>
-        </select>
-      </div>
-
-      <ul>
-        <li *ngFor="let s of staff()">
-          <b>{{ s.shortName }}</b>
-          <small> — {{ s.mecanographicNumber }}</small><br />
-          {{ s.email }} · {{ s.phone || '—' }} · <i>{{ s.status }}</i>
-
-          <div *ngIf="s.qualifications?.length">
-            <small>Qualifications: {{ formatQualifications(s) }}</small>
-          </div>
-        </li>
-      </ul>
-    </section>
-  `,
-  styles: [`
-    .toolbar { display:flex; gap:.5rem; margin:.5rem 0; }
-    input, select { padding:.4rem .6rem; }
-    ul { list-style: none; padding: 0; }
-    li { margin: .5rem 0; padding:.5rem 0; border-bottom: 1px solid #eee; }
-  `]
+  templateUrl: './list.component.html',
+  styleUrls: ['./list.component.scss']
 })
 export class ListComponent {
   private svc = inject(OperationalStaffService);
-  staff = signal<OperationalStaffDto[]>([]);
 
-  query = '';
-  status: '' | 'available' | 'unavailable' = '';
+  // --- Card 1: List All ---
+  items = signal<OperationalStaffDto[]>([]);
+  loadingAll = signal<boolean>(false);
+  errorAll = signal<string | null>(null);
 
-  constructor() {
-    this.load();
+  // --- Card 2: Get by ID ---
+  idInput = signal<string>('');
+  resultById = signal<OperationalStaffDto | null>(null);
+  loadingById = signal<boolean>(false);
+  errorById = signal<string | null>(null);
+
+  // --- Card 3: Search / Filter ---
+  nameInput = signal<string>('');
+  activeOnly = signal<boolean>(false);
+  qualIdInput = signal<string>('');
+  searchRes = signal<OperationalStaffDto[]>([]);
+  loadingSearch = signal<boolean>(false);
+  errorSearch = signal<string | null>(null);
+
+  // -------- Actions ----------
+  loadAll() {
+    this.loadingAll.set(true);
+    this.errorAll.set(null);
+    this.items.set([]);
+
+    this.svc.list().subscribe({
+      next: res => { this.items.set(res); this.loadingAll.set(false); },
+      error: err => { this.errorAll.set(this.readError(err)); this.loadingAll.set(false); }
+    });
   }
 
-  load() {
-    const params = {
-      q: this.query || undefined,
-      status: this.status || undefined,
+  fetchById() {
+    const id = this.idInput().trim();
+    if (!id) { this.errorById.set('Please provide an ID.'); return; }
+
+    this.loadingById.set(true);
+    this.errorById.set(null);
+    this.resultById.set(null);
+
+    this.svc.getById(id).subscribe({
+      next: res => { this.resultById.set(res); this.loadingById.set(false); },
+      error: err => { this.errorById.set(this.readError(err)); this.loadingById.set(false); }
+    });
+  }
+
+
+
+  runSearch() {
+    const rawName = (this.nameInput() ?? '').trim();
+    const rawQual = (this.qualIdInput() ?? '').trim();
+    const needActive = !!this.activeOnly();
+
+    // Segurança extra: nunca pesquisar com 1 char de nome
+    if (rawName.length === 1) {
+      this.searchRes.set([]);
+      this.errorSearch.set('Type at least 2 characters for Name, or clear the Name field.');
+      return;
+    }
+
+    const norm = (s: string | null | undefined) =>
+      (s ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+    const hasName = rawName.length >= 2;     // só consideramos nome com >=2
+    const hasQual = rawQual.length > 0;
+
+    const opts = {
+      name: hasName ? rawName : undefined,
+      active: needActive ? true : undefined,
+      qualificationId: hasQual ? rawQual : undefined
     };
-    this.svc.list(params).subscribe(res => this.staff.set(res));
+
+    this.loadingSearch.set(true);
+    this.errorSearch.set(null);
+    this.searchRes.set([]);
+
+    this.svc.search(opts).subscribe({
+      next: res => {
+        const nameQ = norm(rawName);
+        const qualQ = norm(rawQual);
+
+        const filtered = res.filter(s => {
+          const first = norm(s.firstName);
+          const last  = norm(s.lastName);
+
+          // startsWith só quando nome tem >=2
+          const byName = !hasName || first.startsWith(nameQ) || last.startsWith(nameQ);
+          const byActive = !needActive || s.active === true;
+          const byQual =
+            !hasQual ||
+            (s.qualifications?.some(q =>
+              norm(q.id).includes(qualQ) || norm(q.description).includes(qualQ)
+            ) ?? false);
+
+          return byName && byActive && byQual;
+        });
+
+        this.searchRes.set(filtered);
+        this.loadingSearch.set(false);
+      },
+      error: err => {
+        this.errorSearch.set(this.readError(err));
+        this.loadingSearch.set(false);
+      }
+    });
   }
 
-  search(q: string) {
-    this.query = q;
-    this.load();
+  // -------- Inputs (sem FormsModule) ----------
+  onIdInput(v: string)   { this.idInput.set(v ?? ''); }
+  onNameInput(v: string) { this.nameInput.set(v ?? ''); }
+  onQualInput(v: string) { this.qualIdInput.set(v ?? ''); }
+  onActiveToggle(checked: boolean) { this.activeOnly.set(!!checked); }
+
+  // -------- Helper ----------
+  private readError(err: any): string {
+    if (err?.status === 404) return 'No record found.';
+    if (err?.error?.message) return err.error.message;
+    return 'Request failed. Check API and proxy settings.';
   }
 
-  filterStatus(value: string) {
-    this.status = (value as any) || '';
-    this.load();
+  /** Extrai o mecanographicNumber como string, qualquer que seja a forma vinda do backend */
+  idOf(x: any): string {
+    if (!x) return '';
+    const anyId = x.id ?? x.mecanographicNumber ?? x.MecanographicNumber ?? x;
+    if (typeof anyId === 'string') return anyId;
+
+    // chaves comuns
+    for (const k of ['value','number','mecanographicNumber','id','Number','Value']) {
+      const v = anyId?.[k];
+      if (typeof v === 'string') return v;
+    }
+
+    // tenta encontrar a 1ª string com 8-12 dígitos dentro do objeto
+    const cand = Object.values(anyId || {}).find(v => typeof v === 'string') as string | undefined;
+    if (cand) return cand;
+
+    return '';
   }
 
-  formatQualifications(staff: OperationalStaffDto): string {
-    return staff.qualifications?.map(q => q.name).join(', ') ?? '—';
+  // 🔒 botão desativado se Name tiver exatamente 1 char
+  disableSearch(): boolean {
+    const n = (this.nameInput() ?? '').trim();
+    return n.length === 1;
   }
+
+// mensagem de ajuda (1 char)
+  isNameOneChar(): boolean {
+    const n = (this.nameInput() ?? '').trim();
+    return n.length === 1;
+  }
+
 }
 

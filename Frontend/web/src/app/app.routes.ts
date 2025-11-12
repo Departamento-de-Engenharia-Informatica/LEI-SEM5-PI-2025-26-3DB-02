@@ -1,52 +1,78 @@
-import { Routes } from '@angular/router';
+import { RoleGuard } from './guards/role-canmatch.guard';
+import {AccessDeniedComponent} from './guards/access-denied.component';
+import {LoggedInRedirectGuard} from './guards/logged-in-redirect.guard';
+import {AuthGuard} from '@auth0/auth0-angular';
+import {InactiveBlockGuard} from './guards/inactive-block.guard';
+import {Routes} from '@angular/router';
+import {ActivateComponent} from './guards/activate.component';
 
 export const routes: Routes = [
-  { path: '',
-    loadComponent: () =>
-      import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
-  },
-  { path: 'vessels',
-    loadComponent: () =>
-      import('./features/vessels/pages/list.component').then(m => m.ListComponent)
-  },
-  { path: 'vessel-types',
-    loadComponent: () =>
-      import('./features/vessel-types/pages/list.component').then(m => m.ListComponent)
-  },
-  { path: 'docks',
-    loadComponent: () =>
-      import('./features/docks/pages/list.component').then(m => m.ListComponent)
-  },
-  { path: 'storage-areas',
-    loadComponent: () =>
-      import('./features/storage-areas/pages/list.component').then(m => m.ListComponent)
-  },
-  { path: 'resources',
-    loadComponent: () =>
-      import('./features/resources/pages/list.component').then(m => m.ListComponent)
-  },
-  {
-    path: 'operational-staff',
-    loadComponent: () =>
-      import('./features/operational-staff/pages/list.component').then(m => m.ListComponent)
-  },
-  {
-    path: 'qualifications',
-    loadComponent: () =>
-      import('./features/qualifications/pages/list.component').then(m => m.ListComponent)
-  },
-  { path: 'shipping-agents/orgs',
-    loadComponent: () =>
-      import('./features/shipping-agents/pages/org-list.component').then(m => m.OrgListComponent)
-  },
-  { path: 'shipping-agents/reps',
-    loadComponent: () =>
-      import('./features/shipping-agents/pages/rep-list.component').then(m => m.RepListComponent)
-  },
-  { path: 'vessel-visits',
-    loadComponent: () =>
-      import('./features/vessel-visits/pages/list.component').then(m => m.ListComponent)
-  },
-  { path: '**', redirectTo: '' }
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
 
+  { path: 'login', canActivate: [LoggedInRedirectGuard],
+    loadComponent: () => import('./login/login.component').then(m => m.LoginComponent) },
+
+  { path: 'access-denied', component: AccessDeniedComponent },
+
+  { path: 'activate', component: ActivateComponent },
+
+  { path: 'callback',
+    loadComponent: () => import('./auth-callback/auth-callback.component').then(m => m.AuthCallbackComponent) },
+
+  {
+    path: 'app',
+    canActivate: [AuthGuard],
+    loadComponent: () => import('./shell/shell.component').then(m => m.ShellComponent),
+    canActivateChild: [AuthGuard, InactiveBlockGuard],
+    children: [
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
+      { path: 'home', data: { allowInactive: true }, loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
+
+      { path: 'vessels',
+        canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
+        loadComponent: () => import('./features/vessels/pages/list.component').then(m => m.ListComponent) },
+
+      { path: 'vessel-types',
+        canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
+        loadChildren: () => import('./features/vessel-types/vessel-types.routes').then(m => m.vesselTypesRoutes) },
+
+      { path: 'docks',
+        canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
+        loadComponent: () => import('./features/docks/pages/list.component').then(m => m.ListComponent) },
+
+      { path: 'storage-areas',
+        canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
+        loadComponent: () => import('./features/storage-areas/pages/list.component').then(m => m.ListComponent) },
+
+      { path: 'resources',
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
+        loadComponent: () => import('./features/resources/pages/list.component').then(m => m.ListComponent) },
+
+      { path: 'operational-staff',
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },
+        loadChildren: () => import('./features/operational-staff/operational-staff.routes').then(m => m.operationalStaffRoutes) },
+
+      { path: 'qualifications',
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },
+        loadChildren: () => import('./features/qualifications/qualifications.routes').then(m => m.qualificationsRoutes) },
+
+      { path: 'shipping-agents/orgs',
+        canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
+        loadComponent: () => import('./features/shipping-agents/pages/org-list.component').then(m => m.OrgListComponent) },
+
+      { path: 'shipping-agents/reps',
+        canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
+        loadComponent: () => import('./features/shipping-agents/pages/rep-list.component').then(m => m.RepListComponent) },
+
+      { path: 'vessel-visits',
+        canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer','ShippingAgentRepresentative'] },
+        loadComponent: () => import('./features/vessel-visits/pages/list.component').then(m => m.ListComponent) },
+
+      { path: 'users',
+        canActivate: [RoleGuard], data: { roles: ['Administrator'] },
+        loadChildren: () => import('./features/users/users.routes').then(m => m.usersRoutes) },
+    ]
+  },
+
+  { path: '**', redirectTo: 'login' }
 ];

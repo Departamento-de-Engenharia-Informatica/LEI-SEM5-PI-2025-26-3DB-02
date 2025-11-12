@@ -1,0 +1,70 @@
+<section class="qual">
+  <header class="qual__head center">
+    <div class="eyebrow">Staff · Availability</div>
+    <h2 class="title">Manage Staff Availability</h2>
+    <p class="subtitle">Update availability or define unavailability periods for staff members.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Availability Settings</h3>
+        <p class="card__sub">Select the availability status or specify an unavailable period.</p>
+      </header>
+
+      <div class="card__body">
+        <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+          <div class="row">
+            <label class="label" for="id">Staff ID *</label>
+            <input id="id" class="input" formControlName="id" placeholder="e.g. 1234567890" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="availability">Availability *</label>
+            <select id="availability" class="input" formControlName="availability">
+              <option *ngFor="let a of availabilityOptions" [value]="a">{{ a }}</option>
+            </select>
+          </div>
+
+          <fieldset>
+            <legend>Unavailability Window</legend>
+            <p class="field-hint">Required for “Unavailable” or “OutOfService” statuses.</p>
+
+            <div class="row">
+              <label class="label" for="windowStart">Start (local → sent as UTC)</label>
+              <input type="datetime-local" id="windowStart" class="input" formControlName="windowStart" />
+            </div>
+
+            <div class="row">
+              <label class="label" for="windowEnd">End (local → sent as UTC)</label>
+              <input type="datetime-local" id="windowEnd" class="input" formControlName="windowEnd" />
+            </div>
+
+            <div class="row">
+              <label class="label" for="windowReason">Reason</label>
+              <input id="windowReason" class="input" formControlName="windowReason" placeholder="e.g. Sick leave, Maintenance" />
+            </div>
+
+            <div class="row">
+              <label class="label" for="windowKind">Kind</label>
+              <select id="windowKind" class="input" formControlName="windowKind">
+                <option *ngFor="let k of kindOptions" [value]="k">{{ k }}</option>
+              </select>
+            </div>
+          </fieldset>
+
+          <div class="toolbar">
+            <button type="button" class="btn ghost" (click)="cancel()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Save</button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Alertas -->
+        <div *ngIf="success" class="alert-success">✅ {{ success }}</div>
+        <div *ngIf="error" class="alert-error">⚠️ {{ error }}</div>
+      </div>
+    </section>
+  </div>
+</section>

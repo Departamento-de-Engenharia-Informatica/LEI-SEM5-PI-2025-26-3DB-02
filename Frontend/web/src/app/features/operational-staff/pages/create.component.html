@@ -1,0 +1,65 @@
+<section class="qual">
+  <header class="qual__head center">
+    <div class="eyebrow">Staff · Create</div>
+    <h2 class="title">Create New Staff Member</h2>
+    <p class="subtitle">Add a new staff member with their details to the system.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Staff Details</h3>
+        <p class="card__sub">Fill in the information for the new staff member.</p>
+      </header>
+
+      <div class="card__body">
+        <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+          <div class="row">
+            <label class="label" for="id">ID *</label>
+            <input id="id" class="input" formControlName="id" placeholder="e.g. 0000000100" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="firstName">First Name *</label>
+            <input id="firstName" class="input" formControlName="firstName" placeholder="e.g. John" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="lastName">Last Name *</label>
+            <input id="lastName" class="input" formControlName="lastName" placeholder="e.g. Doe" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="email">Email *</label>
+            <input id="email" class="input" formControlName="email" placeholder="e.g. john@example.com" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="phoneNumber">Phone *</label>
+            <input id="phoneNumber" class="input" formControlName="phoneNumber" placeholder="e.g. +351 912 345 678" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="availability">Availability *</label>
+            <select id="availability" class="input" formControlName="availability">
+              <option value="Active">Active</option>
+              <option value="Unavailable">Unavailable</option>
+              <option value="OutOfService">OutOfService</option>
+            </select>
+          </div>
+
+          <div class="toolbar">
+            <button type="button" class="btn ghost" (click)="cancel()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Save</button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Alertas -->
+        <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+      </div>
+    </section>
+  </div>
+</section>

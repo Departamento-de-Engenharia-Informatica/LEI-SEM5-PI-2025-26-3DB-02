@@ -1,45 +1,65 @@
-<header class="topbar">
-  <h1 class="brand">APBA • Port Management</h1>
-
-  <nav class="nav">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Dashboard</a>
-    <a routerLink="/vessels" routerLinkActive="active">Vessels</a>
-    <a routerLink="/vessel-types" routerLinkActive="active">Vessel Types</a>
-    <a routerLink="/docks" routerLinkActive="active">Docks</a>
-    <a routerLink="/storage-areas" routerLinkActive="active">Storage Areas</a>
-    <a routerLink="/resources" routerLinkActive="active">Resources</a>
-    <a routerLink="/operational-staff" routerLinkActive="active">Staff</a>
-    <a routerLink="/qualifications" routerLinkActive="active">Qualifications</a>
-    <a routerLink="/shipping-agents/orgs" routerLinkActive="active">Agents Orgs</a>
-    <a routerLink="/shipping-agents/reps" routerLinkActive="active">Agents Reps</a>
-    <a routerLink="/vessel-visits" routerLinkActive="active">Vessel Visits</a>
-  </nav>
-</header>
-
 <main class="container">
   <router-outlet />
 </main>
 
 <footer class="footer">
-  <small>Sprint B · SPA (Angular 18)</small>
+  <small>
+    © 2025 APBA SmartPort — Group 2 · 3DB. All rights reserved.
+    &nbsp;|&nbsp; 🔒 <a href="#">Privacy</a> &nbsp;|&nbsp; 🍪 <a href="#">Cookies</a> &nbsp;|&nbsp; 📜 <a href="#">Terms</a>
+  </small>
 </footer>
 
 <style>
-  :host { display:block; min-height:100dvh; }
-  .topbar{
-    position:sticky; top:0; z-index:10;
-    display:flex; gap:1rem; align-items:center; justify-content:space-between;
-    padding:.75rem 1rem; background:#111; color:#fff;
-    border-bottom:1px solid #222;
+  :host {
+    display: block;
+    min-height: 100dvh;
   }
-  .brand{ font-size:1.1rem; margin:0; font-weight:600; }
-  .nav{ display:flex; gap:.75rem; flex-wrap:wrap; }
-  .nav a{
-    color:#cfd2d6; text-decoration:none; padding:.35rem .6rem; border-radius:.4rem;
-    border:1px solid transparent;
+  .container {
+    padding: 1rem;
+    max-width: 1200px;
+    margin: 0 auto;
   }
-  .nav a:hover{ color:#fff; background:#1b1b1b; border-color:#2a2a2a; }
-  .nav a.active{ color:#fff; background:#2a2a2a; border-color:#3a3a3a; }
-  .container{ padding:1rem; max-width:1200px; margin:0 auto; }
-  .footer{ padding:1rem; text-align:center; color:#666; border-top:1px solid #eee; }
+  .nav a {
+    color: #d1d5db;
+    text-decoration: none;
+    padding: .35rem .6rem;
+    border-radius: .4rem;
+    border: 1px solid transparent;
+    transition: 0.2s ease;
+  }
+  .nav a:hover {
+    color: #ffffff;
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(255,255,255,0.15);
+  }
+  .nav a.active {
+    color: #ffffff;
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.2);
+  }
+  .footer {
+    padding: 1rem;
+    text-align: center;
+    color: #cbd5e1;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    font-size: 0.9rem;
+  }
+  .footer a {
+    color: #93c5fd;
+    text-decoration: none;
+  }
+  .footer a:hover {
+    color: #bfdbfe;
+    text-decoration: underline;
+  }
+  @media (prefers-color-scheme: light) {
+    :host { color: #111827; }
+    .footer {
+      color: #4b5563;
+      border-top: 1px solid #e5e7eb;
+    }
+    .footer a {
+      color: #2563eb;
+    }
+  }
 </style>

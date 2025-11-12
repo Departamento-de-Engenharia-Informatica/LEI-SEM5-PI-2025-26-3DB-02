@@ -1,5 +1,5 @@
 ### Create a new vessel
-POST http://localhost:5263/api/Vessel
+POST https://localhost:7096/api/Vessel
 Content-Type: application/json
 Accept: application/json
 
@@ -38,31 +38,31 @@ Accept: application/json
 
 
 ### Get all vessels
-GET http://localhost:5263/api/Vessel
+GET https://localhost:7096/api/Vessel
 Accept: application/json
 
 ### Get vessel by IMO
-GET http://localhost:5263/api/Vessel/1234567
+GET https://localhost:7096/api/Vessel/1234567
 Accept: application/json
 
 ### Get vessel by name
-GET http://localhost:5263/api/Vessel/name/Barco%20%C3%A0%20vela
+GET https://localhost:7096/api/Vessel/name/Barco%20%C3%A0%20vela
 Accept: application/json
 
 ### Get vessels by operator
-GET http://localhost:5263/api/Vessel/operator/John%20Tesla
+GET https://localhost:7096/api/Vessel/operator/John%20Tesla
 Accept: application/json
 
 ### Get vessels by vessel type
-GET http://localhost:5263/api/Vessel/vesselType/Feeder%20Regional
+GET https://localhost:7096/api/Vessel/vesselType/Feeder%20Regional
 Accept: application/json
 
 ### Get owner of a vessel
-GET http://localhost:5263/api/Vessel/1234567/owner
+GET https://localhost:7096/api/Vessel/1234567/owner
 Accept: application/json
 
 ### Update vessel
-PUT http://localhost:5263/api/Vessel/7894565
+PUT https://localhost:7096/api/Vessel/7894565
 Content-Type: application/json
 Accept: application/json
 
@@ -100,14 +100,14 @@ Accept: application/json
 }
 
 ### Update vessel priority
-PATCH http://localhost:5263/api/Vessel/1234567/priority
+PATCH https://localhost:7096/api/Vessel/1234567/priority
 Content-Type: application/json
 Accept: application/json
 
 "High"
 
 ### Update vessel operator
-PATCH http://localhost:5263/api/Vessel/1234567/operator
+PATCH https://localhost:7096/api/Vessel/1234567/operator
 Content-Type: application/json
 Accept: application/json
 
@@ -117,7 +117,7 @@ Accept: application/json
 }
 
 ### Update vessel name
-PATCH http://localhost:5263/api/Vessel/1234567/name
+PATCH https://localhost:7096/api/Vessel/1234567/name
 Content-Type: application/json
 Accept: application/json
 
@@ -127,7 +127,7 @@ Accept: application/json
 }
 
 ### Update vessel type
-PATCH http://localhost:5263/api/Vessel/1234567/vesselType
+PATCH https://localhost:7096/api/Vessel/1234567/vesselType
 Content-Type: application/json
 Accept: application/json
 
@@ -149,14 +149,14 @@ Accept: application/json
 }
 
 ### Update vessel owner
-PATCH http://localhost:5263/api/Vessel/1234567/owner
+PATCH https://localhost:7096/api/Vessel/1234567/owner
 Content-Type: application/json
 Accept: application/json
 
 "123456789"
 
 ### Delete a vessel
-DELETE http://localhost:5263/api/Vessel/1234567
+DELETE https://localhost:7096/api/Vessel/1234567
 Accept: application/json
 
 {

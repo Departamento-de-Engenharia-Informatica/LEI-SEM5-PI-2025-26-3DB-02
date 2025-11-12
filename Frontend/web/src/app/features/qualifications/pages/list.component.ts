@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { QualificationService } from '../services/qualification.service';
 import { QualificationDto } from '../models/qualification.dto';
@@ -7,48 +7,76 @@ import { QualificationDto } from '../models/qualification.dto';
   standalone: true,
   selector: 'app-qualification-list',
   imports: [CommonModule],
-  template: `
-    <section class="qualification-list">
-      <h2>Qualifications</h2>
-
-      <div class="toolbar">
-        <input
-          placeholder="Search by code or name..."
-          (input)="search($any($event.target).value)"
-        />
-      </div>
-
-      <ul>
-        <li *ngFor="let q of quals()">
-          <b>{{ q.code }}</b> — {{ q.name }}
-          <div *ngIf="q.description">
-            <small>{{ q.description }}</small>
-          </div>
-        </li>
-      </ul>
-    </section>
-  `,
-  styles: [`
-    .toolbar { margin:.5rem 0; }
-    input { padding:.4rem .6rem; }
-    ul { list-style:none; padding:0; }
-    li { padding:.4rem 0; border-bottom:1px solid #eee; }
-  `]
+  templateUrl: './list.component.html',
+  styleUrls: ['./list.component.scss']
 })
 export class ListComponent {
   private svc = inject(QualificationService);
-  quals = signal<QualificationDto[]>([]);
-  query = '';
 
-  constructor() { this.load(); }
+  // --- Card 1: List All ---
+  items = signal<QualificationDto[]>([]);
+  loadingAll = signal<boolean>(false);
+  errorAll = signal<string | null>(null);
 
-  load() {
-    const params = this.query ? { q: this.query } : undefined;
-    this.svc.list(params).subscribe(res => this.quals.set(res));
+  // --- Card 2: Get by ID ---
+  idInput = signal<string>('');
+  resultById = signal<QualificationDto | null>(null);
+  loadingById = signal<boolean>(false);
+  errorById = signal<string | null>(null);
+
+  // --- Card 3: Get by Description ---
+  descInput = signal<string>('');
+  resultByDesc = signal<QualificationDto | null>(null);
+  loadingByDesc = signal<boolean>(false);
+  errorByDesc = signal<string | null>(null);
+
+
+  // ---------- Actions ----------
+  loadAll() {
+    this.loadingAll.set(true);
+    this.errorAll.set(null);
+    this.svc.listAll().subscribe({
+      next: data => { this.items.set(data); this.loadingAll.set(false); },
+      error: err => { this.errorAll.set(this.readError(err)); this.loadingAll.set(false); }
+    });
   }
 
-  search(q: string) {
-    this.query = q ?? '';
-    this.load();
+  fetchById() {
+    const id = this.idInput().trim();
+    if (!id) { this.errorById.set('Please provide an ID.'); return; }
+
+    this.loadingById.set(true);
+    this.errorById.set(null);
+    this.resultById.set(null);
+
+    this.svc.getById(id).subscribe({
+      next: q => { this.resultById.set(q); this.loadingById.set(false); },
+      error: err => { this.errorById.set(this.readError(err)); this.loadingById.set(false); }
+    });
   }
+
+  fetchByDescription() {
+    const d = this.descInput().trim();
+    if (!d) { this.errorByDesc.set('Please provide a description.'); return; }
+
+    this.loadingByDesc.set(true);
+    this.errorByDesc.set(null);
+    this.resultByDesc.set(null);
+
+    this.svc.getByDescription(d).subscribe({
+      next: q => { this.resultByDesc.set(q); this.loadingByDesc.set(false); },
+      error: err => { this.errorByDesc.set(this.readError(err)); this.loadingByDesc.set(false); }
+    });
+  }
+
+  // ---------- Helpers ----------
+  private readError(err: any): string {
+    if (err?.status === 404) return 'No qualification found.';
+    if (err?.error?.message) return err.error.message;
+    return 'Request failed. Check API and proxy settings.';
+  }
+
+  // binds de input (sem FormsModule)
+  onIdInput(v: string)   { this.idInput.set(v ?? ''); }
+  onDescInput(v: string) { this.descInput.set(v ?? ''); }
 }

@@ -1,0 +1,66 @@
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">User Management</div>
+    <h2 class="users__title">Create User</h2>
+    <p class="users__sub">Register a new account and assign roles.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>New User</h3>
+        <p class="card__sub">Fill the form and submit to create.</p>
+      </header>
+
+      <div class="card__body">
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <div class="row">
+            <label class="label" for="email">Email *</label>
+            <input id="email" class="input" placeholder="user@example.com" formControlName="email"/>
+          </div>
+          <div class="hint" *ngIf="email?.touched && email?.invalid">
+            {{ emailError() }}
+          </div>
+
+          <div class="row">
+            <label class="label" for="username">Username</label>
+            <input id="username" class="input" placeholder="optional" formControlName="username"/>
+          </div>
+
+          <div class="row">
+            <label class="label">Roles</label>
+
+            <div class="roles">
+              <label class="role-chip" *ngFor="let r of possibleRoles">
+                <input
+                  type="checkbox"
+                  class="role-input"
+                  [checked]="hasRole(r)"
+                  (change)="toggleRole(r, $any($event.target).checked)"
+                />
+                <span class="chip">{{ r }}</span>
+              </label>
+            </div>
+
+            <small class="hint">Select one or more roles from the list.</small>
+          </div>
+
+          <div class="row">
+            <label class="label" for="reason">Deactivation reason</label>
+            <input id="reason" class="input" placeholder="optional – creates inactive user" formControlName="deactivationReason"/>
+          </div>
+
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit" [disabled]="loading || form.invalid">Create</button>
+            <button class="btn" type="button" (click)="resetForm()" [disabled]="loading">Reset</button>
+          </div>
+          <p class="note">Fields marked * are required.</p>
+        </form>
+        <div *ngIf="loading" class="state">Saving…</div>
+        <!-- Alerts -->
+        <div *ngIf="success" class="alert-success">✅ {{ success }}</div>
+        <div *ngIf="error" class="alert-error">⚠️ {{ error }}</div>
+      </div>
+    </section>
+  </div>
+</section>

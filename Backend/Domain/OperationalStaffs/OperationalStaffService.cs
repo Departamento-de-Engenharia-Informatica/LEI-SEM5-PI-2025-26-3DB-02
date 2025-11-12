@@ -86,7 +86,7 @@ namespace APBA_PortManagementAPI.Backend.Domain.OperationalStaffs
         
         
         /// <summary>
-        /// Updates contact information of a staff member.
+        /// Updates contact information of a staff member. (name + contact)
         /// </summary>
         public async Task<OperationalStaffDto?> UpdateContactInfoAsync(MecanographicNumber id, Name name, PhoneNumber phone, Email email)
         {
@@ -94,6 +94,20 @@ namespace APBA_PortManagementAPI.Backend.Domain.OperationalStaffs
             if (staff == null) return null;
 
             staff.UpdateContactInfo(name, phone, email);
+            await _unitOfWork.CommitAsync();
+
+            return staff.ToDto();
+        }
+        
+        /// <summary>
+        /// Updates partial contact (only email and/or phone)
+        /// </summary>
+        public async Task<OperationalStaffDto?> UpdateContactChannelsAsync(MecanographicNumber id, Email? email, PhoneNumber? phone)
+        {
+            var staff = await _repo.GetByIdAsync(id);
+            if (staff == null) return null;
+
+            staff.UpdateContactChannels(email, phone);
             await _unitOfWork.CommitAsync();
 
             return staff.ToDto();

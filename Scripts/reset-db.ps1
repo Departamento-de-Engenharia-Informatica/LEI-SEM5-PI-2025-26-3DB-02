@@ -25,7 +25,7 @@ function Run-Step($message, $command) {
 }
 
 # Project paths
-$apiProject = "APBA_PortManagementAPI.csproj"
+$apiProject = "Backend/APBA_PortManagementAPI.csproj"
 
 # ----------------------------
 # Step 1: Delete Migrations folder

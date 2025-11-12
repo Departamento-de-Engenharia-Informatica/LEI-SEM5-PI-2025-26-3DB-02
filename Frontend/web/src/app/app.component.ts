@@ -6,8 +6,8 @@ import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
+  styleUrls: ['./app.component.scss']
 })
 export class AppComponent {
-  title = 'web';
+  title = 'APBA SmartPort';
 }

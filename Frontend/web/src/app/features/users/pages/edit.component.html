@@ -1,0 +1,95 @@
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">User Management</div>
+    <h2 class="users__title">Edit User</h2>
+    <p class="users__sub">Fetch a user, toggle active state and manage roles.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Find & Edit</h3>
+      <p class="card__sub">Use the ID to load a user, then apply changes.</p>
+    </header>
+
+    <div class="card__body">
+      <!-- FIND -->
+      <form [formGroup]="findForm" class="row" (ngSubmit)="fetchById()">
+        <label class="label" for="uid">User ID</label>
+        <input id="uid" class="input" placeholder="e.g. 7e1a2c3d-4b5f-6789-aaaa-bbccddeeff00" formControlName="id"/>
+        <div class="actions">
+          <button class="btn" type="submit" [disabled]="findForm.invalid || loading()">Fetch</button>
+        </div>
+      </form>
+
+      <!-- STATE (activate/deactivate) -->
+      <form [formGroup]="stateForm" class="row" *ngIf="hasUser()">
+        <label class="label" for="reason">Deactivation reason</label>
+        <input id="reason" class="input" placeholder="optional reason…" formControlName="reason"/>
+        <div class="toolbar">
+          <button class="btn btn-primary" type="button" (click)="activate()" [disabled]="!canAct()">Activate</button>
+          <button class="btn btn-danger"  type="button" (click)="deactivate()" [disabled]="!canAct()">Deactivate</button>
+        </div>
+      </form>
+
+      <!-- REPLACE ROLES -->
+      <div class="row" *ngIf="hasUser()">
+        <label class="label">Replace roles</label>
+        <div class="roles">
+          <label class="role-chip" *ngFor="let r of possibleRoles">
+            <input type="checkbox" class="role-input" [checked]="hasReplaceRole(r)"
+                   (change)="toggleReplaceRole(r, $any($event.target).checked)"/>
+            <span class="chip">{{ r }}</span>
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" (click)="replaceRoles()" [disabled]="loading()">Replace</button>
+        </div>
+      </div>
+
+      <!-- ADD ROLE -->
+      <form [formGroup]="addRoleForm" class="row" *ngIf="hasUser()">
+        <label class="label" for="addRole">Add role</label>
+        <select id="addRole" class="input" formControlName="role">
+          <option value="" disabled>Select a role…</option>
+          <option *ngFor="let r of possibleRoles" [value]="r">{{ r }}</option>
+        </select>
+        <div class="actions">
+          <button class="btn" type="button" (click)="addRole()" [disabled]="addRoleForm.invalid || loading()">Add</button>
+        </div>
+      </form>
+
+      <!-- CURRENT ROLES (remove) -->
+      <div class="row" *ngIf="hasUser() && user()!.roles?.length">
+        <label class="label">Current roles</label>
+        <div class="chips">
+          <span class="chip chip-removable" *ngFor="let r of user()!.roles">
+            {{ r }}
+            <button type="button" class="chip-x" (click)="removeRole(r)" [disabled]="loading()" aria-label="Remove role">✕</button>
+          </span>
+        </div>
+      </div>
+
+      <!-- ALERTS -->
+      <div *ngIf="success()" class="alert-success">✅ {{ success() }}</div>
+      <div *ngIf="error()" class="alert-error">⚠️ {{ error() }}</div>
+
+      <!-- RESULT -->
+      <div class="result" *ngIf="hasUser()">
+        <p class="title">
+          <b>{{ user()!.username || '—' }}</b>
+          <small class="muted"> ({{ user()!.id }})</small>
+        </p>
+        <p class="muted">{{ user()!.email || 'no email' }}</p>
+
+        <div class="subline">
+          <i [class.badge]="true" [class.active]="user()!.isActive" [class.inactive]="!user()!.isActive">
+            {{ user()!.isActive ? 'Active' : 'Inactive' }}
+          </i>
+          <small class="muted" *ngIf="user()!.deactivatedAtUtc">
+            Deactivated: {{ user()!.deactivatedAtUtc | date:'dd/MM/yyyy, HH:mm' }}
+          </small>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>

@@ -38,6 +38,7 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure.StorageAreas
                 .ThenInclude(d => d.AllowedVesselTypes)
                 .Include(sa => sa.Docks)
                 .ThenInclude(d => d.Resources)
+                .ThenInclude(r => r.Qualifications)
                 .AsSplitQuery()
                 .AsNoTracking()
                 .ToListAsync();
@@ -55,6 +56,7 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure.StorageAreas
                 .ThenInclude(d => d.AllowedVesselTypes)
                 .Include(sa => sa.Docks)
                 .ThenInclude(d => d.Resources)
+                .ThenInclude(r => r.Qualifications)
                 .AsSplitQuery()
                 .AsNoTracking()
                 .FirstOrDefaultAsync(a => a.Id.Equals(id));

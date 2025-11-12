@@ -7,10 +7,10 @@
 /httpRequests/
 /dataSources/
 /dataSources.local.xml
-/bin
+Backend/bin
 /.idea
 obj/
 APBAPortManagementAPI.sln.DotSettings.user
-Tests/obj
-Tests/bin
+Backend/Tests/obj
+Backend/Tests/bin
 Publish

@@ -30,37 +30,12 @@ The system is modular and web-based, providing REST APIs for backend management 
 
 ---
 
-## 3. Requirements to Run the Project (C# / .NET)
-
-### ✅ Prerequisites
-
-- **.NET SDK 9.0 (or higher)**  
-  Download: https://dotnet.microsoft.com/download
-- **IDE / Editor (optional):** Rider, Visual Studio, or VS Code (+ C# Dev Kit)
-- **Git**  
-  https://git-scm.com/downloads
-- **MySQL 8.x** (local instance)
-
-### 📦 Restore Dependencies
-
-```bash
-dotnet restore
-```
-
-### 🛠️ Build
-
-```bash
-dotnet build
-```
-
----
-
-## 4. Database Configuration
+## 3. Database Configuration
 
 The API supports **PostgreSQL** (primary) and **MySQL** (fallback) through Entity Framework Core.  
 Provider selection is automatic or configurable (see below).
 
-### 4.1. Connection Strings
+### 3.1. Connection Strings
 
 Provide both connections for safe fallback:
 
@@ -85,7 +60,7 @@ $env:ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=apb
 $env:ConnectionStrings__UserContext="Server=localhost;Port=3306;Database=apba_port;User=root;Password=password"
 ```
 
-### 4.2. Provider Selection Logic
+### 3.2. Provider Selection Logic
 
 There are two contexts for provider selection:
 
@@ -130,7 +105,7 @@ You can override it at runtime using an environment variable:
 $env:EFCore__Provider="MySql"
 ```
 
-### 4.3. Creating Databases Manually
+### 3.3. Creating Databases Manually
 
 *PostgreSQL*
 
@@ -145,7 +120,7 @@ CREATE DATABASE IF NOT EXISTS apba_port
   COLLATE utf8mb4_0900_ai_ci;
 ```
 
-### 4.4. EF Core Migrations
+### 3.4. EF Core Migrations
 
 #### 🧱 Basic Commands
 
@@ -171,157 +146,47 @@ If PostgreSQL becomes unavailable mid-operation, EF will automatically fall back
 
 ---
 
-## 5. Running the API
+## 4. Running the Project
 
-### 5.1. Automated Scripts (PowerShell)
+This project consists of **multiple modules** (e.g., backend API, frontend, orchestration scripts).  
+Each module has its own folder and corresponding `README.md` with detailed setup instructions.
 
-To simplify starting the API, cleaning build folders, and running bootstrap tasks, you can use PowerShell scripts included in the project root:
-
-- **`run-app.ps1`** – cleans, builds, tests, and runs the API in development mode.
-- **`reset-db.ps1`** – deletes old migrations (Migrations/ folder), recreates migration (InitialCreate), drops the existing database and updates the database with the new migration.database.
-
-### Example: Run the full development environment
-
-```powershell
-# Clean, build, test, bootstrap, and start the API
-./Scripts/run-app.ps1
-```
-
-### Example: Reset the database (use carefully)
-```powershell
-# Delete migrations, bin/obj folders, recreate EF migrations, drop and update DB
-./Scripts/reset-db.ps1
-```
-
-**Warning**: This script permanently deletes all database data.
-Ideal for a clean rebuild during development.
-
-### 5.2. ▶️ Run (normal)
+To run the full system, start by navigating to each project folder:
 
 ```bash
+cd Backend     # Backend REST API (C# .NET 8)
+cd Frontend    # Web Frontend (e.g., React/Angular)
+```
+
+Then, follow the instructions in each project’s local `README.md`:
+
+- 🛠️ **Backend API (`APBA_PortManagementAPI`)**  
+  → see [`Backend/README.md`](Backend/README.md)
+
+- 💻 **Frontend Application**  
+  → see [`Frontend/web/README.md`](Frontend/web/README.md)
+
+Each README includes step-by-step setup, dependencies, and run instructions (e.g., database migration, API setup, `npm install`, environment configuration).
+
+---
+
+### ⚡ Short Version (Backend)
+
+```bash
+cd backend/APBA_PortManagementAPI
+dotnet restore
+dotnet ef database update
 dotnet run
 ```
 
-- By default, the API starts at:
-
-    - https://localhost:5263
-
-    - http://localhost:7096
-
-### 5.3. Run with Bootstrap (seed on demand)
-
-The project includes a Bootstrap Orchestrator that inserts baseline data (vessel types, docks, storage areas, vessel visits) idempotently (only once per profile).
-
-When using `dotnet run`, you must separate the CLI args from your app’s args with `--`.
+### ⚡ Short Version (Frontend)
 
 ```bash
-dotnet run -- --bootstrap --bootstrap-profile=dev
+cd frontend/APBA_PortManagementFrontend
+npm install
+npm start
 ```
 
-- `--bootstrap` runs the bootstrap mode (does not start the API; inserts data and exits).
+> 📌 **Important:** Make sure the backend is up and running (default: `https://localhost:5263`) before launching the frontend.
 
-- `--bootstrap-profile=dev` selects the bootstrap profile (e.g., `default`, `dev`, `demo`, …).
-
-You should see console output like:
-
-```sql
-🚀 Starting BOOTSTRAP
-   Profile : dev
-   Time    : 2025-10-15 12:34:56Z
-▶ Running bootstrapper 'v1.1_VesselTypeCatalogBootstrap' (profile 'dev')...
-✔ Finished 'v1.1_VesselTypeCatalogBootstrap' in 00:00:00.1200000.
-▶ Running bootstrapper 'v1.3_DockBootstrap' (profile 'dev')...
-✔ Finished 'v1.3_DockBootstrap' in 00:00:00.0400000.
-…
-✅ Bootstrap completed successfully.
-ℹ️  Application will now exit (bootstrap mode).
-```
-
-### 5.4. Running without the -- separator (alternatives)
-
-Run the **DLL** directly:
-
-```bash
-dotnet bin/Debug/net8.0/APBA_PortManagementAPI.dll --bootstrap --bootstrap-profile=dev
-```
-
-Configure `launchSettings.json` (or Rider / VS profile):
-
-```c#
-"commandLineArgs": "--bootstrap --bootstrap-profile=dev"
-```
-
----
-
-## 6. 🧪 To run the Tests:
-
-```bash
-dotnet test Tests\Tests.csproj
-````
-
-```bash
-dotnet test APBAPortManagementAPI.sln
-````
-
-```bash
-cd Tests
-dotnet test
-````
-
----
-
-## 7. Troubleshooting
-
-**MySQL connection fails**
-
-- Check `appsettings*.json` and that MySQL is running on `localhost:3306` with `User: root` and `Password: password`.
-
-Test in the terminal:
-
-```mysql
-mysql -uroot -ppassword -h127.0.0.1 -P3306
-```
-
-Insert the command:
-
-```bash
-dotnet run (ignores your args)
-```
-
-Use the separator `--`:
-
-```bash
-dotnet run -- --bootstrap --bootstrap-profile=dev
-```
-
----
-
-## 8. Useful Commands
-
-### Restore + Build + Run
-
-```bash
-dotnet restore && dotnet build && dotnet run
-```
-
-### Run (no build)
-
-```bash
-dotnet run --no-build
-```
-
-### Run Bootstrap (dev profile)
-
-```bash
-dotnet run -- --bootstrap --bootstrap-profile=dev
-```
-
-### EF Core
-
-```bash
-dotnet ef database update
-```
-
-```bash
-dotnet ef migrations add SomeChange
-```
+For advanced usage (e.g., environment variables, migrations, Docker), refer to the detailed `README.md` in each module.

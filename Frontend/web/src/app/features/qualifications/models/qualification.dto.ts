@@ -1,5 +1,8 @@
 export interface QualificationDto {
-  code: string;       // ex.: "TRUCK_DRIVER"
-  name: string;       // ex.: "Truck Driver"
-  description?: string;
+  id: string;
+  description: string;
+}
+
+export interface CreatingQualificationDto {
+  description: string;
 }
