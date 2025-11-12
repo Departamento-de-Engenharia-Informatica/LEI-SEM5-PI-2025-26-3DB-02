@@ -28,8 +28,8 @@ export class ResourceListComponent {
   nameInput = signal<string>('');
   activeOnly = signal<boolean>(false);
   qualIdInput = signal<string>('');
-  dockInput = signal<string>(''); // NOVO
-  setupMinInput = signal<number | null>(null); // NOVO
+  dockInput = signal<string>('');
+  setupMinInput = signal<number | null>(null);
   searchRes = signal<ResourceDTO[]>([]);
   loadingSearch = signal<boolean>(false);
   errorSearch = signal<string | null>(null);
@@ -72,7 +72,7 @@ export class ResourceListComponent {
     const rawQual = (this.qualIdInput() ?? '').trim();
     const dockId = (this.dockInput() ?? '').trim();
     const setupMin = this.setupMinInput();
-    const needActive = !!this.activeOnly();
+    const needActive = !!this.activeOnly(); // Se o checkbox de Active Only estiver marcado, será true.
 
     if (rawName.length === 1) {
       this.searchRes.set([]);
@@ -90,7 +90,7 @@ export class ResourceListComponent {
 
     const opts = {
       name: hasName ? rawName : undefined,
-      active: needActive ? true : undefined,
+      active: needActive ? true : undefined, // Aplica o filtro de ativo se necessário.
       qualificationId: hasQual ? rawQual : undefined
     };
 
@@ -109,7 +109,7 @@ export class ResourceListComponent {
           const last = norm(s.resourceType);
 
           const byName = !hasName || first.startsWith(nameQ);
-          const byActive = !needActive || s.active === true;
+          const byActive = !needActive || s.availabilityType === 'ACTIVE'; // Filtra somente os ativos
           const byQual = !hasQual ||
             (s.qualifications?.some(q =>
               norm(q.id).includes(qualQ) || norm(q.description).includes(qualQ)
@@ -117,7 +117,7 @@ export class ResourceListComponent {
           const byDock = !hasDock || (s.dockId && norm(s.dockId).includes(dockQ));
           const bySetup = !hasSetup || (s.setupTime != null && s.setupTime >= setupMin!);
 
-          return byName && byActive && byQual && byDock && bySetup;
+          return byName && byActive && byQual && byDock && bySetup; // Aplica todos os filtros, incluindo o de ativo
         });
 
         this.searchRes.set(filtered);
@@ -129,6 +129,8 @@ export class ResourceListComponent {
       }
     });
   }
+
+
 
   // -------- Inputs ----------
   onIdInput(v: string) { this.idInput.set(v ?? ''); }

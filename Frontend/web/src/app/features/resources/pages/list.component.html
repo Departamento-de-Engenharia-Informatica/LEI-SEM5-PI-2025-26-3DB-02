@@ -26,7 +26,7 @@
           <li *ngFor="let r of items()" class="list__item">
             <div class="item__top">
               <span class="mono id">{{ idOf(r) }}</span>
-              <strong class="name">{{ r.name }}</strong>
+              <strong class="name" style="color: white;">{{ r.name }}</strong> <!-- Nome em branco -->
               <span class="muted contact">· {{ r.resourceType }} · {{ r.availabilityType }}</span>
             </div>
 
@@ -53,8 +53,6 @@
               <small class="muted">Setup Time</small>
               <div class="white-text">{{ r.setupTime }} min</div>
             </div>
-
-
 
             <div *ngIf="r.qualifications?.length" class="stack">
               <small class="muted">Qualifications</small>
@@ -109,7 +107,7 @@
 
         <div *ngIf="!loadingById() && !errorById() && resultById()" class="result">
           <p class="title">
-            <b>{{ resultById()!.name }}</b>
+            <b style="color: white;">{{ resultById()!.name }}</b> <!-- Nome em branco -->
             <small class="muted">{{ resultById() ? idOf(resultById()!) : 'ID not available' }}</small>
           </p>
           <p class="muted">{{ resultById()!.resourceType }}</p>
@@ -120,12 +118,12 @@
             </i>
             <small class="muted">Availability:</small>
             <span class="chip" [ngClass]="{
-              'chip--active': resultById()!.availabilityType === 'ACTIVE',
-              'chip--inactive': resultById()!.availabilityType === 'INACTIVE',
-              'chip--maintenance': resultById()!.availabilityType === 'MAINTENANCE'
-            }">
-              {{ resultById()!.availabilityType }}
-            </span>
+          'chip--active': resultById()!.availabilityType === 'ACTIVE',
+          'chip--inactive': resultById()!.availabilityType === 'INACTIVE',
+          'chip--maintenance': resultById()!.availabilityType === 'MAINTENANCE'
+        }">
+          {{ resultById()!.availabilityType }}
+        </span>
           </div>
 
           <div *ngIf="resultById()!.dockId" class="stack">
@@ -138,7 +136,6 @@
             <div class="white-text">{{ resultById()!.setupTime }} min</div>
           </div>
 
-
           <div *ngIf="resultById()!.qualifications?.length" class="stack">
             <small class="muted">Qualifications</small>
             <ul class="bullets">
@@ -146,18 +143,29 @@
             </ul>
           </div>
 
-          <div *ngIf="resultById()!.unavailabilityWindow?.length" class="stack">
+          <div *ngIf="resultById()?.capacity" class="stack">
+            <small class="muted">Capacity</small>
+            <ul class="bullets">
+              <li>Containers per hour: {{ resultById()?.capacity?.containersPerHour ?? 'N/A' }}</li>
+              <li>Containers per trip: {{ resultById()?.capacity?.containersPerTrip ?? 'N/A' }}</li>
+              <li>Avg speed (km/h): {{ resultById()?.capacity?.avgSpeedKmPerHour ?? 'N/A' }}</li>
+            </ul>
+          </div>
+
+          <div *ngIf="resultById()?.unavailabilityWindow?.length" class="stack">
             <small class="muted">Unavailability</small>
             <ul class="bullets">
-              <li *ngFor="let w of resultById()!.unavailabilityWindow">
+              <li *ngFor="let w of resultById()?.unavailabilityWindow">
                 {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
                 <small class="muted">Kind:</small><span class="tag">{{ w.kind }}</span>
               </li>
             </ul>
           </div>
+
         </div>
       </div>
     </section>
+
 
     <!-- CARD 3: SEARCH / FILTER -->
     <section class="card">
@@ -177,10 +185,11 @@
         <div class="row">
           <label class="label">Active only</label>
           <label class="switch">
-            <input type="checkbox" [checked]="activeOnly()" (change)="onActiveToggle($any($event.target).checked)"/>
+            <input type="checkbox" [checked]="activeOnly()" (change)="onActiveToggle($any($event.target).checked)" />
             <span class="slider"></span>
           </label>
         </div>
+
 
         <div class="row">
           <label class="label">Qualification ID</label>

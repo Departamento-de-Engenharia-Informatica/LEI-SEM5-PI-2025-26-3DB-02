@@ -62,19 +62,19 @@ export class ResourceService {
         id: this.normId(q.id ?? q),
         description: q.description ?? '',
       })),
-      dockId: x.dockId ?? undefined,
+      dockId: x.dockId ?? null,  // Certificando que o dockId seja mapeado corretamente
     };
   }
 
-
   // ---------------------------- READS ----------------------------
+
   /** GET: /api/Resources */
   list(): Observable<ResourceDTO[]> {
     return this.http
       .get<any[]>(this.base)
-      .pipe(map((arr) => arr.map((x) => this.mapResource(x)))
-    );
-
+      .pipe(
+        map((arr) => arr.map((x) => this.mapResource(x))) // O mapResource já lida com o dockId
+      );
   }
 
   /** GET: /api/Resources/{id} */
@@ -83,7 +83,6 @@ export class ResourceService {
       .get<any>(`${this.base}/${encodeURIComponent(id)}`)
       .pipe(map((x) => this.mapResource(x)));
   }
-
 
   /** GET: /api/Resources?name=&active=&qualificationId= */
   search(
@@ -111,6 +110,7 @@ export class ResourceService {
   }
 
   // --------------------------- COMMANDS ---------------------------
+
   /** POST create */
   create(body: CreatingResourceDTO) {
     return this.http.post<ResourceDTO>(this.base, body);
