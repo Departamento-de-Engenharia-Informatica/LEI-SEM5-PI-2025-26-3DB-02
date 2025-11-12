@@ -48,5 +48,5 @@ export class OperationalStaffCreateComponent {
     });
   }
 
-  cancel() { this.router.navigate(['/operational-staff']); }
+  cancel() { this.router.navigate(['/app/operational-staff']); }
 }

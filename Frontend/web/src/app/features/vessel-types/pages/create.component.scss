@@ -1,0 +1,176 @@
+/* page scaffold */
+.vessel-type-create {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/* hero (como no List) */
+.hero {
+  text-align: center;
+  margin: 0 auto 1.25rem;
+  max-width: 980px;
+
+  &__title {
+    font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+    font-weight: 800;
+    color: #e5e7eb;
+    letter-spacing: -0.02em;
+    margin: 0 0 .25rem;
+  }
+
+  &__sub {
+    color: #9ca3af;
+    font-size: .98rem;
+    margin: 0;
+  }
+}
+
+/* card shell (idêntico ao usado nas listas) */
+.card {
+  background: rgba(17, 24, 39, 0.6);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+  overflow: hidden;
+
+  &__header {
+    padding: 1rem 1.25rem 0.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  &__title {
+    margin: .35rem 0 .25rem;
+    font-weight: 700;
+    color: #f3f4f6;
+    font-size: 1.35rem;
+  }
+
+  &__sub {
+    margin: 0;
+    color: #9ca3af;
+    font-size: .95rem;
+  }
+
+  &__body {
+    padding: 1rem 1.25rem 1.25rem;
+  }
+}
+
+/* eyebrow pill */
+.eyebrow {
+  display: inline-block;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .2px;
+  background: rgba(59,130,246,.18);
+  color: #bfdbfe;
+}
+
+/* form */
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+/* two-column grid for compact fields */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .9rem 1rem;
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* fields */
+.field { display: flex; flex-direction: column; }
+
+.label {
+  color: #cbd5e1;
+  font-weight: 600;
+  font-size: .95rem;
+  margin-bottom: .35rem;
+}
+
+.input {
+  width: 100%;
+  height: 40px;
+  padding: 0 .9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  color: #e5e7eb;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+
+  &::placeholder { color: #9ca3af; }
+  &:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96,165,250,.25);
+    background: rgba(255,255,255,0.08);
+  }
+}
+
+/* helper text / alerts */
+.hint { font-size: .85rem; margin-top: .35rem; color: #9ca3af; }
+.hint.error { color: #fca5a5; }
+
+.alert {
+  margin-top: .25rem;
+  padding: .6rem .8rem;
+  border-radius: 10px;
+  font-size: .92rem;
+
+  &--error {
+    background: rgba(239,68,68,.12);
+    border: 1px solid rgba(239,68,68,.35);
+    color: #fecaca;
+  }
+}
+
+/* actions / buttons (reutilizáveis como no List) */
+.actions {
+  margin-top: .25rem;
+  display: flex;
+  gap: .6rem;
+}
+
+.btn {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: .65rem 1.1rem;
+  font-weight: 600;
+  font-size: .95rem;
+  transition: transform .1s ease, box-shadow .2s ease, background .2s ease;
+
+  &-primary {
+    background: linear-gradient(90deg, #2563eb, #3b82f6);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(59,130,246,.3);
+  }
+  &-primary:disabled {
+    opacity: .6; cursor: not-allowed; box-shadow: none;
+  }
+  &-primary:not(:disabled):hover { transform: translateY(-1px); }
+
+  &-ghost {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #e5e7eb;
+  }
+  &-ghost:hover {
+    background: rgba(59,130,246,0.15);
+    border-color: rgba(59,130,246,0.45);
+  }
+}
+
+
+
+
+

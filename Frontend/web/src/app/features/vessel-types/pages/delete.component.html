@@ -1,0 +1,44 @@
+<section class="vessel-type-delete">
+
+  <header class="hero">
+    <div class="eyebrow">Vessel Type Management</div>
+    <h1 class="hero__title">Delete Vessel Type</h1>
+    <p class="hero__sub">Enter the Vessel Type ID you want to remove.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">Vessel Type Deletion</h2>
+      <p class="card__sub">Provide identification.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" class="form">
+        <label class="label">Vessel Type ID</label>
+        <input class="input" formControlName="id" placeholder="e.g. NewPanamax Neo" />
+
+        <div *ngIf="form.controls['id'].invalid && form.controls['id'].touched" class="state state--error">
+          Please provide a valid ID.
+        </div>
+
+        <div class="hint">
+          This action is irreversible. The vessel type and its data will be permanently removed.
+        </div>
+
+        <div *ngIf="error" class="state state--error">{{ error }}</div>
+        <div *ngIf="success" class="state state--success">Vessel type deleted successfully.</div>
+
+        <div class="actions">
+          <button type="button" class="btn danger" (click)="deleteVesselType()" [disabled]="form.invalid || loading">
+            Delete
+          </button>
+          <button type="button" class="btn ghost" (click)="cancelDelete()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</section>
+
+

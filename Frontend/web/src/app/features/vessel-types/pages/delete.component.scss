@@ -1,0 +1,171 @@
+/* Página principal */
+section.vessel-type-delete {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Cabeçalho hero */
+.hero {
+  text-align: center;
+  margin: 0 auto 1.75rem;
+  max-width: 980px;
+
+  .eyebrow {
+    display: inline-block;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    background: rgba(59, 130, 246, 0.18);
+    color: #bfdbfe;
+  }
+
+  &__title {
+    font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+    font-weight: 800;
+    color: #f9fafb;
+    margin: 0.5rem 0;
+    letter-spacing: -0.02em;
+  }
+
+  &__sub {
+    color: #9ca3af;
+    font-size: 1rem;
+    margin: 0;
+  }
+}
+
+/* Cartão principal */
+.card {
+  background: rgba(17, 24, 39, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  width: 100%;
+  max-width: 650px;
+  overflow: hidden;
+  backdrop-filter: blur(6px);
+
+  &__header {
+    padding: 1.25rem 1.75rem 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  &__title {
+    margin: 0;
+    font-weight: 700;
+    color: #f3f4f6;
+    font-size: 1.4rem;
+  }
+
+  &__sub {
+    margin: 0.25rem 0 0;
+    color: #9ca3af;
+    font-size: 0.95rem;
+  }
+
+  &__body {
+    padding: 1.5rem 1.75rem 2rem;
+  }
+}
+
+/* Formulário */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.label {
+  font-weight: 600;
+  font-size: 1rem;
+  color: #e0e3ff;
+}
+
+.input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #3a4a8f;
+  background-color: #0a1128;
+  color: #f0f0f0;
+  font-size: 1rem;
+  transition: 0.2s ease;
+
+  &::placeholder {
+    color: #7f89b2;
+  }
+
+  &:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 6px #2563eb;
+    outline: none;
+  }
+}
+
+.hint {
+  font-size: 0.9rem;
+  color: #b0b8d4;
+  margin-top: -0.5rem;
+  font-style: italic;
+}
+
+/* Mensagens de estado */
+.state {
+  font-size: 0.9rem;
+
+  &--error {
+    color: #ff6b6b;
+  }
+
+  &--success {
+    color: #3ee082;
+  }
+}
+
+/* Botões */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.btn {
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &.danger {
+    background-color: #e53935;
+    color: #ffffff;
+    border: none;
+  }
+
+  &.ghost {
+    background-color: transparent;
+    border: 1px solid #3b4b8f;
+    color: #b0b8d4;
+  }
+
+  &:hover {
+    transform: scale(1.03);
+    opacity: 0.9;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+
+

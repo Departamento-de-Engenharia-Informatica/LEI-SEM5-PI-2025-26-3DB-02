@@ -34,7 +34,7 @@ export const routes: Routes = [
 
       { path: 'vessel-types',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/vessel-types/pages/list.component').then(m => m.ListComponent) },
+        loadChildren: () => import('./features/vessel-types/vessel-types.routes').then(m => m.vesselTypesRoutes) },
 
       { path: 'docks',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },

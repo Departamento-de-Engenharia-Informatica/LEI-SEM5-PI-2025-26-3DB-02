@@ -1,0 +1,74 @@
+<section class="vessel-type-create">
+  <!-- hero / header -->
+  <header class="hero">
+    <span class="eyebrow">Vessel Type Management</span>
+    <h1 class="hero__title">Create Vessel Type</h1>
+    <p class="hero__sub">Fill in the details to create a new vessel type.</p>
+  </header>
+
+  <!-- card -->
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">New Vessel Type</h2>
+      <p class="card__sub">Provide identification, dimensions and capacity.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="createVesselType()" class="form">
+        <!-- id & description -->
+        <div class="field">
+          <label class="label" for="id">Vessel Type ID</label>
+          <input id="id" class="input" formControlName="id" placeholder="e.g. NewPanamax Neo">
+          <small *ngIf="form.controls['id'].invalid && form.controls['id'].touched" class="hint error">
+            Please provide a valid ID.
+          </small>
+        </div>
+
+        <div class="field">
+          <label class="label" for="desc">Description</label>
+          <input id="desc" class="input" formControlName="description"
+                 placeholder="e.g. New Panamax (Neopanamax) container vessel">
+          <small *ngIf="form.controls['description'].invalid && form.controls['description'].touched" class="hint error">
+            Please provide a valid description.
+          </small>
+        </div>
+
+        <!-- dimensions + capacity -->
+        <div class="grid">
+          <div class="field">
+            <label class="label" for="length">Length (m)</label>
+            <input id="length" class="input" type="number" formControlName="length" placeholder="e.g. 366">
+          </div>
+
+          <div class="field">
+            <label class="label" for="width">Width (m)</label>
+            <input id="width" class="input" type="number" formControlName="width" placeholder="e.g. 49">
+          </div>
+
+          <div class="field">
+            <label class="label" for="height">Height (m)</label>
+            <input id="height" class="input" type="number" formControlName="height" placeholder="e.g. 70">
+          </div>
+
+          <div class="field">
+            <label class="label" for="cap">Capacity (TEU)</label>
+            <input id="cap" class="input" type="number" formControlName="capacity" placeholder="e.g. 14000">
+          </div>
+        </div>
+
+        <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">Create</button>
+          <button class="btn btn-ghost" type="button" (click)="cancelCreation()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</section>
+
+
+
+
+
+

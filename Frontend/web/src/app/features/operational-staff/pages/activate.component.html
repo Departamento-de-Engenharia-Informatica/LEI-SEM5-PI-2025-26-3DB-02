@@ -1,12 +1,18 @@
-<section class="page">
-  <h2>Activate / Deactivate</h2>
-  <form [formGroup]="form" class="form">
-    <label>ID</label>
-    <input class="input" formControlName="id" />
-    <div class="actions">
-      <button type="button" (click)="deactivate()">Deactivate</button>
-      <button type="button" (click)="activate()">Activate</button>
-      <button type="button" (click)="back()">Back</button>
-    </div>
-  </form>
+<section class="qual">
+ <div class="card">
+   <span class="eyebrow">Staff · Activation/Deactivation</span>
+   <h1 class="title">Activate / Deactivate Staff</h1>
+   <p class="subtitle">Activates or Deactivates the staff on the system.</p>
+
+   <form [formGroup]="form" class="form">
+     <label>Staff ID</label>
+     <input class="input" formControlName="id" placeholder="e.g. 1234567890" />
+
+     <div class="actions">
+       <button type="button" class="btn danger" (click)="deactivate()">Deactivate</button>
+       <button type="button" class="btn primary" (click)="activate()">Activate</button>
+       <button type="button" class="btn ghost" (click)="back()">Back</button>
+     </div>
+   </form>
+ </div>
 </section>
