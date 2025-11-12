@@ -17,6 +17,23 @@ namespace APBA_PortManagementAPI.Backend.Planning.Adapters.Prolog
         /// totalDelayHours: total delay in hours (as produced by Prolog)
         /// </returns>
         Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunAsync(DateOnly date);
+        
+        /// <summary>
+        /// Runs the Prolog-based heuristic scheduler for the given date and
+        /// returns the computed vessel sequence and the total delay (in hours).
+        /// </summary>
+        /// <param name="date">
+        /// The day (UTC boundary) to consider; vessel visits with ETA on or after
+        /// this date are included in the heuristic planning.
+        /// </param>
+        /// <remarks>
+        /// The concrete heuristic (e.g., EAT, EDT, SPT, MST, ATC, or a weighted combo)
+        /// is selected/configured on the Prolog side. All time values are in hours.
+        /// </remarks>
+        /// <example>
+        /// var (sequence, totalDelay) = await _prolog.RunHeuristicsAsync(new DateOnly(2025, 11, 12));
+        /// </example>
+        Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunHeuristicsAsync(DateOnly date);
     }
 
     /// <summary>

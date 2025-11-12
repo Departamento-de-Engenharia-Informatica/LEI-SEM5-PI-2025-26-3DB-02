@@ -1,0 +1,25 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Port Authority Officer" as POO
+
+rectangle "Backoffice – Vessel Type Management (US 2.2.1)" {
+
+  (Create Vessel Type) as UC_Create
+  (Update Vessel Type) as UC_Update
+  (Search/Filter Vessel Types) as UC_Search
+  (Validate capacity and constraints) as UC_ValidateConstraints
+  (Filter by name/description) as UC_Filters
+}
+
+POO --> UC_Create
+POO --> UC_Update
+POO --> UC_Search
+
+UC_Create .> UC_ValidateConstraints : <<include>>
+UC_Update .> UC_ValidateConstraints : <<include>>
+UC_Search .> UC_Filters : <<include>>
+@enduml

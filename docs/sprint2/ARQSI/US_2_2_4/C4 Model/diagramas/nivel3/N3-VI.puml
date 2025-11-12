@@ -1,0 +1,59 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+
+rectangle "<<container (C4)>>\nStorage Area Management" as SYS {
+
+  rectangle "Infrastructure" as INF {
+    rectangle "Routes" as Routes
+    rectangle "Persistence\n(EF Core DbContext, UnitOfWork,\nMigrations)" as Persistence
+    rectangle "Mapping Profiles\n(AutoMapper / Mapster)" as Mappers
+  }
+
+  rectangle "Interface Adapters" as ADP {
+    rectangle "Controllers\n(StorageAreaController)" as Controllers
+    rectangle "Repositories\n(IStorageAreaRepository, StorageAreaRepository,\nIDockRepository, DockRepository)" as Repositories
+    rectangle "DTOs\n(CreatingStorageAreaDto, StorageAreaDto)" as DTOs
+  }
+
+  rectangle "Application Services / Use Case Services" as APP {
+    rectangle "StorageAreaService\n(App Service)" as AppServices
+  }
+
+  rectangle "Entities / Core / Domain" as DOM {
+    rectangle "Aggregate Root\n(StorageArea)" as Aggregate
+    rectangle "Entities\n(StorageArea, Dock)" as Entities
+    rectangle "Value Objects\n(StorageAreaId, Location, TeuCapacity,\nStorageType)" as VOs
+    rectangle "Domain Services / Policies\n(StorageAreaDomainService)" as DomServices
+  }
+}
+
+Routes --down-> Controllers
+Controllers --down-> DTOs
+Controllers --down-> AppServices
+DTOs --down-> AppServices
+
+AppServices --down-> Aggregate
+AppServices --down-> VOs
+AppServices --down-> DomServices
+AppServices --down-> Repositories
+
+Repositories --up-> Persistence
+Mappers --up-> Repositories
+Mappers --down-> DTOs
+Persistence --down-> Aggregate
+
+DomServices --down-> Aggregate
+Aggregate --down-> Entities
+Aggregate --down-> VOs
+Entities --down-> VOs
+@enduml

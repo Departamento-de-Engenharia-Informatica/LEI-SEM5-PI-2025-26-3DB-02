@@ -1,0 +1,47 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title Use Case Diagram – US 2.2.12 (Physical Resource Management)
+
+/' =============================
+   Actors
+   ============================= '/
+
+actor "Logistics Operator" as LO
+
+/' =============================
+   System Boundary
+   ============================= '/
+
+rectangle "Backoffice – Resource Management (US 2.2.12)" {
+
+  (Register Resource) as UC_Register
+  (Update Resource) as UC_Update
+  (Deactivate Resource) as UC_Deactivate
+  (Reactivate Resource) as UC_Reactivate
+  (Search/Filter Resources) as UC_Search
+
+  ' Includes for shared validations
+  (Validate Resource Data) as UC_Validate
+  (Check Unique Code) as UC_Unique
+  (Log Audit Entry) as UC_Audit
+}
+
+' Relationships between actor and use cases
+LO --> UC_Register
+LO --> UC_Update
+LO --> UC_Deactivate
+LO --> UC_Reactivate
+LO --> UC_Search
+
+' Includes / extensions
+UC_Register .> UC_Validate : <<include>>
+UC_Register .> UC_Unique : <<include>>
+UC_Update .> UC_Validate : <<include>>
+UC_Deactivate .> UC_Audit : <<include>>
+UC_Reactivate .> UC_Audit : <<include>>
+
+@enduml

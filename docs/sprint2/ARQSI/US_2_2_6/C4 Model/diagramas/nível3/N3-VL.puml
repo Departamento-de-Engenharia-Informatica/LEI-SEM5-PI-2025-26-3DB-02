@@ -1,0 +1,99 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+
+skinparam component {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam interface {
+  BackgroundColor white
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+
+left to right direction
+
+() "ShippingAgentRep API" as SHIPPINGAGENTREP_API
+
+rectangle "<<component>>\n<<container (C4)>>\nShippingAgentRep Management" as SHIPPINGAGENTREP {
+
+  rectangle "Frameworks and Drivers Layer" as L_FW #CCF7F7 {
+    top to bottom direction
+    component "<<component>>\nRouting"                      as Routing
+    component "<<component>>\nEF Core DbContext"            as DbCtx
+    component "<<component>>\nPersistence"                  as Persistence
+  }
+
+  SHIPPINGAGENTREP_API -- Routing
+
+  rectangle "Interface Adapters Layer" as L_ADP #DDFAD9 {
+    top to bottom direction
+    component "<<component>>\nController\n(ShippingAgentRepController)"  as ShippingAgentRepController
+    component "<<component>>\nDTOs\n(ShippingAgentRepDto, \nCreatingShippingAgentRepDto)"  as ShippingAgentRepDTO
+    component "<<component>>\nRepositories\n(ShippingAgentRepRepository)" as ShippingAgentRepRepo
+    component "<<component>>\nMappers\n(AutoMapper / Mapster Profiles)" as ShippingAgentRepMapper
+  }
+
+  rectangle "Application Business Rules" as L_APP #FFD2D2 {
+    top to bottom direction
+    component "<<component>>\nApplication Service\n(ShippingAgentRepService)"     as ShippingAgentRepApp
+  }
+
+  rectangle "Enterprise Business Rules" as L_DOM #FFE6C8 {
+    top to bottom direction
+    component "<<component>>\nDomain Model (DDD)\n(ShippingAgentRepresentative, ScalingRequest)"      as ShippingAgentRepDomain
+  }
+
+  () "Controller API"   as I_Controller
+  () "DTO API"          as I_DTO
+  () "Repo API"         as I_Repo
+  () "App Service API"  as I_App
+  () "Model API"        as I_Model
+  () "Persistence API"  as I_Persist
+  () "UnitOfWork API"   as I_UoW
+
+  Routing -(0)- I_Controller
+  Persistence -(0)- I_Persist
+  DbCtx -(0)- I_UoW
+
+  ShippingAgentRepController -(0)- I_Controller
+  ShippingAgentRepController -(0)- I_App
+  ShippingAgentRepController -(0)- I_DTO
+
+  ShippingAgentRepDTO -(0)- I_DTO
+  I_DTO -(0)- ShippingAgentRepApp
+  ShippingAgentRepRepo -(0)- I_Repo
+
+  ShippingAgentRepRepo -(0)- I_Persist
+  ShippingAgentRepDTO -(0)- ShippingAgentRepMapper
+  ShippingAgentRepMapper -(0)- ShippingAgentRepRepo
+
+  ShippingAgentRepApp -(0)- I_App
+  ShippingAgentRepApp -(0)- I_Repo
+  ShippingAgentRepApp -(0)- I_Model
+  ShippingAgentRepApp -(0)- I_UoW
+
+  ShippingAgentRepDomain -(0)- I_Model
+  ShippingAgentRepRepo -(0)- I_Model
+
+  Routing -[hidden]-> ShippingAgentRepController
+  ShippingAgentRepController -[hidden]-> ShippingAgentRepDTO
+  ShippingAgentRepDTO -[hidden]-> ShippingAgentRepRepo
+  ShippingAgentRepRepo -[hidden]-> ShippingAgentRepApp
+  ShippingAgentRepApp -[hidden]-> ShippingAgentRepDomain
+}
+
+@enduml

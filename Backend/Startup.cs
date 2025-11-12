@@ -531,10 +531,10 @@ namespace APBA_PortManagementAPI
                 .AddJsonOptions(o =>
                 {
                     o.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
-                    o.JsonSerializerOptions.IncludeFields = true; // Mantém isto!
-                    o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never; // Adiciona isto!
+                    o.JsonSerializerOptions.IncludeFields = true;
+                    o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
                     o.JsonSerializerOptions.Converters.Add(
-                        new System.Text.Json.Serialization.JsonStringEnumConverter());
+                        new JsonStringEnumConverter());
                 });
 
 

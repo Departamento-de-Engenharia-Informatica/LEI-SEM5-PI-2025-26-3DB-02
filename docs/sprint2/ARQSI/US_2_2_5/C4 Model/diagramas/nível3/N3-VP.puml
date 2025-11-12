@@ -1,0 +1,81 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 18
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam component {
+  BackgroundColor #A8D5E2
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 1
+}
+
+left to right direction
+
+rectangle "<<process>>\nPort Authority Officer UI" as UI
+
+rectangle "<<system (C4)>>\nShipping Agent Organization Management" as SAO {
+
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)\n(ShippingAgentOrgController)" as API
+  rectangle "<<process>>\nMapper / DTOs\n(Request & Response)\n(ShippingAgentOrgDto, ShippingAgentRepDto)" as MAP
+  rectangle "<<process>>\nApplication Layer\n(ShippingAgentOrgService, ShippingAgentRepService)" as APP
+  rectangle "<<process>>\nDomain / Repository Layer\n(ShippingAgentOrg, ShippingAgentOrgRepository,\nShippingAgentRep, ShippingAgentRepRepository)" as REPO
+
+  rectangle "<<process>>\nP1 — Search / List Organizations"     as P1
+  rectangle "<<process>>\nP2 — Update Organization Attributes"   as P2
+  rectangle "<<process>>\nP3 — Create Organization + Representative" as P3
+
+  database "ShippingAgentOrganizationDB" as ORGDB
+  database "ShippingAgentRepresentativeDB" as REPDB
+}
+
+' === Main Flow ===
+UI --> API : HTTP request (JSON)
+API --> MAP : convert DTO ↔ Command
+MAP --> APP : call use cases
+APP --> REPO : business logic / persistence
+REPO --> ORGDB : read/write
+REPO --> REPDB : read/write
+ORGDB --> REPO : results
+REPDB --> REPO : results
+REPO --> APP : entities / validation
+APP --> MAP : convert to DTO
+MAP --> API : formatted response
+API --> UI : HTTP response (JSON)
+
+' === Processes ===
+API --> P1 : List/Search Organizations
+P1 --> ORGDB : read
+
+API --> P2 : Update organization attributes
+P2 --> ORGDB : update/read
+
+API --> P3 : Create Organization + Representative
+P3 --> ORGDB : create org
+P3 --> REPDB : create representative
+
+' === Hidden layout alignments ===
+UI -[hidden]-> API
+API -[hidden]-> MAP
+MAP -[hidden]-> APP
+APP -[hidden]-> REPO
+REPO -[hidden]-> ORGDB
+ORGDB -[hidden]-> REPDB
+
+@enduml

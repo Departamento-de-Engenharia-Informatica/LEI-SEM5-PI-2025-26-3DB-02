@@ -1,0 +1,61 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+@startuml
+package "Qualification Aggregate" {
+  class Qualification <<Entity>> {
+    - Id : StringId<Qualification>
+    + Description : String
+  }
+
+  interface IQualificationRepository {
+    + GetAllAsync() : List<Qualification>
+    + GetByIdAsync(id:StringId<Qualification>) : Qualification?
+    + AddAsync(q:Qualification)
+    + Remove(q:Qualification) ' (fora do escopo desta US; opcional)
+  }
+
+  class QualificationService {
+    + GetAllAsync() : List<QualificationDto>
+    + GetByIdAsync(id:StringId<Qualification>) : QualificationDto?
+    + AddAsync(dto:CreatingQualificationDto) : QualificationDto
+    + UpdateAsync(dto:QualificationDto) : QualificationDto?
+  }
+
+  class CreatingQualificationDto <<DTO>> {
+    + Description : String
+  }
+
+  class QualificationDto <<DTO>> {
+    + Id : String
+    + Description : String
+  }
+}
+
+' Relações a outros agregados (informativas)
+package "Operational Staff (read-only ref)" {
+  class OperationalStaff <<Entity>> {
+    .. out of scope here ..
+  }
+}
+
+package "Resource (read-only ref)" {
+  class Resource <<Entity>> {
+    .. out of scope here ..
+  }
+}
+
+QualificationService --> IQualificationRepository : uses
+IQualificationRepository o--> Qualification
+QualificationService --> QualificationDto : returns
+QualificationService --> CreatingQualificationDto : consumes
+
+OperationalStaff --> "0..*" Qualification : references (must exist)
+Resource        --> "0..*" Qualification : references (must exist)
+
+@enduml

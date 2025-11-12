@@ -93,6 +93,67 @@ namespace APBA_PortManagementAPI.Backend.Planning.Adapters.Prolog
 
             return (list, result.totalDelay);
         }
+        
+        /// <summary>
+        /// Executes the Prolog heuristic scheduling engine for the given date
+        /// and returns the computed vessel sequence and total delay in hours.
+        /// </summary>
+        /// <remarks>
+        /// This method launches SWI-Prolog as an external process, executing the goal
+        /// <c>schedule_atc_on(Date)</c> in the configured working directory.  
+        /// The Prolog script prints a JSON result, which is parsed into
+        /// a <see cref="PrologResult"/> and mapped to a strongly-typed
+        /// list of <see cref="PrologSequenceItem"/> objects.
+        /// 
+        /// If Prolog exits with a non-zero code, or if no valid JSON is found,
+        /// an <see cref="InvalidOperationException"/> is thrown.
+        /// </remarks>
+        /// <param name="date">
+        /// The date for which the heuristic schedule should be generated.
+        /// Vessel visits with ETA on or after this date are considered.
+        /// </param>
+        public async Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunHeuristicsAsync(DateOnly date)
+        {
+            const string goal = "schedule_atc_on";
+            var dateStr = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var goalWithDate = $"{goal}('{dateStr}')";
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = _swiplPath,
+                Arguments = $"-q -s \"{_entryFile}\" -g \"{goalWithDate}\" -t halt",
+                WorkingDirectory = _workingDir,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+
+            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start SWI-Prolog.");
+            var stdout = await proc.StandardOutput.ReadToEndAsync();
+            var stderr = await proc.StandardError.ReadToEndAsync();
+            await proc.WaitForExitAsync();
+
+            if (proc.ExitCode != 0)
+                throw new InvalidOperationException($"Prolog exited with code {proc.ExitCode}. stderr: {stderr}");
+
+            // run.pl prints "JSON Result:" then the JSON object
+            var json = ExtractJson(stdout);
+            if (string.IsNullOrWhiteSpace(json))
+                throw new InvalidOperationException("Could not find a valid JSON block in Prolog output.");
+
+            var result = JsonSerializer.Deserialize<PrologResult>(json, JsonOptions)
+                         ?? throw new InvalidOperationException("Invalid JSON returned by Prolog.");
+
+            // Map to strongly-typed items (object initializer — not positional)
+            var list = new List<PrologSequenceItem>(result.sequence?.Count ?? 0);
+            if (result.sequence == null) return (list, result.totalDelay);
+            list.AddRange(result.sequence.Select(it => new PrologSequenceItem { Name = it.name ??
+                string.Empty, StartUnload = it.startUnload, EndLoad = it.endLoad, DesiredDeparture = it.desiredDeparture }));
+
+            return (list, result.totalDelay);
+        }
 
         /// <summary>Extract the first JSON object from stdout (start at first '{').</summary>
         private static string ExtractJson(string stdout)

@@ -4,6 +4,7 @@
 :- use_module(library(http/json)).
 :- use_module(config).
 :- use_module(algorithms).
+:- use_module(algorithms_heuristics).
 :- use_module('controllers/vesselcontroller.pl').
 :- use_module('controllers/vesselvisitcontroller.pl').
 :- use_module('controllers/storageareacontroller.pl').
@@ -123,60 +124,31 @@ print_pretty_json(Data) :-
     nl.
 
 /* ------------------------------------------------------------------
-   Main Scheduling Entry Point
+   Helpers
    ------------------------------------------------------------------ */
-/*
- * schedule_algorithm(+DateAtom)
- * Filters visits only on the exact given date.
- */
-schedule_algorithm(DateAtom) :-
-    config:base_url(Base),
-    config:default_auth(Auth),
-    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
-
-    % Filter visits on the given date or after
-    include({DateAtom}/[Visit]>>visit_on_or_after_date(DateAtom, Visit), RawVisits, FilteredVisits),
-
-    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
-    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
-    vesselvisitcontroller:normalize_visits_for_algo(FilteredVisits, NameIdx, Norm),
-
-    % Ensure JSON is always valid
-    ( Norm == [] ->
-        PrettyResult = json([count=0, sequence=[], totalDelay=0])
-    ;
-        algorithms:compute_best_schedule(Norm, Sequence, TotalDelay),
-        length(Norm, Count),
-        maplist(seq_item_pretty, Sequence, PrettySeq),
-        PrettyResult = json([count=Count, sequence=PrettySeq, totalDelay=TotalDelay])
-    ),
-
-    json_write(current_output, PrettyResult, [width(100)]), nl.
-
-
-% --- Helper: convert DateAtom 'YYYY-MM-DD' into Y, M, D ---
-date_atom_to_ymd(DateAtom, Y, M, D) :-
-    atomic_list_concat([YStr,MStr,DStr], '-', DateAtom),
-    atom_number(YStr, Y),
-    atom_number(MStr, M),
-    atom_number(DStr, D).
-
-% --- Helper: checks if the visit is on or after the given date ---
-visit_on_or_after_date(DateAtom, Visit) :-
-    date_atom_to_ymd(DateAtom, Y, M, D),
-    get_dict(eta, Visit, EtaStr),
-    parse_time(EtaStr, EtaStamp),
-    stamp_date_time(EtaStamp, date(EtaY,EtaM,EtaD,_,_,_,_,_,_), 'UTC'),
-    % check if ETA is on the same day or later
-    (EtaY > Y ;
-     (EtaY =:= Y, EtaM > M) ;
-     (EtaY =:= Y, EtaM =:= M, EtaD >= D)
-    ).
+   
+% --- Helper: converts DateAtom 'YYYY-MM-DD' to UTC midnight timestamp ---
+date_atom_midnight_utc(DateAtom, Stamp) :-
+    atomic_list_concat([YS, MS, DS], '-', DateAtom),
+    atom_number(YS, Y),
+    atom_number(MS, M),
+    atom_number(DS, D),
     
-/*
- * Pretty formatting for sequence items in the result.
- * Reads desiredDeparture directly from the algorithm’s dict.
- */
+    % build UTC timestamp for midnight (00:00:00) of that date
+    date_time_stamp(date(Y, M, D, 0, 0, 0, 0, -, -), Stamp).
+
+% --- Helper: checks if the visit ETA is on or after the given date (UTC-based) ---
+visit_on_or_after_date(DateAtom, Visit) :-
+    date_atom_midnight_utc(DateAtom, StampMidnight),
+    get_dict(eta, Visit, EtaIso),
+    
+    % convert ISO-8601 ETA string to epoch seconds
+    vesselvisitcontroller:iso_8601_epoch_safe(EtaIso, EtaSec),
+    
+    % true if ETA timestamp is on or after midnight UTC of the given date
+    EtaSec >= StampMidnight.
+    
+% --- Helper: Pretty formatting for sequence items in the result. Reads desiredDeparture directly from the algorithm’s dict. ---
 seq_item_pretty(D, json([
     name=Name,
     startUnload=StartUnload,
@@ -187,3 +159,188 @@ seq_item_pretty(D, json([
     get_dict(startUnload,      D, StartUnload),
     get_dict(endLoad,          D, EndLoad),
     get_dict(desiredDeparture, D, Desired).
+
+/* ------------------------------------------------------------------
+   Main Scheduling Entry Point
+   ------------------------------------------------------------------ */
+   
+/*
+ * schedule_algorithm(+DateAtom)
+ * ---------------------------------------------------------------------
+ * Generic schedule execution for a given date.
+ * - Fetches all vessel visits from API.
+ * - Filters visits that occur on or after the provided DateAtom.
+ * - Normalizes visits (merging vessel info).
+ * - Computes and prints the best schedule using algorithms:compute_best_schedule/3.
+ * - Ensures valid JSON output even when no visits exist.
+ */
+schedule_algorithm(DateAtom) :-
+    config:base_url(Base),
+    config:default_auth(Auth),
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+
+    % Filter visits occurring on or after the specified date
+    include({DateAtom}/[Visit]>>visit_on_or_after_date(DateAtom, Visit), RawVisits, FilteredVisits),
+
+    % Load vessel metadata and normalize all visits for algorithmic processing
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
+    vesselvisitcontroller:normalize_visits_for_algo(FilteredVisits, NameIdx, Norm),
+
+    % Handle empty vs. non-empty normalized sets
+    ( Norm == [] ->
+        PrettyResult = json([count=0, sequence=[], totalDelay=0])
+    ;
+        algorithms:compute_best_schedule(Norm, Sequence, TotalDelay),
+        length(Norm, Count),
+        maplist(seq_item_pretty, Sequence, PrettySeq),
+        PrettyResult = json([count=Count, sequence=PrettySeq, totalDelay=TotalDelay])
+    ),
+    json_write(current_output, PrettyResult, [width(100)]), nl.
+
+
+/*
+ * schedule_eat_on(+DateAtom)
+ * ---------------------------------------------------------------------
+ * Early Arrival Time (EAT) heuristic:
+ * - Fetches and filters vessel visits on or after DateAtom.
+ * - Normalizes vessel data.
+ * - Uses compute_schedule_eat/3 to prioritize earliest arrivals first.
+ */
+schedule_eat_on(DateAtom) :-
+    config:base_url(Base), config:default_auth(Auth),
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V), RawVisits, Filtered),
+    
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
+    vesselvisitcontroller:normalize_visits_for_algo(Filtered, NameIdx, Norm),
+
+    algorithms_heuristics:print_schedule(algorithms_heuristics:compute_schedule_eat, Norm).
+
+
+/*
+ * schedule_etd_on(+DateAtom)
+ * ---------------------------------------------------------------------
+ * Early Departure Time (EDT) heuristic:
+ * - Fetches and filters vessel visits on or after DateAtom.
+ * - Normalizes vessel data.
+ * - Uses compute_schedule_edt/3 to prioritize earliest departure times.
+ */
+schedule_etd_on(DateAtom) :-
+    config:base_url(Base), config:default_auth(Auth),
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V), RawVisits, Filtered),
+    
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
+    vesselvisitcontroller:normalize_visits_for_algo(Filtered, NameIdx, Norm),
+
+    algorithms_heuristics:print_schedule(algorithms_heuristics:compute_schedule_edt, Norm).
+
+
+/*
+ * schedule_spt_on(+DateAtom)
+ * ---------------------------------------------------------------------
+ * Shortest Processing Time (SPT) heuristic:
+ * - Fetches and filters vessel visits on or after DateAtom.
+ * - Normalizes vessel data.
+ * - Uses compute_schedule_spt/3 to prioritize vessels with the shortest
+ *   total processing time (unload + load).
+ */
+schedule_spt_on(DateAtom) :-
+    config:base_url(Base), config:default_auth(Auth),
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V), RawVisits, Filtered),
+    
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
+    vesselvisitcontroller:normalize_visits_for_algo(Filtered, NameIdx, Norm),
+
+    algorithms_heuristics:print_schedule(algorithms_heuristics:compute_schedule_spt, Norm).
+
+
+/*
+ * schedule_mst_on(+DateAtom)
+ * ---------------------------------------------------------------------
+ * Minimum Slack Time (MST) heuristic:
+ * - Fetches and filters vessel visits on or after DateAtom.
+ * - Normalizes vessel data.
+ * - Uses compute_schedule_mst/3 to prioritize vessels with the smallest
+ *   slack time (TDep - (ETA + unload + load)).
+ */
+schedule_mst_on(DateAtom) :-
+    config:base_url(Base), config:default_auth(Auth),
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V), RawVisits, Filtered),
+    
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
+    vesselvisitcontroller:normalize_visits_for_algo(Filtered, NameIdx, Norm),
+
+    algorithms_heuristics:print_schedule(algorithms_heuristics:compute_schedule_mst, Norm).
+
+
+/*
+ * schedule_combo_on(+DateAtom)
+ * ---------------------------------------------------------------------
+ * Combination Heuristic (COMBO):
+ * - Fetches and filters vessel visits on or after DateAtom.
+ * - Normalizes vessel data.
+ * - Uses compute_schedule_combo_default/3 to combine previous heuristics
+ *   (EAT, EDT, SPT, MST) with equal weights (1,1,1,1).
+ */
+schedule_combo_on(DateAtom) :-
+    config:base_url(Base), config:default_auth(Auth),
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V), RawVisits, Filtered),
+
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
+    vesselvisitcontroller:normalize_visits_for_algo(Filtered, NameIdx, Norm),
+
+    algorithms_heuristics:print_schedule_combo_default(Norm).
+
+
+/* ------------------------------------------------------------------
+ * schedule_atc_on(+DateAtom)
+ * ------------------------------------------------------------------
+ * Purpose
+ *   Compute a quay schedule for the given day using the ATC heuristic
+ *   (Apparent Tardiness Cost). ATC balances urgency (how close the
+ *   desired departure is) with processing time (unload+load).
+ *
+ * Arguments
+ *   +DateAtom : Date as 'YYYY-MM-DD' (UTC). Only vessel visits whose
+ *               ETA is on/after this date are considered.
+ *
+ * Data Flow
+ *   1) Fetch raw visits from the backend.
+ *   2) Filter visits by date (ETA ≥ DateAtom midnight UTC).
+ *   3) Fetch vessels to resolve IMO -> human-readable name.
+ *   4) Normalize visits into algorithm-friendly dicts:
+ *        _{name, eta, tdep, tload, tunload}
+ *      where eta/tdep are relative hours (origin = earliest ETA).
+ *   5) Run the ATC heuristic via algorithms_heuristics:compute_schedule_atc/3.
+ *      This produces a sequence with concrete start/end times and the
+ *      total delay.
+ *   6) Print results using the generic printer (same format used by
+ *      the brute-force solver):
+ *        - "Better Sequence: [(Name,Start,End), ...]"
+ *        - "Shortest Delay: <TotalDelay>"
+ *        - "Time to generate the shortest delay solution: <Seconds>"
+ *        - JSON object with fields {count, sequence, totalDelay}
+ * ------------------------------------------------------------------ */
+schedule_atc_on(DateAtom) :-
+    % fetch + filter by date
+    config:base_url(Base), config:default_auth(Auth),
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V), RawVisits, Filtered),
+
+    % normalize with vessel names
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
+    vesselvisitcontroller:normalize_visits_for_algo(Filtered, NameIdx, Norm),
+
+    % ATC
+    algorithms_heuristics:print_schedule(algorithms_heuristics:compute_schedule_atc, Norm).

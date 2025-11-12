@@ -1,0 +1,55 @@
+@startuml
+
+package "_"{
+
+      class ShippingAgentOrg <<entity>> {
+        -id: TaxNumber
+       }
+    
+       class ShippingAgentRepresentative <<entity>> {
+            -citizenId: CitizenId
+            +nationality: String
+            +email: Email
+            scalingRequest: ScalingRequest
+            +phoneNumber: PhoneNumber
+            +active: Boolean (Active | Inactive)
+        }
+        
+          class Name <<value object>> {
+                +firstName : String
+                +lastName : String
+            }
+            
+              class TaxNumber <<value object>> {
+                    +number : String
+                }
+                
+                  class Address <<value object>> {
+                        +street : String
+                        +city : String
+                        +postalCode : String
+                        +country : String
+                    }
+                    
+        }
+package "---"{
+  class Vessel <<entity>> {
+        -IMO: IMO
+        +name: Name
+        +vesselType: VesselType
+        +priorityType: PriorityType
+    }
+    }
+
+
+ShippingAgentOrg --> "1" Vessel : has
+ShippingAgentOrg --> "1..*" ShippingAgentRepresentative : has
+
+ShippingAgentOrg --> "1" Name : have
+ShippingAgentOrg --> "1" TaxNumber : have
+ShippingAgentRepresentative --> "1" Name : have
+
+ShippingAgentOrg --> "1" Address : has
+
+
+@enduml

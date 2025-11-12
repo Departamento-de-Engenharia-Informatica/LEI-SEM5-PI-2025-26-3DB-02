@@ -1,0 +1,129 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Shipping Agent Representative" as Agent
+participant "VesselVisitController" as Ctrl
+participant "VesselVisit Management\n(Module)" as Mgmt
+participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(UpdatingVesselVisitDto,\nVesselVisitDto)" as DTOs
+participant "Mapper" as Map
+participant "VesselVisitService" as App
+participant "IVesselVisitRepository\n(interface)" as IVVRepo
+participant "VesselVisitRepository" as VVRepo
+participant "UnitOfWork" as UoW
+
+== Editar Vessel Visit enquanto IN_PROGRESS ==
+Agent -> Ctrl: PUT /vessel-visits/{id} {UpdatingVesselVisitDto}
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil (ShippingAgentRep)
+Auth --> Ctrl: ok
+
+Ctrl -> DTOs: validar schema de entrada
+DTOs --> Ctrl: ok/erros
+alt inválido (sem campos editáveis)
+  Ctrl --> Agent: 400 {errors}
+  deactivate Ctrl
+else válido
+  Ctrl -> Map: DTO -> PartialUpdate command
+  Map --> Ctrl: comando
+  Ctrl -> Mgmt: encaminhar para módulo VesselVisit
+  activate Mgmt
+  Mgmt -> App: editInProgress(id, comando)
+  activate App
+
+  App -> IVVRepo: getById(id)
+  IVVRepo -> VVRepo: getById(id)
+  VVRepo --> IVVRepo: vesselVisit/null
+  IVVRepo --> App: vesselVisit/null
+
+  alt não encontrado
+    App --> Mgmt: 404 Not Found
+    Mgmt --> Ctrl: 404 Not Found
+    deactivate App
+    deactivate Mgmt
+    Ctrl --> Agent: 404 Not Found
+    deactivate Ctrl
+  else encontrado
+    App -> App: visit.UpdateInProgress(eta?, etd?, crew?, manifests?)
+    alt estado != IN_PROGRESS
+      App --> Mgmt: 409 Conflict {only IN_PROGRESS can be edited}
+      Mgmt --> Ctrl: 409 Conflict
+      deactivate App
+      deactivate Mgmt
+      Ctrl --> Agent: 409 Conflict
+      deactivate Ctrl
+    else ok
+      App -> UoW: commit()
+      UoW --> App: ok
+
+      App --> Mgmt: vesselVisit
+      deactivate App
+      Mgmt --> Ctrl: vesselVisit
+      deactivate Mgmt
+
+      Ctrl -> Map: Domain -> VesselVisitDto
+      Map --> DTOs: mapear para VesselVisitDto
+      DTOs --> Ctrl: VesselVisitDto
+      Ctrl --> Agent: 200 {VesselVisitDto}
+      deactivate Ctrl
+    end
+  end
+end
+
+== Submeter Vessel Visit para aprovação ==
+Agent -> Ctrl: PUT /vessel-visits/{id}/submit
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil (ShippingAgentRep)
+Auth --> Ctrl: ok
+
+Ctrl -> Mgmt: encaminhar para módulo VesselVisit
+activate Mgmt
+Mgmt -> App: submit(id)
+activate App
+
+App -> IVVRepo: getById(id)
+IVVRepo -> VVRepo: getById(id)
+VVRepo --> IVVRepo: vesselVisit/null
+IVVRepo --> App: vesselVisit/null
+
+alt não encontrado
+  App --> Mgmt: 404 Not Found
+  Mgmt --> Ctrl: 404 Not Found
+  deactivate App
+  deactivate Mgmt
+  Ctrl --> Agent: 404 Not Found
+  deactivate Ctrl
+else encontrado
+  App -> App: visit.Submit()\n(validar: >=1 manifest; se perigoso ⇒ officers)
+  alt violação de regra (sem manifests / política de segurança)
+    App --> Mgmt: 400 Bad Request {ruleViolation}
+    Mgmt --> Ctrl: 400 Bad Request
+    deactivate App
+    deactivate Mgmt
+    Ctrl --> Agent: 400 Bad Request
+    deactivate Ctrl
+  else ok (estado muda para SUBMITTED)
+    App -> UoW: commit()
+    UoW --> App: ok
+
+    App --> Mgmt: vesselVisit
+    deactivate App
+    Mgmt --> Ctrl: vesselVisit
+    deactivate Mgmt
+
+    Ctrl -> Map: Domain -> VesselVisitDto
+    Map --> DTOs: mapear
+    DTOs --> Ctrl: VesselVisitDto
+    Ctrl --> Agent: 200 {VesselVisitDto}
+    deactivate Ctrl
+  end
+end
+@enduml

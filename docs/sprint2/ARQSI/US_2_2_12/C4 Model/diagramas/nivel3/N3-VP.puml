@@ -1,0 +1,88 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 18
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam component {
+  BackgroundColor #A8D5E2
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 1
+}
+
+left to right direction
+
+rectangle "<<actor>>\nLogistics Operator UI" as UI
+
+rectangle "<<system (C4)>>\nResources Management" as RM {
+
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)\n(ResourceController)" as API
+  rectangle "<<process>>\nMapper / DTOs\n(Request & Response)" as MAP
+  rectangle "<<process>>\nApplication Layer\n(ResourceService)" as APP
+
+  rectangle "<<process>>\nDomain / Repository Layer\n(Resource (Aggregate),\nIResourceRepository, ResourceRepository,\nUoW, Policies/Rules)" as REPO
+
+  rectangle "<<process>>\nP1 — Create Resource\n(code, description, type,\ncapacity, setup, area, quals)" as P1
+  rectangle "<<process>>\nP2 — Update Resource\n(scalar/VOs; keep quals as-is)" as P2
+  rectangle "<<process>>\nP3 — Deactivate / Reactivate\n(preserve data for audit)" as P3
+  rectangle "<<process>>\nP4 — Search / List / Get\n(code/desc/type/status filters)" as P4
+
+  database "ResourcesDB\nResources + ResourceQualifications\nQualifications + Docks (FK optional)" as DB
+}
+
+UI  --> API : HTTP request (JSON)
+API --> MAP : bind/validar DTO (CreatingResourceDto/ResourceDto)
+MAP --> APP : chamar casos de uso
+APP --> REPO : regras domínio / persistência / políticas
+REPO --> DB : read/write
+DB   --> REPO
+REPO --> APP : entidades/erros
+APP  --> MAP : mapear para DTO (ResourceDto)
+MAP  --> API : resposta formatada
+API  --> UI  : HTTP response (JSON)
+
+API --> P1 : POST /resources\n(Create)
+API --> P2 : PUT /resources/{id}\n(Update)
+API --> P3 : PUT /resources/{id}\n(Activate/Deactivate flag)
+API --> P4 : GET /resources{?code,desc,type,status}\nGET /resources/{id}
+
+' P1 — Criar Recurso
+P1 --> REPO : validar código único (Id)\nvalidar enums (ResourceType, Availability)\nvalidar capacidade ≥ 0\nDoca atribuída (opcional) existe?\n>= 1 Qualification
+REPO --> DB : insert Resource\ninsert join ResourceQualifications
+
+' P2 — Atualizar Recurso
+P2 --> DB  : load by id (incl. quals)
+P2 --> REPO: aplicar Resource.Update(dto)\n(capacity, setup, availability/unavailability)\nNÃO apaga dados históricos
+REPO --> DB : write changes (commit)
+
+' P3 — (Re)Ativar sem apagar dados
+P3 --> DB  : load by id
+P3 --> REPO: resource.Deactivate()/Activate()\nstatus: Active/Inactive/Maintenance\n(se ≠ Active -> UnavailabilityWindow opcional)
+REPO --> DB : write auditável (commit)
+
+' P4 — Pesquisa / Listagem / Detalhe
+P4 --> DB : filtros code/description/type/status\ninclude Qualifications (eager)
+DB --> P4 : lista/entidade
+
+UI -[hidden]-> API
+API -[hidden]-> MAP
+MAP -[hidden]-> APP
+APP -[hidden]-> REPO
+REPO -[hidden]-> DB
+@enduml

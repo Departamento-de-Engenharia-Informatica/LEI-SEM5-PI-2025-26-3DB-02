@@ -1,0 +1,62 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Update Docks (US 2.2.3)
+
+actor "Port Authority Officer" as POO
+participant "Web API\nDockController" as API
+participant ":DockService" as APP
+participant "read-service\n:VesselTypeService" as VT
+participant "repositories\n:IDockRepository" as REPO
+participant "infrastructure\n:IUnitOfWork" as UOW
+participant "domain\n:Dock" as DOCK
+
+activate POO
+  POO -> API: PUT /api/docks/{id} (UpdateDockCommand)
+  activate API
+    API -> APP: UpdateAsync(cmd)
+    activate APP
+
+      APP -> REPO: GetByIdAsync(cmd.DockId)
+      REPO --> APP: dock or null
+
+      alt Dock não encontrado
+        APP --> API: NotFound (ProblemDetails-ready)
+        API --> POO: 404 Not Found (application/problem+json)
+      else Dock encontrado
+
+        APP -> VT: MissingAsync(cmd.AllowedVesselTypeIds)
+        VT --> APP: missingIds (empty or list)
+
+        alt Tipos de navio inválidos
+          APP --> API: InvalidVesselTypes (ProblemDetails-ready)
+          API --> POO: 400 Bad Request (application/problem+json)
+        else IDs válidos
+
+          APP -> DOCK: Update(name, location, length, depth, maxDraft, allowedTypes)
+          activate DOCK
+            DOCK --> APP: updated (invariants ok)
+          deactivate DOCK
+
+          APP -> REPO: UpdateAsync(dock)
+          REPO --> APP: updated (pending)
+
+          APP -> UOW: CommitAsync()
+          UOW --> APP: committed
+
+          APP --> API: DockDto { id, code, name, ... }
+
+          API --> POO: 200 OK (DockDto)
+        else Falha infra/DB
+          APP --> API: Exception (mapped)
+          API --> POO: 503 Service Unavailable (ProblemDetails)
+        end
+      end
+
+    deactivate APP
+  deactivate API
+deactivate POO
+@enduml

@@ -1,0 +1,83 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 18
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam component {
+  BackgroundColor #A8D5E2
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 1
+}
+
+left to right direction
+
+rectangle "<<process>>\nLogistics Operator UI" as UI
+
+rectangle "<<system (C4)>>\nOperational Staff Management" as OSM {
+
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)\n(OperationalStaffController)" as API
+  rectangle "<<process>>\nMapper / DTOs\n(Request & Response)" as MAP
+  rectangle "<<process>>\nApplication Layer\n(OperationalStaffAppService)" as APP
+
+  rectangle "<<process>>\nDomain / Repository Layer\n(OperationalStaff,\nIOperationalStaffRepository, OperationalStaffRepository,\nIQualificationRepository (read), UoW)" as REPO
+
+  rectangle "<<process>>\nP1 — Register / Update Staff"                 as P1
+  rectangle "<<process>>\nP2 — Activate / Deactivate Staff\n(preserving history)" as P2
+  rectangle "<<process>>\nP3 — Manage Qualifications\n(assign/remove)"   as P3
+  rectangle "<<process>>\nP4 — Search / List Staff\n(by id, name, status, qualifications)" as P4
+
+  database "OperationalStaffDB"  as DB_Staff
+  database "QualificationDB\n(read refs)" as DB_Qual
+}
+
+UI  --> API : HTTP request (JSON)
+API --> MAP : converter DTO → Command
+MAP --> APP : chamar casos de uso
+APP --> REPO : regras domínio / persistência
+
+REPO --> DB_Staff : read/write
+REPO --> DB_Qual  : read (validar qualificações)
+DB_Staff --> REPO
+DB_Qual  --> REPO
+
+REPO --> APP : entidades/erros
+APP  --> MAP : mapear para DTO
+MAP  --> API : resposta formatada
+API  --> UI  : HTTP response (JSON)
+
+API --> P1 : Criar / Atualizar Staff (id, name, contacts,\nstatus, shift, unavailability window)
+API --> P2 : (Des)ativar Staff (soft)\n(preservar histórico)
+API --> P3 : Adicionar/Remover Qualifications
+API --> P4 : Listar / Pesquisar
+
+P1 --> DB_Staff : create / update
+P2 --> DB_Staff : update status (soft on/off)
+P3 --> DB_Qual  : read (existência/validez)
+P3 --> DB_Staff : update links Staff↔Qualification
+P4 --> DB_Staff : read / search (id, name, status, quals)
+
+UI -[hidden]-> API
+API -[hidden]-> MAP
+MAP -[hidden]-> APP
+APP -[hidden]-> REPO
+REPO -[hidden]-> DB_Staff
+DB_Staff -[hidden]-> DB_Qual
+
+@enduml
