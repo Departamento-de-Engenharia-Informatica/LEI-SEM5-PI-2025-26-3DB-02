@@ -53,7 +53,7 @@ export class HomeComponent {
       title: 'Operational Staff',
       subtitle: 'Track qualifications, roles and real-time availability across shifts.',
       image: 'assets/image/staff.jpg',
-      link: '/app/staffs',
+      link: '/app/operational-staff',
       variant: 'dark' as const,
       badge: 'Team Management'
     }

@@ -100,7 +100,7 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
                     Phone = PhoneNumber.Create("+351913333333"),
                     Active = true,
                     Availability = AvailabilityType.Unavailable, // optional window allowed
-                    Quals = new[] { "Q-STS-OP", "Q-RTG-OP", "Q-REACH-OP", "Q-FST-AID1" },
+                    Quals = new[] { "Q-STS-OP" },
                     Shifts = new[] { WeeklyShift(DayOfWeek.Tuesday, 14, 22) },
                     Window = (UnavailabilityWindow?)null
 
@@ -113,7 +113,7 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
                     Phone = PhoneNumber.Create("+351914444444"),
                     Active = true,
                     Availability = AvailabilityType.OutOfService, // requires a window
-                    Quals = new[] { "Q-STS-OP", "Q-IMDG", "Q-SLG-RIG", "Q-RTG-OP", "Q-REACH-OP", "Q-FST-AID1"},
+                    Quals = new[] { "Q-STS-OP", "Q-REACH-OP", "Q-FST-AID1"},
                     Shifts = Array.Empty<Shift>(),
                     Window = (UnavailabilityWindow?)MaintWindowTomorrow("Safety training & recertification", 8, 12)
                 },
@@ -125,7 +125,7 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
                     Phone = PhoneNumber.Create("+351915555555"),
                     Active = true,
                     Availability = AvailabilityType.Active,
-                    Quals = new[] { "Q-TRK-DRV" },
+                    Quals = new[] { "Q-TRK-DRV", "Q-STS-OP", "Q-RTG-OP", "Q-REACH-OP", "Q-FST-AID1" },
                     Shifts = new[] { OneOffShiftTomorrow(7, 15) },
                     Window = (UnavailabilityWindow?)null
                 },

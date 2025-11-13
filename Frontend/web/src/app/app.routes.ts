@@ -38,7 +38,7 @@ export const routes: Routes = [
 
       { path: 'docks',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/docks/pages/list.component').then(m => m.ListComponent) },
+        loadChildren: () => import('./features/docks/docks.routes').then(m => m.docksRoutes) },
 
       { path: 'storage-areas',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
