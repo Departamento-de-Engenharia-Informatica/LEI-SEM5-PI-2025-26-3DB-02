@@ -1,22 +1,40 @@
-<section class="resource">
-  <header class="resource__head">
-    <div class="eyebrow">Resource Management</div>
-    <h2 class="resource__title">Delete Resource</h2>
-    <p class="resource__sub">Confirm deletion of the selected resource.</p>
+<section class="qual">
+  <header class="qual__head center">
+    <div class="eyebrow">Resources · Delete</div>
+    <h2 class="title">Delete Resource</h2>
+    <p class="subtitle">Select the resource you want to remove from the system.</p>
   </header>
 
   <div class="grid">
     <section class="card">
       <header class="card__header">
-        <h3>Delete Resource</h3>
+        <h3>Resource Control</h3>
+        <p class="card__sub">Provide the ID of the resource to delete.</p>
       </header>
-      <div class="card__body">
-        <p>Are you sure you want to delete this resource?</p>
 
-        <div class="actions">
-          <button type="button" class="btn" (click)="cancel()">Cancel</button>
-          <button type="button" class="btn btn-danger" (click)="delete()">Delete</button>
-        </div>
+      <div class="card__body">
+        <form [formGroup]="form" class="form">
+          <div class="row">
+            <label class="label" for="id">Resource *</label>
+            <select id="id" class="input" formControlName="id">
+              <option value="" disabled>Select a resource</option>
+              <option *ngFor="let resource of resources" [value]="resource.id">
+                {{ resource.name }} ({{ resource.id }})
+              </option>
+            </select>
+          </div>
+
+          <div class="toolbar">
+            <button type="button" class="btn ghost" (click)="cancel()">Cancel</button>
+            <button type="submit" class="btn danger" [disabled]="form.invalid" (click)="submit()">Delete</button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Alertas -->
+        <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
       </div>
     </section>
   </div>

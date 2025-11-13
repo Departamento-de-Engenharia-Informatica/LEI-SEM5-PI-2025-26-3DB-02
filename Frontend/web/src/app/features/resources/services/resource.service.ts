@@ -123,12 +123,13 @@ export class ResourceService {
       .pipe(map((x) => this.mapResource(x)));
   }
 
-  /** DELETE remove */
+  /** DELETE remove resource */
   delete(id: string): Observable<null> {
     return this.http
       .delete<void>(`${this.base}/${encodeURIComponent(id)}`)
-      .pipe(map(() => null));
+      .pipe(map(() => null));  // Retorna null quando o recurso for excluído
   }
+
 
   /** PATCH availability */
   setAvailability(

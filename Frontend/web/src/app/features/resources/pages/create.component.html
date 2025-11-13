@@ -1,40 +1,130 @@
-<section class="page">
-  <h2>Create Resource</h2>
-  <form [formGroup]="form" (ngSubmit)="submit()" class="form">
-    <label>ID</label>
-    <input class="input" formControlName="id" placeholder="e.g. 0000000100" />
+<section class="resource">
+  <header class="resource__head">
+    <div class="eyebrow">Resource Management</div>
+    <h2 class="resource__title">Create Resource</h2>
+    <p class="resource__sub">Register a new resource with its details.</p>
+  </header>
 
-    <label>Name</label>
-    <input class="input" formControlName="name" />
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>New Resource</h3>
+        <p class="card__sub">Fill the form and submit to create.</p>
+      </header>
 
-    <label>Resource Type</label>
-    <input class="input" formControlName="resourceType" />
+      <div class="card__body">
+        <form [formGroup]="form" (ngSubmit)="submit()">
 
-    <label>Availability</label>
-    <select class="input" formControlName="availabilityType">
-      <option value="ACTIVE">Active</option>
-      <option value="INACTIVE">Inactive</option>
-      <option value="MAINTENANCE">Maintenance</option>
-    </select>
+          <!-- Name -->
+          <div class="row">
+            <label class="label" for="name">Name *</label>
+            <input id="name" class="input" formControlName="name" placeholder="e.g. Yard Crane"/>
+          </div>
 
-    <label>Setup Time (in minutes)</label>
-    <input class="input" formControlName="setupTime" type="number" />
+          <!-- Resource Type -->
+          <div class="row">
+            <label class="label" for="resourceType">Resource Type *</label>
+            <select id="resourceType" class="input" formControlName="resourceType">
+              <option *ngFor="let type of resourceTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
 
-    <label>Containers per Hour</label>
-    <input class="input" formControlName="capacity.containersPerHour" type="number" />
+          <!-- Availability -->
+          <div class="row">
+            <label class="label" for="availabilityType">Availability *</label>
+            <select id="availabilityType" class="input" formControlName="availabilityType">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="MAINTENANCE">Maintenance</option>
+            </select>
+          </div>
 
-    <label>Containers per Trip</label>
-    <input class="input" formControlName="capacity.containersPerTrip" type="number" />
+          <!-- Setup Time -->
+          <div class="row">
+            <label class="label" for="setupTime">Setup Time</label>
+            <input id="setupTime" class="input" type="number" formControlName="setupTime" placeholder="e.g. 30"/>
+          </div>
 
-    <label>Average Speed (km/h)</label>
-    <input class="input" formControlName="capacity.avgSpeedKmPerHour" type="number" />
+          <!-- Capacity -->
+          <div class="row">
+            <label class="label" for="capacity">Capacity</label>
+            <input id="containersPerHour" class="input" type="number" formControlName="containersPerHour" placeholder="Containers per Hour"/>
+          </div>
+          <div class="row">
+            <input id="containersPerTrip" class="input" type="number" formControlName="containersPerTrip" placeholder="Containers per Trip"/>
+          </div>
+          <div class="row">
+            <input id="avgSpeedKmPerHour" class="input" type="number" formControlName="avgSpeedKmPerHour" placeholder="Average Speed (km/h)"/>
+          </div>
 
-    <label>Unavailability Window</label>
-    <input class="input" formControlName="unavailabilityWindow" placeholder="e.g. Maintenance downtime" />
+          <!-- Dock ID -->
+          <div class="row">
+            <label class="label" for="dockId">Dock ID</label>
+            <select id="dockId" class="input" formControlName="dockId">
+              <option *ngFor="let dock of docks" [value]="dock.id">{{ dock.name }}</option>
+            </select>
+          </div>
 
-    <div class="actions">
-      <button type="button" (click)="cancel()">Cancel</button>
-      <button type="submit" [disabled]="form.invalid">Save</button>
-    </div>
-  </form>
+          <!-- Qualifications -->
+          <div class="row">
+            <label class="label">Qualifications</label>
+            <div class="roles">
+              <label class="role-chip" *ngFor="let qualification of qualifications">
+                <input
+                  type="checkbox"
+                  class="role-input"
+                  [checked]="hasQualification(qualification)"
+                  (change)="toggleQualification(qualification, $event)"
+                />
+                <span class="chip">{{ qualification.description }}</span>
+              </label>
+            </div>
+            <small class="hint">Select one or more qualifications from the list.</small>
+          </div>
+
+          <!-- Unavailability Window - Only visible if Availability is not 'Active' -->
+          <div class="row" *ngIf="form.value.availabilityType !== 'ACTIVE'">
+            <fieldset>
+              <legend>Unavailability Window</legend>
+              <div class="row">
+                <label class="label" for="windowStart">Start (local → sent as UTC)</label>
+                <input type="datetime-local" id="windowStart" class="input" formControlName="windowStart" />
+              </div>
+
+              <div class="row">
+                <label class="label" for="windowEnd">End (local → sent as UTC)</label>
+                <input type="datetime-local" id="windowEnd" class="input" formControlName="windowEnd" />
+              </div>
+
+              <div class="row">
+                <label class="label" for="windowReason">Reason</label>
+                <input id="windowReason" class="input" formControlName="windowReason" placeholder="e.g. Sick leave, Maintenance" />
+              </div>
+
+              <div class="row">
+                <label class="label" for="windowKind">Kind</label>
+                <select id="windowKind" class="input" formControlName="windowKind">
+                  <option *ngFor="let kind of windowKinds" [value]="kind">{{ kind }}</option>
+                </select>
+              </div>
+            </fieldset>
+          </div>
+
+          <!-- Submit & Reset Buttons -->
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit" [disabled]="loading || form.invalid">Create</button>
+            <button class="btn" type="button" (click)="resetForm()" [disabled]="loading">Reset</button>
+          </div>
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Loading State -->
+        <div *ngIf="loading" class="state">Saving…</div>
+
+        <!-- Success & Error Messages -->
+        <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+      </div>
+    </section>
+  </div>
 </section>

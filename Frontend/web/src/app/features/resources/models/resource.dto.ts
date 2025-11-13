@@ -31,8 +31,9 @@ export interface CreatingResourceDTO {
     containersPerTrip?: number | null;
     avgSpeedKmPerHour?: number | null;
   };
-  qualifications: string[] | null;
+  qualifications: QualificationDTO[] | null;  // Aqui está a correção: usa QualificationDTO em vez de string[]
   dockId?: string | null;
 }
+
 
 export type AvailabilityType = 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE';
