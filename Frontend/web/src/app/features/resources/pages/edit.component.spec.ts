@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ResourceService } from '../services/resource.service';
-import { EditResourceComponent } from './edit.component';
+import {ResourceEditComponent} from './edit.component';
 import { of } from 'rxjs';
 import { Router } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 
-describe('EditResourceComponent', () => {
-  let component: EditResourceComponent;
+describe('ResourceEditComponent', () => {
+  let component: ResourceEditComponent;
   let resourceServiceStub: Partial<ResourceService>;
   let routerStub: Partial<Router>;
 
@@ -17,7 +17,7 @@ describe('EditResourceComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [ReactiveFormsModule],
-      declarations: [EditResourceComponent],
+      declarations: [ResourceEditComponent],
       providers: [
         { provide: ResourceService, useValue: resourceServiceStub },
         { provide: Router, useValue: routerStub },
@@ -25,7 +25,7 @@ describe('EditResourceComponent', () => {
       ],
     });
 
-    component = TestBed.createComponent(EditResourceComponent).componentInstance;
+    component = TestBed.createComponent(ResourceEditComponent).componentInstance;
   });
 
   it('should load resource data and navigate back after save', () => {

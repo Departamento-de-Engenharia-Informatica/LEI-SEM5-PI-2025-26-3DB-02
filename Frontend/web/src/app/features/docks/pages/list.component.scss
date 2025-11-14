@@ -1,0 +1,468 @@
+/* --- Centralizar as informações --- */
+.docks__head {
+  text-align: center;
+  margin: .25rem 0 1.25rem;
+}
+
+.docks .list__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: .65rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+
+.docks .item__top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  text-align: center;
+}
+
+.docks .dock-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.docks .terminal-berth {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+  color: #eaf2ff;
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+.docks .terminal-berth .terminal {
+  font-weight: bold;
+}
+
+.docks .terminal-berth .berth {
+  color: #93c5fd;
+}
+
+/* --- Tipos de embarcação (Vessel Types) --- */
+.vessel-type-chip {
+  display: inline-block;
+  padding: .4rem .6rem;
+  background-color: rgba(96, 165, 250, .15);
+  border: 1px solid rgba(96, 165, 250, .25);
+  border-radius: 8px;
+  color: #cfe2ff;
+  margin-right: 0.5rem;
+  font-size: 0.9rem;
+  text-transform: capitalize;
+}
+
+/* --- Separação de estados --- */
+.subline {
+  margin-top: .3rem;
+  display: flex;
+  justify-content: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+.badge {
+  padding: .12rem .55rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  background: rgba(255, 255, 255, .12);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, .12);
+}
+
+.badge.active {
+  background: #073b22;
+  color: #7ee2a4;
+  border-color: #0c6b3f;
+}
+
+.badge.inactive {
+  background: #3d0e12;
+  color: #ffb3b3;
+  border-color: #7a272f;
+}
+
+.chips {
+  display: flex;
+  gap: .35rem;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: .12rem .55rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  background: rgba(96, 165, 250, .15);
+  color: #cfe2ff;
+  border: 1px solid rgba(96, 165, 250, .25);
+}
+
+/* --- Section head --- */
+.docks {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 12px 16px;
+}
+
+/* --- Fade-in effect --- */
+.docks {
+  animation: fadeInUp 0.6s ease both;
+}
+
+.docks__head {
+  text-align: center;
+  margin: .25rem 0 1.25rem;
+}
+
+/* --- Tipos de embarcação (Vessel Types) --- */
+.vessel-type-chip {
+  display: inline-block;
+  padding: .4rem .6rem;
+  background-color: rgba(96, 165, 250, .15);
+  border: 1px solid rgba(96, 165, 250, .25);
+  border-radius: 8px;
+  color: #cfe2ff;
+  margin-right: 0.5rem;
+  font-size: 0.9rem;
+  text-transform: capitalize;
+}
+
+/* --- Terminal e Berço --- */
+.terminal-berth {
+  display: flex;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+  color: #eaf2ff;
+}
+
+.terminal-berth .terminal {
+  font-weight: bold;
+}
+
+.terminal-berth .berth {
+  color: #93c5fd;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .2px;
+  background: rgba(59, 130, 246, .18);
+  color: #cfe2ff;
+  backdrop-filter: blur(6px);
+}
+
+.docks__title {
+  margin: .4rem 0 .2rem;
+  font-weight: 900;
+  font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+  color: #eaf2ff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+
+.docks__sub {
+  color: #c7d2fe;
+  margin: 0;
+}
+
+/* --- Grid --- */
+.grid {
+  display: grid;
+  grid-template-columns: 1.2fr .9fr;
+  gap: 16px;
+}
+
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Card (dark / glass) --- */
+.card {
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, .22);
+}
+
+.card__header {
+  padding: 1rem 1.1rem .6rem;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+
+.card__header h3 {
+  color: #eaf2ff;
+  margin: 0;
+  font-weight: 900;
+  letter-spacing: .2px;
+}
+
+.card__sub {
+  margin: .25rem 0 0;
+  color: #93c5fd;
+  opacity: .9;
+}
+
+.card__body {
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+/* --- Controls --- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+
+.hint {
+  color: #9fb3d9;
+  font-size: .9rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-bottom: .6rem;
+}
+
+.label {
+  min-width: 120px;
+  color: #cfe2ff;
+}
+
+.input {
+  padding: .55rem .7rem;
+  min-width: 260px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, .12);
+  outline: none;
+  transition: border .15s ease, box-shadow .15s ease;
+}
+
+.input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, .25);
+}
+
+/* --- Buttons (pills) --- */
+.btn {
+  padding: .6rem 1.05rem;
+  border-radius: 12px;
+  line-height: 1;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .08);
+  color: #eaf2ff;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, .14);
+}
+
+.btn-primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  box-shadow: 0 10px 24px rgba(29, 78, 216, .35);
+}
+
+.btn-primary:hover {
+  background: #1e40af;
+  box-shadow: 0 12px 28px rgba(30, 64, 175, .4);
+}
+
+.btn-wide {
+  min-width: 120px;
+}
+
+/* --- States --- */
+.state {
+  margin-top: .5rem;
+  color: #cfe2ff;
+}
+
+.state--error {
+  color: #fecaca;
+}
+
+/* --- List --- */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list__item {
+  padding: .65rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+
+.list__item:last-child {
+  border-bottom: none;
+}
+
+.item__top {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+.name {
+  color: #fff;
+}
+
+.contact {
+  color: #9fb3d9;
+}
+
+.subline {
+  margin-top: .3rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+/* badges & chips */
+.badge {
+  padding: .12rem .55rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  background: rgba(255, 255, 255, .12);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, .12);
+}
+
+.badge.active {
+  background: #073b22;
+  color: #7ee2a4;
+  border-color: #0c6b3f;
+}
+
+.badge.inactive {
+  background: #3d0e12;
+  color: #ffb3b3;
+  border-color: #7a272f;
+}
+
+.chips {
+  display: flex;
+  gap: .35rem;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: .12rem .55rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  background: rgba(96, 165, 250, .15);
+  color: #cfe2ff;
+  border: 1px solid rgba(96, 165, 250, .25);
+}
+
+.tag {
+  margin-left: .35rem;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  background: rgba(255, 255, 255, .08);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, .12);
+}
+
+/* lists inside details */
+.stack {
+  margin-top: .45rem;
+  text-align: center;
+}
+
+.bullets {
+  margin: .25rem 0 .5rem;
+  padding-left: 1.25rem;
+  color: #dbeafe;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+.id {
+  font-size: .92rem;
+  color: #93c5fd;
+}
+
+.muted {
+  color: #9fb3d9;
+  text-align: center;
+}
+
+/* --- Result styling (Find by ID) --- */
+.result {
+  color: #eaf2ff;
+}
+
+.result .title b {
+  color: #fff;
+}
+
+.result .muted {
+  color: #9fb3d9;
+}
+
+.result .title b {
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Recursos (Resources) --- */
+.resource-chip {
+  display: inline-block;
+  padding: .4rem .6rem;
+  background-color: rgba(34, 197, 94, .15); /* Cor de fundo do recurso */
+  border: 1px solid rgba(34, 197, 94, .25);  /* Cor da borda */
+  border-radius: 8px;
+  color: #22c55e; /* Cor do texto do recurso */
+  margin-right: 0.5rem;
+  font-size: 0.9rem;
+  text-transform: capitalize;
+}
+
+/* Chips de recursos dentro do Dock */
+.chips {
+  display: flex;
+  gap: .35rem;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: .12rem .55rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  background: rgba(34, 197, 94, .15);  /* Cor de fundo para os chips */
+  color: #22c55e; /* Cor do texto do chip */
+  border: 1px solid rgba(34, 197, 94, .25); /* Borda do chip */
+}

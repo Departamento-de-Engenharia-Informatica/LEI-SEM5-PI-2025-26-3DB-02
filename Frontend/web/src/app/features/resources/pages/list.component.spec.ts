@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ResourceService } from '../services/resource.service';
-import { ListResourcesComponent } from './list.component';
+import {ResourceListComponent} from './list.component';
 
-describe('ListResourcesComponent', () => {
-  let component: ListResourcesComponent;
+describe('ResourceListComponent', () => {
+  let component: ResourceListComponent;
   let resourceServiceStub: Partial<ResourceService>;
 
   beforeEach(() => {
@@ -12,11 +12,11 @@ describe('ListResourcesComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [],
-      declarations: [ListResourcesComponent],
+      declarations: [ResourceListComponent],
       providers: [{ provide: ResourceService, useValue: resourceServiceStub }],
     });
 
-    component = TestBed.createComponent(ListResourcesComponent).componentInstance;
+    component = TestBed.createComponent(ResourceListComponent).componentInstance;
   });
 
   it('should load and display resources', () => {

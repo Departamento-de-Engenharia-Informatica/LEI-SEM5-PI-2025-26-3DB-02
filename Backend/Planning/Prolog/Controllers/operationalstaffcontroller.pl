@@ -3,7 +3,8 @@
     get_staff_by_id/4,
     search_staff/6,
     project_staff_min/2,
-    project_staff_index/2
+    project_staff_index/2,
+    get_qualifications_for_staff/4
 ]).
 
 :- use_module(library(http/http_open)).
@@ -183,3 +184,24 @@ to_string_(S, S) :- string(S), !.
 to_string_(A, S) :- atom(A),   !, atom_string(A, S).
 to_string_(N, S) :- number(N), !, number_string(N, S).
 to_string_(_, "").
+
+/*
+ * HTTP GET /api/OperationalStaff/{staffId}
+ * Returns the qualifications for a given staff member.
+ */
+get_qualifications_for_staff(BaseApi, AuthToken, StaffId, Qualifications) :-
+    format(string(UrlStr), "~w/api/OperationalStaff/~w", [BaseApi, StaffId]),
+    atom_string(Url, UrlStr),
+    base_headers(AuthToken, Headers),
+    setup_call_cleanup(
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
+        json_read_dict(In, Raw),
+        close(In)
+    ),
+    ( get_dict(qualifications, Raw, Qualifications) -> 
+        true
+    ; 
+        Qualifications = []  % Return empty list if no qualifications found
+    ).

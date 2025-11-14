@@ -1,1 +1,307 @@
-<p>list works!</p>
+<section class="docks">
+  <header class="docks__head">
+    <div class="eyebrow">Dock Management</div>
+    <h2 class="docks__title">Dock Locations</h2>
+    <p class="docks__sub">List and inspect dock availability, locations & vessel accommodations.</p>
+  </header>
+
+  <div class="grid">
+    <!-- CARD 1: LIST ALL -->
+    <section class="card">
+      <header class="card__header">
+        <h3>List Docks</h3>
+        <p class="card__sub">Full roster of all docks with availability and vessel types.</p>
+      </header>
+      <div class="card__body">
+        <div class="toolbar">
+          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
+          <span class="hint">Loads every registered dock.</span>
+        </div>
+
+        <div *ngIf="loadingAll()" class="state">Loading…</div>
+        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+
+        <ul *ngIf="!loadingAll() && !errorAll() && items().length" class="list">
+          <li *ngFor="let dock of items()" class="list__item">
+            <div class="item__top">
+              <span class="mono id">{{ dock.id }}</span>
+              <strong class="name">{{ dock.name.firstName }} {{ dock.name.lastName }}</strong>
+            </div>
+
+            <div class="terminal-berth">
+              <span class="terminal">Terminal: {{ dock.location.terminalName }}</span>
+              <span class="berth">Berth: {{ dock.location.berthCode }}</span>
+            </div>
+
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="dock.availability === 'Active'"
+                 [class.inactive]="dock.availability !== 'Active'">
+                {{ dock.availability }}
+              </i>
+
+              <ng-container *ngIf="dock.unavailability">
+                <small class="muted">Unavailability:</small>
+                <span class="tag">{{ dock.unavailability.start | date:'dd/MM/yyyy, HH:mm' }}</span>
+              </ng-container>
+            </div>
+
+            <div *ngIf="dock.allowedVesselTypes?.length" class="stack">
+              <small class="muted">Allowed Vessel Types</small>
+              <div class="chips">
+                <span *ngFor="let type of dock.allowedVesselTypes" class="vessel-type-chip">
+                  {{ type.id.firstName }} {{ type.id.lastName }}
+                </span>
+              </div>
+            </div>
+
+            <div *ngIf="dock.resources?.length" class="stack">
+              <small class="muted">Resources Associated</small>
+              <div class="chips">
+                <span *ngFor="let res of dock.resources" class="resource-chip">
+                      {{ res.name }}
+                </span>
+              </div>
+            </div>
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingAll() && !errorAll() && !items().length" class="state">
+          Click <b>Fetch all</b> to load docks.
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 2: SEARCH BY NAME -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Search by Name</h3>
+        <p class="card__sub">Find docks by name.</p>
+      </header>
+      <div class="card__body">
+        <input type="text" class="input" placeholder="Dock Name" [(ngModel)]="nameInput"/>
+        <button class="btn btn-primary" (click)="fetchByName()">Search</button>
+        <div *ngIf="loadingByName()" class="state">Loading…</div>
+        <div *ngIf="errorByName()" class="state state--error">{{ errorByName() }}</div>
+
+        <ul *ngIf="!loadingByName() && !errorByName() && searchResultsByName()?.length" class="list">
+          <li *ngFor="let dock of searchResultsByName()" class="list__item">
+            <div class="item__top">
+              <span class="mono id">{{ dock.id }}</span>
+              <strong class="name">{{ dock.name.firstName }} {{ dock.name.lastName }}</strong>
+            </div>
+
+            <div class="terminal-berth">
+              <span class="terminal">Terminal: {{ dock.location.terminalName }}</span>
+              <span class="berth">Berth: {{ dock.location.berthCode }}</span>
+            </div>
+
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="dock.availability === 'Active'"
+                 [class.inactive]="dock.availability !== 'Active'">
+                {{ dock.availability }}
+              </i>
+
+              <ng-container *ngIf="dock.unavailability">
+                <small class="muted">Unavailability:</small>
+                <span class="tag">{{ dock.unavailability.start | date:'dd/MM/yyyy, HH:mm' }}</span>
+              </ng-container>
+            </div>
+
+            <div *ngIf="dock.allowedVesselTypes?.length" class="stack">
+              <small class="muted">Allowed Vessel Types</small>
+              <div class="chips">
+                <span *ngFor="let type of dock.allowedVesselTypes" class="vessel-type-chip">
+                  {{ type.id.firstName }} {{ type.id.lastName }}
+                </span>
+              </div>
+            </div>
+
+            <div *ngIf="dock.resources?.length" class="stack">
+              <small class="muted">Resources Associated</small>
+              <div class="chips">
+                <span *ngFor="let res of dock.resources" class="resource-chip">
+                      {{ res.name }}
+                </span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CARD 3: SEARCH BY VESSEL TYPE -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Search by Vessel Type</h3>
+        <p class="card__sub">Find docks by vessel type.</p>
+      </header>
+      <div class="card__body">
+        <input type="text" class="input" placeholder="Vessel Type" [(ngModel)]="vesselTypeInput"/>
+        <button class="btn btn-primary" (click)="fetchByVesselType()">Search</button>
+        <div *ngIf="loadingByVesselType()" class="state">Loading…</div>
+        <div *ngIf="errorByVesselType()" class="state state--error">{{ errorByVesselType() }}</div>
+
+        <ul *ngIf="!loadingByVesselType() && !errorByVesselType() && searchResultsByVesselType()?.length" class="list">
+          <li *ngFor="let dock of searchResultsByVesselType()" class="list__item">
+            <div class="item__top">
+              <span class="mono id">{{ dock.id }}</span>
+              <strong class="name">{{ dock.name.firstName }} {{ dock.name.lastName }}</strong>
+            </div>
+
+            <div class="terminal-berth">
+              <span class="terminal">Terminal: {{ dock.location.terminalName }}</span>
+              <span class="berth">Berth: {{ dock.location.berthCode }}</span>
+            </div>
+
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="dock.availability === 'Active'"
+                 [class.inactive]="dock.availability !== 'Active'">
+                {{ dock.availability }}
+              </i>
+
+              <ng-container *ngIf="dock.unavailability">
+                <small class="muted">Unavailability:</small>
+                <span class="tag">{{ dock.unavailability.start | date:'dd/MM/yyyy, HH:mm' }}</span>
+              </ng-container>
+            </div>
+
+            <div *ngIf="dock.allowedVesselTypes?.length" class="stack">
+              <small class="muted">Allowed Vessel Types</small>
+              <div class="chips">
+                <span *ngFor="let type of dock.allowedVesselTypes" class="vessel-type-chip">
+                  {{ type.id.firstName }} {{ type.id.lastName }}
+                </span>
+              </div>
+            </div>
+
+            <div *ngIf="dock.resources?.length" class="stack">
+              <small class="muted">Resources Associated</small>
+              <div class="chips">
+                <span *ngFor="let res of dock.resources" class="resource-chip">
+                      {{ res.name }}
+                </span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CARD 4: SEARCH BY LOCATION -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Search by Location</h3>
+        <p class="card__sub">Find docks by terminal and berth.</p>
+      </header>
+      <div class="card__body">
+        <input type="text" class="input" placeholder="Terminal" [(ngModel)]="terminalInput"/>
+        <input type="text" class="input" placeholder="Berth" [(ngModel)]="berthInput"/>
+        <button class="btn btn-primary" (click)="fetchByLocation()">Search</button>
+        <div *ngIf="loadingByLocation()" class="state">Loading…</div>
+        <div *ngIf="errorByLocation()" class="state state--error">{{ errorByLocation() }}</div>
+
+        <ul *ngIf="!loadingByLocation() && !errorByLocation() && searchResultsByLocation()?.length" class="list">
+          <li *ngFor="let dock of searchResultsByLocation()" class="list__item">
+            <div class="item__top">
+              <span class="mono id">{{ dock.id }}</span>
+              <strong class="name">{{ dock.name.firstName }} {{ dock.name.lastName }}</strong>
+            </div>
+
+            <div class="terminal-berth">
+              <span class="terminal">Terminal: {{ dock.location.terminalName }}</span>
+              <span class="berth">Berth: {{ dock.location.berthCode }}</span>
+            </div>
+
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="dock.availability === 'Active'"
+                 [class.inactive]="dock.availability !== 'Active'">
+                {{ dock.availability }}
+              </i>
+
+              <ng-container *ngIf="dock.unavailability">
+                <small class="muted">Unavailability:</small>
+                <span class="tag">{{ dock.unavailability.start | date:'dd/MM/yyyy, HH:mm' }}</span>
+              </ng-container>
+            </div>
+
+            <div *ngIf="dock.allowedVesselTypes?.length" class="stack">
+              <small class="muted">Allowed Vessel Types</small>
+              <div class="chips">
+                <span *ngFor="let type of dock.allowedVesselTypes" class="vessel-type-chip">
+                  {{ type.id.firstName }} {{ type.id.lastName }}
+                </span>
+              </div>
+            </div>
+
+            <div *ngIf="dock.resources?.length" class="stack">
+              <small class="muted">Resources Associated</small>
+              <div class="chips">
+                <span *ngFor="let res of dock.resources" class="resource-chip">
+                      {{ res.name }}
+                </span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CARD 5: SEARCH BY ID -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Search by ID</h3>
+        <p class="card__sub">Find a dock by its ID.</p>
+      </header>
+      <div class="card__body">
+        <input type="text" class="input" placeholder="Dock ID" [(ngModel)]="idInput"/>
+        <button class="btn btn-primary" (click)="fetchById()">Search</button>
+        <div *ngIf="loadingById()" class="state">Loading…</div>
+        <div *ngIf="errorById()" class="state state--error">{{ errorById() }}</div>
+
+        <ul *ngIf="!loadingById() && !errorById() && searchResultsById()?.length" class="list">
+          <li *ngFor="let dock of searchResultsById()" class="list__item">
+            <div class="item__top">
+              <span class="mono id">{{ dock.id }}</span>
+              <strong class="name">{{ dock.name.firstName }} {{ dock.name.lastName }}</strong>
+            </div>
+
+            <div class="terminal-berth">
+              <span class="terminal">Terminal: {{ dock.location.terminalName }}</span>
+              <span class="berth">Berth: {{ dock.location.berthCode }}</span>
+            </div>
+
+            <div class="subline">
+              <i [class.badge]="true" [class.active]="dock.availability === 'Active'"
+                 [class.inactive]="dock.availability !== 'Active'">
+                {{ dock.availability }}
+              </i>
+
+              <ng-container *ngIf="dock.unavailability">
+                <small class="muted">Unavailability:</small>
+                <span class="tag">{{ dock.unavailability.start | date:'dd/MM/yyyy, HH:mm' }}</span>
+              </ng-container>
+            </div>
+
+            <div *ngIf="dock.allowedVesselTypes?.length" class="stack">
+              <small class="muted">Allowed Vessel Types</small>
+              <div class="chips">
+                <span *ngFor="let type of dock.allowedVesselTypes" class="vessel-type-chip">
+                  {{ type.id.firstName }} {{ type.id.lastName }}
+                </span>
+              </div>
+            </div>
+
+            <div *ngIf="dock.resources?.length" class="stack">
+              <small class="muted">Resources Associated</small>
+              <div class="chips">
+                <span *ngFor="let res of dock.resources" class="resource-chip">
+                      {{ res.name }}
+                </span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</section>
