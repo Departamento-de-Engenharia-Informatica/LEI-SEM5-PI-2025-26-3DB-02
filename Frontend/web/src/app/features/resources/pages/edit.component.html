@@ -9,54 +9,91 @@
     <section class="card">
       <header class="card__header">
         <h3>Edit Resource</h3>
+        <p class="card__sub">Update resource details.</p>
       </header>
+
       <div class="card__body">
-        <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <form [formGroup]="form" (ngSubmit)="submit()">
+
+          <!-- Select Resource -->
           <div class="row">
-            <label class="label">Name</label>
-            <input class="input" formControlName="name" placeholder="Resource Name" />
+            <label class="label" for="resourceId">Select Resource</label>
+            <select id="resourceId" class="input" (change)="onResourceChange($event)">
+              <option value="">Select Resource ID</option>
+              <option *ngFor="let resource of resources" [value]="resource.id">{{ resource.id }}</option>
+            </select>
           </div>
 
+          <!-- Name -->
           <div class="row">
-            <label class="label">Resource Type</label>
-            <input class="input" formControlName="resourceType" placeholder="Resource Type" />
+            <label class="label" for="name">Name *</label>
+            <input id="name" class="input" formControlName="name" placeholder="e.g. Yard Crane"/>
           </div>
 
+          <!-- Resource Type -->
           <div class="row">
-            <label class="label">Availability</label>
-            <select class="input" formControlName="availabilityType">
+            <label class="label" for="resourceType">Resource Type *</label>
+            <select id="resourceType" class="input" formControlName="resourceType">
+              <option *ngFor="let type of resourceTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+
+          <!-- Availability -->
+          <div class="row">
+            <label class="label" for="availabilityType">Availability *</label>
+            <select id="availabilityType" class="input" formControlName="availabilityType">
               <option value="ACTIVE">Active</option>
               <option value="INACTIVE">Inactive</option>
               <option value="MAINTENANCE">Maintenance</option>
             </select>
           </div>
 
+          <!-- Setup Time -->
           <div class="row">
-            <label class="label">Qualifications</label>
-            <input class="input" formControlName="qualifications" placeholder="Qualification IDs" />
+            <label class="label" for="setupTime">Setup Time</label>
+            <input id="setupTime" class="input" type="number" formControlName="setupTime" placeholder="e.g. 30"/>
           </div>
 
+          <!-- Capacity -->
           <div class="row">
-            <label class="label">Setup Time</label>
-            <input class="input" formControlName="setupTime" placeholder="Setup Time" type="number" />
+            <label class="label" for="containersPerHour">Containers per Hour</label>
+            <input id="containersPerHour" class="input" type="number" formControlName="containersPerHour" placeholder="e.g. 30"/>
+          </div>
+          <div class="row">
+            <label class="label" for="containersPerTrip">Containers per Trip</label>
+            <input id="containersPerTrip" class="input" type="number" formControlName="containersPerTrip" placeholder="e.g. 15"/>
+          </div>
+          <div class="row">
+            <label class="label" for="avgSpeedKmPerHour">Avg Speed (km/h)</label>
+            <input id="avgSpeedKmPerHour" class="input" type="number" formControlName="avgSpeedKmPerHour" placeholder="e.g. 60"/>
           </div>
 
+          <!-- Dock ID -->
           <div class="row">
-            <label class="label">Capacity</label>
-            <input class="input" formControlName="capacity.containersPerHour" placeholder="Containers per Hour" />
-            <input class="input" formControlName="capacity.containersPerTrip" placeholder="Containers per Trip" />
-            <input class="input" formControlName="capacity.avgSpeedKmPerHour" placeholder="Avg Speed (km/h)" />
+            <label class="label" for="dockId">Dock ID *</label>
+            <select id="dockId" class="input" formControlName="dockId">
+              <option *ngFor="let dock of docks" [value]="dock.id">{{ dock.name }}</option>
+            </select>
           </div>
 
+          <!-- Window Kind -->
           <div class="row">
-            <label class="label">Dock ID</label>
-            <input class="input" formControlName="dockId" placeholder="Dock ID" />
+            <label class="label" for="windowKind">Kind</label>
+            <select id="windowKind" class="input" formControlName="windowKind">
+              <option *ngFor="let kind of windowKinds" [value]="kind">{{ kind }}</option>
+            </select>
           </div>
 
-          <div class="actions">
-            <button type="button" class="btn" (click)="cancel()">Cancel</button>
-            <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Save</button>
+          <!-- Submit & Reset Buttons -->
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit" [disabled]="form.invalid">Save</button>
+            <button class="btn" type="button" (click)="cancel()">Cancel</button>
           </div>
+
+          <!-- Success & Error Messages -->
+          <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+          <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+
         </form>
       </div>
     </section>

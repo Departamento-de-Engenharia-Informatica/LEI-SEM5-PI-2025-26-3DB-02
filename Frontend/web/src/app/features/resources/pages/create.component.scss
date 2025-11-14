@@ -1,8 +1,13 @@
+:host {
+  display: block;
+}
+
 /* --- Section base --- */
 .resource {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 8px 16px;
+  max-width: 560px;
+  text-align: center;
+  margin: 40px auto 80px;
+  padding: 8px 16px 16px;
   animation: fadeInUp 0.6s ease both;
 }
 
@@ -20,6 +25,55 @@
   align-items: center;
   gap: 0.8rem;
   text-align: center;
+}
+
+/* --- Header --- */
+.eyebrow {
+  display: inline-block;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .2px;
+  background: rgba(59, 130, 246, .18);
+  color: #cfe2ff;
+  backdrop-filter: blur(6px);
+}
+
+/* --- Header Title --- */
+.resource__title {
+  margin: .4rem 0 .25rem;
+  font-weight: 900;
+  font-size: clamp(1.6rem, 3.2vw, 2.1rem);
+  color: #eaf2ff; /* Cor branca para o título */
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  text-align: center; /* Alinhamento central */
+}
+
+/* --- SubTitle --- */
+.resource__sub {
+  color: #c7d2fe; /* Cor suave para o subtítulo */
+  margin: 0 0 1.2rem;
+  font-size: .95rem;
+  opacity: .9;
+  text-align: center; /* Alinhamento central */
+}
+
+
+/* --- Form --- */
+.form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.label {
+  font-size: .95rem;
+  color: #cfe2ff;
+  font-weight: 600;
+  text-align: left;
 }
 
 /* --- Input fields and options --- */
@@ -101,7 +155,7 @@ option {
   padding: .6rem 1.2rem;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, .12);
-  background: rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, 0.08);
   color: #eaf2ff;
   cursor: pointer;
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease;

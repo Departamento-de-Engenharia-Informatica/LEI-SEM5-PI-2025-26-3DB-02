@@ -3,7 +3,7 @@
 }
 
 /* --- Section base --- */
-.resource {
+.qual {
   max-width: 560px;
   text-align: center;
   margin: 40px auto 80px;
@@ -163,12 +163,6 @@
   }
 }
 
-select.input {
-  color: #cfe2ff;
+option {
+  color: #000;
 }
-
-select.input option {
-  color: #000000;
-}
-
-

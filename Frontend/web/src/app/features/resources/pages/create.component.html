@@ -41,20 +41,73 @@
 
           <!-- Setup Time -->
           <div class="row">
-            <label class="label" for="setupTime">Setup Time</label>
-            <input id="setupTime" class="input" type="number" formControlName="setupTime" placeholder="e.g. 30"/>
+            <label class="label" for="setupTime">Setup Time (minutes)</label>
+            <input
+              id="setupTime"
+              class="input"
+              type="number"
+              min="0"
+              formControlName="setupTime"
+              placeholder="e.g. 30"
+            />
+            <small class="alert-error" *ngIf="hasMinError('setupTime')">
+              Setup time cannot be negative.
+            </small>
+          </div>
+
+          <!-- Setup Description -->
+          <div class="row">
+            <label class="label" for="setupDescription">Setup Description</label>
+            <input
+              id="setupDescription"
+              class="input"
+              formControlName="setupDescription"
+              placeholder="e.g. Warm-up checks, calibration..."
+            />
           </div>
 
           <!-- Capacity -->
           <div class="row">
-            <label class="label" for="capacity">Capacity</label>
-            <input id="containersPerHour" class="input" type="number" formControlName="containersPerHour" placeholder="Containers per Hour"/>
+            <label class="label" for="containersPerHour">Capacity</label>
+            <input
+              id="containersPerHour"
+              class="input"
+              type="number"
+              min="0"
+              formControlName="containersPerHour"
+              placeholder="Containers per Hour"
+            />
+            <small class="alert-error" *ngIf="hasMinError('containersPerHour')">
+              Value cannot be negative.
+            </small>
           </div>
+
           <div class="row">
-            <input id="containersPerTrip" class="input" type="number" formControlName="containersPerTrip" placeholder="Containers per Trip"/>
+            <input
+              id="containersPerTrip"
+              class="input"
+              type="number"
+              min="0"
+              formControlName="containersPerTrip"
+              placeholder="Containers per Trip"
+            />
+            <small class="alert-error" *ngIf="hasMinError('containersPerTrip')">
+              Value cannot be negative.
+            </small>
           </div>
+
           <div class="row">
-            <input id="avgSpeedKmPerHour" class="input" type="number" formControlName="avgSpeedKmPerHour" placeholder="Average Speed (km/h)"/>
+            <input
+              id="avgSpeedKmPerHour"
+              class="input"
+              type="number"
+              min="0"
+              formControlName="avgSpeedKmPerHour"
+              placeholder="Average Speed (km/h)"
+            />
+            <small class="alert-error" *ngIf="hasMinError('avgSpeedKmPerHour')">
+              Value cannot be negative.
+            </small>
           </div>
 
           <!-- Dock ID -->
@@ -112,8 +165,12 @@
 
           <!-- Submit & Reset Buttons -->
           <div class="toolbar">
-            <button class="btn btn-primary" type="submit" [disabled]="loading || form.invalid">Create</button>
-            <button class="btn" type="button" (click)="resetForm()" [disabled]="loading">Reset</button>
+            <button class="btn btn-primary" type="submit" [disabled]="loading">
+              Create
+            </button>
+            <button class="btn" type="button" (click)="resetForm()" [disabled]="loading">
+              Reset
+            </button>
           </div>
           <p class="note">Fields marked * are required.</p>
         </form>
@@ -122,8 +179,8 @@
         <div *ngIf="loading" class="state">Saving…</div>
 
         <!-- Success & Error Messages -->
-        <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
-        <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+        <div *ngIf="successMessage" class="alert-success"> {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠ {{ errorMessage }}</div>
       </div>
     </section>
   </div>
