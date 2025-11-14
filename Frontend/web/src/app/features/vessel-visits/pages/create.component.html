@@ -1,0 +1,342 @@
+<section class="vessel-visit">
+  <header class="vessel-visit__head">
+    <div class="eyebrow">Vessel Visits Management</div>
+    <h2 class="vessel-visit__title">Create Vessel Visit</h2>
+    <p class="vessel-visit__sub">
+      Register a new vessel visit with schedule, dock assignment, crew information and cargo manifests.
+    </p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>New Vessel Visit</h3>
+      <p class="card__sub">Fill the required fields and click &quot;Create&quot;.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <!-- Basic IDs -->
+        <div class="row">
+          <label class="label" for="id">Visit ID *</label>
+          <input
+            id="id"
+            class="input"
+            formControlName="id"
+            placeholder="e.g. Visit-FDR-003"
+          />
+        </div>
+
+        <!-- Schedule -->
+        <fieldset class="fieldset">
+          <legend>Schedule (local → sent as UTC)</legend>
+
+          <div class="row row--wrap">
+            <label class="label" for="etaLocal">ETA *</label>
+            <input
+              id="etaLocal"
+              type="datetime-local"
+              class="input"
+              formControlName="etaLocal"
+            />
+          </div>
+
+          <div class="row row--wrap">
+            <label class="label" for="etdLocal">ETD *</label>
+            <input
+              id="etdLocal"
+              type="datetime-local"
+              class="input"
+              formControlName="etdLocal"
+            />
+          </div>
+        </fieldset>
+
+        <!-- Dock / Representative -->
+        <fieldset class="fieldset">
+          <legend>Dock &amp; Representative</legend>
+
+          <div class="row">
+            <label class="label" for="dockId">Dock ID *</label>
+            <input
+              id="dockId"
+              class="input"
+              formControlName="dockId"
+              placeholder="e.g. Dock-FDR-1"
+            />
+          </div>
+
+          <div class="row">
+            <label class="label" for="representativeId">Representative ID *</label>
+            <input
+              id="representativeId"
+              class="input"
+              formControlName="representativeId"
+              placeholder="e.g. 900000001"
+            />
+          </div>
+        </fieldset>
+
+        <!-- Crew Info -->
+        <fieldset class="fieldset">
+          <legend>Crew Information (optional)</legend>
+
+          <div class="row">
+            <label class="label" for="captainName">Captain</label>
+            <input
+              id="captainName"
+              class="input"
+              formControlName="captainName"
+              placeholder="e.g. Arnaldo"
+            />
+          </div>
+
+          <!-- Crew members -->
+          <div class="array-header">
+            <h4>Crew Members</h4>
+            <button type="button" class="btn btn-ghost" (click)="addCrewMember()">
+              + Add crew member
+            </button>
+          </div>
+
+          <div formArrayName="crewMembers" class="array">
+            <article
+              class="subcard"
+              *ngFor="let cm of crewMembers.controls; let i = index"
+              [formGroupName]="i"
+            >
+              <header class="subcard__head">
+                <h5>Crew Member #{{ i + 1 }}</h5>
+                <button
+                  type="button"
+                  class="pill pill--danger"
+                  (click)="removeCrewMember(i)"
+                >
+                  Remove
+                </button>
+              </header>
+
+              <div class="row row--wrap">
+                <label class="label">Citizen ID</label>
+                <input class="input" formControlName="citizenId" placeholder="e.g. 200000001" />
+              </div>
+              <div class="row row--wrap">
+                <label class="label">First name</label>
+                <input class="input" formControlName="firstName" />
+              </div>
+              <div class="row row--wrap">
+                <label class="label">Last name</label>
+                <input class="input" formControlName="lastName" />
+              </div>
+              <div class="row row--wrap">
+                <label class="label">Nationality</label>
+                <input class="input" formControlName="nationality" placeholder="e.g. Portuguese" />
+              </div>
+            </article>
+          </div>
+
+          <!-- Security officers -->
+          <div class="array-header">
+            <h4>Security Officers</h4>
+            <button type="button" class="btn btn-ghost" (click)="addSecurityOfficer()">
+              + Add security officer
+            </button>
+          </div>
+
+          <div formArrayName="securityOfficers" class="array">
+            <article
+              class="subcard"
+              *ngFor="let so of securityOfficers.controls; let i = index"
+              [formGroupName]="i"
+            >
+              <header class="subcard__head">
+                <h5>Security Officer #{{ i + 1 }}</h5>
+                <button
+                  type="button"
+                  class="pill pill--danger"
+                  (click)="removeSecurityOfficer(i)"
+                >
+                  Remove
+                </button>
+              </header>
+
+              <div class="row row--wrap">
+                <label class="label">First name</label>
+                <input class="input" formControlName="firstName" />
+              </div>
+              <div class="row row--wrap">
+                <label class="label">Last name</label>
+                <input class="input" formControlName="lastName" />
+              </div>
+            </article>
+          </div>
+
+          <p class="hint">
+            If you provide a captain, you must add at least one crew member.
+            For Hazmat/Dangerous cargo you must add at least one security officer.
+          </p>
+        </fieldset>
+
+        <!-- Manifests -->
+        <fieldset class="fieldset">
+          <legend>Cargo Manifests * (1 or more)</legend>
+
+          <div class="array-header">
+            <h4>Manifests</h4>
+            <button type="button" class="btn btn-ghost" (click)="addManifest()">
+              + Add manifest
+            </button>
+          </div>
+
+          <div formArrayName="manifests" class="array">
+            <article
+              class="subcard"
+              *ngFor="let m of manifests.controls; let mi = index"
+              [formGroupName]="mi"
+            >
+              <header class="subcard__head">
+                <h5>Manifest #{{ mi + 1 }}</h5>
+                <button
+                  type="button"
+                  class="pill pill--danger"
+                  (click)="removeManifest(mi)"
+                >
+                  Remove manifest
+                </button>
+              </header>
+
+              <!-- Pick existing manifest (template) -->
+              <div class="row row--wrap row--template" *ngIf="existingManifests.length">
+                <label class="label">Use existing manifest</label>
+                <div class="select-wrapper">
+                  <select
+                    class="input select"
+                    (change)="onPickExistingManifest(mi, $any($event.target).value)"
+                  >
+                    <option value="">(None)</option>
+                    <option
+                      *ngFor="let tmpl of existingManifests"
+                      [value]="tmpl.id"
+                    >
+                      {{ tmpl.id }} — {{ tmpl.description }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row row--wrap">
+                <label class="label">Manifest ID</label>
+                <input class="input" formControlName="id" placeholder="e.g. M-FDR-001" />
+              </div>
+
+              <div class="row row--wrap">
+                <label class="label">Description</label>
+                <input class="input" formControlName="description" placeholder="e.g. General beverages" />
+              </div>
+
+              <div class="row row--wrap">
+                <label class="label">Cargo Type</label>
+                <div class="select-wrapper">
+                  <select class="input select" formControlName="cargoType">
+                    <option *ngFor="let ct of cargoTypes" [value]="ct">{{ ct }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Containers of this manifest -->
+              <div class="array-header array-header--nested">
+                <h5>Containers</h5>
+                <button
+                  type="button"
+                  class="btn btn-ghost"
+                  (click)="addContainer(mi)"
+                >
+                  + Add container
+                </button>
+              </div>
+
+              <div [formArrayName]="'containers'" class="array">
+                <article
+                  class="subcard subcard--nested"
+                  *ngFor="let c of containersOf(mi).controls; let ci = index"
+                  [formGroupName]="ci"
+                >
+                  <header class="subcard__head">
+                    <span>Container #{{ ci + 1 }}</span>
+                    <button
+                      type="button"
+                      class="pill pill--danger"
+                      (click)="removeContainer(mi, ci)"
+                    >
+                      Remove
+                    </button>
+                  </header>
+
+                  <!-- Pick existing container (template) -->
+                  <div class="row row--wrap row--template" *ngIf="existingContainers.length">
+                    <label class="label">Use existing container</label>
+                    <div class="select-wrapper">
+                      <select
+                        class="input select"
+                        (change)="onPickExistingContainer(mi, ci, $any($event.target).value)"
+                      >
+                        <option value="">(None)</option>
+                        <option
+                          *ngFor="let tmpl of existingContainers"
+                          [value]="tmpl.id"
+                        >
+                          {{ tmpl.id }} — Row {{ tmpl.spaceStruct.row }},
+                          Bay {{ tmpl.spaceStruct.bay }}, Tier {{ tmpl.spaceStruct.tier }}
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="row row--wrap">
+                    <label class="label">ID</label>
+                    <input class="input" formControlName="id" placeholder="e.g. MSCU1234567" />
+                  </div>
+                  <div class="row row--wrap">
+                    <label class="label">Description (optional)</label>
+                    <input class="input" formControlName="description" placeholder="Class 3 liquids" />
+                  </div>
+                  <div class="row row--wrap">
+                    <label class="label">Row</label>
+                    <input type="number" class="input small" formControlName="row" />
+                    <label class="label label--inline">Bay</label>
+                    <input type="number" class="input small" formControlName="bay" />
+                    <label class="label label--inline">Tier</label>
+                    <input type="number" class="input small" formControlName="tier" />
+                  </div>
+                </article>
+              </div>
+            </article>
+          </div>
+        </fieldset>
+
+        <!-- Actions -->
+        <div class="toolbar">
+          <button type="button" class="btn btn-secondary" (click)="cancel()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid || loading">
+            {{ loading ? 'Creating…' : 'Create' }}
+          </button>
+        </div>
+
+        <p class="note">Fields marked * are required.</p>
+
+        <!-- Messages -->
+        <div *ngIf="success" class="state state--success">
+          {{ success }}
+        </div>
+        <div *ngIf="error" class="state state--error">
+          {{ error }}
+        </div>
+      </form>
+    </div>
+  </section>
+</section>
+
+
+
+

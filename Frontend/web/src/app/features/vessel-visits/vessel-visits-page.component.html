@@ -1,0 +1,26 @@
+<header class="page-header">
+  <div class="header-inner">
+    <h1 class="page-title">
+      <span class="icon">🚢</span>
+      Vessel Visits
+    </h1>
+    <p class="page-subtitle">Manage and track vessel visits, arrivals, and departures.</p>
+  </div>
+
+  <nav class="subnav">
+    <a routerLink="./" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">List</a>
+    <a routerLink="./get-by-id" routerLinkActive="active">Get By Id</a>
+    <a routerLink="./search" routerLinkActive="active">Search</a>
+    <a routerLink="./create" routerLinkActive="active">Create</a>
+    <a routerLink="./edit" routerLinkActive="active">Edit</a>
+    <a routerLink="./submit" routerLinkActive="active">Submit</a>
+    <a routerLink="./approve" routerLinkActive="active">Approve</a>
+    <a routerLink="./reject" routerLinkActive="active">Reject</a>
+    <a routerLink="./cancel" routerLinkActive="active">Cancel</a>
+    <a routerLink="./delete" routerLinkActive="active">Delete</a>
+  </nav>
+</header>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>
