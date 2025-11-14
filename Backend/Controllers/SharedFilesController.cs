@@ -1,3 +1,4 @@
+using APBA_PortManagementAPI.Backend.Domain.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -46,7 +47,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers;
 
         //  Only Admins can upload new files
         [HttpPost("upload")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = nameof(Role.Administrator))]
         public async Task<IActionResult> UploadFile(IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -66,7 +67,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers;
 
         //  Only Admins can delete
         [HttpDelete("{fileName}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = nameof(Role.Administrator))]
         public IActionResult DeleteFile(string fileName)
         {
             var filePath = Path.Combine(_sharedPath, fileName);
