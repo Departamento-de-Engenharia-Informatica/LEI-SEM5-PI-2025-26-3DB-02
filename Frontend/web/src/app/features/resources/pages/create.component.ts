@@ -71,6 +71,44 @@ export class ResourceCreateComponent {
     return !!(c && c.touched && c.errors?.['min']);
   }
 
+  /** true se a janela de indisponibilidade tiver end <= start */
+  windowRangeInvalid(): boolean {
+    const v = this.form.value;
+
+    // Se estiver ACTIVE, não validamos janela
+    if (v.availabilityType === 'ACTIVE') return false;
+
+    if (!v.windowStart || !v.windowEnd) return false;
+
+    const start = new Date(v.windowStart as string);
+    const end = new Date(v.windowEnd as string);
+
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) return false;
+
+    // inválido quando end é ANTES ou IGUAL ao start
+    return end.getTime() <= start.getTime();
+  }
+
+  /** Mapeia o resourceType da UI para o prefixo do ID (estilo seeds) */
+  private mapTypeToPrefix(type: string | null | undefined): string {
+    const t = (type ?? '').toLowerCase().trim();
+
+    switch (t) {
+      case 'container crane':
+        // ex: STS cranes de cais
+        return 'STS';
+      case 'forklift':
+        return 'FLK';
+      case 'truck':
+        // ex: RES-PMX-TRK-12 -> TRK
+        return 'TRK';
+      case 'rtg':
+        return 'RTG';
+      default:
+        return 'OTHER';
+    }
+  }
+
   private mapAvailabilityToBackend(
     front: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE'
   ): 'Active' | 'Unavailable' | 'OutOfService' {
@@ -115,6 +153,7 @@ export class ResourceCreateComponent {
   resetForm() {
     this.form.reset();
 
+    // valores por omissão
     this.form.patchValue({
       availabilityType: 'ACTIVE',
       windowKind: 'Maintenance',
@@ -129,11 +168,18 @@ export class ResourceCreateComponent {
     this.errorMessage = null;
     this.successMessage = null;
 
-    if (this.form.invalid) {
-      // mensagem amigável quando há campos inválidos (inclui negativos)
-      this.errorMessage = 'Please fix validation errors (no negative numbers and all required fields).';
-      // marca todos como touched para aparecerem as mensagens
+    // validação Angular (negativos, required, etc.)
+    const hasAngularErrors = this.form.invalid;
+    const hasWindowError = this.windowRangeInvalid();
+
+    if (hasAngularErrors || hasWindowError) {
+      // marca tudo como touched para aparecerem mensagens
       Object.values(this.form.controls).forEach(c => c.markAsTouched());
+
+      this.errorMessage = hasWindowError
+        ? 'Unavailability end date/time must be after the start date/time.'
+        : 'Please fix validation errors (no negative numbers and all required fields).';
+
       return;
     }
 
@@ -166,9 +212,16 @@ export class ResourceCreateComponent {
         ? null
         : (v.windowReason ?? '').trim() || null;
 
-    // 3) DTO alinhado com o backend
+    // 3) Gerar ID estilo seeds: RES-<PREFIX>-XYZ
+    const prefix = this.mapTypeToPrefix(v.resourceType ?? null);
+    const randomNumber = Math.floor(1 + Math.random() * 999)
+      .toString()
+      .padStart(3, '0');
+    const newId = `RES-${prefix}-${randomNumber}`;
+
+    // 4) DTO alinhado com o backend
     const body: CreatingResourceDTO = {
-      id: `RES-${(v.resourceType ?? 'DefaultType').toUpperCase().replace(/ /g, '_')}-${Date.now()}`,
+      id: newId,
       name: (v.name ?? '').trim(),
       active: true,
       resourceType: v.resourceType ?? '',

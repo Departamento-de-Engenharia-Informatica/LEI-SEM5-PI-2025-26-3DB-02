@@ -147,6 +147,10 @@
               <div class="row">
                 <label class="label" for="windowEnd">End (local → sent as UTC)</label>
                 <input type="datetime-local" id="windowEnd" class="input" formControlName="windowEnd" />
+                <small class="alert-error"
+                       *ngIf="windowRangeInvalid() && f.windowEnd.touched">
+                  End date/time must be after start date/time.
+                </small>
               </div>
 
               <div class="row">
@@ -162,6 +166,7 @@
               </div>
             </fieldset>
           </div>
+
 
           <!-- Submit & Reset Buttons -->
           <div class="toolbar">

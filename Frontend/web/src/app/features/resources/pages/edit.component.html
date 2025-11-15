@@ -20,7 +20,9 @@
             <label class="label" for="resourceId">Select Resource</label>
             <select id="resourceId" class="input" (change)="onResourceChange($event)">
               <option value="">Select Resource ID</option>
-              <option *ngFor="let resource of resources" [value]="resource.id">{{ resource.id }}</option>
+              <option *ngFor="let resource of resources" [value]="resource.id">
+                {{ resource.id }}
+              </option>
             </select>
           </div>
 
@@ -34,7 +36,9 @@
           <div class="row">
             <label class="label" for="resourceType">Resource Type *</label>
             <select id="resourceType" class="input" formControlName="resourceType">
-              <option *ngFor="let type of resourceTypes" [value]="type">{{ type }}</option>
+              <option *ngFor="let type of resourceTypes" [value]="type.value">
+                {{ type.label }}
+              </option>
             </select>
           </div>
 
@@ -50,49 +54,102 @@
 
           <!-- Setup Time -->
           <div class="row">
-            <label class="label" for="setupTime">Setup Time</label>
-            <input id="setupTime" class="input" type="number" formControlName="setupTime" placeholder="e.g. 30"/>
+            <label class="label" for="setupTime">Setup Time (minutes)</label>
+            <input id="setupTime" class="input" type="number"
+                   formControlName="setupTime" placeholder="e.g. 30"/>
+            <small class="alert-error" *ngIf="hasMinError('setupTime')">
+              Value cannot be negative.
+            </small>
+          </div>
+
+          <!-- Setup Description -->
+          <div class="row">
+            <label class="label" for="setupDescription">Setup Description</label>
+            <input id="setupDescription" class="input"
+                   formControlName="setupDescription"
+                   placeholder="e.g. Warm-up checks, calibration..."/>
           </div>
 
           <!-- Capacity -->
           <div class="row">
             <label class="label" for="containersPerHour">Containers per Hour</label>
-            <input id="containersPerHour" class="input" type="number" formControlName="containersPerHour" placeholder="e.g. 30"/>
+            <input id="containersPerHour" class="input" type="number"
+                   formControlName="containersPerHour" placeholder="e.g. 30"/>
+            <small class="alert-error" *ngIf="hasMinError('containersPerHour')">
+              Value cannot be negative.
+            </small>
           </div>
+
           <div class="row">
             <label class="label" for="containersPerTrip">Containers per Trip</label>
-            <input id="containersPerTrip" class="input" type="number" formControlName="containersPerTrip" placeholder="e.g. 15"/>
+            <input id="containersPerTrip" class="input" type="number"
+                   formControlName="containersPerTrip" placeholder="e.g. 15"/>
+            <small class="alert-error" *ngIf="hasMinError('containersPerTrip')">
+              Value cannot be negative.
+            </small>
           </div>
+
           <div class="row">
             <label class="label" for="avgSpeedKmPerHour">Avg Speed (km/h)</label>
-            <input id="avgSpeedKmPerHour" class="input" type="number" formControlName="avgSpeedKmPerHour" placeholder="e.g. 60"/>
+            <input id="avgSpeedKmPerHour" class="input" type="number"
+                   formControlName="avgSpeedKmPerHour" placeholder="e.g. 60"/>
+            <small class="alert-error" *ngIf="hasMinError('avgSpeedKmPerHour')">
+              Value cannot be negative.
+            </small>
           </div>
 
-          <!-- Dock ID -->
-          <div class="row">
-            <label class="label" for="dockId">Dock ID *</label>
-            <select id="dockId" class="input" formControlName="dockId">
-              <option *ngFor="let dock of docks" [value]="dock.id">{{ dock.name }}</option>
-            </select>
+          <!-- Unavailability Window – só quando não está ACTIVE -->
+          <div class="row" *ngIf="form.value.availabilityType !== 'ACTIVE'">
+            <fieldset>
+              <legend>Unavailability Window</legend>
+
+              <div class="row">
+                <label class="label" for="windowStart">Start (local → UTC)</label>
+                <input id="windowStart" type="datetime-local"
+                       class="input" formControlName="windowStart" />
+              </div>
+
+              <div class="row">
+                <label class="label" for="windowEnd">End (local → UTC)</label>
+                <input id="windowEnd" type="datetime-local"
+                       class="input" formControlName="windowEnd" />
+              </div>
+
+              <div class="row">
+                <label class="label" for="windowReason">Reason</label>
+                <input id="windowReason" class="input"
+                       formControlName="windowReason"
+                       placeholder="e.g. Sick leave, Maintenance" />
+              </div>
+
+              <div class="row">
+                <label class="label" for="windowKind">Kind</label>
+                <select id="windowKind" class="input" formControlName="windowKind">
+                  <option *ngFor="let kind of windowKinds" [value]="kind">
+                    {{ kind }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="row" *ngIf="windowRangeInvalid()">
+                <small class="alert-error">
+                  End date/time must be strictly after start date/time.
+                </small>
+              </div>
+            </fieldset>
           </div>
 
-          <!-- Window Kind -->
-          <div class="row">
-            <label class="label" for="windowKind">Kind</label>
-            <select id="windowKind" class="input" formControlName="windowKind">
-              <option *ngFor="let kind of windowKinds" [value]="kind">{{ kind }}</option>
-            </select>
-          </div>
-
-          <!-- Submit & Reset Buttons -->
+          <!-- Submit & Cancel -->
           <div class="toolbar">
-            <button class="btn btn-primary" type="submit" [disabled]="form.invalid">Save</button>
+            <button class="btn btn-primary" type="submit" [disabled]="form.invalid">
+              Save
+            </button>
             <button class="btn" type="button" (click)="cancel()">Cancel</button>
           </div>
 
-          <!-- Success & Error Messages -->
-          <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
-          <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+          <!-- Messages -->
+          <div *ngIf="successMessage" class="alert-success"> {{ successMessage }}</div>
+          <div *ngIf="errorMessage" class="alert-error">️ {{ errorMessage }}</div>
 
         </form>
       </div>

@@ -147,12 +147,13 @@ export class ResourceService {
     return this.http.post<ResourceDTO>(this.base, body);
   }
 
-  /** PATCH edit */
+  /** PUT edit */
   edit(id: string, body: ResourceDTO): Observable<ResourceDTO> {
     return this.http
-      .patch<any>(`${this.base}/${encodeURIComponent(id)}`, body)
+      .put<any>(`${this.base}/${encodeURIComponent(id)}`, body)
       .pipe(map((x) => this.mapResource(x)));
   }
+
 
   /** DELETE remove resource */
   delete(id: string): Observable<null> {
