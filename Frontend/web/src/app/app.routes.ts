@@ -66,7 +66,7 @@ export const routes: Routes = [
 
       { path: 'vessel-visits',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer','ShippingAgentRepresentative'] },
-        loadComponent: () => import('./features/vessel-visits/pages/list.component').then(m => m.ListComponent) },
+        loadChildren: () => import('./features/vessel-visits/vessel-visits.routes').then(m => m.vesselVisitsRoutes) },
 
       { path: 'users',
         canActivate: [RoleGuard], data: { roles: ['Administrator'] },

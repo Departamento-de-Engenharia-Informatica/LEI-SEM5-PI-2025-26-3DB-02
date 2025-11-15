@@ -3,6 +3,15 @@ import { CommonModule } from '@angular/common';
 import { ResourceService } from '../services/resource.service';
 import { ResourceDTO } from '../models/resource.dto';
 
+// Modelo usado na UI (ResourceDTO + campos crus extra)
+type UiResource = ResourceDTO & {
+  setupDescription?: string | null;
+  unavailStartUtc?: string | null;
+  unavailEndUtc?: string | null;
+  unavailReason?: string | null;
+  availability?: string | null;
+};
+
 @Component({
   standalone: true,
   selector: 'app-resource-list',
@@ -14,13 +23,13 @@ export class ResourceListComponent {
   private svc = inject(ResourceService);
 
   // --- Card 1: List All ---
-  items = signal<ResourceDTO[]>([]);
+  items = signal<UiResource[]>([]);
   loadingAll = signal<boolean>(false);
   errorAll = signal<string | null>(null);
 
   // --- Card 2: Get by ID ---
   idInput = signal<string>('');
-  resultById = signal<ResourceDTO | null>(null);
+  resultById = signal<UiResource | null>(null);
   loadingById = signal<boolean>(false);
   errorById = signal<string | null>(null);
 
@@ -28,14 +37,75 @@ export class ResourceListComponent {
   nameInput = signal<string>('');
   activeOnly = signal<boolean>(false);
   qualIdInput = signal<string>('');
-  dockInput = signal<string>('');
   setupMinInput = signal<number | null>(null);
-  searchRes = signal<ResourceDTO[]>([]);
+  searchRes = signal<UiResource[]>([]);
   loadingSearch = signal<boolean>(false);
   errorSearch = signal<string | null>(null);
 
+  // -------- NORMALIZAÇÃO DA RESPOSTA ----------
+
+  private normalize(raw: any): UiResource {
+    // 1) Setup time (minutos) – usa setupTime ou setupMinutes
+    const setupTime = raw.setupTime ?? raw.setupMinutes ?? null;
+
+    // 2) Capacity – se não vier capacity, monta a partir dos campos planos
+    const capacity = raw.capacity ?? {
+      containersPerHour: raw.containersPerHour ?? null,
+      containersPerTrip: raw.containersPerTrip ?? null,
+      avgSpeedKmPerHour: raw.avgSpeedKmPerHour ?? null
+    };
+
+    // 3) Unavailability:
+    //    - se o service já construiu raw.unavailabilityWindow, usamos isso
+    //    - senão, tentamos construir a partir dos campos unavail*
+    const hasWindowFromService =
+      Array.isArray(raw.unavailabilityWindow) && raw.unavailabilityWindow.length > 0;
+
+    const hasWindowFields =
+      !!(raw.unavailStartUtc || raw.unavailEndUtc || raw.unavailReason);
+
+    const unavailabilityWindow = hasWindowFromService
+      ? raw.unavailabilityWindow
+      : (hasWindowFields
+        ? [{
+          start: raw.unavailStartUtc ?? null,
+          end: raw.unavailEndUtc ?? null,
+          reason: raw.unavailReason ?? '',
+          kind: raw.availability ?? raw.availabilityType ?? 'Other'
+        }]
+        : null);
+
+    const ui: UiResource = {
+      // campos do ResourceDTO "normal"
+      id: raw.id,
+      name: raw.name,
+      active: !!raw.active,
+      resourceType: raw.resourceType,
+      availabilityType: raw.availabilityType,
+      setupTime,
+      capacity,
+      unavailabilityWindow,
+      qualifications: raw.qualifications ?? null,
+      dockId: raw.dockId ?? null,
+
+      // extras que só a list/edit usam diretamente
+      setupDescription: raw.setupDescription ?? null,
+      unavailStartUtc: raw.unavailStartUtc ?? null,
+      unavailEndUtc: raw.unavailEndUtc ?? null,
+      unavailReason: raw.unavailReason ?? null,
+      availability: raw.availability ?? null
+    };
+
+    return ui;
+  }
+
+  private normalizeMany(list: any[]): UiResource[] {
+    return (list ?? []).map(x => this.normalize(x));
+  }
+
   // -------- Actions ----------
-  idOf(resource: ResourceDTO): string {
+
+  idOf(resource: UiResource): string {
     return resource.id;
   }
 
@@ -45,8 +115,14 @@ export class ResourceListComponent {
     this.items.set([]);
 
     this.svc.list().subscribe({
-      next: res => { this.items.set(res); this.loadingAll.set(false); },
-      error: err => { this.errorAll.set(this.readError(err)); this.loadingAll.set(false); }
+      next: res => {
+        this.items.set(this.normalizeMany(res as any[]));
+        this.loadingAll.set(false);
+      },
+      error: err => {
+        this.errorAll.set(this.readError(err));
+        this.loadingAll.set(false);
+      }
     });
   }
 
@@ -62,17 +138,22 @@ export class ResourceListComponent {
     this.resultById.set(null);
 
     this.svc.getById(id).subscribe({
-      next: res => { this.resultById.set(res); this.loadingById.set(false); },
-      error: err => { this.errorById.set(this.readError(err)); this.loadingById.set(false); }
+      next: res => {
+        this.resultById.set(this.normalize(res as any));
+        this.loadingById.set(false);
+      },
+      error: err => {
+        this.errorById.set(this.readError(err));
+        this.loadingById.set(false);
+      }
     });
   }
 
   runSearch() {
     const rawName = (this.nameInput() ?? '').trim();
     const rawQual = (this.qualIdInput() ?? '').trim();
-    const dockId = (this.dockInput() ?? '').trim();
     const setupMin = this.setupMinInput();
-    const needActive = !!this.activeOnly(); // Se o checkbox de Active Only estiver marcado, será true.
+    const needActive = !!this.activeOnly();
 
     if (rawName.length === 1) {
       this.searchRes.set([]);
@@ -85,12 +166,11 @@ export class ResourceListComponent {
 
     const hasName = rawName.length >= 2;
     const hasQual = rawQual.length > 0;
-    const hasDock = dockId.length > 0;
     const hasSetup = setupMin != null;
 
     const opts = {
       name: hasName ? rawName : undefined,
-      active: needActive ? true : undefined, // Aplica o filtro de ativo se necessário.
+      active: needActive ? true : undefined,
       qualificationId: hasQual ? rawQual : undefined
     };
 
@@ -99,25 +179,22 @@ export class ResourceListComponent {
     this.searchRes.set([]);
 
     this.svc.search(opts).subscribe({
-      next: res => {
+      next: resRaw => {
+        const res = this.normalizeMany(resRaw as any[]);
+
         const nameQ = norm(rawName);
         const qualQ = norm(rawQual);
-        const dockQ = norm(dockId);
 
         const filtered = res.filter(s => {
-          const first = norm(s.name);
-          const last = norm(s.resourceType);
-
-          const byName = !hasName || first.startsWith(nameQ);
-          const byActive = !needActive || s.availabilityType === 'ACTIVE'; // Filtra somente os ativos
+          const byName = !hasName || norm(s.name).startsWith(nameQ);
+          const byActive = !needActive || s.availabilityType === 'ACTIVE';
           const byQual = !hasQual ||
             (s.qualifications?.some(q =>
               norm(q.id).includes(qualQ) || norm(q.description).includes(qualQ)
             ) ?? false);
-          const byDock = !hasDock || (s.dockId && norm(s.dockId).includes(dockQ));
           const bySetup = !hasSetup || (s.setupTime != null && s.setupTime >= setupMin!);
 
-          return byName && byActive && byQual && byDock && bySetup; // Aplica todos os filtros, incluindo o de ativo
+          return byName && byActive && byQual && bySetup;
         });
 
         this.searchRes.set(filtered);
@@ -130,14 +207,11 @@ export class ResourceListComponent {
     });
   }
 
-
-
   // -------- Inputs ----------
   onIdInput(v: string) { this.idInput.set(v ?? ''); }
   onNameInput(v: string) { this.nameInput.set(v ?? ''); }
   onQualInput(v: string) { this.qualIdInput.set(v ?? ''); }
-  onDockInput(v: string) { this.dockInput.set(v ?? ''); } // NOVO
-  onSetupMinInput(v: number | null) { this.setupMinInput.set(v); } // NOVO
+  onSetupMinInput(v: number | null) { this.setupMinInput.set(v); }
   onActiveToggle(checked: boolean) { this.activeOnly.set(!!checked); }
 
   // -------- Helper ----------

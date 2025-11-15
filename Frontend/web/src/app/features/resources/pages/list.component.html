@@ -2,7 +2,7 @@
   <header class="resource__head">
     <div class="eyebrow">Resource Management</div>
     <h2 class="resource__title">Resources</h2>
-    <p class="resource__sub">List, search and inspect capacity, unavailability windows & qualifications.</p>
+    <p class="resource__sub">List, search and inspect capacity, unavailability windows &amp; qualifications.</p>
   </header>
 
   <div class="grid">
@@ -26,7 +26,7 @@
           <li *ngFor="let r of items()" class="list__item">
             <div class="item__top">
               <span class="mono id">{{ idOf(r) }}</span>
-              <strong class="name" style="color: white;">{{ r.name }}</strong> <!-- Nome em branco -->
+              <strong class="name" style="color: white;">{{ r.name }}</strong>
               <span class="muted contact">· {{ r.resourceType }} · {{ r.availabilityType }}</span>
             </div>
 
@@ -46,12 +46,17 @@
 
             <div *ngIf="r.dockId" class="stack">
               <small class="muted">Preferred Dock ID</small>
-              <div>{{ r.dockId }}</div>
+              <div class="white-text">{{ r.dockId }}</div>
             </div>
 
             <div *ngIf="r.setupTime != null" class="stack">
               <small class="muted">Setup Time</small>
               <div class="white-text">{{ r.setupTime }} min</div>
+            </div>
+
+            <div *ngIf="r.setupDescription" class="stack">
+              <small class="muted">Setup Description</small>
+              <div class="white-text">{{ r.setupDescription }}</div>
             </div>
 
             <div *ngIf="r.qualifications?.length" class="stack">
@@ -74,8 +79,12 @@
               <small class="muted">Unavailability</small>
               <ul class="bullets">
                 <li *ngFor="let w of r.unavailabilityWindow">
-                  {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
-                  <small class="muted">Kind:</small><span class="tag">{{ w.kind }}</span>
+                  {{ w.start | date:'dd/MM/yyyy, HH:mm' }} –
+                  {{ w.end   | date:'dd/MM/yyyy, HH:mm' }} —
+                  {{ w.reason }}
+                  <br />
+                  <small class="muted">Kind:</small>
+                  <span class="tag">{{ w.kind }}</span>
                 </li>
               </ul>
             </div>
@@ -98,7 +107,8 @@
         <div class="row">
           <label class="label">ID</label>
           <input class="input" placeholder="e.g. 1234567890"
-                 (input)="onIdInput($any($event.target).value)" [value]="idInput()"/>
+                 (input)="onIdInput($any($event.target).value)"
+                 [value]="idInput()"/>
           <button class="btn btn-primary btn-wide" (click)="fetchById()">Fetch</button>
         </div>
 
@@ -107,28 +117,32 @@
 
         <div *ngIf="!loadingById() && !errorById() && resultById()" class="result">
           <p class="title">
-            <b style="color: white;">{{ resultById()!.name }}</b> <!-- Nome em branco -->
-            <small class="muted">{{ resultById() ? idOf(resultById()!) : 'ID not available' }}</small>
+            <b style="color: white;">{{ resultById()!.name }}</b>
+            <small class="muted">
+              {{ resultById() ? idOf(resultById()!) : 'ID not available' }}
+            </small>
           </p>
           <p class="muted">{{ resultById()!.resourceType }}</p>
 
           <div class="subline">
-            <i [class.badge]="true" [class.active]="resultById()!.active" [class.inactive]="!resultById()!.active">
+            <i [class.badge]="true"
+               [class.active]="resultById()!.active"
+               [class.inactive]="!resultById()!.active">
               {{ resultById()!.active ? 'Active' : 'Inactive' }}
             </i>
             <small class="muted">Availability:</small>
             <span class="chip" [ngClass]="{
-          'chip--active': resultById()!.availabilityType === 'ACTIVE',
-          'chip--inactive': resultById()!.availabilityType === 'INACTIVE',
-          'chip--maintenance': resultById()!.availabilityType === 'MAINTENANCE'
-        }">
-          {{ resultById()!.availabilityType }}
-        </span>
+              'chip--active': resultById()!.availabilityType === 'ACTIVE',
+              'chip--inactive': resultById()!.availabilityType === 'INACTIVE',
+              'chip--maintenance': resultById()!.availabilityType === 'MAINTENANCE'
+            }">
+              {{ resultById()!.availabilityType }}
+            </span>
           </div>
 
           <div *ngIf="resultById()!.dockId" class="stack">
             <small class="muted">Preferred Dock ID</small>
-            <div>{{ resultById()!.dockId }}</div>
+            <div class="white-text">{{ resultById()!.dockId }}</div>
           </div>
 
           <div *ngIf="resultById()!.setupTime != null" class="stack">
@@ -136,10 +150,17 @@
             <div class="white-text">{{ resultById()!.setupTime }} min</div>
           </div>
 
+          <div *ngIf="resultById()!.setupDescription" class="stack">
+            <small class="muted">Setup Description</small>
+            <div class="white-text">{{ resultById()!.setupDescription }}</div>
+          </div>
+
           <div *ngIf="resultById()!.qualifications?.length" class="stack">
             <small class="muted">Qualifications</small>
             <ul class="bullets">
-              <li *ngFor="let q of resultById()!.qualifications">{{ q.id }} — {{ q.description }}</li>
+              <li *ngFor="let q of resultById()!.qualifications">
+                {{ q.id }} — {{ q.description }}
+              </li>
             </ul>
           </div>
 
@@ -156,8 +177,12 @@
             <small class="muted">Unavailability</small>
             <ul class="bullets">
               <li *ngFor="let w of resultById()?.unavailabilityWindow">
-                {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
-                <small class="muted">Kind:</small><span class="tag">{{ w.kind }}</span>
+                {{ w.start | date:'dd/MM/yyyy, HH:mm' }} –
+                {{ w.end   | date:'dd/MM/yyyy, HH:mm' }} —
+                {{ w.reason }}
+                <br />
+                <small class="muted">Kind:</small>
+                <span class="tag">{{ w.kind }}</span>
               </li>
             </ul>
           </div>
@@ -165,7 +190,6 @@
         </div>
       </div>
     </section>
-
 
     <!-- CARD 3: SEARCH / FILTER -->
     <section class="card">
@@ -178,43 +202,43 @@
           <label class="label">Name</label>
           <input class="input" placeholder="min 2 chars… e.g. Resource"
                  (input)="onNameInput($any($event.target).value)"
-                 (keyup.enter)="!disableSearch() && runSearch()" [value]="nameInput()"/>
-          <small class="muted" *ngIf="isNameOneChar()">Min 2 characters required when Name is the only filter.</small>
+                 (keyup.enter)="!disableSearch() && runSearch()"
+                 [value]="nameInput()"/>
+          <small class="muted" *ngIf="isNameOneChar()">
+            Min 2 characters required when Name is the only filter.
+          </small>
         </div>
 
         <div class="row">
           <label class="label">Active only</label>
           <label class="switch">
-            <input type="checkbox" [checked]="activeOnly()" (change)="onActiveToggle($any($event.target).checked)" />
+            <input type="checkbox"
+                   [checked]="activeOnly()"
+                   (change)="onActiveToggle($any($event.target).checked)" />
             <span class="slider"></span>
           </label>
         </div>
-
 
         <div class="row">
           <label class="label">Qualification ID</label>
           <input class="input" placeholder="e.g. Q-TRK-DRV"
                  (input)="onQualInput($any($event.target).value)"
-                 (keyup.enter)="!disableSearch() && runSearch()" [value]="qualIdInput()"/>
+                 (keyup.enter)="!disableSearch() && runSearch()"
+                 [value]="qualIdInput()"/>
         </div>
 
         <div class="row">
-          <label class="label">Dock ID</label>
-          <input class="input" placeholder="e.g. DOCK-01"
-                 (input)="onDockInput($any($event.target).value)"
-                 (keyup.enter)="!disableSearch() && runSearch()" [value]="dockInput()"/>
-        </div>
-
-        <div class="row">
-          <label class="label">Setup Min (>=)</label>
+          <label class="label">Setup Min (&gt;=)</label>
           <input class="input" type="number" placeholder="e.g. 10"
                  (input)="onSetupMinInput($any($event.target).valueAsNumber)"
                  [value]="setupMinInput()"/>
         </div>
 
         <div class="actions">
-          <button type="button" class="btn btn-primary btn-wide"
-                  (click)="runSearch()" [disabled]="disableSearch()">Search
+          <button type="button"
+                  class="btn btn-primary btn-wide"
+                  (click)="runSearch()"
+                  [disabled]="disableSearch()">Search
           </button>
         </div>
 
@@ -242,7 +266,7 @@
 
             <div *ngIf="r.dockId" class="stack">
               <small class="muted">Preferred Dock ID</small>
-              <div>{{ r.dockId }}</div>
+              <div class="white-text">{{ r.dockId }}</div>
             </div>
 
             <div *ngIf="r.setupTime != null" class="stack">
@@ -250,6 +274,10 @@
               <div class="white-text">{{ r.setupTime }} min</div>
             </div>
 
+            <div *ngIf="r.setupDescription" class="stack">
+              <small class="muted">Setup Description</small>
+              <div class="white-text">{{ r.setupDescription }}</div>
+            </div>
 
             <div *ngIf="r.qualifications?.length" class="stack">
               <small class="muted">Qualifications</small>
@@ -271,8 +299,12 @@
               <small class="muted">Unavailability</small>
               <ul class="bullets">
                 <li *ngFor="let w of r.unavailabilityWindow">
-                  {{ w.start | date:'dd/MM/yyyy, HH:mm' }} – {{ w.end | date:'dd/MM/yyyy, HH:mm' }} — {{ w.reason }}
-                  <small class="muted">Kind:</small><span class="tag">{{ w.kind }}</span>
+                  {{ w.start | date:'dd/MM/yyyy, HH:mm' }} –
+                  {{ w.end   | date:'dd/MM/yyyy, HH:mm' }} —
+                  {{ w.reason }}
+                  <br />
+                  <small class="muted">Kind:</small>
+                  <span class="tag">{{ w.kind }}</span>
                 </li>
               </ul>
             </div>
