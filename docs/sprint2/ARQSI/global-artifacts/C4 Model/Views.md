@@ -6,17 +6,14 @@
     - [Nível 1](#nível-1)
         - [Vista Lógica](#vista-lógica)
         - [Vista de Processos](#vista-de-processos)
-            - [System Sequence Diagram](#ssd---system-sequence-diagram)
-            - [Data Flow Diagram](#dfd---data-flow-diagram)
         - [Vista de Cenários](#vista-de-cenários)
     - [Nível 2](#nível-2)
         - [Vista Lógica](#vista-lógica-1)
-        - [Vista de Processos](#vista-de-processos-1)
-            - [System Sequence Diagram](#ssd---system-sequence-diagram)
-            - [Data Flow Diagram](#dfd---data-flow-diagram)
         - [Vista de Implementação](#vista-de-implementação)
-        - [Vista de Lógica x Implementação](#vista-lógica-x-implementação)
         - [Vista Física](#vista-física)
+    - [Nível 3](#nível-3)
+        - [Vista Lógica](#vista-lógica-2)
+        - [Vista de Implementação](#vista-de-implementação)    
 
 ## Introduction
 A arquitetura do **Port Management System** é documentada combinando os modelos **C4** e **4+1**, de forma a representar o sistema em diferentes níveis de detalhe e perspetivas complementares.
@@ -44,31 +41,24 @@ Os diagramas são representados utilizando **PUML** [[PUML-2020]](References.md#
 ![N1-VL](diagramas/nivel1/N1-VL.png)
 
 ### Vista de Processos
-#### SSD - System Sequence Diagram
-![N1-VP-SSD](diagramas/nivel1/N1-VP-SSD.png)
-
-#### DFD - Data Flow Diagram
 ![N1-VP](diagramas/nivel1/N1-VP.png)
 
 ### Vista de Cenários
-![UCD](diagramas/nivel1/use-case-diagram.png)
+![N1-VC](diagramas/nivel1/N1-VC.png)
 
 ## Nível 2
 ### Vista Lógica
 ![N2-VL](diagramas/nivel2/N2-VL.png)
 
-### Vista de Processos
-#### SSD - System Sequence Diagram
-![N2-VP-SSD](diagramas/nivel2/N2-VP-SSD.png)
-
-#### DFD - Data Flow Diagram
-![N2-VP](diagramas/nivel2/N2-VP.png)
-
 ### Vista de Implementação
 ![N2-VL](diagramas/nivel2/N2-VI.png)
 
-### Vista Lógica x Implementação
-![N2-VLxVI](diagramas/nivel2/N2-VLxVI.png)
-
 ### Vista Física
 ![N2-VF](diagramas/nivel2/N2-VF.png)
+
+## Nível 3
+### Vista Lógica
+![N3-VL](diagramas/nivel3/N3-VL.png)
+
+### Vista de Implementação
+![N3-VI](diagramas/nivel3/N3-VI.png)
