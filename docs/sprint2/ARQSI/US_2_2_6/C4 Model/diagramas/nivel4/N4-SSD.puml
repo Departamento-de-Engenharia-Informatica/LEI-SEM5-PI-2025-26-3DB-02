@@ -1,0 +1,303 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Port Authority Officer" as Officer
+
+' ===========================
+' FRONTEND (ANGULAR - GENERALIZADO)
+' ===========================
+box "Frontend (Angular)" #E3F2FD
+participant "ShippingAgentRep UI\n(Angular Component)" as NgCmp
+participant "HTML Template\n(*.component.html)" as NgHtml
+participant "SCSS Styles\n(*.component.scss)" as NgScss
+participant "ShippingAgentRepService\n(Angular Service)" as NgSvc
+participant "HttpClient\n(Angular)" as NgHttp
+end box
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+box "Backend (.NET API)" #E3F2FD
+participant "ShippingAgentRepController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(CreateShippingAgentRepDto,\nShippingAgentRepDto)" as DTOs
+participant "Mapper\n(RepMapper)" as Map
+participant "ShippingAgentRepService\n(AppService)" as RepApp
+participant "IShippingAgentRepRepository\n(interface)" as IRepRepo
+participant "ShippingAgentRepRepository" as RepRepo
+participant "IShippingAgentOrgRepository\n(interface)" as IOrgRepo
+participant "ShippingAgentOrgRepository" as OrgRepo
+participant "UnitOfWork" as UoW
+end box
+
+' ==========================================================
+' CRIAR REPRESENTANTE
+' ==========================================================
+== Criar Representante (Angular) ==
+
+activate Officer
+Officer -> NgHtml: abrir página de gestão\nShipping Agent Rep (create)
+NgHtml -> NgScss: aplicar estilos da página
+NgHtml -> NgCmp: binding inicial do formulário\n(FormGroup, validators)
+
+Officer -> NgHtml: preencher dados do representante\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side
+
+alt Erro de validação (client-side)
+  NgCmp --> NgHtml: mostrar mensagens de erro
+  NgHtml --> Officer: ver erros no formulário
+else Dados válidos (client-side)
+  NgCmp -> NgSvc: createRep(dto: CreateShippingAgentRepDto)
+  NgSvc -> NgHttp: POST /shipping-agent-reps {CreateShippingAgentRepDto}
+  NgHttp -> Ctrl: POST /shipping-agent-reps {CreateShippingAgentRepDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  activate Auth
+  Auth --> Ctrl: ok
+  deactivate Auth
+
+  ' (opcional) validação de schema
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt Erro de validação/dados (backend)
+    Ctrl --> NgHttp: 400 {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros vindos do backend
+    NgHtml --> Officer: ver erros no UI
+  else Dados válidos (backend)
+    Ctrl -> RepApp: AddAsync(dto)
+    deactivate Ctrl
+    activate RepApp
+
+    RepApp -> IRepRepo: GetByIdAsync(dto.CitizenId)
+    activate IRepRepo
+    IRepRepo -> RepRepo: query by CitizenId
+    activate RepRepo
+    RepRepo --> IRepRepo: rep/null
+    deactivate RepRepo
+    IRepRepo --> RepApp: rep/null
+    deactivate IRepRepo
+
+    alt Representante já existe
+      RepApp --> Ctrl: erro "Representative exists"
+      deactivate RepApp
+      activate Ctrl
+      Ctrl --> NgHttp: 400 { Message }
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro\n"Representative exists"
+      NgHtml --> Officer: ver erro 400
+    else Novo Representante
+      RepApp -> IOrgRepo: GetByIdAsync(dto.Org)
+      activate IOrgRepo
+      IOrgRepo -> OrgRepo: query by TaxNumber
+      activate OrgRepo
+      OrgRepo --> IOrgRepo: org/null
+      deactivate OrgRepo
+      IOrgRepo --> RepApp: org/null
+      deactivate IOrgRepo
+
+      alt Organização não encontrada
+        RepApp --> Ctrl: erro "Organization not found"
+        deactivate RepApp
+        activate Ctrl
+        Ctrl --> NgHttp: 400 { Message }
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp --> NgHtml: mostrar erro\n"Organization not found"
+        NgHtml --> Officer: ver erro 400
+      else Organização válida
+        RepApp -> Map: dto.FromCreatingDto(org.Id)
+        activate Map
+        Map --> RepApp: ShippingAgentRep (Domain)
+        deactivate Map
+
+        RepApp -> IRepRepo: AddAsync(ShippingAgentRep)
+        activate IRepRepo
+        IRepRepo -> RepRepo: add entity
+        activate RepRepo
+        RepRepo --> IRepRepo: ok
+        deactivate RepRepo
+        IRepRepo --> RepApp: ok
+        deactivate IRepRepo
+
+        RepApp -> UoW: CommitAsync()
+        activate UoW
+        UoW --> RepApp: ok
+        deactivate UoW
+
+        RepApp -> Map: rep.ToDto()
+        activate Map
+        Map --> RepApp: ShippingAgentRepDto
+        deactivate Map
+
+        RepApp --> Ctrl: created rep DTO
+        deactivate RepApp
+        activate Ctrl
+        Ctrl --> NgHttp: 201 {ShippingAgentRepDto}
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+        NgCmp -> NgScss: aplicar estilos de sucesso
+        NgHtml --> Officer: ver representante criado
+      end
+    end
+  end
+end
+deactivate Officer
+
+
+' ==========================================================
+' ATUALIZAR REPRESENTANTE
+' ==========================================================
+== Atualizar Representante (Angular) ==
+
+activate Officer
+Officer -> NgHtml: abrir página de gestão\nShipping Agent Rep (edit)
+NgHtml -> NgScss: aplicar estilos da página
+NgHtml -> NgCmp: inicializar componente\n(ngOnInit)
+
+NgCmp -> NgSvc: loadRep(citizenId)
+NgSvc -> NgHttp: GET /shipping-agent-reps/{citizenId}
+NgHttp -> Ctrl: GET /shipping-agent-reps/{citizenId}
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> IRepRepo: GetByIdAsync(citizenId)
+activate IRepRepo
+IRepRepo -> RepRepo: getById
+activate RepRepo
+RepRepo --> IRepRepo: rep/null
+deactivate RepRepo
+IRepRepo --> Ctrl: rep/null
+deactivate IRepRepo
+
+alt Representante não encontrado
+  Ctrl --> NgHttp: 404 Not Found
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: mostrar mensagem\n"Representative not found"
+  NgHtml --> Officer: ver erro 404
+else Representante encontrado
+  Ctrl -> Map: rep.ToDto()
+  activate Map
+  Map --> DTOs: ShippingAgentRepDto
+  deactivate Map
+  activate DTOs
+  DTOs --> Ctrl: ShippingAgentRepDto
+  deactivate DTOs
+  Ctrl --> NgHttp: 200 {ShippingAgentRepDto}
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp -> NgHtml: preencher formulário\ncom dados atuais
+end
+
+Officer -> NgHtml: alterar campos\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side
+
+alt Erro de validação (client-side)
+  NgCmp --> NgHtml: mostrar mensagens\nde validação
+  NgHtml --> Officer: ver erros no UI
+else Dados válidos (client-side)
+  NgCmp -> NgSvc: updateRep(citizenId, dto: ShippingAgentRepDto)
+  NgSvc -> NgHttp: PUT /shipping-agent-reps/{citizenId} {ShippingAgentRepDto}
+  NgHttp -> Ctrl: PUT /shipping-agent-reps/{citizenId} {ShippingAgentRepDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  activate Auth
+  Auth --> Ctrl: ok
+  deactivate Auth
+
+  Ctrl -> Ctrl: validar citizenId == dto.CitizenId
+  alt CitizenId mismatch
+    Ctrl --> NgHttp: 400 "CitizenId cannot be changed."
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erro\n"CitizenId mismatch"
+    NgHtml --> Officer: ver erro 400
+  else CitizenId válido
+    Ctrl -> RepApp: UpdateAsync(dto)
+    deactivate Ctrl
+    activate RepApp
+
+    RepApp -> Map: dto.ToDomainAsync(IRepRepo, updateFields:true)
+    activate Map
+    Map -> IRepRepo: GetByIdAsync(dto.CitizenId)
+    activate IRepRepo
+    IRepRepo -> RepRepo: getById
+    activate RepRepo
+    RepRepo --> IRepRepo: rep/null
+    deactivate RepRepo
+    IRepRepo --> Map: rep/null
+    deactivate IRepRepo
+
+    alt Representante não encontrado
+      Map --> RepApp: erro "Rep not found"
+      deactivate Map
+      RepApp --> Ctrl: exceção
+      deactivate RepApp
+      activate Ctrl
+      Ctrl --> NgHttp: 400 { Message }
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro\n"Rep not found"
+      NgHtml --> Officer: ver erro 400
+    else Representante encontrado
+      Map -> Domain: rep.UpdateName(dto.Name)\nrep.UpdateNationality(dto.Nationality)\nrep.UpdateScalingRequest(dto.ScalingRequest)\nrep.UpdateOrganization(dto.Org)
+      Map --> RepApp: updated rep
+      deactivate Map
+
+      RepApp -> UoW: CommitAsync()
+      activate UoW
+      UoW --> RepApp: ok
+      deactivate UoW
+
+      RepApp -> Map: rep.ToDto()
+      activate Map
+      Map --> RepApp: ShippingAgentRepDto
+      deactivate Map
+
+      RepApp --> Ctrl: updated rep DTO
+      deactivate RepApp
+      activate Ctrl
+      Ctrl --> NgHttp: 200 {ShippingAgentRepDto}
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+      NgCmp -> NgScss: aplicar estilos de sucesso
+      NgHtml --> Officer: ver dados atualizados
+    end
+  end
+end
+deactivate Officer
+
+@enduml

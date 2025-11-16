@@ -1,0 +1,210 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+skinparam package {
+  BackgroundColor #F9F9F9
+  BorderColor black
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #DFF1FB
+  BorderColor black
+}
+
+' ===========================
+' FRONTEND (ANGULAR)
+' ===========================
+package "Frontend (Angular)" #E3F2FD {
+
+  class VesselVisitComponent {
+    - loading : boolean
+    - error : string
+    - visit : VesselVisitDto
+    + ngOnInit() : void
+    + approve(dockId: string, officerId: string) : void
+    + reject(justification: string, officerId: string) : void
+    + readError(err: any) : string
+  }
+
+  class "HTML Template\n(*.component.html)" as VesselVisitHtml <<HTML Template>>
+  class "SCSS Styles\n(*.component.scss)" as VesselVisitScss <<Styles>>
+
+  class VesselVisitService_ng {
+    + getById(id: string) : Observable<VesselVisitDto>
+    + approve(id: string, dockId: string, officerId: string) : Observable<VesselVisitDto>
+    + reject(id: string, justification: string, officerId: string) : Observable<VesselVisitDto>
+    + list() : Observable<VesselVisitDto[]>
+  }
+
+  class HttpClient <<Angular>> {
+    + get(url: string) : Observable<any>
+    + put(url: string, body: any) : Observable<any>
+    + post(url: string, body: any) : Observable<any>
+    + delete(url: string) : Observable<any>
+  }
+
+  class VesselVisitDto <<DTO>> {
+    + id
+    + vesselId
+    + status
+    + eta
+    + etd
+    + assignedDockId
+    + rejectionJustification
+  }
+}
+
+VesselVisitComponent --> VesselVisitHtml
+VesselVisitComponent --> VesselVisitScss
+VesselVisitComponent --> VesselVisitService_ng
+VesselVisitService_ng --> HttpClient
+VesselVisitService_ng --> VesselVisitDto
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+package "Backend (.NET API)" #FFFFFF {
+
+  class VesselVisitController {
+    + Approve(id: Guid, dockId: string,\n  officerId: string) : ActionResult<VesselVisitDto_b>
+    + Reject(id: Guid,\n  request: RejectVesselVisitDto_b) : ActionResult<VesselVisitDto_b>
+    + Get(id: Guid) : ActionResult<VesselVisitDto_b>
+    + GetAll() : ActionResult<List<VesselVisitDto_b>>
+  }
+
+  class AuthService {
+    + ValidateSession(token: string) : bool
+    + EnsureRole(user: object, role: string) : void
+  }
+
+  class VesselVisitService <<AppService>> {
+    + ApproveAsync(id: Guid, dockId: string,\n  officerId: string) : Task<VesselVisit>
+    + RejectAsync(id: Guid,\n  justification: string,\n  officerId: string) : Task<VesselVisit>
+  }
+
+  interface IVesselVisitRepository {
+    + GetByIdAsync(id: Guid) : Task<VesselVisit>
+    + FindApprovedByDockAsync(dockId: string) : Task<List<VesselVisit>>
+  }
+
+  class VesselVisitRepository {
+    + GetByIdAsync(id: Guid) : Task<VesselVisit>
+    + FindApprovedByDockAsync(dockId: string) : Task<List<VesselVisit>>
+  }
+
+  interface IDockRepository {
+    + GetByIdAsync(id: string) : Task<Dock>
+  }
+
+  class DockRepository {
+    + GetByIdAsync(id: string) : Task<Dock>
+  }
+
+  interface IAuditLogRepository {
+    + AddAsync(log: AuditLog) : Task
+  }
+
+  class AuditLogRepository {
+    + AddAsync(log: AuditLog) : Task
+  }
+
+  class UnitOfWork {
+    + CommitAsync() : Task
+  }
+
+  class VesselVisitMapper {
+    + ToDto(visit: VesselVisit) : VesselVisitDto_b
+  }
+
+  ' ===== BACKEND DTOs =====
+  class VesselVisitDto_b <<DTO>> {
+    + Id : Guid
+    + VesselId : string
+    + Status : VesselVisitStatus
+    + Eta : DateTime
+    + Etd : DateTime
+    + AssignedDockId : string
+    + RejectionJustification : string
+  }
+
+  class RejectVesselVisitDto_b <<DTO>> {
+    + Justification : string
+    + OfficerId : string
+  }
+
+  enum VesselVisitStatus {
+    Submitted
+    Approved
+    Rejected
+    InProgress
+    Completed
+  }
+
+  ' ===== DOMAIN =====
+  class VesselVisit {
+    - id : Guid
+    - vesselId : string
+    - status : VesselVisitStatus
+    - eta : DateTime
+    - etd : DateTime
+    - assignedDockId : string
+    - rejectionJustification : string
+    + Approve(dockId: string) : void
+    + Reject(justification: string) : void
+  }
+
+  class Dock {
+    - id : string
+    - name : string
+    - maxLengthM : double
+    - maxDraftM : double
+  }
+
+  class AuditLog {
+    - id : Guid
+    - entityId : Guid
+    - entityType : string
+    - action : string
+    - officerId : string
+    - timestamp : DateTime
+  }
+}
+
+' ===========================
+' RELAÇÕES FRONTEND <-> BACKEND DTOs
+' ===========================
+VesselVisitDto -[dashed]- VesselVisitDto_b
+
+' ===========================
+' RELAÇÕES BACKEND
+' ===========================
+HttpClient ..> VesselVisitController : HTTP/JSON
+
+VesselVisitController --> AuthService
+VesselVisitController --> VesselVisitService
+VesselVisitController --> VesselVisitMapper
+VesselVisitController --> VesselVisitDto_b
+VesselVisitController --> RejectVesselVisitDto_b
+
+VesselVisitService --> IVesselVisitRepository
+VesselVisitService --> IDockRepository
+VesselVisitService --> IAuditLogRepository
+VesselVisitService --> UnitOfWork
+VesselVisitService --> VesselVisit
+VesselVisitService --> Dock
+VesselVisitService --> AuditLog
+
+IVesselVisitRepository <|.. VesselVisitRepository
+IDockRepository <|.. DockRepository
+IAuditLogRepository <|.. AuditLogRepository
+
+VesselVisitMapper --> VesselVisit
+VesselVisitMapper --> VesselVisitDto_b
+
+VesselVisit --> VesselVisitStatus
+AuditLog "1" --> "1" VesselVisit : refere visita
+
+@enduml
