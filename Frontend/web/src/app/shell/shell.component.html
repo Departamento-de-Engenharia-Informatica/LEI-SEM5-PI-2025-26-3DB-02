@@ -57,6 +57,9 @@
 
         <a routerLink="/app/users" *appHasAnyRole="['Administrator']" routerLinkActive="active"
            (mouseenter)="moveIndicator($event)">Users</a>
+
+        <a routerLink="/app/3dDock" *appHasAnyRole="['PortAuthorityOfficer']" routerLinkActive="active"
+           (mouseenter)="moveIndicator($event)">3D Dock</a>
       </nav>
     </ng-container>
 
