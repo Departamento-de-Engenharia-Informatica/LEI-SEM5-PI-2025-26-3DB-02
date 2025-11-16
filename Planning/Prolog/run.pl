@@ -344,3 +344,264 @@ schedule_atc_on(DateAtom) :-
 
     % ATC
     algorithms_heuristics:print_schedule(algorithms_heuristics:compute_schedule_atc, Norm).
+
+/* ------------------------------------------------------------------
+   Build resource_state list while printing docks/resources/staff
+   ------------------------------------------------------------------ */
+
+/*
+ * print_docks_and_collect_resource_states(
+ *   +Base, +Auth, +AllStaff, +DockIds,
+ *   -ResourceStates
+ *
+ * For each Dock:
+ *   - prints resources;
+ *   - prints qualifications of each resource;
+ *   - prints qualified staff;
+ *   - builds resource_state(ResourceId, StaffIds, 0).
+ */
+print_docks_and_collect_resource_states(Base, Auth, AllStaff, DockIds, ResourceStates) :-
+    findall(
+        resource_state(ResId, StaffIdsSorted, 0),
+        (
+            member(DockId, DockIds),
+
+            % fetch resources for dock
+            get_resources_for_dock(Base, Auth, DockId, Resources),
+            format("Dock ~w has resources:~n", [DockId]),
+
+            member(R, Resources),
+            get_dict(id, R, ResId),
+            get_dict(name, R, ResName),
+            format("  Resource ~w (~w)~n", [ResId, ResName]),
+
+            % resource qualifications
+            get_qualifications_for_resource(Base, Auth, ResId, Quals),
+
+            ( Quals == [] ->
+                format("    Qualifications: none~n")
+            ;   format("    Qualifications:~n"),
+                forall(
+                    member(Q, Quals),
+                    (
+                        get_dict(id, Q, Qid),
+                        get_dict(description, Q, Qdesc),
+                        format("      - ~w (~w)~n", [Qdesc, Qid])
+                    )
+                )
+            ),
+
+            % staff with AT LEAST one of those qualifications and active+available
+            findall(
+                StaffId,
+                (
+                    member(S, AllStaff),
+                    operationalstaffcontroller:staff_is_active_and_available(S),
+                    operationalstaffcontroller:staff_has_any_qualification(S, Quals),
+                    get_dict(id, S, IdDict),
+                    get_dict(entityID, IdDict, StaffId)
+                ),
+                StaffIds0
+            ),
+            sort(StaffIds0, StaffIdsSorted),
+
+            ( StaffIdsSorted == [] ->
+                format("    Qualified Staff: none~n")
+            ;   format("    Qualified Staff:~n"),
+                forall(
+                    member(SId, StaffIdsSorted),
+                    (
+                        % find staff again to print first/last name
+                        member(S, AllStaff),
+                        get_dict(id, S, IdDict2),
+                        get_dict(entityID, IdDict2, SId),
+                        get_dict(firstName, S, FN),
+                        get_dict(lastName,  S, LN),
+                        format("      - ~w ~w (~w)~n", [FN, LN, SId])
+                    )
+                )
+            ),
+
+            nl
+        ),
+        ResourceStates
+    ),
+
+    nl.
+
+/* ------------------------------------------------------------------
+   Index helpers for final JSON
+   ------------------------------------------------------------------ */
+
+/*
+ * build_name_to_dock_pairs(+FilteredVisits, +NormVisits, -NameDockPairs)
+ *
+ * FilteredVisits : raw visits from backend (have assignedDockId & vesselId)
+ * NormVisits     : normalized visits from normalize_visits_for_algo/3
+ *                  (have name, eta, tdep, tload, tunload)
+ *
+ * Result:
+ *   NameDockPairs = [NameStr-DockId, ...]
+ */
+build_name_to_dock_pairs(FilteredVisits, NormVisits, NameDockPairs) :-
+    maplist(visit_name_dock_pair, NormVisits, FilteredVisits, NameDockPairs).
+
+visit_name_dock_pair(NormVisit, RawVisit, Name-DockId) :-
+    get_dict(name, NormVisit, Name),
+    get_dict(assignedDockId, RawVisit, DockId).
+
+/*
+ * build_staffid_to_name_index(+AllStaff, -StaffNameDict)
+ *
+ * Builds a dict StaffIdAtom -> "First Last"
+ */
+build_staffid_to_name_index(AllStaff, StaffNameDict) :-
+    findall(
+        StaffIdAtom-FullName,
+        (
+            member(S, AllStaff),
+            get_dict(id, S, IdDict),
+            get_dict(entityID, IdDict, StaffIdStr),
+            atom_string(StaffIdAtom, StaffIdStr),
+            get_dict(firstName, S, FN),
+            get_dict(lastName,  S, LN),
+            format(string(FullName), "~w ~w", [FN, LN])
+        ),
+        Pairs
+    ),
+    dict_pairs(StaffNameDict, _, Pairs).
+
+/* ------------------------------------------------------------------
+   Transform assignments from algorithm into JSON-style dicts
+   ------------------------------------------------------------------ */
+assignments_to_json([], _, _, _, []).
+assignments_to_json([A | As], NameDockPairs, StaffNameIdx, RawStorageAreas, [J | Rest]) :-
+    get_dict(name,       A, NameStr),
+    get_dict(eta,        A, Eta),
+    get_dict(tdep,       A, TDep),
+    get_dict(resourceId, A, ResId),
+    get_dict(staffId,    A, StaffIdStr),
+    get_dict(start,      A, Start),
+    get_dict(finish,     A, Finish),
+    get_dict(delay,      A, Delay),
+
+    % dockId from NameStr using NameDockPairs
+    ( memberchk(NameStr-DockId, NameDockPairs)
+    -> true
+    ;  DockId = "UNKNOWN_DOCK"
+    ),
+
+    % Discover the correct Storage Area based on the dock
+    (   DockId \= "UNKNOWN_DOCK",
+        storageareacontroller:find_storage_area_id_by_dock_id(
+            RawStorageAreas, DockId, StorageIdFound
+        )
+    ->  StorageId = StorageIdFound
+    ;   StorageId = "UNKNOWN_STORAGE"
+    ),
+
+    % Staff name from StaffNameIdx
+    atom_string(StaffIdAtom, StaffIdStr),
+    ( get_dict(StaffIdAtom, StaffNameIdx, StaffName)
+    -> StaffNames = [StaffName]
+    ;  StaffNames = []
+    ),
+
+    J = _{
+        vesselId: NameStr,
+        dockId: DockId,
+        craneId: ResId,
+        storageId: StorageId,
+        staffIds: StaffNames,
+        startHour: Start,
+        endHour: Finish,
+        desiredDepartureHour: TDep,
+        delayMinutes: Delay,
+        etaHour: Eta
+    },
+
+    assignments_to_json(As, NameDockPairs, StaffNameIdx, RawStorageAreas, Rest).
+
+/* ------------------------------------------------------------------------
+   Main scheduling predicate with 2 or more resources + staff + JSON output
+   ------------------------------------------------------------------------ */
+schedule_on(DateAtom) :-
+    config:base_url(Base),
+    config:default_auth(Auth),
+
+    % 1) Fetch visits and filter by date
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V),
+            RawVisits,
+            Filtered),
+    format("Visits on/after ~w:~n", [DateAtom]),
+    forall(
+        member(V, Filtered),
+        (
+            get_dict(id, V, Id),
+            get_dict(assignedDockId, V, DockId),
+            get_dict(eta, V, Eta),
+            format("  - ~w at dock ~w (ETA: ~w)~n", [Id, DockId, Eta])
+        )
+    ),
+    nl,
+
+    % 2) Fetch all staff and normalize to dicts
+    operationalstaffcontroller:get_all_staffs(Base, Auth, RawStaffRaw),
+    operationalstaffcontroller:json_term_to_dict(RawStaffRaw, AllStaff),
+
+    % 3) Extract unique DockIds from the filtered visits
+    findall(DockId,
+            ( member(V, Filtered),
+              get_dict(assignedDockId, V, DockId)
+            ),
+            DockIdsAll),
+    sort(DockIdsAll, UniqueDockIds),
+
+    % 4) Print dock/resource/staff info AND collect resource states
+    print_docks_and_collect_resource_states(
+        Base, Auth, AllStaff, UniqueDockIds, ResourceStates
+    ),
+
+    % 5) Normalize visits for algorithm
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
+    vesselvisitcontroller:normalize_visits_for_algo(Filtered, NameIdx, Norm),
+
+    % 6) Build lookup indexes used for JSON output
+    build_name_to_dock_pairs(Filtered, Norm, NameDockPairs),
+    build_staffid_to_name_index(AllStaff, StaffNameIdx),
+
+    % 7) Run scheduling algorithm with resources + staff
+    algorithms_resources:compute_schedule_with_resources(
+        Norm,
+        ResourceStates,
+        Schedule,
+        TotalDelay
+    ),
+
+    % 8) Transform assignments into JSON-friendly dicts
+    storageareacontroller:get_all_storage_areas(Base, Auth, RawStorageAreas),
+    assignments_to_json(
+        Schedule,
+        NameDockPairs,
+        StaffNameIdx,
+        RawStorageAreas,
+        AssignmentsJson
+    ),
+
+    length(Schedule, Count),
+
+    % 9) Build final JSON object
+    Result = _{
+        date: DateAtom,
+        totalDelayMinutes: TotalDelay,
+        scheduledVessels: Count,
+        assignments: AssignmentsJson,
+        warnings: []
+    },
+
+    nl,
+    format("Final JSON schedule:~n", []),
+    json_write_dict(current_output, Result, [width(100)]),
+    nl.

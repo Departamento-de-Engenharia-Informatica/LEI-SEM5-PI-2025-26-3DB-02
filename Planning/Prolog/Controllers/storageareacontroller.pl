@@ -1,7 +1,9 @@
 :- module(storageareacontroller, [
     get_all_storage_areas/3,
     project_storage_areas_min/2,
-    project_storage_areas_index/2
+    project_storage_areas_index/2,
+    find_storage_area_by_dock_id/3,
+    find_storage_area_id_by_dock_id/3
 ]).
 
 :- use_module(library(http/http_open)).
@@ -79,3 +81,31 @@ safe_area_name(A, Name) :-
     ; number(N) -> number_string(N, Name)
     ; Name = ""
     ).
+
+/*
+ * find_storage_area_by_dock_id(+RawAreas, +DockId, -Area)
+ *
+ * Finds the storage area that contains a dock with the given DockId.
+ * - RawAreas is a list of storage area dicts.
+ * - Each area has a field `docks` with a list of dock dicts.
+ * - Each dock has an `id` field.
+ *
+ * Succeeds with Area unified to the first storage area whose dock list
+ * contains a dock with the matching DockId.
+ */
+find_storage_area_by_dock_id(RawAreas, DockId, Area) :-
+    member(Area, RawAreas),
+    get_dict(docks, Area, Docks),
+    member(D, Docks),
+    get_dict(id, D, DockId), !.
+
+
+/*
+ * find_storage_area_id_by_dock_id(+RawAreas, +DockId, -StorageId)
+ *
+ * Finds the ID of the storage area that contains the given DockId.
+ * A thin wrapper around find_storage_area_by_dock_id/3.
+ */
+find_storage_area_id_by_dock_id(RawAreas, DockId, StorageId) :-
+    find_storage_area_by_dock_id(RawAreas, DockId, Area),
+    get_dict(id, Area, StorageId).

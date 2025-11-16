@@ -55,4 +55,4 @@ Run-Step "Cleaning the project..." { dotnet clean $apiProject }
 Run-Step "Building the project..." { dotnet build $apiProject }
 Run-Step "Running tests..." { dotnet test $testProject }
 Run-Step "Bootstrapping the development environment..." { dotnet run --project $apiProject -- --bootstrap --bootstrap-profile=dev }
-Run-Step "Starting the Port Management API..." { dotnet run --project $apiProject }
+Run-Step "Starting Port Management API..." { dotnet run --project $apiProject }

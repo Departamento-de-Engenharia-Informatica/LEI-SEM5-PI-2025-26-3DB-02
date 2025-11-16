@@ -1,5 +1,6 @@
 :- module(algorithms, [
-    compute_best_schedule/3  
+    compute_best_schedule/3,
+    compute_schedule_with_resources/4
 ]).
 
 :- use_module(library(lists)).
@@ -139,3 +140,244 @@ seq_to_json([(Name, StartUnload, EndLoad)|Rest],
                 desiredDeparture: TDep } | JsonRest]) :-
     vessel(Name, _, TDep, _, _),
     seq_to_json(Rest, JsonRest).
+
+/* ------------------------------------------------------------------
+ * compute_schedule_with_resources(+Visits, +ResourceStatesIn,
+ *                                 -Schedule, -TotalDelay)
+ *
+ *  Produces a greedy schedule for vessel visits, considering both
+ *  equipment (resources) and qualified staff availability.
+ *
+ *  INPUT:
+ *    Visits :
+ *      List of normalized dicts, each representing a vessel visit:
+ *        _{
+ *          name:"Feeder Alpha",
+ *          eta:0,
+ *          tdep:63,
+ *          tload:10,
+ *          tunload:16
+ *        }
+ *
+ *    ResourceStatesIn :
+ *      List of terms:
+ *         resource_state(ResourceId, StaffIds, FreeAt)
+ *
+ *      - ResourceId : identifier of the equipment (e.g., crane)
+ *      - StaffIds   : list of staff IDs qualified to operate it
+ *      - FreeAt     : time when the resource becomes available
+ *
+ *
+ *  OUTPUT:
+ *    Schedule :
+ *      List of assignment dicts:
+ *
+ *        assignment{
+ *          name: Name,
+ *          eta: Eta,
+ *          tdep: TDep,
+ *          resourceId: ResId,
+ *          staffId: StaffId,
+ *          start: Start,
+ *          finish: Finish,
+ *          delay: Delay
+ *        }
+ *
+ *    TotalDelay :
+ *      Sum of all individual delays:
+ *        Delay = max(0, Finish - TDep)
+ *
+ *
+ *  ALGORITHM OVERVIEW:
+ *    1. Sort visits by ETA (earliest first).
+ *    2. Build initial staff availability states.
+ *    3. For each visit (in order):
+ *         a. Evaluate all possible (resource, staff) pairs.
+ *         b. Compute the earliest feasible Start/Finish.
+ *         c. Select the candidate with the smallest Finish.
+ *         d. Update resource and staff states.
+ *         e. Append an assignment dict.
+ *    4. Accumulate total delay.
+ *
+ *  Scheduling strategy is greedy:
+ *    - Choose the combination that finishes earliest.
+ * ------------------------------------------------------------------ */
+compute_schedule_with_resources(Visits, ResourceStatesIn, Schedule, TotalDelay) :-
+    % 1) Sort visits by ETA (earliest arrivals first)
+    sort_visits_by_eta(Visits, Sorted),
+
+    % 2) Extract all staff IDs from the resource states
+    collect_all_staff_ids(ResourceStatesIn, AllStaffIds0),
+    sort(AllStaffIds0, AllStaffIds),
+    init_staff_states(AllStaffIds, StaffStates0),
+
+    % 3) Run greedy scheduling
+    schedule_visits_greedy(Sorted, ResourceStatesIn, StaffStates0,
+                           Schedule, TotalDelay).
+
+/* Sort the list of visits by ETA (ascending). */
+sort_visits_by_eta(Visits, Sorted) :-
+    map_list_to_pairs(visit_eta_key, Visits, Pairs),
+    keysort(Pairs, SortedPairs),
+    pairs_values(SortedPairs, Sorted).
+
+visit_eta_key(Visit, Eta) :-
+    get_dict(eta, Visit, Eta).
+
+/* Build initial staff_state(SId, FreeAt=0) entries for all staff IDs
+   appearing in resource_state terms. */
+collect_all_staff_ids([], []).
+collect_all_staff_ids([resource_state(_, StaffIds, _) | Rs], All) :-
+    collect_all_staff_ids(Rs, Tail),
+    append(StaffIds, Tail, All).
+
+init_staff_states(StaffIds, StaffStates) :-
+    findall(staff_state(SId, 0), member(SId, StaffIds), StaffStates).
+
+/* schedule_visits_greedy(+VisitsSorted,
+ *                        +ResourceStatesIn,
+ *                        +StaffStatesIn,
+ *                        -Schedule,
+ *                        -TotalDelay)
+ *
+ * Processes visits one-by-one in ETA order.
+ * For each visit:
+ *   - Computes processing time: TLoad + TUnload.
+ *   - Selects the best (Resource, Staff) pair.
+ *   - Computes Start/Finish.
+ *   - Updates states.
+ *   - Produces an assignment dict.
+ *   - Accumulates total delay.
+ */
+% Base case: no visits left → empty schedule and zero delay.
+schedule_visits_greedy([], ResStates, StaffStates, [], 0) :-
+    % we ignore final states here, but unify them
+    _ = ResStates,
+    _ = StaffStates.
+
+% Recursive scheduling of one visit at a time.
+schedule_visits_greedy([V | Vs], ResIn, StaffIn,
+                       [Assign | RestSched],
+                       TotalDelay) :-
+
+    % Extract visit fields
+    get_dict(name,     V, Name),
+    get_dict(eta,      V, Eta),
+    get_dict(tdep,     V, TDep),
+    get_dict(tload,    V, TLoad),
+    get_dict(tunload,  V, TUnload),
+
+    % Total processing time (loading + unloading)
+    ProcTime is TLoad + TUnload,
+
+    % Select the best resource/staff pair for this visit
+    choose_best_resource_staff(V, Eta, ProcTime,
+                               ResIn, StaffIn,
+                               ResOut, StaffOut,
+                               ResIdChosen, StaffIdChosen,
+                               Start, Finish),
+
+    % Compute delay = max(0, Finish - desired departure)
+    Delay0 is Finish - TDep,
+    ( Delay0 > 0 -> Delay = Delay0 ; Delay = 0 ),
+
+    % Construct the assignment dict for this visit
+    Assign = assignment{
+        name:       Name,
+        eta:        Eta,
+        tdep:       TDep,
+        resourceId: ResIdChosen,
+        staffId:    StaffIdChosen,
+        start:      Start,
+        finish:     Finish,
+        delay:      Delay
+    },
+
+    % Recursively schedule remaining visits
+    schedule_visits_greedy(Vs, ResOut, StaffOut,
+                           RestSched, RestDelay),
+
+    % Total delay is current delay + recursive result
+    TotalDelay is Delay + RestDelay.
+
+/* choose_best_resource_staff(...)
+ *
+ * Enumerates all feasible combinations:
+ *   - resource_state(ResourceId, StaffIds, ResourceFreeAt)
+ *   - staff_state(StaffId, StaffFreeAt)
+ *
+ * A staff member is only allowed if it appears in StaffIds.
+ *
+ * For each pair:
+ *   Start = max(ETA, ResourceFreeAt, StaffFreeAt)
+ *   Finish = Start + ProcTime
+ *
+ * The best candidate is the one with the minimal Finish time.
+ *
+ * Returns:
+ *   - Chosen ResId and StaffId
+ *   - Updated resource and staff state lists
+ *   - Computed Start and Finish
+ */
+choose_best_resource_staff(_Visit, Eta, ProcTime,
+                           ResStatesIn, StaffStatesIn,
+                           ResStatesOut, StaffStatesOut,
+                           ResIdChosen, StaffIdChosen,
+                           StartChosen, FinishChosen) :-
+
+    % Generate all candidates: each is a valid (Resource, Staff) pair
+    findall(
+        candidate(Finish, Start, ResId, StaffId, ResUpd, StaffUpd),
+        candidate_assignment(Eta, ProcTime,
+                             ResStatesIn, StaffStatesIn,
+                             ResId, StaffId,
+                             Start, Finish,
+                             ResUpd, StaffUpd),
+        Candidates
+    ),
+    Candidates \= [],
+
+    % Select the candidate with the minimum Finish time
+    sort(Candidates,
+         [ candidate(FinishChosen, StartChosen,
+                     ResIdChosen, StaffIdChosen,
+                     ResStatesOut, StaffStatesOut)
+         | _
+         ]).
+
+/* candidate_assignment(...)
+ *
+ * Produces a single candidate for (Resource, Staff).
+ * Computes updated resource/staff availability after assignment.
+ */
+candidate_assignment(Eta, ProcTime,
+                     ResStatesIn, StaffStatesIn,
+                     ResId, StaffId,
+                     Start, Finish,
+                     ResStatesOut, StaffStatesOut) :-
+
+    % Select one resource and remove it from the state list
+    select(resource_state(ResId, StaffIds, ResFreeAt),
+           ResStatesIn,
+           ResStatesRest),
+
+    % Choose a staff member qualified to operate this resource
+    member(StaffId, StaffIds),
+
+    % Select that staff member’s current state and remove it
+    select(staff_state(StaffId, StaffFreeAt),
+           StaffStatesIn,
+           StaffStatesRest),
+
+    % Earliest possible start time:
+    % must respect ETA, resource availability, and staff availability
+    MaxReady is max(ResFreeAt, StaffFreeAt),
+    Start    is max(Eta, MaxReady),
+
+    % Compute finish time
+    Finish   is Start + ProcTime,
+
+    % Update resource and staff states to reflect new availability
+    ResStatesOut   = [resource_state(ResId, StaffIds, Finish) | ResStatesRest],
+    StaffStatesOut = [staff_state(StaffId, Finish) | StaffStatesRest].
+
