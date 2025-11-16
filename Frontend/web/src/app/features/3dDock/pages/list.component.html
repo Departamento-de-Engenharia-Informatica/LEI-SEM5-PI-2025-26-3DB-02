@@ -1,0 +1,131 @@
+﻿<section class="vessel-type">
+  <header class="vessel-type__head">
+    <div class="eyebrow">Vessel Types Management</div>
+    <h2 class="vessel-type__title">List Vessel Types</h2>
+    <p class="vessel-type__sub">List, search, and manage vessel types, dimensions, and capacities.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- CARD 1: LIST ALL -->
+    <section class="card">
+      <header class="card__header">
+        <h3>List Vessel Types</h3>
+        <p class="card__sub">Full list of vessel types with detailed information.</p>
+      </header>
+
+      <div class="card__body">
+        <div class="toolbar">
+          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
+          <span class="hint">Loads every registered vessel type.</span>
+        </div>
+
+        <div *ngIf="loadingAll()" class="state">Loading…</div>
+        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+
+        <ul *ngIf="!loadingAll() && !errorAll() && items().length" class="list">
+          <li *ngFor="let vt of items()" class="list__item">
+            <div class="item__top">
+              <span class="mono id">{{ vt.id.firstName }} {{ vt.id.lastName}}</span>
+              <strong class="other_attributes">Description: {{ vt.description }}</strong>
+            </div>
+
+            <div class="dimensions">
+              <div class="dimension">
+                <strong>Dimensions:</strong>
+                <span class="dimension__value">{{ vt.dimension.length }}m × {{ vt.dimension.width }}m × {{ vt.dimension.height }}m</span>
+              </div>
+              <div class="capacity">
+                <span class="label">Capacity:</span>
+                <span class="capacity__value">{{ vt.maxCapacity.capacity }} TEU</span>
+              </div>
+            </div>
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingAll() && !errorAll() && !items().length" class="state">
+          Click "Fetch all" to load vessel types.
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 2: GET BY ID -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by ID</h3>
+        <p class="card__sub">Look up a specific vessel type by ID.</p>
+      </header>
+
+      <div class="card__body">
+        <div class="row">
+          <label class="label">ID</label>
+          <input
+            class="input id-input"
+            placeholder="e.g. V-Container"
+            (input)="onIdInput($any($event.target).value)"
+            [value]="idInput()"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchById()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingById()" class="state">Loading…</div>
+        <div *ngIf="errorById()" class="state state--error">{{ errorById() }}</div>
+
+        <div *ngIf="!loadingById() && !errorById() && resultById()" class="result">
+          <div class="item__top">
+            <span class="mono id">{{ resultById()!.id.firstName}} {{ resultById()!.id.lastName}}</span>
+            <strong class="other_attributes">Description: {{ resultById()!.description }}</strong>
+          </div>
+
+          <div class="dimensions">
+            <div class="dimension">
+              <strong>Dimensions:</strong> {{ resultById()!.dimension.length }}m × {{ resultById()!.dimension.width }}m × {{ resultById()!.dimension.height }}m
+            </div>
+            <div class="capacity">
+              <strong>Capacity: </strong>{{ resultById()!.maxCapacity.capacity }} TEU
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 3: GET BY DESCRIPTION -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by Description</h3>
+        <p class="card__sub">Look up a specific vessel type by description.</p>
+      </header>
+
+      <div class="card__body">
+        <div class="row">
+          <label class="label">Description</label>
+          <input
+            class="input desc-input"
+            placeholder="e.g. Container Ship"
+            (input)="onDescInput($any($event.target).value)"
+            [value]="descInput()"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchByDescription()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingByDesc()" class="state">Loading…</div>
+        <div *ngIf="errorByDesc()" class="state state--error">{{ errorByDesc() }}</div>
+
+        <div *ngIf="!loadingByDesc() && !errorByDesc() && resultByDesc()" class="result">
+          <div class="item__top">
+            <span class="mono id">{{ resultByDesc()!.id.firstName }} {{ resultByDesc()!.id.lastName}}</span>
+            <strong class="other_attributes">Description: {{ resultByDesc()!.description }}</strong>
+          </div>
+          <div class="dimensions">
+            <div class="dimension">
+              <strong>Dimensions:</strong> {{ resultByDesc()!.dimension.length }}m × {{ resultByDesc()!.dimension.width }}m × {{ resultByDesc()!.dimension.height }}m
+            </div>
+            <div class="capacity">
+              <strong>Capacity: </strong>{{ resultByDesc()!.maxCapacity.capacity }} TEU
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>

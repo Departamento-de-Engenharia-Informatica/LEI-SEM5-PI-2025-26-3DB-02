@@ -1,0 +1,101 @@
+﻿<section class="dock3d-create">
+  <section class="card">
+    <header class="card__header card__header--compact">
+      <h2 class="card__title">Port Layout Grid</h2>
+
+      <!-- Tile palette -->
+      <div class="tile-palette">
+        <ng-container *ngFor="let t of tileTypes">
+          <!-- GROUND DROPDOWN -->
+          <div class="tile-dropdown" *ngIf="t.id === 'ground'; else normalTile">
+            <button
+              type="button"
+              class="tile-palette__item"
+              [class.tile-palette__item--active]="selectedTileId === 'ground'"
+              (click)="showGroundMenu = !showGroundMenu"
+            >
+              ground: {{ groundMode }} ▾
+            </button>
+
+            <div class="dropdown" *ngIf="showGroundMenu">
+              <button
+                class="dropdown__item"
+                *ngFor="let g of t.sub"
+                (click)="selectGround(g)"
+              >
+                {{ g }}
+              </button>
+            </div>
+          </div>
+
+          <!-- OUTROS TILES -->
+          <ng-template #normalTile>
+            <button
+              type="button"
+              class="tile-palette__item"
+              [class.tile-palette__item--active]="t.id === selectedTileId"
+              (click)="selectTile(t.id)"
+            >
+              {{ t.label }}
+            </button>
+          </ng-template>
+        </ng-container>
+      </div>
+    </header>
+
+    <div class="card__body">
+      <div class="layout-grid-box">
+
+        <!-- Zoom visual -->
+        <div class="zoom-controls">
+          <button class="zoom-btn" (click)="zoomOut()">−</button>
+          <span class="zoom-label">{{ (gridScale * 100) | number:'1.0-0' }}%</span>
+          <button class="zoom-btn" (click)="zoomIn()">+</button>
+        </div>
+
+        <!-- Resize grid -->
+        <div class="zoom-controls">
+          <button class="zoom-btn" (click)="shrinkGrid()">− grid</button>
+          <span class="zoom-label">{{ rows }} × {{ cols }}</span>
+          <button class="zoom-btn" (click)="growGrid()">+ grid</button>
+        </div>
+
+        <!-- GRELHA COM PAN (botão direito) -->
+        <div
+          #gridWrapper
+          class="grid-editor-wrapper"
+          (contextmenu)="$event.preventDefault()"
+        >
+          <div
+            class="grid-editor"
+            [style.transform]="'scale(' + gridScale + ')'"
+          >
+            <div class="grid-editor__row" *ngFor="let row of grid; let r = index">
+              <button
+                class="grid-editor__cell"
+                *ngFor="let cell of row; let c = index"
+                [ngClass]="cellClass(cell)"
+                (mousedown)="onCellMouseDown($event, r, c)"
+                [title]="cell"
+              ></button>
+            </div>
+          </div>
+        </div>
+
+        <small class="hint">
+          Left click + arrastar = pintar<br>
+          Tile "clear" = borracha<br>
+          Botão direito + arrastar = pan estilo Google Maps<br>
+          Grow/Shrink = aumenta ou diminui nº de células centrando o layout<br>
+          Ground: S = quadrado cheio · TUL/TUR/TDL/TDR = triângulos geométricos
+        </small>
+
+        <div class="actions">
+          <button class="btn btn-primary" (click)="printLayout()">Print layout</button>
+          <button class="btn btn-ghost" (click)="resetGrid()">Clear grid</button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+</section>

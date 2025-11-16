@@ -1,0 +1,30 @@
+﻿<header class="page-header">
+  <div class="header-inner">
+    <h1 class="page-title">
+      <span class="icon">🚢</span>
+      3D Dock
+    </h1>
+    <p class="page-subtitle">Create or Select a 3D Dock Visualization.</p>
+  </div>
+
+  <nav class="subnav">
+    <a
+      routerLink="./create"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      Create
+    </a>
+
+    <a
+      routerLink="./select"
+      routerLinkActive="active"
+    >
+      Select
+    </a>
+  </nav>
+</header>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>
