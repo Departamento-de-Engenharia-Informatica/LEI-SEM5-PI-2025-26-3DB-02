@@ -1,10 +1,15 @@
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 
-namespace APBA_PortManagementAPI.Backend.Planning.Adapters.Prolog
+namespace APBA_PlanningAPI.Adapters
 {
     /// <summary>
     /// Runs SWI-Prolog (run.pl) with a goal (default: schedule_algorithm/0) and

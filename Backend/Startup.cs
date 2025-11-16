@@ -33,8 +33,6 @@ using APBA_PortManagementAPI.Backend.Infrastructure.StorageAreas;
 using APBA_PortManagementAPI.Backend.Infrastructure.Vessels;
 using APBA_PortManagementAPI.Backend.Infrastructure.VesselTypes;
 using APBA_PortManagementAPI.Backend.Infrastructure.VesselVisits;
-using APBA_PortManagementAPI.Backend.Planning.Adapters.Prolog;
-using APBA_PortManagementAPI.Backend.Planning.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.AspNetCore.Authentication;
@@ -188,95 +186,6 @@ namespace APBA_PortManagementAPI
             // AuditLog services
             services.AddTransient<IAuditLogRepository, AuditLogRepository>();
             services.AddTransient<AuditLoggerService>();
-            
-            // Prolog Scheduler Adapter (robust: supports env overrides & search)
-            services.AddSingleton<IPrologSchedulerAdapter>(sp =>
-            {
-                var envSwipl = Environment.GetEnvironmentVariable("PROLOG_SWIPL");
-                var swipl = !string.IsNullOrWhiteSpace(envSwipl)
-                    ? envSwipl
-                    : (OperatingSystem.IsWindows()
-                        ? @"C:\Program Files\swipl\bin\swipl.exe"
-                        : "swipl");
-
-                var baseDir = AppContext.BaseDirectory; // bin/Debug/netX.Y/...
-                string? prologDir = null;
-
-                // 1) PROLOG_DIR env var tem prioridade
-                var envPrologDir = Environment.GetEnvironmentVariable("PROLOG_DIR");
-                if (!string.IsNullOrWhiteSpace(envPrologDir) &&
-                    File.Exists(Path.Combine(envPrologDir, "run.pl")))
-                {
-                    prologDir = envPrologDir;
-                }
-
-                // 2) bin/Planning/Adapters/Prolog  (csproj dentro de Backend/)
-                var dirA = Path.Combine(baseDir, "Planning", "Adapters", "Prolog");
-                if (prologDir is null && File.Exists(Path.Combine(dirA, "run.pl")))
-                    prologDir = dirA;
-
-                // 3) bin/Backend/Planning/Adapters/Prolog  (csproj na raiz)
-                var dirB = Path.Combine(baseDir, "Backend", "Planning", "Adapters", "Prolog");
-                if (prologDir is null && File.Exists(Path.Combine(dirB, "run.pl")))
-                    prologDir = dirB;
-
-                // 4) Procura recursiva (com exclusões óbvias)
-                if (prologDir is null)
-                {
-                    try
-                    {
-                        var hit = Directory
-                            .EnumerateFiles(baseDir, "run.pl", SearchOption.AllDirectories)
-                            .FirstOrDefault(p =>
-                            {
-                                var n = p.Replace('\\', '/');
-                                return !n.Contains("/node_modules/") &&
-                                       !n.Contains("/wwwroot/") &&
-                                       !n.Contains("/runtimes/");
-                            });
-
-                        if (hit is not null)
-                            prologDir = Path.GetDirectoryName(hit);
-                    }
-                    catch
-                    {
-                        /* ignore */
-                    }
-                }
-
-                Console.WriteLine($"[Planning] BaseDir:  {baseDir}");
-                Console.WriteLine($"[Planning] SWI:      {swipl}");
-                Console.WriteLine($"[Planning] PROLOG_DIR env: {envPrologDir}");
-
-                if (prologDir is null)
-                {
-                    var msg =
-                        "[Planning] run.pl not found in output.\n" +
-                        "Hints:\n" +
-                        " - Ensure the .csproj includes the correct <Content Include> (relative to the .csproj):\n" +
-                        "     <Content Include=\"Planning/Adapters/Prolog/**/*.pl\">\n" +
-                        "       <CopyToOutputDirectory>Always</CopyToOutputDirectory>\n" +
-                        "     </Content>\n" +
-                        " - After build, run:  Get-ChildItem -Recurse -Filter run.pl -Path .\\Backend\\bin\n" +
-                        " - Or set PROLOG_DIR to the folder containing run.pl";
-                    throw new InvalidOperationException(msg);
-                }
-
-                var runPl = Path.Combine(prologDir, "run.pl");
-                Console.WriteLine($"[Planning] Prolog dir: {prologDir}");
-                Console.WriteLine($"[Planning] run.pl:      {runPl}");
-
-                return new PrologSchedulerAdapter(
-                    swiplPath: swipl,
-                    workingDir: prologDir,
-                    entryFile: "run.pl",
-                    goal: Environment.GetEnvironmentVariable("PROLOG_GOAL") ?? "schedule_algorithm"
-                );
-            });
-
-
-            // Scheduling application service (depends on IPrologSchedulerAdapter)
-            services.AddTransient<ISchedulingService, SchedulingService>();
 
             // User Services
             services.Configure<Auth0Options>(configuration.GetSection("OIDC"));
@@ -536,8 +445,6 @@ namespace APBA_PortManagementAPI
                     o.JsonSerializerOptions.Converters.Add(
                         new JsonStringEnumConverter());
                 });
-
-
         }
 
         /// <summary>

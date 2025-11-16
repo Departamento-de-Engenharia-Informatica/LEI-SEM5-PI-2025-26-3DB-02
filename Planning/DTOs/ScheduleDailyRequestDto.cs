@@ -1,6 +1,6 @@
 using System;
 
-namespace APBA_PortManagementAPI.Backend.Planning.DTOs
+namespace APBA_PlanningAPI.DTOs
 {
     /// <summary>
     /// DTO sent by the SPA to request the execution of the daily scheduling

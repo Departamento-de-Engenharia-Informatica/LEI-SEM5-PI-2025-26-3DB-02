@@ -8,6 +8,7 @@
 /dataSources/
 /dataSources.local.xml
 Backend/bin
+Planning/bin
 /.idea
 obj/
 APBAPortManagementAPI.sln.DotSettings.user

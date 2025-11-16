@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace APBA_PortManagementAPI.Backend.Planning.DTOs
+namespace APBA_PlanningAPI.DTOs
 {
     /// <summary>
     /// Response DTO returned by the Planning module when computing the

@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.5.2.0
@@ -8,6 +8,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "APBA_PortManagementAPI", "Backend\APBA_PortManagementAPI.csproj", "{00B3B67C-C677-4103-841B-49AED3C881EC}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "Backend\Tests\Tests.csproj", "{1DDD747F-9375-400B-8F5D-9ACAF8AB7E91}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Planning", "Planning", "{21CAD3E9-9904-48AD-8346-563D1F53165A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "APBA_PlanningAPI", "Planning\APBA_PlanningAPI.csproj", "{5D27B620-49A5-4D34-A5DA-4E7038CADECE}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -43,6 +47,18 @@ Global
 		{1DDD747F-9375-400B-8F5D-9ACAF8AB7E91}.Release|x64.Build.0 = Release|Any CPU
 		{1DDD747F-9375-400B-8F5D-9ACAF8AB7E91}.Release|x86.ActiveCfg = Release|Any CPU
 		{1DDD747F-9375-400B-8F5D-9ACAF8AB7E91}.Release|x86.Build.0 = Release|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Debug|x64.Build.0 = Debug|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Debug|x86.Build.0 = Debug|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Release|x64.ActiveCfg = Release|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Release|x64.Build.0 = Release|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Release|x86.ActiveCfg = Release|Any CPU
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -50,6 +66,7 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{00B3B67C-C677-4103-841B-49AED3C881EC} = {1AE8ACA6-933B-BF2A-3671-3E2EAC007D16}
 		{1DDD747F-9375-400B-8F5D-9ACAF8AB7E91} = {1AE8ACA6-933B-BF2A-3671-3E2EAC007D16}
+		{5D27B620-49A5-4D34-A5DA-4E7038CADECE} = {21CAD3E9-9904-48AD-8346-563D1F53165A}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {6DDDA0C2-D5D4-4B88-BE1B-B75E4580776C}

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace APBA_PortManagementAPI.Backend.Planning.DTOs
+namespace APBA_PlanningAPI.DTOs
 {
     /// <summary>
     /// Response DTO describing the concrete scheduling decision for a single vessel:

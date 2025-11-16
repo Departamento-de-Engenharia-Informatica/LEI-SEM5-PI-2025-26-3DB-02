@@ -1,12 +1,16 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using APBA_PlanningAPI.Adapters;
+using APBA_PlanningAPI.DTOs;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
 using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Backend.Domain.Resources;
 using APBA_PortManagementAPI.Backend.Domain.Shared;
 using APBA_PortManagementAPI.Backend.Domain.StorageAreas;
-using APBA_PortManagementAPI.Backend.Planning.Adapters.Prolog;
-using APBA_PortManagementAPI.Backend.Planning.DTOs;
 
-namespace APBA_PortManagementAPI.Backend.Planning.Services
+namespace APBA_PlanningAPI.Services
 {
     /// <summary>
     /// Computes the daily plan for vessel operations (loading/unloading).

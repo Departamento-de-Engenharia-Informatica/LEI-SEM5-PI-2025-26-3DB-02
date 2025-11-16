@@ -1,8 +1,12 @@
-using APBA_PortManagementAPI.Backend.Planning.DTOs;
-using APBA_PortManagementAPI.Backend.Planning.Services;
+using System.Threading.Tasks;
+using APBA_PlanningAPI.DTOs;
+using APBA_PlanningAPI.Services;
+using APBA_PortManagementAPI.Backend.Domain.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace APBA_PortManagementAPI.Backend.Controllers
+namespace APBA_PlanningAPI.Controllers
 {
     /// <summary>
     /// Public API controller for Planning &amp; Scheduling (US 3.4.2).
@@ -40,6 +44,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         /// - No data is persisted; results are recomputed on demand.
         /// </remarks>
         [HttpPost("daily")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<DailyPlanDto>> ComputeDaily([FromBody] ScheduleDailyRequestDto request)
@@ -78,6 +83,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         /// <response code="200">Returns the computed daily plan.</response>
         /// <response code="400">If the request body is invalid.</response>
         [HttpPost("dailyHeuristics")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
         [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<DailyPlanDto>> ComputeDailyHeuristics([FromBody] ScheduleDailyRequestDto request)

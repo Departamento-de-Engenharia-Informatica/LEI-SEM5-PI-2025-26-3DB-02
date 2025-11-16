@@ -1,7 +1,8 @@
+using System;
 using System.Threading.Tasks;
-using APBA_PortManagementAPI.Backend.Planning.DTOs;
+using APBA_PlanningAPI.DTOs;
 
-namespace APBA_PortManagementAPI.Backend.Planning.Services
+namespace APBA_PlanningAPI.Services
 {
     /// <summary>
     /// Application service contract for computing daily loading/unloading schedules (US 3.4.2).

@@ -1,7 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace APBA_PortManagementAPI.Backend.Planning.Adapters.Prolog
+namespace APBA_PlanningAPI.Adapters
 {
     /// <summary>
     /// Abstraction over the Prolog execution boundary. Allows mocking in tests and
