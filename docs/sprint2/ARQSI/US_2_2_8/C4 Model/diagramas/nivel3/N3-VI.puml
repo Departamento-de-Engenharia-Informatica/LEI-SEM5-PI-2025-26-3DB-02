@@ -1,0 +1,63 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 20
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+
+rectangle "<<container (C4)>>\nVessel Visit Management" as SYS {
+
+  rectangle "Infrastructure" as INF {
+    rectangle "Routes" as Routes
+    rectangle "Persistence\n(EF Core DbContext, UnitOfWork,\nMigrations)" as Persistence
+    rectangle "Mapping Profiles\n(AutoMapper / Mapster)" as Mappers
+  }
+
+  rectangle "Interface Adapters" as ADP {
+    rectangle "Controllers\n(VesselVisitController)" as Controllers
+    rectangle "Repositories\n(IVesselVisitRepository, VesselVisitRepository,\nICargoManifestRepository, CargoManifestRepository)" as Repositories
+    rectangle "DTOs\n(CreatingVesselVisitDto, VesselVisitDto)" as DTOs
+  }
+
+  rectangle "Application Services / Use Case Services" as APP {
+    rectangle "VesselVisitAppService\n(App Service)" as AppServices
+    rectangle "Policies / Business Rules\n(CrewRequiredPolicy)" as Policies
+  }
+
+  rectangle "Entities / Core / Domain" as DOM {
+    rectangle "Aggregate Root\n(VesselVisit)" as Aggregate
+    rectangle "Entities\n(VesselVisit, CargoManifest, CrewMember)" as Entities
+    rectangle "Value Objects\n(VesselVisitId, CrewInformation,\nETA, ETD, AssignedDock, CargoType)" as VOs
+    rectangle "Domain Services / Policies\n(VesselVisitDomainService)" as DomServices
+  }
+}
+
+Routes --down-> Controllers
+Controllers --down-> DTOs
+Controllers --down-> AppServices
+DTOs --down-> AppServices
+
+AppServices --down-> Aggregate
+AppServices --down-> VOs
+AppServices --down-> DomServices
+AppServices --down-> Policies
+AppServices --down-> Repositories
+
+Repositories --up-> Persistence
+Mappers --up-> Repositories
+Mappers --down-> DTOs
+Persistence --down-> Aggregate
+
+Policies --down-> Entities
+DomServices --down-> Aggregate
+Aggregate --down-> Entities
+Aggregate --down-> VOs
+Entities --down-> VOs
+
+@enduml

@@ -1,0 +1,151 @@
+<section class="dock">
+  <header class="dock__head">
+    <div class="eyebrow">Dock Management</div>
+    <h2 class="dock__title">Create Dock</h2>
+    <p class="dock__sub">Register a new dock with its details.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>New Dock</h3>
+        <p class="card__sub">Fill the form and submit to create a new dock.</p>
+      </header>
+
+      <div class="card__body">
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <!-- ID Field -->
+          <div class="row">
+            <label class="label" for="id">Dock ID *</label>
+            <input id="id" class="input" placeholder="Dock ID" formControlName="id"/>
+          </div>
+          <div class="hint" *ngIf="id?.touched && id?.invalid">
+            {{ idError() }}
+          </div>
+
+          <!-- Name Field -->
+          <div class="row">
+            <label class="label" for="name">Dock Name *</label>
+            <input id="name" class="input" placeholder="Dock Name" formControlName="name"/>
+          </div>
+          <div class="hint" *ngIf="name?.touched && name?.invalid">
+            {{ nameError() }}
+          </div>
+
+          <!-- Location Fields -->
+          <div class="row">
+            <label class="label" for="terminalName">Terminal Name *</label>
+            <input id="terminalName" class="input" placeholder="Terminal Name" formControlName="location.terminalName"/>
+          </div>
+          <div class="row">
+            <label class="label" for="berthCode">Berth Code *</label>
+            <input id="berthCode" class="input" placeholder="Berth Code" formControlName="location.berthCode"/>
+          </div>
+
+          <!-- Length (m) -->
+          <div class="row">
+            <label class="label" for="lengthM">Length (m) *</label>
+            <input id="lengthM" class="input" placeholder="Enter the length in meters" formControlName="lengthM" type="number" />
+          </div>
+
+          <!-- Depth (m) -->
+          <div class="row">
+            <label class="label" for="depthM">Depth (m) *</label>
+            <input id="depthM" class="input" placeholder="Enter the depth in meters" formControlName="depthM" type="number" />
+          </div>
+
+          <!-- Max Draft (m) -->
+          <div class="row">
+            <label class="label" for="maxDraftM">Max Draft (m) *</label>
+            <input id="maxDraftM" class="input" placeholder="Enter the max draft in meters" formControlName="maxDraftM" type="number" />
+          </div>
+
+          <!-- Availability -->
+          <div class="row">
+            <label class="label" for="availability">Availability *</label>
+            <select id="availability" class="input" formControlName="availability">
+              <option value="Active">Active</option>
+              <option value="Unavailable">Unavailable</option>
+              <option value="OutOfService">Out of Service</option>
+            </select>
+          </div>
+
+          <fieldset>
+            <legend>Unavailability Window</legend>
+            <p class="field-hint">Required for “Unavailable” or “OutOfService” statuses.</p>
+
+            <div class="row">
+              <label class="label" for="windowStart">Start (local → sent as UTC)</label>
+              <input type="datetime-local" id="windowStart" class="input" formControlName="unavailabilityStart" />
+            </div>
+
+            <div class="row">
+              <label class="label" for="windowEnd">End (local → sent as UTC)</label>
+              <input type="datetime-local" id="windowEnd" class="input" formControlName="unavailabilityEnd" />
+            </div>
+
+            <div class="row">
+              <label class="label" for="windowReason">Reason</label>
+              <input id="windowReason" class="input" formControlName="unavailabilityReason" placeholder="e.g. Sick leave, Maintenance" />
+            </div>
+
+            <div class="row">
+              <label class="label" for="windowKind">Kind</label>
+              <select id="windowKind" class="input" formControlName="unavailabilityKind">
+                <option *ngFor="let k of kindOptions" [value]="k">{{ k }}</option>
+              </select>
+            </div>
+          </fieldset>
+
+          <!-- Vessel Types -->
+          <div class="row">
+            <label class="label">Allowed Vessel Types</label>
+            <div class="roles">
+              <label class="role-chip" *ngFor="let r of possibleVesselTypes; trackBy: trackById">
+                <input
+                  type="checkbox"
+                  class="role-input"
+                  [checked]="hasVesselType(r.id.firstName)"
+                  (change)="toggleVesselType(r.id.firstName, $event)"
+                />
+                <span class="chip">{{ r.id.firstName }} {{ r.id.lastName }}</span>
+              </label>
+            </div>
+            <small class="hint">Select one or more vessel types for the dock.</small>
+          </div>
+
+          <!-- Recursos -->
+          <div class="row">
+            <label class="label">Allowed Resources</label>
+            <div class="roles">
+              <label class="role-chip" *ngFor="let r of possibleResources; trackBy: trackResourceById">
+                <input
+                  type="checkbox"
+                  class="role-input"
+                  [checked]="hasResource(r.id)"
+                  (change)="toggleResource(r.id, $event)"
+                />
+                <span class="chip">{{ r.name }}</span>
+              </label>
+            </div>
+            <small class="hint">Select one or more resources for the dock.</small>
+          </div>
+
+          <!-- Submit/Reset Buttons -->
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit" [disabled]="loading || form.invalid">Create</button>
+            <button class="btn" type="button" (click)="resetForm()" [disabled]="loading">Reset</button>
+          </div>
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Loading Spinner -->
+        <div *ngIf="loading" class="state">Saving…</div>
+
+        <!-- Alerts -->
+        <div *ngIf="success" class="alert-success">✅ {{ success }}</div>
+        <div *ngIf="error" class="alert-error">⚠️ {{ error }}</div>
+      </div>
+    </section>
+  </div>
+</section>

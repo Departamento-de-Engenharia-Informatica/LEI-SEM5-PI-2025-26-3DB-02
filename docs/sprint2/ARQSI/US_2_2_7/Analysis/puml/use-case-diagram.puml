@@ -1,0 +1,28 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Port Authority Officer" as POO
+
+rectangle "Backoffice – Vessel Visit Management (US 2.2.7)" {
+
+  (Review Pending Vessel Visit Notifications) as UC_Review
+  (Approve Notification) as UC_Approve
+  (Reject Notification) as UC_Reject
+  (Assign Dock) as UC_AssignDock
+  (Provide Rejection Reason) as UC_RejectReason
+  (Log Decision) as UC_LogDecision
+}
+
+POO --> UC_Review
+
+UC_Review .> UC_Approve : include
+UC_Review .> UC_Reject : include
+UC_Approve .> UC_AssignDock : include
+UC_Reject .> UC_RejectReason : include
+UC_Approve .> UC_LogDecision : include
+UC_Reject .> UC_LogDecision : include
+
+@enduml

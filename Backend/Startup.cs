@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Text.Json.Serialization;
 using APBA_PortManagementAPI.Backend.Bootstrap;
 using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
 using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
@@ -531,9 +532,12 @@ namespace APBA_PortManagementAPI
                 {
                     o.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
                     o.JsonSerializerOptions.IncludeFields = true;
+                    o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
                     o.JsonSerializerOptions.Converters.Add(
-                        new System.Text.Json.Serialization.JsonStringEnumConverter());
+                        new JsonStringEnumConverter());
                 });
+
+
         }
 
         /// <summary>

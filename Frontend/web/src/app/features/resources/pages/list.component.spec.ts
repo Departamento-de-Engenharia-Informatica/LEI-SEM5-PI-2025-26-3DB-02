@@ -1,29 +1,27 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { ResourceService } from '../services/resource.service';
+import {ResourceListComponent} from './list.component';
 
-import { ListComponent } from './list.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {RouterTestingModule} from '@angular/router/testing';
+describe('ResourceListComponent', () => {
+  let component: ResourceListComponent;
+  let resourceServiceStub: Partial<ResourceService>;
 
-describe('ListComponent', () => {
-  let component: ListComponent;
-  let fixture: ComponentFixture<ListComponent>;
+  beforeEach(() => {
+    resourceServiceStub = { list: jasmine.createSpy().and.returnValue(of([{ id: 'R1', name: 'Resource 1', resourceType: 'Crane', active: true }])) };
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        ListComponent,
-        HttpClientTestingModule,
-        RouterTestingModule
-      ]
-    })
-    .compileComponents();
+    TestBed.configureTestingModule({
+      imports: [],
+      declarations: [ResourceListComponent],
+      providers: [{ provide: ResourceService, useValue: resourceServiceStub }],
+    });
 
-    fixture = TestBed.createComponent(ListComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+    component = TestBed.createComponent(ResourceListComponent).componentInstance;
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('should load and display resources', () => {
+    component.loadAll();
+    expect(resourceServiceStub.list).toHaveBeenCalled();
+    expect(component.items().length).toBe(1);
   });
 });

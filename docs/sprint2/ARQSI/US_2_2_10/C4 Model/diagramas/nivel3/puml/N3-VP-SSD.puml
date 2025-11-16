@@ -1,0 +1,107 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Shipping Agent Representative" as Rep
+participant "VesselVisitController" as Ctrl
+participant "Vessel Visit Management\n(Module)" as Mgmt
+participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(SearchVesselVisitDto,\nVesselVisitDto)" as DTOs
+participant "Mapper" as Map
+participant "VesselVisitAppService" as App
+participant "IVesselVisitRepository\n(interface)" as IVVRepo
+participant "VesselVisitRepository" as VVRepo
+participant "IShippingAgentRepresentativeRepository\n(interface, read-only)" as IRepRepo
+participant "ShippingAgentRepresentativeRepository" as RepRepo
+participant "UnitOfWork" as UoW
+
+== Listar / Pesquisar Vessel Visits ==
+Rep -> Ctrl: GET /vessel-visits?vessel=&status=&rep=&from=&to=&page=&size=
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil (obter org do rep)
+Auth --> Ctrl: ok (orgId, repId claims)
+
+Ctrl -> DTOs: validar & bind query para SearchVesselVisitDto
+DTOs --> Ctrl: ok/erros
+alt inválido
+  Ctrl --> Rep: 400 {errors}
+  deactivate Ctrl
+else válido
+  Ctrl -> Map: DTO -> Query
+  Map --> Ctrl: query
+  Ctrl -> Mgmt: encaminhar para módulo VesselVisit
+  activate Mgmt
+  Mgmt -> App: searchVesselVisits(query, orgScope=orgId, callerRep=repId)
+  activate App
+
+  ' opcional: confirmar rep/org de filtro pertence à mesma org
+  App -> IRepRepo: validateOrgScope(query.repId?, orgId)
+  IRepRepo -> RepRepo: validateOrgScope(...)
+  RepRepo --> IRepRepo: allowed/denied
+  IRepRepo --> App: allowed/denied
+  alt denied
+    App --> Mgmt: 403 Forbidden
+    Mgmt --> Ctrl: 403 Forbidden
+    deactivate App
+    deactivate Mgmt
+    Ctrl --> Rep: 403 Forbidden
+    deactivate Ctrl
+  else ok
+    App -> IVVRepo: search(vessel,status,rep,from,to,page,size, orgId)
+    IVVRepo -> VVRepo: search(...)
+    VVRepo --> IVVRepo: vesselVisits[]
+    IVVRepo --> App: vesselVisits[]
+
+    App --> Mgmt: vesselVisits[]
+    deactivate App
+    Mgmt --> Ctrl: vesselVisits[]
+    deactivate Mgmt
+
+    Ctrl -> Map: Domain[] -> VesselVisitDto[]
+    Map --> DTOs: mapear lista
+    DTOs --> Ctrl: {items[], page, size, total}
+    Ctrl --> Rep: 200 {items[], page, size, total}
+    deactivate Ctrl
+  end
+end
+
+== Ver Detalhe do Vessel Visit ==
+Rep -> Ctrl: GET /vessel-visits/{id}
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil (orgId)
+Auth --> Ctrl: ok
+Ctrl -> Mgmt: encaminhar para módulo VesselVisit
+activate Mgmt
+Mgmt -> App: getVesselVisit(id, orgScope=orgId)
+activate App
+App -> IVVRepo: getById(id, orgScope=orgId)
+IVVRepo -> VVRepo: getById(id, orgScope)
+VVRepo --> IVVRepo: vv/null
+IVVRepo --> App: vv/null
+
+alt não encontrado / fora do scope
+  App --> Mgmt: 404 Not Found
+  Mgmt --> Ctrl: 404 Not Found
+  deactivate App
+  deactivate Mgmt
+  Ctrl --> Rep: 404 Not Found
+  deactivate Ctrl
+else ok
+  App --> Mgmt: vv
+  deactivate App
+  Mgmt --> Ctrl: vv
+  deactivate Mgmt
+  Ctrl -> Map: Domain -> VesselVisitDto
+  Map --> DTOs: mapear
+  DTOs --> Ctrl: VesselVisitDto
+  Ctrl --> Rep: 200 {VesselVisitDto}
+  deactivate Ctrl
+end
+@enduml

@@ -1,0 +1,192 @@
+<section class="resource">
+  <header class="resource__head">
+    <div class="eyebrow">Resource Management</div>
+    <h2 class="resource__title">Create Resource</h2>
+    <p class="resource__sub">Register a new resource with its details.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>New Resource</h3>
+        <p class="card__sub">Fill the form and submit to create.</p>
+      </header>
+
+      <div class="card__body">
+        <form [formGroup]="form" (ngSubmit)="submit()">
+
+          <!-- Name -->
+          <div class="row">
+            <label class="label" for="name">Name *</label>
+            <input id="name" class="input" formControlName="name" placeholder="e.g. Yard Crane"/>
+          </div>
+
+          <!-- Resource Type -->
+          <div class="row">
+            <label class="label" for="resourceType">Resource Type *</label>
+            <select id="resourceType" class="input" formControlName="resourceType">
+              <option *ngFor="let type of resourceTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+
+          <!-- Availability -->
+          <div class="row">
+            <label class="label" for="availabilityType">Availability *</label>
+            <select id="availabilityType" class="input" formControlName="availabilityType">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="MAINTENANCE">Maintenance</option>
+            </select>
+          </div>
+
+          <!-- Setup Time -->
+          <div class="row">
+            <label class="label" for="setupTime">Setup Time (minutes)</label>
+            <input
+              id="setupTime"
+              class="input"
+              type="number"
+              min="0"
+              formControlName="setupTime"
+              placeholder="e.g. 30"
+            />
+            <small class="alert-error" *ngIf="hasMinError('setupTime')">
+              Setup time cannot be negative.
+            </small>
+          </div>
+
+          <!-- Setup Description -->
+          <div class="row">
+            <label class="label" for="setupDescription">Setup Description</label>
+            <input
+              id="setupDescription"
+              class="input"
+              formControlName="setupDescription"
+              placeholder="e.g. Warm-up checks, calibration..."
+            />
+          </div>
+
+          <!-- Capacity -->
+          <div class="row">
+            <label class="label" for="containersPerHour">Capacity</label>
+            <input
+              id="containersPerHour"
+              class="input"
+              type="number"
+              min="0"
+              formControlName="containersPerHour"
+              placeholder="Containers per Hour"
+            />
+            <small class="alert-error" *ngIf="hasMinError('containersPerHour')">
+              Value cannot be negative.
+            </small>
+          </div>
+
+          <div class="row">
+            <input
+              id="containersPerTrip"
+              class="input"
+              type="number"
+              min="0"
+              formControlName="containersPerTrip"
+              placeholder="Containers per Trip"
+            />
+            <small class="alert-error" *ngIf="hasMinError('containersPerTrip')">
+              Value cannot be negative.
+            </small>
+          </div>
+
+          <div class="row">
+            <input
+              id="avgSpeedKmPerHour"
+              class="input"
+              type="number"
+              min="0"
+              formControlName="avgSpeedKmPerHour"
+              placeholder="Average Speed (km/h)"
+            />
+            <small class="alert-error" *ngIf="hasMinError('avgSpeedKmPerHour')">
+              Value cannot be negative.
+            </small>
+          </div>
+
+          <!-- Dock ID -->
+          <div class="row">
+            <label class="label" for="dockId">Dock ID</label>
+            <select id="dockId" class="input" formControlName="dockId">
+              <option *ngFor="let dock of docks" [value]="dock.id">{{ dock.name }}</option>
+            </select>
+          </div>
+
+          <!-- Qualifications -->
+          <div class="row">
+            <label class="label">Qualifications</label>
+            <div class="roles">
+              <label class="role-chip" *ngFor="let qualification of qualifications">
+                <input
+                  type="checkbox"
+                  class="role-input"
+                  [checked]="hasQualification(qualification)"
+                  (change)="toggleQualification(qualification, $event)"
+                />
+                <span class="chip">{{ qualification.description }}</span>
+              </label>
+            </div>
+            <small class="hint">Select one or more qualifications from the list.</small>
+          </div>
+
+          <!-- Unavailability Window - Only visible if Availability is not 'Active' -->
+          <div class="row" *ngIf="form.value.availabilityType !== 'ACTIVE'">
+            <fieldset>
+              <legend>Unavailability Window</legend>
+              <div class="row">
+                <label class="label" for="windowStart">Start (local → sent as UTC)</label>
+                <input type="datetime-local" id="windowStart" class="input" formControlName="windowStart" />
+              </div>
+
+              <div class="row">
+                <label class="label" for="windowEnd">End (local → sent as UTC)</label>
+                <input type="datetime-local" id="windowEnd" class="input" formControlName="windowEnd" />
+                <small class="alert-error"
+                       *ngIf="windowRangeInvalid() && f.windowEnd.touched">
+                  End date/time must be after start date/time.
+                </small>
+              </div>
+
+              <div class="row">
+                <label class="label" for="windowReason">Reason</label>
+                <input id="windowReason" class="input" formControlName="windowReason" placeholder="e.g. Sick leave, Maintenance" />
+              </div>
+
+              <div class="row">
+                <label class="label" for="windowKind">Kind</label>
+                <select id="windowKind" class="input" formControlName="windowKind">
+                  <option *ngFor="let kind of windowKinds" [value]="kind">{{ kind }}</option>
+                </select>
+              </div>
+            </fieldset>
+          </div>
+
+
+          <!-- Submit & Reset Buttons -->
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit" [disabled]="loading">
+              Create
+            </button>
+            <button class="btn" type="button" (click)="resetForm()" [disabled]="loading">
+              Reset
+            </button>
+          </div>
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Loading State -->
+        <div *ngIf="loading" class="state">Saving…</div>
+
+        <!-- Success & Error Messages -->
+        <div *ngIf="successMessage" class="alert-success"> {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠ {{ errorMessage }}</div>
+      </div>
+    </section>
+  </div>
+</section>

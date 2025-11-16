@@ -1,7 +1,8 @@
 :- module(resourcecontroller, [
     get_all_resources/3,
     project_resources_min/2,
-    project_resources_index/2
+    project_resources_index/2,
+    get_qualifications_for_resource/4
 ]).
 
 :- use_module(library(http/http_open)).
@@ -98,4 +99,34 @@ safe_res_type(D, Type) :-
     ; atom(T)   -> atom_string(T, Type)
     ; number(T) -> number_string(T, Type)
     ; Type = ""
+    ).
+
+/* ---- HTTP helpers ---- */
+
+base_headers(AuthToken, Headers) :-
+    Common = [request_header('Accept'='application/json'), timeout(30)],
+    ( AuthToken \== "" ->
+        Headers = [request_header('Authorization'=AuthToken) | Common]
+    ;   Headers = Common
+    ).
+    
+/*
+ * HTTP GET /api/Resource/{resourceId}
+ * Returns the qualifications for a given resource.
+ */
+get_qualifications_for_resource(BaseApi, AuthToken, ResourceId, Qualifications) :-
+    format(string(UrlStr), "~w/api/Resource/~w", [BaseApi, ResourceId]),
+    atom_string(Url, UrlStr),
+    base_headers(AuthToken, Headers),
+    setup_call_cleanup(
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
+        json_read_dict(In, Raw),
+        close(In)
+    ),
+    ( get_dict(qualifications, Raw, Qualifications) -> 
+        true
+    ; 
+        Qualifications = []  % Return empty list if no qualifications found
     ).

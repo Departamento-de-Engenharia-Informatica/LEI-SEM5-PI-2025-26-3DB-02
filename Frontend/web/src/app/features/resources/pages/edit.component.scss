@@ -1,0 +1,171 @@
+/* --- Section base --- */
+.resource {
+  max-width: 560px;
+  text-align: center;
+  margin: 40px auto 80px;
+  padding: 8px 16px 16px;
+  animation: fadeInUp 0.6s ease both;
+}
+
+/* --- Card --- */
+.card {
+  padding: 2rem 2.25rem 2.5rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, .3);
+  backdrop-filter: blur(8px);
+  color: #eaf2ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+
+/* --- Header --- */
+.eyebrow {
+  display: inline-block;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .2px;
+  background: rgba(59, 130, 246, .18);
+  color: #cfe2ff;
+  backdrop-filter: blur(6px);
+}
+
+/* --- Header Title --- */
+.resource__title {
+  margin: .4rem 0 .25rem;
+  font-weight: 900;
+  font-size: clamp(1.6rem, 3.2vw, 2.1rem);
+  color: #eaf2ff; /* Cor branca para o título */
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  text-align: center; /* Alinhamento central */
+}
+
+/* --- SubTitle --- */
+.resource__sub {
+  color: #c7d2fe; /* Cor suave para o subtítulo */
+  margin: 0 0 1.2rem;
+  font-size: .95rem;
+  opacity: .9;
+  text-align: center; /* Alinhamento central */
+}
+
+/* --- Form --- */
+.form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.label {
+  font-size: .95rem;
+  color: #cfe2ff;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* --- Input fields and options --- */
+.input, select {
+  padding: .65rem .8rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, .12);
+  outline: none;
+  transition: border .15s ease, box-shadow .15s ease;
+  width: 100%;
+}
+
+.input::placeholder {
+  color: #9fb3d9;
+  opacity: .8;
+}
+
+select {
+  background-color: rgba(255, 255, 255, .06);
+  color: #eaf2ff;
+}
+
+option {
+  color: #333;
+  background-color: white;
+}
+
+.input:focus, select:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, .25);
+}
+
+/* --- Roles/Qualifications Chips --- */
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+
+.role-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.chip {
+  padding: .22rem .6rem;
+  border-radius: 999px;
+  font-size: .85rem;
+  border: 1px solid rgba(96, 165, 250, .25);
+  background: rgba(96, 165, 250, .15);
+  color: #cfe2ff;
+}
+
+.role-chip:hover .chip {
+  transform: translateY(-1px);
+}
+
+.role-input:checked + .chip {
+  background: linear-gradient(90deg, #2563eb, #3b82f6);
+  border-color: rgba(37, 99, 235, .6);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, .35);
+}
+
+/* --- Button styles --- */
+.btn {
+  padding: .6rem 1.2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, 0.08);
+  color: #eaf2ff;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.btn-primary:hover {
+  background: #1e40af;
+  box-shadow: 0 12px 28px rgba(30, 64, 175, .4);
+}

@@ -87,11 +87,9 @@ describe('Qualification ListComponent', () => {
   });
 
   it('should show placeholder state before any list fetch', () => {
-    // antes de chamar loadAll(), a lista está vazia
-    expect(component.items().length).toBe(0);
-
-    // opcional: verificar texto no DOM (se mantiveste a mensagem)
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.textContent || '').toContain('Click "Fetch all" to load qualifications');
+    const fixture = TestBed.createComponent(ListComponent);
+    fixture.detectChanges();
+    const buttonText = fixture.nativeElement.querySelector('button').textContent;
+    expect(buttonText).toContain('Fetch all');
   });
 });

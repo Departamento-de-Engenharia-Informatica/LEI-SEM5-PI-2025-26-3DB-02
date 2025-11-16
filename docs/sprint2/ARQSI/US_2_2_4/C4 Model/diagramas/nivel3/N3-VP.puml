@@ -1,0 +1,79 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 18
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam component {
+  BackgroundColor #A8D5E2
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 1
+}
+
+left to right direction
+
+rectangle "<<process>>\nPort Authority Officer UI" as UI
+
+rectangle "<<system (C4)>>\nStorage Area Management" as SAM {
+
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)\n(StorageAreaController)" as API
+  rectangle "<<process>>\nMapper / DTOs\n(Request & Response)" as MAP
+  rectangle "<<process>>\nApplication Layer\n(StorageAreaService)" as APP
+
+  rectangle "<<process>>\nDomain / Repository Layer\n(StorageArea,\nIStorageAreaRepository, StorageAreaRepository,\nIDockRepository, DockRepository, UoW)" as REPO
+
+  rectangle "<<process>>\nP1 — Register / Update Storage Areas" as P1
+  rectangle "<<process>>\nP2 — Manage Capacity & Served Docks"  as P2
+  rectangle "<<process>>\nP3 — Search / List Storage Areas"     as P3
+
+  database "StorageAreaDB" as DB_Storage
+  database "DockDB"        as DB_Dock
+}
+
+UI  --> API : HTTP request (JSON)
+API --> MAP : converter DTO → Command
+MAP --> APP : chamar casos de uso
+APP --> REPO : regras domínio / persistência
+REPO --> DB_Storage : read/write
+REPO --> DB_Dock    : read (refs a docks)
+DB_Storage --> REPO
+DB_Dock    --> REPO
+REPO --> APP : entidades/erros
+APP  --> MAP : mapear para DTO
+MAP  --> API : resposta formatada
+API  --> UI  : HTTP response (JSON)
+
+API --> P1 : Criar/Atualizar StorageArea
+API --> P2 : Capacidade & Docks servidos
+API --> P3 : Listar / Pesquisar
+
+P1 --> DB_Storage : create/update
+P1 --> DB_Dock    : fetch docks (validação refs)
+P2 --> DB_Storage : update/read (max/occ/location/info/docks)
+P2 --> DB_Dock    : read (ids de docks)
+P3 --> DB_Storage : read/search
+
+UI -[hidden]-> API
+API -[hidden]-> MAP
+MAP -[hidden]-> APP
+APP -[hidden]-> REPO
+REPO -[hidden]-> DB_Storage
+DB_Storage -[hidden]-> DB_Dock
+
+@enduml

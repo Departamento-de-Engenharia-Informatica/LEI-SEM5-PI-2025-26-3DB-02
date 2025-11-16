@@ -4,7 +4,8 @@
     get_docks_by_vessel_type/4,
     get_docks_by_location/5,
     project_docks_min/2,
-    project_docks_index/2
+    project_docks_index/2,
+    get_resources_for_dock/4
 ]).
 
 :- use_module(library(http/http_open)).
@@ -174,3 +175,24 @@ to_string_(S, S) :- string(S), !.
 to_string_(A, S) :- atom(A),   !, atom_string(A, S).
 to_string_(N, S) :- number(N), !, number_string(N, S).
 to_string_(_, "").
+
+/*
+ * HTTP GET /api/Dock/{dockId}/resources
+ * Returns the list of resources for a given dock ID.
+ */
+get_resources_for_dock(BaseApi, AuthToken, DockId, Resources) :-
+    format(string(UrlStr), "~w/api/Dock/~w", [BaseApi, DockId]),
+    atom_string(Url, UrlStr),
+    base_headers(AuthToken, Headers),
+    setup_call_cleanup(
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
+        json_read_dict(In, Raw),
+        close(In)
+    ),
+    ( get_dict(resources, Raw, Resources) -> 
+        true
+    ; 
+        Resources = []  % Return empty list if no resources found
+    ).

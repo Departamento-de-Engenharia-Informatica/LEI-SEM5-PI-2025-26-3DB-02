@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace APBA_PortManagementAPI.Backend.Domain.Resources.Dtos
 {
     /// <summary>
@@ -51,6 +53,16 @@ namespace APBA_PortManagementAPI.Backend.Domain.Resources.Dtos
         /// Never <c>null</c>; an empty list indicates no qualifications.
         /// </summary>
         public List<SimpleQualificationDto> Qualifications { get; set; } = new();
+        
+        [JsonPropertyName("availabilityType")]
+        public string AvailabilityType => Availability switch
+        {
+            "Active"       => "ACTIVE",
+            "Unavailable"  => "INACTIVE",
+            "OutOfService" => "MAINTENANCE",
+            _              => "UNKNOWN"
+        };
+
     }
 
     /// <summary>
@@ -64,4 +76,5 @@ namespace APBA_PortManagementAPI.Backend.Domain.Resources.Dtos
         /// <summary>Human-readable qualification description (e.g., "RTG Crane Operator").</summary>
         public string Description { get; set; } = default!;
     }
+
 }

@@ -1,0 +1,107 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+@startuml
+class VesselVisit <<AggregateRoot>> {
+  -id: String
+  -ETA: DateTime
+  -ETD: DateTime
+  -specialRequirements: String
+  -justification: String
+  +UpdateStatus(...)
+  +AssignDock(...)
+}
+
+enum Status {
+  IN_PROGRESS
+  APPROVED
+  REJECTED
+  CANCELLED
+  SUBMITTED
+}
+
+package "Dock Aggregate" {
+    class Dock <<entity>> {
+        -code: String
+        +name: Name
+        +lengthM: Float
+        +depthM: Float
+        +maxDraftM: Float
+    }
+    
+    class Location <<value object>> {
+        -terminalName: String
+        +berthCode: String
+    }    
+}
+
+
+package "Shipping Agent Aggregate" {
+    class ShippingAgentRepresentative <<entity>> {
+        -citizenId: CitizenId
+        +nationality: String
+        +active: Boolean (Active | Inactive)
+    }
+
+    class ShippingAgentOrg <<entity>> {
+        -id: TaxNumber
+    }
+
+    class CitizenId <<value object>> {
+        +number : String
+    }
+
+    class Address <<value object>> {
+        +street : String
+        +city : String
+        +postalCode : String
+        +country : String
+    }
+
+    class Name <<value object>> {
+        +firstName : String
+        +lastName : String
+    }
+
+    class PhoneNumber <<value object>> {
+        +number : String
+    }
+
+    class TaxNumber <<value object>> {
+        +number : String
+    }
+
+    class Email <<value object>> {
+        +email : String
+    }
+
+    class ScalingRequest <<entity>> {
+        -id: String
+        +description: String
+    }
+}
+
+VesselVisit --> "1" Status : has
+VesselVisit --> "1" Dock : assigned to
+
+ShippingAgentOrg --> "1..*" ShippingAgentRepresentative : has
+ShippingAgentRepresentative --> "0..*" ScalingRequest : makes
+ShippingAgentRepresentative --> "0..*" VesselVisit : makes/submits
+ShippingAgentRepresentative --> "1" PhoneNumber : have
+ShippingAgentRepresentative --> "1" Email : have
+ShippingAgentRepresentative --> "1" Name : have
+ShippingAgentRepresentative --> "1" CitizenId : has
+
+ShippingAgentOrg --> "1" Name : have
+ShippingAgentOrg --> "1" TaxNumber : have
+ShippingAgentOrg --> "1" Address : has
+
+ScalingRequest --> "1" Status : has
+
+Dock --> "1" Location : has
+@enduml

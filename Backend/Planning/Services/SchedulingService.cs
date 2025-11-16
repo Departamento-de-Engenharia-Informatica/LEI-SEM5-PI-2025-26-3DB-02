@@ -61,12 +61,95 @@ namespace APBA_PortManagementAPI.Backend.Planning.Services
             {
                 warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
             }
-            
+
             foreach (var s in seq)
             {
                 // All values are in HOURS
                 var desiredDeparture = s.DesiredDeparture ?? 0;
                 var possibleDeparture = s.EndLoad + 1; // after load finishes, can depart next hour
+                var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
+                var delayMinutes = checked(delayHours * 60);
+
+                // Await the async repository calls
+                var dock = await _dockRepo.GetDockIdAsync(new StringId<Dock>("Dock-FDR-1"));
+                var crane = await _resourceRepo.GetByIdAsync(new StringId<Resource>("RES-FDR-STS-01"));
+                var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
+                var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
+
+                if (crane == null || storage == null || staff == null) continue;
+
+                ValidateAssignment(dock, crane, storage, staff, date);
+
+                assignments.Add(new ScheduledAssignmentDto
+                {
+                    VesselId = s.Name,
+                    StartHour = s.StartUnload,
+                    EndHour = s.EndLoad,
+                    DesiredDepartureHour = desiredDeparture,
+                    DelayMinutes = delayMinutes,
+                    DockId = dock.Id.ToString(),
+                    CraneId = crane.Id.ToString(),
+                    StorageId = storage.Id.ToString(),
+                    StaffIds = [staff.Name.ToString()]
+                });
+            }
+
+            // Aggregate total delay (in minutes)
+            var totalDelayMinutes = assignments.Sum(a => a.DelayMinutes);
+
+            return new DailyPlanDto
+            {
+                Date = date,
+                TotalDelayMinutes = totalDelayMinutes,
+                ScheduledVessels = assignments.Count,
+                Assignments = assignments,
+                Warnings = warnings.ToArray()
+            };
+        }
+
+        /// <summary>
+        /// Computes the daily vessel scheduling plan for a specific date using 
+        /// a heuristic algorithm executed via the Prolog backend.
+        /// </summary>
+        /// <remarks>
+        /// This method delegates the scheduling computation to the Prolog layer
+        /// (<c>_prolog.RunHeuristicsAsync(date)</c>), which applies a heuristic 
+        /// algorithm (e.g., ATC, ETA, ETD, SPT, MST, or a combination of these)
+        /// to determine an optimized vessel sequence that minimizes total delay.
+        ///
+        /// Once the heuristic sequence is received, each vessel in the sequence
+        /// is mapped into a <see cref="ScheduledAssignmentDto"/> that includes 
+        /// dock, crane, storage area, and staff assignments for the day.
+        /// <para>
+        /// If no vessels are scheduled for the specified date or later, a warning 
+        /// message is included in the returned plan.
+        /// </para>
+        ///
+        /// <para><b>All time values</b> (ETA, start, end, departure, delay) are 
+        /// expressed in <b>hours</b>, with delays converted to <b>minutes</b>.
+        /// </para>
+        /// </remarks>
+        /// <param name="date">
+        /// The target date (<see cref="DateOnly"/>) for which the daily schedule 
+        /// should be computed.
+        /// </param>
+        public async Task<DailyPlanDto> ComputeDailyAnotherAlgorithmAsync(DateOnly date)
+        {
+            var (seq, _) = await _prolog.RunHeuristicsAsync(date).ConfigureAwait(false);
+
+            var assignments = new List<ScheduledAssignmentDto>();
+            var warnings = new List<string>();
+
+            if (seq.Count == 0)
+            {
+                warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
+            }
+
+            foreach (var s in seq)
+            {
+                // All values are in HOURS
+                var desiredDeparture = s.DesiredDeparture ?? 0;
+                var possibleDeparture = s.EndLoad + 1;
                 var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
                 var delayMinutes = checked(delayHours * 60);
 

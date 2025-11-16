@@ -1,0 +1,33 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Port Authority Officer" as POO
+
+rectangle "Backoffice – Dock Management (US 2.2.3)" {
+  (Register Dock) as UC_Register
+  (Update Dock) as UC_Update
+  (Search/Filter Docks) as UC_Search
+
+  ' Passos internos reutilizáveis (incluídos)
+  (Validate physical characteristics) as UC_ValidateDims
+  (Validate allowed vessel types) as UC_ValidateVT
+  (Filter by name/code/location/vessel type) as UC_Filters
+}
+
+POO --> UC_Register
+POO --> UC_Update
+POO --> UC_Search
+
+' includes para reforçar critérios de aceitação
+UC_Register .> UC_ValidateDims : <<include>>
+UC_Register .> UC_ValidateVT   : <<include>>
+
+UC_Update  .> UC_ValidateDims : <<include>>
+UC_Update  .> UC_ValidateVT   : <<include>>
+
+UC_Search  .> UC_Filters : <<include>>
+
+@enduml

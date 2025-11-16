@@ -1,0 +1,166 @@
+﻿@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Port Authority Officer" as Officer
+participant "VesselController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(CreatingVesselDto,\nVesselDto)" as DTOs
+participant "VesselService" as App
+participant "VesselMapper" as Map
+participant "IVesselRepository\n(interface)" as IVRepo
+participant "VesselRepository" as VRepo
+participant "IVesselTypeRepository" as IVTRepo
+participant "IShippingAgentOrgRepository" as IOrgRepo
+participant "UnitOfWork" as UoW
+
+== Registar Vessel ==
+activate Officer
+
+Officer -> Ctrl: POST /api/Vessel {CreatingVesselDto}
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+
+activate Auth
+
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> App: AddAsync(dto)
+deactivate Ctrl
+activate App
+App -> Map: dto.FromCreatingDtoAsync(IVTRepo, IOrgRepo)
+activate Map
+Map -> IVTRepo: GetByIdAsync(dto.VesselType.Id)
+
+
+activate IVTRepo
+ 
+IVTRepo --> Map: vesselType/null
+
+deactivate IVTRepo
+
+Map -> IOrgRepo: GetByIdAsync(TaxNumber(dto.OwnerId))
+
+activate IOrgRepo
+
+IOrgRepo --> Map: shippingAgentOrg/null
+
+deactivate IOrgRepo
+
+
+alt dependências em falta
+  Map --> App: throw InvalidOperationException
+  deactivate Map
+  App --> Ctrl: exceção
+  activate Ctrl
+  deactivate App
+  Ctrl --> Officer: 400 {Message}
+  deactivate Ctrl
+else ok
+  activate Map
+  activate App
+  Map --> App: new Vessel(Id, Name, Desc, VesselType, Priority, Operator, Owner)
+  activate Ctrl
+  deactivate Map
+  App -> IVRepo: AddAsync(vessel)
+  
+  App -> UoW: CommitAsync()
+  activate UoW
+  UoW --> App: ok
+  deactivate UoW
+  App --> Ctrl: vessel
+  deactivate App
+  Ctrl -> Map: vessel.ToDto()
+  activate Map
+  Map --> DTOs: VesselDto
+  deactivate Map
+  activate DTOs
+  DTOs --> Ctrl: VesselDto
+  deactivate DTOs
+  Ctrl --> Officer: 201 {VesselDto}
+  deactivate Ctrl
+end
+
+== Atualizar Vessel ==
+Officer -> Ctrl: PUT /api/Vessel/{imoCode} {VesselDto}
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> Ctrl: validar IMO URL == dto.Id\n(se diferente -> 400)
+alt imo mismatch
+  Ctrl --> Officer: 400 "IMO in URL does not match DTO IMO."
+else ok
+  Ctrl -> App: UpdateAsync(dto)
+  activate App
+  App -> IVRepo: GetByIdAsync(dto.Id)
+  activate IVRepo
+  IVRepo --> App: vessel/null
+  deactivate IVRepo
+  
+  alt não encontrado
+    App --> Ctrl: null
+    deactivate App
+    Ctrl --> Officer: 404 Not Found
+    deactivate Ctrl
+  else encontrado
+    App -> IVRepo: Attach(vessel)
+    activate App
+    App -> Map: vessel.UpdateAsync(dto, IVTRepo, IOrgRepo)
+    activate Map
+    Map -> IVTRepo: GetByIdAsync(dto.VesselType.Id)?\n(se dto.VesselType != null)
+    activate IVTRepo
+    
+    IVTRepo --> Map: vesselType/null
+    deactivate IVTRepo
+    Map -> IOrgRepo: GetByIdAsync(TaxNumber(dto.OwnerId))?\n(se dto.OwnerId != null)
+    activate IOrgRepo
+    
+    IOrgRepo --> Map: shippingAgentOrg/null
+    deactivate IOrgRepo
+    alt dependência inválida
+      Map --> App: throw InvalidOperationException
+      deactivate Map
+      App --> Ctrl: exceção
+      activate Ctrl
+      deactivate App
+      Ctrl --> Officer: 400 {Message}
+      deactivate Ctrl
+    else ok
+        activate Map
+        activate App
+      Map --> App: vessel atualizado (Name/Description/Type/Owner/Priority/Operator)
+      activate Ctrl
+      deactivate Map
+      App -> UoW: CommitAsync()
+      activate UoW
+      UoW --> App: ok
+      deactivate UoW
+      deactivate Map
+      App --> Ctrl: vessel
+      deactivate App
+      Ctrl -> Map: vessel.ToDto()
+      
+      activate Map
+      Map --> DTOs: VesselDto
+      deactivate Map
+      activate DTOs
+      DTOs --> Ctrl: VesselDto
+      deactivate DTOs
+      Ctrl --> Officer: 200 {VesselDto}
+      deactivate Ctrl
+    end
+  end
+end
+deactivate Officer
+@enduml

@@ -1,10 +1,10 @@
 import { RoleGuard } from './guards/role-canmatch.guard';
-import {AccessDeniedComponent} from './guards/access-denied.component';
-import {LoggedInRedirectGuard} from './guards/logged-in-redirect.guard';
-import {AuthGuard} from '@auth0/auth0-angular';
-import {InactiveBlockGuard} from './guards/inactive-block.guard';
-import {Routes} from '@angular/router';
-import {ActivateComponent} from './guards/activate.component';
+import { AccessDeniedComponent } from './guards/access-denied.component';
+import { LoggedInRedirectGuard } from './guards/logged-in-redirect.guard';
+import { AuthGuard } from '@auth0/auth0-angular';
+import { InactiveBlockGuard } from './guards/inactive-block.guard';
+import { Routes } from '@angular/router';
+import { ActivateComponent } from './guards/activate.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -38,15 +38,15 @@ export const routes: Routes = [
 
       { path: 'docks',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/docks/pages/list.component').then(m => m.ListComponent) },
+        loadChildren: () => import('./features/docks/docks.routes').then(m => m.docksRoutes) },
 
       { path: 'storage-areas',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
         loadComponent: () => import('./features/storage-areas/pages/list.component').then(m => m.ListComponent) },
 
       { path: 'resources',
-        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
-        loadComponent: () => import('./features/resources/pages/list.component').then(m => m.ListComponent) },
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },
+        loadChildren: () => import('./features/resources/resource.routes').then(m => m.resourceRoutes) },
 
       { path: 'operational-staff',
         canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },
@@ -58,15 +58,15 @@ export const routes: Routes = [
 
       { path: 'shipping-agents/orgs',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/shipping-agents/pages/org-list.component').then(m => m.OrgListComponent) },
+        loadChildren: () => import('./features/shipping-agents/orgs/org.routes').then(m => m.orgRoutes) },
 
-      { path: 'shipping-agents/reps',
+      /* { path: 'shipping-agents/reps',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/shipping-agents/pages/rep-list.component').then(m => m.RepListComponent) },
-
+        loadComponent: () => import('./features/shipping-agents/pages/rep-list.component').then(m => m.) },
+*/
       { path: 'vessel-visits',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer','ShippingAgentRepresentative'] },
-        loadComponent: () => import('./features/vessel-visits/pages/list.component').then(m => m.ListComponent) },
+        loadChildren: () => import('./features/vessel-visits/vessel-visits.routes').then(m => m.vesselVisitsRoutes) },
 
       { path: 'users',
         canActivate: [RoleGuard], data: { roles: ['Administrator'] },

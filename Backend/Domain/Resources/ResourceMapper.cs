@@ -65,6 +65,7 @@ namespace APBA_PortManagementAPI.Backend.Domain.Resources
             var id = string.IsNullOrWhiteSpace(dto.Id)
                 ? Guid.NewGuid().ToString("N")
                 : dto.Id.Trim();
+            
 
             var name = new Name(dto.Name);
 

@@ -1,0 +1,148 @@
+<section class="vessel-visit">
+  <!-- HEADER (igual estilo VesselType) -->
+  <header class="vessel-visit__head">
+    <div class="eyebrow">Vessel Visits Management</div>
+    <h2 class="vessel-visit__title">Find Vessel Visit by ID</h2>
+    <p class="vessel-visit__sub">
+      Look up a specific vessel visit and see full details.
+    </p>
+  </header>
+
+  <!-- CARD ÚNICO -->
+  <section class="card">
+    <header class="card__header">
+      <h3>Find by ID</h3>
+      <p class="card__sub">Enter the Vessel Visit ID and click &quot;Fetch&quot;.</p>
+    </header>
+
+    <div class="card__body">
+      <!-- Linha de input -->
+      <div class="row">
+        <label class="label">Vessel Visit ID</label>
+
+        <input
+          class="input id-input"
+          placeholder="e.g. Visit-FDR-001"
+          (input)="onIdInput($any($event.target).value)"
+          [value]="idInput()"
+        />
+
+        <button class="btn btn-primary btn-wide" type="button" (click)="fetchById()">
+          Fetch
+        </button>
+        <button class="btn btn-secondary" type="button" (click)="clear()">
+          Clear
+        </button>
+      </div>
+
+      <!-- Estados -->
+      <div *ngIf="loading()" class="state">Loading…</div>
+      <div *ngIf="error()" class="state state--error">
+        {{ error() }}
+      </div>
+
+      <!-- Resultado -->
+      <article
+        *ngIf="!loading() && !error() && result() as visit"
+        class="visit-card"
+      >
+        <header class="visit-card__head">
+          <h3 class="visit-card__title">{{ visit.id }}</h3>
+          <div class="visit-card__meta">
+            <span><strong>Vessel ID:</strong> {{ visit.vesselId }}</span>
+            <span><strong>Status:</strong> {{ visit.status }}</span>
+          </div>
+        </header>
+
+        <!-- Schedule / info básica -->
+        <section class="visit-card__section">
+          <h4>Schedule</h4>
+          <div class="schedule">
+            <div><strong>ETA:</strong> {{ visit.eta | date: 'dd/MM/yyyy HH:mm' }}</div>
+            <div><strong>ETD:</strong> {{ visit.etd | date: 'dd/MM/yyyy HH:mm' }}</div>
+          </div>
+          <div><strong>Dock ID:</strong> {{ visit.dockId?.entityID || '—' }}</div>
+          <div><strong>Representative ID:</strong> {{ visit.representativeId }}</div>
+          <div><strong>Justification:</strong> {{ visit.justification || '—' }}</div>
+        </section>
+
+        <!-- Crew Info -->
+        <section class="visit-card__section">
+          <h4>Crew Info</h4>
+
+          <ng-container *ngIf="visit.crewInfo; else noCrew">
+            <div><strong>Captain:</strong> {{ visit.crewInfo.captainName }}</div>
+            <div>
+              <strong>Number of Crew Members:</strong>
+              {{ visit.crewInfo.crewMembersNumber }}
+            </div>
+
+            <div class="subsection">
+              <h5>Crew Members</h5>
+              <ul class="list list--compact">
+                <li *ngFor="let cm of visit.crewInfo.crewMembers" class="list__item">
+                  <div><strong>Name:</strong> {{ cm.name.firstName }} {{ cm.name.lastName }}</div>
+                  <div><strong>Nationality:</strong> {{ cm.nationality }}</div>
+                  <div><strong>Citizen ID:</strong> {{ cm.citizenId }}</div>
+                </li>
+              </ul>
+            </div>
+
+            <div *ngIf="visit.crewInfo.securityOfficers?.length" class="subsection">
+              <h5>Security Officers</h5>
+              <ul class="list list--compact">
+                <li *ngFor="let so of visit.crewInfo.securityOfficers" class="list__item">
+                  {{ so.firstName }} {{ so.lastName }}
+                </li>
+              </ul>
+            </div>
+          </ng-container>
+
+          <ng-template #noCrew>
+            <div class="empty-message">No crew information for this visit.</div>
+          </ng-template>
+        </section>
+
+        <!-- Manifests -->
+        <section class="visit-card__section">
+          <h4>Manifests</h4>
+
+          <ng-container *ngIf="visit.manifests?.length; else noManifests">
+            <article *ngFor="let m of visit.manifests" class="manifest">
+              <div><strong>Manifest ID:</strong> {{ m.id }}</div>
+              <div><strong>Description:</strong> {{ m.description }}</div>
+              <div><strong>Cargo Type:</strong> {{ m.cargoType }}</div>
+
+              <div class="subsection">
+                <h5>Containers</h5>
+
+                <ng-container *ngIf="m.containers?.length; else noContainers">
+                  <ul class="list list--compact">
+                    <li *ngFor="let c of m.containers" class="list__item">
+                      <div><strong>ID:</strong> {{ c.id }}</div>
+                      <div><strong>Description:</strong> {{ c.description || '—' }}</div>
+                      <div><strong>Row:</strong> {{ c.spaceStruct.row }}</div>
+                      <div><strong>Bay:</strong> {{ c.spaceStruct.bay }}</div>
+                      <div><strong>Tier:</strong> {{ c.spaceStruct.tier }}</div>
+                    </li>
+                  </ul>
+                </ng-container>
+
+                <ng-template #noContainers>
+                  <div class="empty-message">
+                    No containers for this manifest.
+                  </div>
+                </ng-template>
+              </div>
+            </article>
+          </ng-container>
+
+          <ng-template #noManifests>
+            <div class="empty-message">No manifests for this visit.</div>
+          </ng-template>
+        </section>
+      </article>
+    </div>
+  </section>
+</section>
+

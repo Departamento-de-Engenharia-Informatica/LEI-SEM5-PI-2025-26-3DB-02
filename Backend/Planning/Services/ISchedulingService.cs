@@ -16,5 +16,28 @@ namespace APBA_PortManagementAPI.Backend.Planning.Services
         /// </summary>
         /// <param name="date">Target UTC date (time ignored) to plan.</param>
         Task<DailyPlanDto> ComputeDailyAsync(DateOnly date);
+        
+        /// <summary>
+        /// Computes the daily vessel scheduling plan for the specified date using
+        /// an alternative heuristic algorithm.
+        /// </summary>
+        /// <remarks>
+        /// The algorithm may combine multiple heuristics (e.g., ETA, ETD, SPT, MST)
+        /// or use a meta-heuristic such as ATC (Apparent Tardiness Cost) to produce
+        /// a near-optimal sequence of vessel operations.
+        /// 
+        /// The resulting <see cref="DailyPlanDto"/> encapsulates:
+        /// - the input date,
+        /// - the ordered list of vessels for that day,
+        /// - estimated start and finish times,
+        /// - and the total delay cost metric.
+        /// </remarks>
+        /// <param name="date">
+        /// The target date for which the scheduling plan is to be generated.
+        /// </param>
+        /// <returns>
+        /// A <see cref="DailyPlanDto"/> representing the computed daily schedule.
+        /// </returns>
+        Task<DailyPlanDto> ComputeDailyAnotherAlgorithmAsync(DateOnly date);
     }
 }

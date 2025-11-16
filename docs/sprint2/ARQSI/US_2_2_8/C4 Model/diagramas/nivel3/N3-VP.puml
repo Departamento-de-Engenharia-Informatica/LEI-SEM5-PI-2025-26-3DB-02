@@ -1,0 +1,81 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype straightline
+skinparam roundcorner 18
+
+skinparam rectangle {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 2
+}
+skinparam database {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  BorderThickness 2
+}
+skinparam component {
+  BackgroundColor #A8D5E2
+  BorderColor black
+  FontColor black
+  FontStyle bold
+  BorderThickness 1
+}
+
+left to right direction
+
+rectangle "<<actor>>\nShipping Agent Representative UI" as UI
+
+rectangle "<<system (C4)>>\nVessel Visit Management" as VVM {
+
+  rectangle "<<process>>\nAPI Layer (HTTP/JSON)\n(VesselVisitController)" as API
+  rectangle "<<process>>\nMapper / DTOs\n(Request & Response)" as MAP
+  rectangle "<<process>>\nApplication Layer\n(VesselVisitAppService)" as APP
+
+  rectangle "<<process>>\nDomain / Repository Layer\n(VesselVisit, CargoManifest,\nIVesselVisitRepository, VesselVisitRepository,\nICargoManifestRepository, CargoManifestRepository,\nCrewRequiredPolicy, UoW)" as REPO
+
+  rectangle "<<process>>\nP1 — Register Vessel Visit (Draft IN_PROGRESS)" as P1
+  rectangle "<<process>>\nP2 — Manage Cargo Manifest (add/replace)"       as P2
+  rectangle "<<process>>\nP3 — Manage Crew Information"                    as P3
+  rectangle "<<process>>\nP4 — Submit / List Vessel Visits"                as P4
+
+  database "VesselVisitDB\n(VesselVisit + CrewInformation + CrewMembers)" as DB_Visit
+  database "CargoManifestDB\n(CargoManifest + Containers)"                as DB_Cargo
+}
+
+UI  --> API : HTTP request (JSON)
+API --> MAP : converter DTO → Command
+MAP --> APP : chamar casos de uso
+APP --> REPO : regras domínio / persistência / políticas
+REPO --> DB_Visit : read/write
+REPO --> DB_Cargo : read/write (manifests/containers)
+DB_Visit --> REPO
+DB_Cargo --> REPO
+REPO --> APP : entidades/erros
+APP  --> MAP : mapear para DTO
+MAP  --> API : resposta formatada
+API  --> UI  : HTTP response (JSON)
+
+API --> P1 : POST /vessel-visits
+API --> P2 : PUT /vessel-visits/{id}
+API --> P3 : PUT /vessel-visits/{id}
+API --> P4 : PUT /vessel-visits/{id}\nGET /vessel-visits{?query}
+
+P1 --> DB_Visit : create/read (draft IN_PROGRESS)
+P2 --> DB_Cargo : insert/update manifests
+P3 --> DB_Visit : update CrewInformation
+P4 --> DB_Visit : read/update status
+P4 --> DB_Cargo : read manifests
+
+UI -[hidden]-> API
+API -[hidden]-> MAP
+MAP -[hidden]-> APP
+APP -[hidden]-> REPO
+REPO -[hidden]-> DB_Visit
+DB_Visit -[hidden]-> DB_Cargo
+
+@enduml

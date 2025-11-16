@@ -1,0 +1,71 @@
+```plantuml
+@startuml
+skinparam shadowing true
+skinparam left to right direction
+title Domain Model – US 2.2.9: Update/Cancel Vessel Visit Notification
+
+package "Vessel Visit Aggregate" {
+
+    class VesselVisit <<entity>> {
+        -id: String
+        +ETA: DateTime
+        +ETD: DateTime
+        +specialRequirements: String
+        +justification: String
+        +updateDetails(newETA, newETD, newRequirements): void
+        +cancel(reason: String): void
+        +resubmit(): void
+    }
+
+    enum Status <<enum>> {
+        +IN_PROGRESS
+        +SUBMITTED
+        +APPROVED
+        +REJECTED
+        +CANCELLED
+    }
+
+    class CrewInformation <<value object>> {
+        +captainName: Name
+        +crewMembersNumber: Float
+        +securityOfficers: List<Name>
+    }
+
+}
+
+package "Shipping Agent Aggregate" {
+
+    class ShippingAgentRepresentative <<entity>> {
+        -citizenId: CitizenId
+        +nationality: String
+        +active: Boolean
+        +updateVesselVisit(vv: VesselVisit): void
+        +cancelVesselVisit(vv: VesselVisit): void
+    }
+
+    class CitizenId <<value object>> {
+        +number : String
+    }
+
+    class Name <<value object>> {
+        +firstName : String
+        +lastName : String
+    }
+}
+
+package "Cargo Manifest Aggregate" {
+
+        class CargoManifest <<entity>> {
+            -id: String
+            +description: String
+        }
+}
+
+ShippingAgentRepresentative --> "0..*" VesselVisit : creates/updates >
+VesselVisit --> "1" Status : has
+VesselVisit --> "0..*" CrewInformation : contains
+VesselVisit --> "1..*" CargoManifest : contains
+ShippingAgentRepresentative --> "1" Name : have
+ShippingAgentRepresentative --> "1" CitizenId : has
+
+@enduml

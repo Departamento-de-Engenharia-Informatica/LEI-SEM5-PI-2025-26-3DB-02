@@ -1,0 +1,49 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+title Analysis Domain Model – Vessel Management (US 2.2.2)
+@startuml
+
+class Vessel <<Entity>> {
+  - IMO: String
+  + Name: String
+  + Type: VesselType
+  + Dimensions: VesselDimension
+  + Capacity: TEUcapacity
+  + Priority: PriorityType
+  + Update(...)
+}
+
+class VesselType <<Entity>> {
+  - Name: String
+  + Description: String
+}
+
+class VesselDimension <<ValueObject>> {
+  + Length: Float
+  + Width: Float
+  + Height: Float
+}
+
+class TEUcapacity <<ValueObject>> {
+  + MaxCapacity: Float
+}
+
+enum PriorityType <<enum>> {
+  + High
+  + Normal
+  + Low
+}
+
+' Relationships
+Vessel "1" o-- "1" VesselType
+Vessel "1" o-- "1" VesselDimension
+Vessel "1" o-- "1" TEUcapacity
+Vessel "1" o-- "1" PriorityType
+
+@enduml

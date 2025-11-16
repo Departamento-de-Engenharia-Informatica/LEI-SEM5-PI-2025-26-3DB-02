@@ -1,0 +1,23 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Update Staff Member (US 2.2.11)
+
+actor "Logistics Operator" as LO
+participant "OperationalStaffController" as Controller
+participant "OperationalStaffAppService" as Service
+participant "IOperationalStaffRepository" as Repo
+
+LO -> Controller : UpdateStaff(id, details)
+Controller -> Service : UpdateStaffDetails(id, details)
+Service -> Repo : FindById(id)
+Repo --> Service : StaffFound
+Service -> Staff : UpdateDetails(...)
+Service -> Repo : Save(updatedStaff)
+Repo --> Service : Updated
+Service --> Controller : StaffUpdated
+Controller --> LO : Confirmation
+@enduml

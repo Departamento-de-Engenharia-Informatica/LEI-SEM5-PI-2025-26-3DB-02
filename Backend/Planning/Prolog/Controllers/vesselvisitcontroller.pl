@@ -1,7 +1,8 @@
 :- module(vesselvisitcontroller, [
     get_all_vessel_visits/3,
     get_all_vessel_visits_raw/3,
-    normalize_visits_for_algo/3
+    normalize_visits_for_algo/3,
+    get_dock_id_for_vessel_visit/4
 ]).
 
 :- use_module(library(http/http_open)).
@@ -31,7 +32,7 @@ get_all_vessel_visits(BaseApi, AuthToken, Visits) :-
  * Same endpoint, but returning json([...]) terms for pretty printing.
  */
 get_all_vessel_visits_raw(BaseApi, AuthToken, JsonTerms) :-
-    endpoint_url(BaseApi, "/api/VesselVisit/ForSchedulingAndPlanning", Url),
+    endpoint_url(BaseApi, "/api/VesselVisit", Url),
     base_headers(AuthToken, Headers),
     setup_call_cleanup(
         ( config:tls_options(TLSOpts),
@@ -178,3 +179,24 @@ strip_fraction_(S0, S) :-
 % Ensure trailing Z (UTC)
 ensure_z_suffix_(S0, S) :-
     ( sub_string(S0, _, 1, 0, "Z") -> S = S0 ; string_concat(S0, "Z", S) ).
+
+/*
+ * HTTP GET /api/VesselVisit/{vesselVisitId}/DockId
+ * Returns the assigned dock ID for a given vessel visit ID.
+ */
+get_dock_id_for_vessel_visit(BaseApi, AuthToken, VesselVisitId, DockId) :-
+    endpoint_url(BaseApi, "/api/VesselVisit/", BaseUrl),
+    atom_concat(BaseUrl, VesselVisitId, Url),
+    base_headers(AuthToken, Headers),
+    setup_call_cleanup(
+        ( config:tls_options(TLSOpts),
+          http_open(Url, In, [tls_options(TLSOpts) | Headers])
+        ),
+        json_read_dict(In, Raw),
+        close(In)
+    ),
+    ( get_dict(assignedDockId, Raw, Dock) -> 
+        DockId = Dock
+    ; 
+        DockId = 'Unknown'  % Return 'Unknown' if no dock is found
+    ).
