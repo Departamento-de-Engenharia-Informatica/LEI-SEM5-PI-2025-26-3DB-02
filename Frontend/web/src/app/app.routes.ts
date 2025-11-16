@@ -58,12 +58,12 @@ export const routes: Routes = [
 
       { path: 'shipping-agents/orgs',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/shipping-agents/pages/org-list.component').then(m => m.OrgListComponent) },
+        loadChildren: () => import('./features/shipping-agents/orgs/org.routes').then(m => m.orgRoutes) },
 
-      { path: 'shipping-agents/reps',
+      /* { path: 'shipping-agents/reps',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/shipping-agents/pages/rep-list.component').then(m => m.RepListComponent) },
-
+        loadComponent: () => import('./features/shipping-agents/pages/rep-list.component').then(m => m.) },
+*/
       { path: 'vessel-visits',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer','ShippingAgentRepresentative'] },
         loadChildren: () => import('./features/vessel-visits/vessel-visits.routes').then(m => m.vesselVisitsRoutes) },
