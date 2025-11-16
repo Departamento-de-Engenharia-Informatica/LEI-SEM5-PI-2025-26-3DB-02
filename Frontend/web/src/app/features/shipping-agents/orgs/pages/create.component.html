@@ -1,0 +1,93 @@
+<section class="shipping-agent-org-create">
+
+  <!-- hero / header -->
+  <header class="hero">
+    <span class="eyebrow">Shipping Agent Management</span>
+    <h1 class="hero__title">Create Shipping Agent Organization</h1>
+    <p class="hero__sub">Fill in the details to register a new shipping agent organization.</p>
+  </header>
+
+  <!-- card -->
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">New Organization</h2>
+      <p class="card__sub">Provide tax number, name, and address information.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="createOrg()" class="form">
+
+        <!-- tax number -->
+        <div class="field">
+          <label class="label" for="tax">Tax Number</label>
+          <input
+            id="tax"
+            class="input"
+            formControlName="taxNumber"
+            placeholder="e.g. 123456789"
+          />
+          <small
+            *ngIf="form.controls['taxNumber'].invalid && form.controls['taxNumber'].touched"
+            class="hint error"
+          >
+            Please provide a valid 9-digit tax number.
+          </small>
+        </div>
+
+        <!-- name -->
+        <div class="field">
+          <label class="label" for="name">Full Name</label>
+          <input
+            id="name"
+            class="input"
+            formControlName="name"
+            placeholder="e.g. Oceanic Shipping Co"
+          />
+          <small
+            *ngIf="form.controls['name'].invalid && form.controls['name'].touched"
+            class="hint error"
+          >
+            Please enter a valid name (must include at least two words).
+          </small>
+        </div>
+
+        <!-- address -->
+        <div class="grid">
+          <div class="field">
+            <label class="label" for="street">Street</label>
+            <input id="street" class="input" formControlName="street" placeholder="e.g. Main Avenue 12" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="city">City</label>
+            <input id="city" class="input" formControlName="city" placeholder="e.g. Lisbon" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="postalCode">Postal Code</label>
+            <input id="postalCode" class="input" formControlName="postalCode" placeholder="e.g. 1234-567" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="country">Country</label>
+            <input id="country" class="input" formControlName="country" placeholder="e.g. Portugal" />
+          </div>
+        </div>
+
+        <!-- error -->
+        <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+        <!-- actions -->
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
+            Create
+          </button>
+          <button class="btn btn-ghost" type="button" (click)="cancelCreation()">
+            Cancel
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </section>
+</section>
