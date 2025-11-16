@@ -6,6 +6,11 @@ export const orgRoutes: Routes = [
     loadComponent: () =>
       import('./org-page.component').then(o => o.OrgPageComponent),
     children: [
+      {
+        path: 'new',
+        loadComponent: () =>
+          import('./pages/create.component').then(o => o.OrgCreateComponent),
+      },
       /*  {
          path: '',
          loadComponent: () =>
