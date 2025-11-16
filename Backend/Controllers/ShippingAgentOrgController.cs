@@ -126,7 +126,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
 
             if (orgs.Count == 0)
                 return NotFound($"No organizations found with name containing '{name}'.");
-            return Ok(orgs);
+            return Ok(orgs.First());
         }
     }
 }

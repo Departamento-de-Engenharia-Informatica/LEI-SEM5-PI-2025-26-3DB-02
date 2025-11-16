@@ -7,7 +7,7 @@ export interface NameDto {
 }
 
 export interface TaxNumberDto {
-  entityId: string; // exactly 9 digits (backend validates)
+  entityID: string; // exactly 9 digits (backend validates)
 }
 
 export interface AddressDto {
@@ -55,11 +55,11 @@ export function flattenName(n?: NameDto | null): string {
 
 
 export function wrapTaxNumber(raw: string): TaxNumberDto {
-  return { entityId: raw.trim() };
+  return { entityID: raw.trim() };
 }
 
 export function flattenTaxNumber(t?: TaxNumberDto | null): string {
-  return t?.entityId ?? "";
+  return t?.entityID ?? "";
 }
 
 

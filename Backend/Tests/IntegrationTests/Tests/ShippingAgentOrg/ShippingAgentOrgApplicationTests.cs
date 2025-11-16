@@ -258,8 +258,7 @@ namespace APBA_PortManagementAPI.Tests.IntegrationTests.Tests.ShippingAgentOrg
             resp.EnsureSuccessStatusCode();
 
             var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-            Assert.Single(json.RootElement.EnumerateArray());
-            Assert.Equal("Oceanic", json.RootElement[0].GetProperty("name").GetProperty("firstName").GetString());
+            Assert.Equal("Oceanic", json.RootElement.GetProperty("name").GetProperty("firstName").GetString());
         }
     }
 }

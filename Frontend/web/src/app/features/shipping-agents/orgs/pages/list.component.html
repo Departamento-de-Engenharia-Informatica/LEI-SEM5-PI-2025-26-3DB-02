@@ -1,0 +1,147 @@
+<section class="shipping-agent-org">
+  <header class="shipping-agent-org__head">
+    <div class="eyebrow">Shipping Agent Management</div>
+    <h2 class="shipping-agent-org__title">List Shipping Agent Organizations</h2>
+    <p class="shipping-agent-org__sub">List, search, and manage shipping agent organizations.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- CARD 1: LIST ALL -->
+    <section class="card">
+      <header class="card__header">
+        <h3>List Organizations</h3>
+        <p class="card__sub">Full list of registered shipping agent organizations.</p>
+      </header>
+
+      <div class="card__body">
+        <div class="toolbar">
+          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
+          <span class="hint">Loads every registered organization.</span>
+        </div>
+
+        <div *ngIf="loadingAll()" class="state">Loading…</div>
+        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+
+        <ul *ngIf="!loadingAll() && !errorAll() && items().length" class="list">
+          <li *ngFor="let org of items()" class="list__item">
+            <pre>{{ org | json }}</pre>
+
+            <div class="item__top">
+              <span class="mono id">Tax Nº: {{ org.taxNumber.entityID }}</span>
+              <strong class="other_attributes">
+                Name: {{ org.name.firstName }} {{ org.name.lastName }}
+              </strong>
+            </div>
+
+            <div class="address">
+              <strong>Address:</strong>
+              <div class="address__value">
+                {{ org.address.street }},
+                {{ org.address.city }},
+                {{ org.address.postalCode }},
+                {{ org.address.country }}
+              </div>
+            </div>
+
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingAll() && !errorAll() && !items().length" class="state">
+          Click "Fetch all" to load organizations.
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 2: GET BY TAX NUMBER -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by Tax Number</h3>
+        <p class="card__sub">Look up a specific organization by its Tax Number.</p>
+      </header>
+
+      <div class="card__body">
+        <div class="row">
+          <label class="label">Tax Number</label>
+          <input
+            class="input id-input"
+            placeholder="e.g. 123456789"
+            (input)="onTaxNumberInput($any($event.target).value)"
+            [value]="taxNumberInput()"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchByTaxNumber()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingByTaxNumber()" class="state">Loading…</div>
+        <div *ngIf="errorByTaxNumber()" class="state state--error">{{ errorByTaxNumber() }}</div>
+
+        <div *ngIf="!loadingByTaxNumber() && !errorByTaxNumber() && resultByTaxNumber()" class="result">
+          <div class="item__top">
+            <span class="mono id">
+              Tax Nº: {{ resultByTaxNumber()!.taxNumber.entityID }}
+            </span>
+            <strong class="other_attributes">
+              Name: {{ resultByTaxNumber()!.name.firstName }} {{ resultByTaxNumber()!.name.lastName }}
+            </strong>
+          </div>
+
+          <div class="address">
+            <strong>Address:</strong>
+            <div class="address__value">
+              {{ resultByTaxNumber()!.address.street }},
+              {{ resultByTaxNumber()!.address.city }},
+              {{ resultByTaxNumber()!.address.postalCode }},
+              {{ resultByTaxNumber()!.address.country }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 3: GET BY NAME -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by Name</h3>
+        <p class="card__sub">Look up a specific organization by its name.</p>
+      </header>
+
+      <div class="card__body">
+        <div class="row">
+          <label class="label">Name</label>
+          <input
+            class="input desc-input"
+            placeholder="e.g. Oceanic Shipping Co"
+            (input)="onNameInput($any($event.target).value)"
+            [value]="nameInput()"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchByName()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingByName()" class="state">Loading…</div>
+        <div *ngIf="errorByName()" class="state state--error">{{ errorByName() }}</div>
+
+        <div *ngIf="!loadingByName() && !errorByName() && resultByName()" class="result">
+          <div class="item__top">
+            <span class="mono id">
+              Tax Nº: {{ resultByName()!.taxNumber.entityID }}
+            </span>
+            <strong class="other_attributes">
+              Name: {{ resultByName()!.name.firstName }} {{ resultByName()!.name.lastName }}
+            </strong>
+          </div>
+
+          <div class="address">
+            <strong>Address:</strong>
+            <div class="address__value">
+              {{ resultByName()!.address.street }},
+              {{ resultByName()!.address.city }},
+              {{ resultByName()!.address.postalCode }},
+              {{ resultByName()!.address.country }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</section>

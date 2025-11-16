@@ -1,37 +1,45 @@
-import {inject, Injectable} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {Observable} from 'rxjs';
-import {ShippingAgentOrgDto, CreatingShippingAgentOrgDto, flattenName, flattenAddress,flattenTaxNumber} from '../models/shipping-agent-org.dto';
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { ShippingAgentOrgDto, CreatingShippingAgentOrgDto } from '../models/shipping-agent-org.dto';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ShippingAgentOrgService {
   private http = inject(HttpClient);
-  private base = '/api/ShippingAgentOrg'
+  private base = '/api/ShippingAgentOrg';
 
+  // GET ALL
   getAll(): Observable<ShippingAgentOrgDto[]> {
     return this.http.get<ShippingAgentOrgDto[]>(this.base);
   }
-  ;
 
-  // GET: api/VesselType/{id}
-  getById(id: string): Observable<ShippingAgentOrgDto> {
-    return this.http.get<ShippingAgentOrgDto>(`${this.base}/${encodeURIComponent(id)}`);
+  // GET BY TAX NUMBER (single object)
+  getByTaxNumber(tax: string): Observable<ShippingAgentOrgDto> {
+    return this.http.get<ShippingAgentOrgDto>(`${this.base}/${encodeURIComponent(tax)}`);
   }
 
-  create(body: CreatingShippingAgentOrgDto) {
+  // GET BY NAME (single object)
+  getByName(name: string): Observable<ShippingAgentOrgDto> {
+    return this.http.get<ShippingAgentOrgDto>(`${this.base}/by-name/${encodeURIComponent(name)}`);
+  }
+
+  // CREATE
+  create(body: CreatingShippingAgentOrgDto): Observable<ShippingAgentOrgDto> {
     return this.http.post<ShippingAgentOrgDto>(this.base, body);
   }
 
+  // UPDATE
   update(dto: ShippingAgentOrgDto): Observable<ShippingAgentOrgDto> {
-    const idForUrl =flattenTaxNumber(dto.taxNumber);
-    return this.http.put<ShippingAgentOrgDto>(`${this.base}/${encodeURIComponent(idForUrl)}`, dto);
+    return this.http.put<ShippingAgentOrgDto>(
+      `${this.base}/${encodeURIComponent(dto.taxNumber.entityID)}`,
+      dto
+    );
   }
 
-  // DELETE: api/VesselType/{id}
-  delete(id: string): Observable<ShippingAgentOrgDto> {
-    return this.http.delete<ShippingAgentOrgDto>(`${this.base}/${encodeURIComponent(id)}`);
+  // DELETE
+  delete(tax: string): Observable<ShippingAgentOrgDto> {
+    return this.http.delete<ShippingAgentOrgDto>(`${this.base}/${encodeURIComponent(tax)}`);
   }
 }
-
