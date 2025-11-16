@@ -1,0 +1,526 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Logistics Operator" as Operator
+
+' ===========================
+' FRONTEND (ANGULAR - GENERALIZADO)
+' ===========================
+box "Frontend (Angular)" #E3F2FD
+participant "OperationalStaff UI\n(Angular Component)" as NgCmp
+participant "HTML Template\n(*.component.html)" as NgHtml
+participant "SCSS Styles\n(*.component.scss)" as NgScss
+participant "OperationalStaffService\n(Angular Service)" as NgSvc
+participant "HttpClient\n(Angular)" as NgHttp
+end box
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+box "Backend (.NET API)" #E3F2FD
+participant "OperationalStaffController" as Ctrl
+participant "Operational Staff Management\n(Module)" as Mgmt
+participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(CreatingOperationalStaffDto,\nOperationalStaffDto)" as DTOs
+participant "Mapper" as Map
+participant "OperationalStaffAppService" as App
+participant "IOperationalStaffRepository\n(interface)" as IStaffRepo
+participant "OperationalStaffRepository" as StaffRepo
+participant "IQualificationRepository\n(interface, read-only)" as IQualRepo
+participant "QualificationRepository" as QualRepo
+participant "UnitOfWork" as UoW
+end box
+
+' ==========================================================
+' REGISTAR OPERATIONAL STAFF
+' ==========================================================
+== Registar Operational Staff (Angular) ==
+
+Operator -> NgHtml: abrir página "Create Operational Staff"
+NgHtml -> NgScss: aplicar estilos
+NgHtml -> NgCmp: inicializar formulário\n(FormGroup, validators)
+
+Operator -> NgHtml: preencher CreatingOperationalStaffDto\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side\n(campos obrigatórios, formatos)
+
+alt inválido (client-side)
+  NgCmp --> NgHtml: mostrar mensagens de erro
+  NgHtml --> Operator: ver erros no formulário
+else válido (client-side)
+  NgCmp -> NgSvc: createStaff(dto: CreatingOperationalStaffDto)
+  NgSvc -> NgHttp: POST /operational-staff {CreatingOperationalStaffDto}
+  NgHttp -> Ctrl: POST /operational-staff {CreatingOperationalStaffDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  activate Auth
+  Auth --> Ctrl: ok
+  deactivate Auth
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt inválido (backend)
+    Ctrl --> NgHttp: 400 {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros vindos do backend
+    NgHtml --> Operator: ver erro 400
+  else válido (backend)
+    Ctrl -> Map: DTO -> Command
+    Map --> Ctrl: comando
+    Ctrl -> Mgmt: encaminhar para módulo OperationalStaff
+    activate Mgmt
+    Mgmt -> App: registerStaff(comando)
+    activate App
+
+    App -> IStaffRepo: existsById(mecanographicNumber)
+    activate IStaffRepo
+    IStaffRepo -> StaffRepo: existsById(mecanographicNumber)
+    activate StaffRepo
+    StaffRepo --> IStaffRepo: true/false
+    deactivate StaffRepo
+    IStaffRepo --> App: true/false
+    deactivate IStaffRepo
+
+    alt já existe
+      App --> Mgmt: 409 Conflict
+      deactivate App
+      Mgmt --> Ctrl: 409 Conflict
+      deactivate Mgmt
+      Ctrl --> NgHttp: 409 Conflict
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar aviso\n"Operational Staff já existe"
+      NgHtml --> Operator: ver 409
+    else novo
+      App -> IQualRepo: getByIds(qualificationCodes[])
+      activate IQualRepo
+      IQualRepo -> QualRepo: getByIds(qualificationCodes[])
+      activate QualRepo
+      QualRepo --> IQualRepo: qualsFound[]/missing
+      deactivate QualRepo
+      IQualRepo --> App: qualsFound[]/missing
+      deactivate IQualRepo
+
+      alt qualificação inexistente
+        App --> Mgmt: 422 {invalidQualifications}
+        deactivate App
+        Mgmt --> Ctrl: 422 {invalidQualifications}
+        deactivate Mgmt
+        Ctrl --> NgHttp: 422 {invalidQualifications}
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp --> NgHtml: mostrar erro\n"Qualificações inválidas"
+        NgHtml --> Operator: ver 422
+      else ok
+        App -> IStaffRepo: add(OperationalStaff(..., qualsFound))
+        activate IStaffRepo
+        IStaffRepo -> StaffRepo: add(entity)
+        activate StaffRepo
+        StaffRepo --> IStaffRepo: ok
+        deactivate StaffRepo
+        IStaffRepo --> App: ok
+        deactivate IStaffRepo
+
+        App -> UoW: commit()
+        activate UoW
+        UoW --> App: ok
+        deactivate UoW
+
+        App -> IStaffRepo: getById(mecanographicNumber)
+        activate IStaffRepo
+        IStaffRepo -> StaffRepo: getById(mecanographicNumber)
+        activate StaffRepo
+        StaffRepo --> IStaffRepo: staff
+        deactivate StaffRepo
+        IStaffRepo --> App: staff
+        deactivate IStaffRepo
+
+        App --> Mgmt: staff
+        deactivate App
+        Mgmt --> Ctrl: staff
+        deactivate Mgmt
+
+        Ctrl -> Map: Domain -> OperationalStaffDto
+        activate Map
+        Map --> DTOs: mapear para OperationalStaffDto
+        deactivate Map
+        DTOs --> Ctrl: OperationalStaffDto
+
+        Ctrl --> NgHttp: 201 {OperationalStaffDto}
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+        NgCmp -> NgScss: aplicar estilos de sucesso
+        NgHtml --> Operator: ver staff criado
+      end
+    end
+  end
+end
+
+
+' ==========================================================
+' ATUALIZAR OPERATIONAL STAFF
+' ==========================================================
+== Atualizar Operational Staff (Angular) ==
+
+Operator -> NgHtml: abrir página "Edit Operational Staff"
+NgHtml -> NgScss: aplicar estilos
+NgHtml -> NgCmp: carregar dados atuais\n(getById externo, não detalhado aqui)
+
+Operator -> NgHtml: alterar campos + submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side
+
+alt inválido (client-side)
+  NgCmp --> NgHtml: mostrar mensagens de erro
+  NgHtml --> Operator: ver erros no UI
+else válido (client-side)
+  NgCmp -> NgSvc: updateStaff(mecNumber, dto)
+  NgSvc -> NgHttp: PUT /operational-staff/{mecNumber} {OperationalStaffDto}
+  NgHttp -> Ctrl: PUT /operational-staff/{mecNumber} {OperationalStaffDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  activate Auth
+  Auth --> Ctrl: ok
+  deactivate Auth
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt inválido (backend)
+    Ctrl --> NgHttp: 400 {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros vindos do backend
+    NgHtml --> Operator: ver 400
+  else válido (backend)
+    Ctrl -> Map: DTO -> Command
+    Map --> Ctrl: comando
+    Ctrl -> Mgmt: encaminhar para módulo OperationalStaff
+    activate Mgmt
+    Mgmt -> App: updateStaff(comando)
+    activate App
+
+    App -> IStaffRepo: getById(mecNumber)
+    activate IStaffRepo
+    IStaffRepo -> StaffRepo: getById(mecNumber)
+    activate StaffRepo
+    StaffRepo --> IStaffRepo: staff/null
+    deactivate StaffRepo
+    IStaffRepo --> App: staff/null
+    deactivate IStaffRepo
+
+    alt não encontrado
+      App --> Mgmt: 404 Not Found
+      deactivate App
+      Mgmt --> Ctrl: 404 Not Found
+      deactivate Mgmt
+      Ctrl --> NgHttp: 404 Not Found
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro\n"Staff não encontrado"
+      NgHtml --> Operator: ver 404
+    else encontrado
+      App -> App: aplicar updates válidos\n(name, contactos, status, shifts, unavailability)
+
+      alt substituir qualifications?
+        App -> IQualRepo: getByIds(qualificationCodes[])
+        activate IQualRepo
+        IQualRepo -> QualRepo: getByIds(qualificationCodes[])
+        activate QualRepo
+        QualRepo --> IQualRepo: qualsFound[]/missing
+        deactivate QualRepo
+        IQualRepo --> App: qualsFound[]/missing
+        deactivate IQualRepo
+
+        alt alguma inexistente
+          App --> Mgmt: 422 {invalidQualifications}
+          deactivate App
+          Mgmt --> Ctrl: 422 {invalidQualifications}
+          deactivate Mgmt
+          Ctrl --> NgHttp: 422 {invalidQualifications}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp --> NgHtml: mostrar erro\n"Qualificações inválidas"
+          NgHtml --> Operator: ver 422
+        else ok
+          App -> App: staff.ReplaceQualifications(qualsFound)
+        end
+      end
+
+      App -> UoW: commit()
+      activate UoW
+      UoW --> App: ok
+      deactivate UoW
+
+      App -> IStaffRepo: getById(mecNumber)
+      activate IStaffRepo
+      IStaffRepo -> StaffRepo: getById(mecNumber)
+      activate StaffRepo
+      StaffRepo --> IStaffRepo: staff
+      deactivate StaffRepo
+      IStaffRepo --> App: staff
+      deactivate IStaffRepo
+
+      App --> Mgmt: staff
+      deactivate App
+      Mgmt --> Ctrl: staff
+      deactivate Mgmt
+
+      Ctrl -> Map: Domain -> OperationalStaffDto
+      activate Map
+      Map --> DTOs: mapear para OperationalStaffDto
+      deactivate Map
+      DTOs --> Ctrl: OperationalStaffDto
+      Ctrl --> NgHttp: 200 {OperationalStaffDto}
+      deactivate Ctrl
+
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp -> NgHtml: mostrar sucesso\n(dados atualizados)
+      NgCmp -> NgScss: aplicar estilos de sucesso
+      NgHtml --> Operator: ver staff atualizado
+    end
+  end
+end
+
+
+' ==========================================================
+' (DES)ATIVAR OPERATIONAL STAFF
+' ==========================================================
+== (Des)ativar Operational Staff (Angular) ==
+
+Operator -> NgHtml: clicar toggle "Ativar/Desativar"
+NgHtml -> NgCmp: onChangeStatus(newStatus)
+
+NgCmp -> NgSvc: changeStatus(mecNumber, newStatus)
+NgSvc -> NgHttp: PATCH /operational-staff/{mecNumber}/status {newStatus}
+NgHttp -> Ctrl: PATCH /operational-staff/{mecNumber}/status {newStatus}
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> Mgmt: encaminhar para módulo OperationalStaff
+activate Mgmt
+Mgmt -> App: changeStatus(mecNumber, newStatus)
+activate App
+
+App -> IStaffRepo: getById(mecNumber)
+activate IStaffRepo
+IStaffRepo -> StaffRepo: getById(mecNumber)
+activate StaffRepo
+StaffRepo --> IStaffRepo: staff/null
+deactivate StaffRepo
+IStaffRepo --> App: staff/null
+deactivate IStaffRepo
+
+alt não encontrado
+  App --> Mgmt: 404 Not Found
+  deactivate App
+  Mgmt --> Ctrl: 404 Not Found
+  deactivate Mgmt
+  Ctrl --> NgHttp: 404 Not Found
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: mostrar erro\n"Staff não encontrado"
+  NgHtml --> Operator: ver 404
+else encontrado
+  App -> App: staff.ChangeStatus(newStatus) (soft on/off)
+  App -> UoW: commit()
+  activate UoW
+  UoW --> App: ok
+  deactivate UoW
+  App --> Mgmt: 204 No Content
+  deactivate App
+  Mgmt --> Ctrl: 204 No Content
+  deactivate Mgmt
+  Ctrl --> NgHttp: 204 No Content
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: atualizar estado no UI\n(sem payload)
+  NgHtml --> Operator: ver estado atualizado
+end
+
+
+' ==========================================================
+' GERIR QUALIFICAÇÕES (ATRIBUIR/REMOVER)
+' ==========================================================
+== Gerir Qualificações (Angular) ==
+
+Operator -> NgHtml: selecionar qualificações\n+ guardar
+NgHtml -> NgCmp: onSaveQualifications(codes[])
+
+NgCmp -> NgSvc: setQualifications(mecNumber, codes[])
+NgSvc -> NgHttp: PUT /operational-staff/{mecNumber}/qualifications {codes[]}
+NgHttp -> Ctrl: PUT /operational-staff/{mecNumber}/qualifications {codes[]}
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> Mgmt: encaminhar para módulo OperationalStaff
+activate Mgmt
+Mgmt -> App: setStaffQualifications(mecNumber, codes[])
+activate App
+
+App -> IStaffRepo: getById(mecNumber)
+activate IStaffRepo
+IStaffRepo -> StaffRepo: getById(mecNumber)
+activate StaffRepo
+StaffRepo --> IStaffRepo: staff/null
+deactivate StaffRepo
+IStaffRepo --> App: staff/null
+deactivate IStaffRepo
+
+alt não encontrado
+  App --> Mgmt: 404 Not Found
+  deactivate App
+  Mgmt --> Ctrl: 404 Not Found
+  deactivate Mgmt
+  Ctrl --> NgHttp: 404 Not Found
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: mostrar erro\n"Staff não encontrado"
+  NgHtml --> Operator: ver 404
+else encontrado
+  App -> IQualRepo: getByIds(codes[])
+  activate IQualRepo
+  IQualRepo -> QualRepo: getByIds(codes[])
+  activate QualRepo
+  QualRepo --> IQualRepo: qualsFound[]/missing
+  deactivate QualRepo
+  IQualRepo --> App: qualsFound[]/missing
+  deactivate IQualRepo
+
+  alt alguma inexistente
+    App --> Mgmt: 422 {invalidQualifications}
+    deactivate App
+    Mgmt --> Ctrl: 422 {invalidQualifications}
+    deactivate Mgmt
+    Ctrl --> NgHttp: 422 {invalidQualifications}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erro\n"Qualificações inválidas"
+    NgHtml --> Operator: ver 422
+  else ok
+    App -> App: staff.ReplaceQualifications(qualsFound)
+    App -> UoW: commit()
+    activate UoW
+    UoW --> App: ok
+    deactivate UoW
+
+    App -> IStaffRepo: getById(mecNumber)
+    activate IStaffRepo
+    IStaffRepo -> StaffRepo: getById(mecNumber)
+    activate StaffRepo
+    StaffRepo --> IStaffRepo: staff
+    deactivate StaffRepo
+    IStaffRepo --> App: staff
+    deactivate IStaffRepo
+
+    App --> Mgmt: staff
+    deactivate App
+    Mgmt --> Ctrl: staff
+    deactivate Mgmt
+
+    Ctrl -> Map: Domain -> OperationalStaffDto
+    activate Map
+    Map --> DTOs: mapear para OperationalStaffDto
+    deactivate Map
+    DTOs --> Ctrl: OperationalStaffDto
+    Ctrl --> NgHttp: 200 {OperationalStaffDto}
+    deactivate Ctrl
+
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp -> NgHtml: mostrar staff com\nqualificações atualizadas
+    NgHtml --> Operator: ver 200
+  end
+end
+
+
+' ==========================================================
+' LISTAR / PESQUISAR OPERATIONAL STAFF
+' ==========================================================
+== Listar / Pesquisar Operational Staff (Angular) ==
+
+Operator -> NgHtml: abrir página "List Operational Staff"
+NgHtml -> NgScss: aplicar estilos
+NgHtml -> NgCmp: inicializar filtros\n(text, status, qualification, page, size)
+
+Operator -> NgHtml: aplicar filtros + pesquisar
+NgHtml -> NgCmp: onSearch()
+
+NgCmp -> NgSvc: searchStaff(text,status,qualification,page,size)
+NgSvc -> NgHttp: GET /operational-staff?text=&status=&qualification=&page=&size=
+NgHttp -> Ctrl: GET /operational-staff?...
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> Mgmt: encaminhar para módulo OperationalStaff
+activate Mgmt
+Mgmt -> App: searchStaff(text,status,qualification,page,size)
+activate App
+
+App -> IStaffRepo: search(text,status,qualification,page,size)
+activate IStaffRepo
+IStaffRepo -> StaffRepo: search(text,status,qualification,page,size)
+activate StaffRepo
+StaffRepo --> IStaffRepo: staff[]
+deactivate StaffRepo
+IStaffRepo --> App: staff[]
+deactivate IStaffRepo
+
+App --> Mgmt: staff[]
+deactivate App
+Mgmt --> Ctrl: staff[]
+deactivate Mgmt
+
+Ctrl -> Map: Domain[] -> OperationalStaffDto[]
+activate Map
+Map --> DTOs: mapear lista
+deactivate Map
+DTOs --> Ctrl: {items[], page, size, total}
+Ctrl --> NgHttp: 200 {items[], page, size, total}
+deactivate Ctrl
+
+NgHttp --> NgSvc
+NgSvc --> NgCmp
+NgCmp -> NgHtml: renderizar lista\ncom paginação
+NgHtml --> Operator: ver resultados da pesquisa
+
+@enduml

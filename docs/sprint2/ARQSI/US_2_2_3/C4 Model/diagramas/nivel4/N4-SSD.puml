@@ -1,0 +1,380 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Port Authority Officer" as Officer
+
+' ===========================
+' FRONTEND (ANGULAR - GENERALIZADO)
+' ===========================
+box "Frontend (Angular)" #E3F2FD
+participant "Dock UI\n(Angular Component)" as NgCmp
+participant "HTML Template\n(*.component.html)" as NgHtml
+participant "SCSS Styles\n(*.component.scss)" as NgScss
+participant "DockService\n(Angular Service)" as NgSvc
+participant "HttpClient\n(Angular)" as NgHttp
+end box
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+box "Backend (.NET API)" #E3F2FD
+participant "DockController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(CreatingDockDto,\nDockDto)" as DTOs
+participant "DockMapper" as Map
+participant "DockAppService" as App
+participant "IDockRepository\n(interface)" as IDockRepo
+participant "DockRepository" as DockRepo
+participant "IVesselTypeRepository\n(interface)" as IVTRepo
+participant "VesselTypeRepository" as VTRepo
+participant "IResourceRepository\n(interface)" as IResRepo
+participant "ResourceRepository" as ResRepo
+participant "UnitOfWork" as UoW
+end box
+
+' ==========================================================
+' REGISTAR DOCA
+' ==========================================================
+== Registar Doca (Angular) ==
+
+Officer -> NgHtml: abrir página de gestão\nDock (create)
+NgHtml -> NgScss: aplicar estilos da página
+NgHtml -> NgCmp: binding inicial do formulário\n(FormGroup, validators)
+
+Officer -> NgHtml: preencher formulário\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side
+
+alt Erro de validação (client-side)
+  NgCmp --> NgHtml: mostrar mensagens de erro
+  NgHtml --> Officer: ver erros no formulário
+else Dados válidos (client-side)
+  NgCmp -> NgSvc: createDock(dto: CreatingDockDto)
+  NgSvc -> NgHttp: POST /docks {CreatingDockDto}
+  NgHttp -> Ctrl: POST /docks {CreatingDockDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt Erro de validação/dados (backend)
+    Ctrl --> NgHttp: 4xx {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros gerais\nde validação
+    NgHtml --> Officer: ver erros vindos do backend
+  else Dados válidos (backend)
+    Ctrl -> App: RegisterDock(dto)
+    deactivate Ctrl
+    activate App
+
+    App -> App: validar regras de negócio\n(maxDraftM <= depthM, disponibilidade, janela)
+    alt Regra violada
+      App --> Ctrl: erro de negócio (400)
+      deactivate App
+      activate Ctrl
+      Ctrl --> NgHttp: 400 {ruleViolation}
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar regra violada\n(ex: profundidade insuficiente)
+      NgHtml --> Officer: ver erro 400
+    else Regras ok
+      App -> IVTRepo: getByIdsOrNames(allowedVesselTypes[])
+      activate IVTRepo
+      IVTRepo -> VTRepo: getByIdsOrNames(allowedVesselTypes[])
+      activate VTRepo
+      VTRepo --> IVTRepo: vesselTypesFound[]/missing
+      deactivate VTRepo
+      IVTRepo --> App: vesselTypesFound[]/missing
+      deactivate IVTRepo
+
+      alt VesselType inválido
+        App --> Ctrl: 422 {invalidVesselTypes}
+        deactivate App
+        activate Ctrl
+        Ctrl --> NgHttp: 422 {invalidVesselTypes}
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp --> NgHtml: mostrar erro de tipos de navio\n(alguns inexistentes)
+        NgHtml --> Officer: ver erro 422
+      else VesselTypes válidos
+        App -> IResRepo: getByIds(resources[])
+        activate IResRepo
+        IResRepo -> ResRepo: getByIds(resources[])
+        activate ResRepo
+        ResRepo --> IResRepo: resourcesFound[]/missing
+        deactivate ResRepo
+        IResRepo --> App: resourcesFound[]/missing
+        deactivate IResRepo
+
+        alt Resource inválido
+          App --> Ctrl: 422 {invalidResources}
+          deactivate App
+          activate Ctrl
+          Ctrl --> NgHttp: 422 {invalidResources}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp --> NgHtml: mostrar erro de recursos\n(alguns inexistentes)
+          NgHtml --> Officer: ver erro 422
+        else Resources válidos
+          App -> IDockRepo: existsById(id)
+          activate IDockRepo
+          IDockRepo -> DockRepo: existsById(id)
+          activate DockRepo
+          DockRepo --> IDockRepo: true/false
+          deactivate DockRepo
+          IDockRepo --> App: true/false
+          deactivate IDockRepo
+
+          alt Doca já existe
+            App --> Ctrl: 409 Conflict
+            deactivate App
+            activate Ctrl
+            Ctrl --> NgHttp: 409 Conflict
+            deactivate Ctrl
+            NgHttp --> NgSvc
+            NgSvc --> NgCmp
+            NgCmp --> NgHtml: mostrar aviso\n"Doca já existe"
+            NgHtml --> Officer: ver erro 409
+          else Nova doca
+            App -> IDockRepo: add(Dock(...))
+            activate IDockRepo
+            IDockRepo -> DockRepo: add(entity)
+            activate DockRepo
+            DockRepo --> IDockRepo: ok
+            deactivate DockRepo
+            IDockRepo --> App: ok
+            deactivate IDockRepo
+
+            App -> UoW: commit()
+            activate UoW
+            UoW --> App: ok
+            deactivate UoW
+
+            App -> IDockRepo: getById(id)
+            activate IDockRepo
+            IDockRepo -> DockRepo: getById(id)
+            activate DockRepo
+            DockRepo --> IDockRepo: dock
+            deactivate DockRepo
+            IDockRepo --> App: dock
+            deactivate IDockRepo
+
+            App --> Ctrl: dock
+            deactivate App
+            activate Ctrl
+
+            Ctrl -> Map: Domain -> DockDto
+            Map --> DTOs: DockDto
+            DTOs --> Ctrl: DockDto
+            Ctrl --> NgHttp: 201 {DockDto}
+            deactivate Ctrl
+            NgHttp --> NgSvc
+            NgSvc --> NgCmp
+            NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+            NgCmp -> NgScss: aplicar estilos de sucesso
+            NgHtml --> Officer: ver Dock criada\nou lista atualizada
+          end
+        end
+      end
+    end
+  end
+end
+
+' ==========================================================
+' ATUALIZAR DOCA
+' ==========================================================
+== Atualizar Doca (Angular) ==
+
+Officer -> NgHtml: abrir página de gestão\nDock (edit)
+NgHtml -> NgScss: aplicar estilos da página
+NgHtml -> NgCmp: inicializar componente\n(ngOnInit)
+
+NgCmp -> NgSvc: loadDock(id)
+NgSvc -> NgHttp: GET /docks/{id}
+NgHttp -> Ctrl: GET /docks/{id}
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+Auth --> Ctrl: ok
+
+Ctrl -> IDockRepo: getById(id)
+activate IDockRepo
+IDockRepo -> DockRepo: getById(id)
+activate DockRepo
+DockRepo --> IDockRepo: dock/null
+deactivate DockRepo
+IDockRepo --> Ctrl: dock/null
+deactivate IDockRepo
+
+alt Não encontrada
+  Ctrl --> NgHttp: 404 Not Found
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: mostrar mensagem\n"Doca não encontrada"
+  NgHtml --> Officer: ver erro 404
+else Encontrada
+  Ctrl -> Map: Domain -> DockDto
+  Map --> DTOs: DockDto
+  DTOs --> Ctrl: DockDto
+  Ctrl --> NgHttp: 200 {DockDto}
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp -> NgHtml: preencher formulário\ncom dados atuais
+end
+
+Officer -> NgHtml: alterar campos\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side
+
+alt Erro de validação (client-side)
+  NgCmp --> NgHtml: mostrar mensagens\nde validação
+  NgHtml --> Officer: ver erros no UI
+else Dados válidos (client-side)
+  NgCmp -> NgSvc: updateDock(id, dto: DockDto)
+  NgSvc -> NgHttp: PUT /docks/{id} {DockDto}
+  NgHttp -> Ctrl: PUT /docks/{id} {DockDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt Erro de validação/dados (backend)
+    Ctrl --> NgHttp: 4xx {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros no formulário
+    NgHtml --> Officer: ver erros vindos do backend
+  else Dados válidos (backend)
+    Ctrl -> App: UpdateDock(dto)
+    deactivate Ctrl
+    activate App
+
+    App -> IDockRepo: getById(id)
+    activate IDockRepo
+    IDockRepo -> DockRepo: getById(id)
+    activate DockRepo
+    DockRepo --> IDockRepo: dock/null
+    deactivate DockRepo
+    IDockRepo --> App: dock/null
+    deactivate IDockRepo
+
+    alt Doca não encontrada
+      App --> Ctrl: 404 Not Found
+      deactivate App
+      activate Ctrl
+      Ctrl --> NgHttp: 404 Not Found
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro\n"Doca não encontrada"
+      NgHtml --> Officer: ver erro 404
+    else Encontrada
+      App -> App: aplicar updates válidos\n(name?/dimensions?/location?/availability?/window?)
+
+      alt Substituir allowedVesselTypes?
+        App -> IVTRepo: getByIdsOrNames(allowedVesselTypes[])
+        activate IVTRepo
+        IVTRepo -> VTRepo: getByIdsOrNames(allowedVesselTypes[])
+        activate VTRepo
+        VTRepo --> IVTRepo: vesselTypesFound[]/missing
+        deactivate VTRepo
+        IVTRepo --> App: vesselTypesFound[]/missing
+        deactivate IVTRepo
+
+        alt VesselType inválido
+          App --> Ctrl: 422 {invalidVesselTypes}
+          deactivate App
+          activate Ctrl
+          Ctrl --> NgHttp: 422 {invalidVesselTypes}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp --> NgHtml: mostrar erro\nde tipos de navio
+          NgHtml --> Officer: ver erro 422
+        else VesselTypes válidos
+          App -> App: dock.ReplaceAllowedVesselTypes(vesselTypesFound)
+        end
+      end
+
+      alt Substituir resources?
+        App -> IResRepo: getByIds(resources[])
+        activate IResRepo
+        IResRepo -> ResRepo: getByIds(resources[])
+        activate ResRepo
+        ResRepo --> IResRepo: resourcesFound[]/missing
+        deactivate ResRepo
+        IResRepo --> App: resourcesFound[]/missing
+        deactivate IResRepo
+
+        alt Resource inválido
+          App --> Ctrl: 422 {invalidResources}
+          deactivate App
+          activate Ctrl
+          Ctrl --> NgHttp: 422 {invalidResources}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp --> NgHtml: mostrar erro\nde recursos
+          NgHtml --> Officer: ver erro 422
+        else Resources válidos
+          App -> App: dock.ReplaceResources(resourcesFound)
+        end
+      end
+
+      App -> UoW: commit()
+      activate UoW
+      UoW --> App: ok
+      deactivate UoW
+
+      App -> IDockRepo: getById(id)
+      activate IDockRepo
+      IDockRepo -> DockRepo: getById(id)
+      activate DockRepo
+      DockRepo --> IDockRepo: dock
+      deactivate DockRepo
+      IDockRepo --> App: dock
+      deactivate IDockRepo
+
+      App --> Ctrl: dock
+      deactivate App
+      activate Ctrl
+
+      Ctrl -> Map: Domain -> DockDto
+      Map --> DTOs: DockDto
+      DTOs --> Ctrl: DockDto
+      Ctrl --> NgHttp: 200 {DockDto}
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+      NgCmp -> NgScss: aplicar estilos de sucesso
+      NgHtml --> Officer: ver dados atualizados
+    end
+  end
+end
+
+@enduml

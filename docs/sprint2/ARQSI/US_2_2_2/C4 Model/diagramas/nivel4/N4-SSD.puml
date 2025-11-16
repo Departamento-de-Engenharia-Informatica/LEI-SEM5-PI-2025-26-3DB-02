@@ -1,0 +1,342 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Port Authority Officer" as Officer
+
+' ===========================
+' FRONTEND (ANGULAR - GENERALIZADO)
+' ===========================
+box "Frontend (Angular)" #E3F2FD
+participant "Vessel UI\n(Angular Component)" as NgCmp
+participant "HTML Template\n(*.component.html)" as NgHtml
+participant "SCSS Styles\n(*.component.scss)" as NgScss
+participant "VesselService\n(Angular Service)" as NgSvc
+participant "HttpClient\n(Angular)" as NgHttp
+end box
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+box "Backend (.NET API)" #E3F2FD
+participant "VesselController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(CreatingVesselDto,\nVesselDto)" as DTOs
+participant "VesselService\n(AppService)" as App
+participant "VesselMapper" as Map
+participant "IVesselRepository\n(interface)" as IVRepo
+participant "VesselRepository" as VRepo
+participant "IVesselTypeRepository\n(interface)" as IVTRepo
+participant "VesselTypeRepository" as VTRepo
+participant "IShippingAgentOrgRepository\n(interface)" as IOrgRepo
+participant "ShippingAgentOrgRepository" as OrgRepo
+participant "UnitOfWork" as UoW
+end box
+
+' ==========================================================
+' REGISTAR VESSEL
+' ==========================================================
+== Registar Vessel (Angular) ==
+
+Officer -> NgHtml: abrir página de gestão\nVessel (create)
+NgHtml -> NgScss: aplicar estilos da página
+NgHtml -> NgCmp: binding inicial do formulário\n(FormGroup, validators)
+
+Officer -> NgHtml: preencher formulário\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side
+
+alt Erro de validação (client-side)
+  NgCmp --> NgHtml: mostrar mensagens de erro
+  NgHtml --> Officer: ver erros no formulário
+else Dados válidos (client-side)
+  NgCmp -> NgSvc: createVessel(dto: CreatingVesselDto)
+  NgSvc -> NgHttp: POST /api/Vessel {CreatingVesselDto}
+  NgHttp -> Ctrl: POST /api/Vessel {CreatingVesselDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  activate Auth
+  Auth --> Ctrl: ok
+  deactivate Auth
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt Erro de validação/dados (backend)
+    Ctrl --> NgHttp: 4xx {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros gerais\nde validação
+    NgHtml --> Officer: ver erros vindos do backend
+  else Dados válidos (backend)
+    Ctrl -> App: AddAsync(dto)
+    deactivate Ctrl
+    activate App
+
+    App -> Map: FromCreatingDtoAsync(dto, IVTRepo, IOrgRepo)
+    activate Map
+
+    Map -> IVTRepo: GetByIdAsync(dto.VesselType.Id)
+    activate IVTRepo
+    IVTRepo -> VTRepo: GetByIdAsync(dto.VesselType.Id)
+    activate VTRepo
+    VTRepo --> IVTRepo: vesselType/null
+    deactivate VTRepo
+    IVTRepo --> Map: vesselType/null
+    deactivate IVTRepo
+
+    Map -> IOrgRepo: GetByIdAsync(TaxNumber(dto.OwnerId))
+    activate IOrgRepo
+    IOrgRepo -> OrgRepo: GetByIdAsync(TaxNumber(dto.OwnerId))
+    activate OrgRepo
+    OrgRepo --> IOrgRepo: shippingAgentOrg/null
+    deactivate OrgRepo
+    IOrgRepo --> Map: shippingAgentOrg/null
+    deactivate IOrgRepo
+
+    alt Dependências em falta (tipo/owner)
+      Map --> App: erro dependências
+      deactivate Map
+      App --> Ctrl: erro dependências
+      activate Ctrl
+      deactivate App
+      Ctrl --> NgHttp: 400 {Message}
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro de dependências\n(VesselType/Owner inválidos)
+      NgHtml --> Officer: ver erro 400
+    else Dependências válidas
+      Map --> App: new Vessel(Id, Name, Desc,\nVesselType, Priority, Operator, Owner)
+      deactivate Map
+
+      App -> IVRepo: AddAsync(vessel)
+      activate IVRepo
+      IVRepo -> VRepo: AddAsync(vessel)
+      activate VRepo
+      VRepo --> IVRepo: ok
+      deactivate VRepo
+      IVRepo --> App: ok
+      deactivate IVRepo
+
+      App -> UoW: CommitAsync()
+      activate UoW
+      UoW --> App: ok
+      deactivate UoW
+
+      App --> Ctrl: vessel
+      activate Ctrl
+      deactivate App
+
+      Ctrl -> Map: vessel.ToDto()
+      activate Map
+      Map --> DTOs: VesselDto
+      deactivate Map
+      activate DTOs
+      DTOs --> Ctrl: VesselDto
+      deactivate DTOs
+
+      Ctrl --> NgHttp: 201 {VesselDto}
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+      NgCmp -> NgScss: aplicar estilos de sucesso
+      NgHtml --> Officer: ver Vessel criado\nou lista atualizada
+    end
+  end
+end
+
+' ==========================================================
+' ATUALIZAR VESSEL
+' ==========================================================
+== Atualizar Vessel (Angular) ==
+
+Officer -> NgHtml: abrir página de gestão\nVessel (edit)
+NgHtml -> NgScss: aplicar estilos da página
+NgHtml -> NgCmp: inicializar componente\n(ngOnInit)
+
+NgCmp -> NgSvc: loadVessel(imoCode)
+NgSvc -> NgHttp: GET /api/Vessel/{imoCode}
+NgHttp -> Ctrl: GET /api/Vessel/{imoCode}
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> IVRepo: GetByIdAsync(imoCode)
+activate IVRepo
+IVRepo -> VRepo: GetByIdAsync(imoCode)
+activate VRepo
+VRepo --> IVRepo: vessel/null
+deactivate VRepo
+IVRepo --> Ctrl: vessel/null
+deactivate IVRepo
+
+alt Não encontrado
+  Ctrl --> NgHttp: 404 Not Found
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: mostrar mensagem\n"Vessel não encontrado"
+  NgHtml --> Officer: ver erro 404
+else Encontrado
+  Ctrl -> Map: vessel.ToDto()
+  activate Map
+  Map --> DTOs: VesselDto
+  deactivate Map
+  activate DTOs
+  DTOs --> Ctrl: VesselDto
+  deactivate DTOs
+  Ctrl --> NgHttp: 200 {VesselDto}
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp -> NgHtml: preencher formulário\ncom dados atuais
+end
+
+Officer -> NgHtml: alterar campos\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side
+
+alt Erro de validação (client-side)
+  NgCmp --> NgHtml: mostrar mensagens\nde validação
+  NgHtml --> Officer: ver erros no UI
+else Dados válidos (client-side)
+  NgCmp -> NgSvc: updateVessel(imoCode, dto: VesselDto)
+  NgSvc -> NgHttp: PUT /api/Vessel/{imoCode} {VesselDto}
+  NgHttp -> Ctrl: PUT /api/Vessel/{imoCode} {VesselDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  activate Auth
+  Auth --> Ctrl: ok
+  deactivate Auth
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt Erro de validação/dados (backend)
+    Ctrl --> NgHttp: 4xx {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros no formulário
+    NgHtml --> Officer: ver erros vindos do backend
+  else Dados válidos (backend)
+    Ctrl -> Ctrl: validar IMO URL == dto.Id
+    alt IMO mismatch
+      Ctrl --> NgHttp: 400 "IMO in URL does not match DTO IMO."
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro de inconsistência de IMO
+      NgHtml --> Officer: ver erro 400
+    else IMO consistente
+      Ctrl -> App: UpdateAsync(dto)
+      deactivate Ctrl
+      activate App
+
+      App -> IVRepo: GetByIdAsync(dto.Id)
+      activate IVRepo
+      IVRepo -> VRepo: GetByIdAsync(dto.Id)
+      activate VRepo
+      VRepo --> IVRepo: vessel/null
+      deactivate VRepo
+      IVRepo --> App: vessel/null
+      deactivate IVRepo
+
+      alt Não encontrado
+        App --> Ctrl: null
+        activate Ctrl
+        deactivate App
+        Ctrl --> NgHttp: 404 Not Found
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp --> NgHtml: mostrar erro\n"Vessel não encontrado"
+        NgHtml --> Officer: ver erro 404
+      else Encontrado
+        App -> IVRepo: Attach(vessel)
+
+        App -> Map: UpdateAsync(vessel, dto, IVTRepo, IOrgRepo)
+        activate Map
+
+        Map -> IVTRepo: GetByIdAsync(dto.VesselType.Id)?\n(se dto.VesselType != null)
+        activate IVTRepo
+        IVTRepo -> VTRepo: GetByIdAsync(dto.VesselType.Id)
+        activate VTRepo
+        VTRepo --> IVTRepo: vesselType/null
+        deactivate VTRepo
+        IVTRepo --> Map: vesselType/null
+        deactivate IVTRepo
+
+        Map -> IOrgRepo: GetByIdAsync(TaxNumber(dto.OwnerId))?\n(se dto.OwnerId != null)
+        activate IOrgRepo
+        IOrgRepo -> OrgRepo: GetByIdAsync(TaxNumber(dto.OwnerId))
+        activate OrgRepo
+        OrgRepo --> IOrgRepo: shippingAgentOrg/null
+        deactivate OrgRepo
+        IOrgRepo --> Map: shippingAgentOrg/null
+        deactivate IOrgRepo
+
+        alt Dependência inválida (tipo/owner)
+          Map --> App: erro dependências
+          deactivate Map
+          App --> Ctrl: erro dependências
+          activate Ctrl
+          deactivate App
+          Ctrl --> NgHttp: 400 {Message}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp --> NgHtml: mostrar erro de dependências
+          NgHtml --> Officer: ver erro 400
+        else Dependências válidas
+          Map --> App: vessel atualizado\n(Name/Description/Type/Owner/Priority/Operator)
+          deactivate Map
+
+          App -> UoW: CommitAsync()
+          activate UoW
+          UoW --> App: ok
+          deactivate UoW
+
+          App --> Ctrl: vessel
+          activate Ctrl
+          deactivate App
+
+          Ctrl -> Map: vessel.ToDto()
+          activate Map
+          Map --> DTOs: VesselDto
+          deactivate Map
+          activate DTOs
+          DTOs --> Ctrl: VesselDto
+          deactivate DTOs
+
+          Ctrl --> NgHttp: 200 {VesselDto}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+          NgCmp -> NgScss: aplicar estilos de sucesso
+          NgHtml --> Officer: ver dados atualizados
+        end
+      end
+    end
+  end
+end
+
+@enduml

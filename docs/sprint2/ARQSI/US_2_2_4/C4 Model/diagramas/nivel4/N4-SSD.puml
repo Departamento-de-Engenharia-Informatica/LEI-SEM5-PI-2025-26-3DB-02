@@ -1,0 +1,417 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Port Authority Officer" as Officer
+
+' ===========================
+' FRONTEND (ANGULAR)
+' ===========================
+box "Frontend (Angular)" #E3F2FD
+participant "Storage Area UI\n(Angular Component)" as NgCmp
+participant "HTML Template\n(*.component.html)" as NgHtml
+participant "SCSS Styles\n(*.component.scss)" as NgScss
+participant "StorageAreaService\n(Angular Service)" as NgSvc
+participant "HttpClient\n(Angular)" as NgHttp
+end box
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+box "Backend (.NET API)" #E3F2FD
+participant "StorageAreaController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(CreatingStorageAreaDto,\nStorageAreaDto)" as DTOs
+participant "StorageAreaMapper" as Map
+participant "StorageAreaService\n(AppService)" as App
+participant "IStorageAreaRepository\n(interface)" as ISARepo
+participant "StorageAreaRepository" as SARepo
+participant "IDockRepository\n(interface)" as IDockRepo
+participant "DockRepository" as DockRepo
+participant "UnitOfWork" as UoW
+end box
+
+' ==========================================================
+' REGISTAR STORAGE AREA
+' ==========================================================
+== Registar Storage Area (Angular) ==
+
+Officer -> NgHtml: abrir página de gestão\nStorage Area (create)
+NgHtml -> NgScss: aplicar estilos da página
+NgHtml -> NgCmp: binding inicial do formulário\n(FormGroup, validators)
+
+Officer -> NgHtml: preencher formulário\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side
+
+alt Erro de validação (client-side)
+  NgCmp --> NgHtml: mostrar mensagens de erro
+  NgHtml --> Officer: ver erros no formulário
+else Dados válidos (client-side)
+  NgCmp -> NgSvc: createStorageArea(dto: CreatingStorageAreaDto)
+  NgSvc -> NgHttp: POST /storage-areas {CreatingStorageAreaDto}
+  NgHttp -> Ctrl: POST /storage-areas {CreatingStorageAreaDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt Erro de validação/dados (backend)
+    Ctrl --> NgHttp: 400 {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros de validação
+    NgHtml --> Officer: ver erros vindos do backend
+  else Dados válidos (backend)
+    Ctrl -> App: RegisterStorageArea(dto)
+    deactivate Ctrl
+    activate App
+
+    App -> ISARepo: existsById(id)
+    activate ISARepo
+    ISARepo -> SARepo: existsById(id)
+    activate SARepo
+    SARepo --> ISARepo: true/false
+    deactivate SARepo
+    ISARepo --> App: true/false
+    deactivate ISARepo
+
+    alt Já existe
+      App --> Ctrl: 409 Conflict
+      deactivate App
+      activate Ctrl
+      Ctrl --> NgHttp: 409 Conflict
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar aviso\n"Storage Area já existe"
+      NgHtml --> Officer: ver erro 409
+    else Nova storage area
+      alt dockIds presentes
+        App -> IDockRepo: getByIds(dockIds[])
+        activate IDockRepo
+        IDockRepo -> DockRepo: getByIds(dockIds[])
+        activate DockRepo
+        DockRepo --> IDockRepo: docks[]/missing
+        deactivate DockRepo
+        IDockRepo --> App: docks[]/missing
+        deactivate IDockRepo
+
+        alt Algum dockId inválido
+          App --> Ctrl: 422 {invalidDockIds}
+          deactivate App
+          activate Ctrl
+          Ctrl --> NgHttp: 422 {invalidDockIds}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp --> NgHtml: mostrar erro\nde docks inválidos
+          NgHtml --> Officer: ver erro 422
+        else Docks válidos
+          App -> App: validar capacidade\n(occTeu ≤ maxTeu)
+          alt Violação de capacidade
+            App --> Ctrl: 400 {capacityViolation}
+            deactivate App
+            activate Ctrl
+            Ctrl --> NgHttp: 400 {capacityViolation}
+            deactivate Ctrl
+            NgHttp --> NgSvc
+            NgSvc --> NgCmp
+            NgCmp --> NgHtml: mostrar erro de capacidade\n(ocupação > capacidade)
+            NgHtml --> Officer: ver erro 400
+          else Capacidade ok
+            App -> ISARepo: add(StorageArea.Create(..., docks))
+            activate ISARepo
+            ISARepo -> SARepo: add(entity)
+            activate SARepo
+            SARepo --> ISARepo: ok
+            deactivate SARepo
+            ISARepo --> App: ok
+            deactivate ISARepo
+
+            App -> UoW: commit()
+            activate UoW
+            UoW --> App: ok
+            deactivate UoW
+
+            App -> ISARepo: getById(id)
+            activate ISARepo
+            ISARepo -> SARepo: getById(id)
+            activate SARepo
+            SARepo --> ISARepo: storageArea
+            deactivate SARepo
+            ISARepo --> App: storageArea
+            deactivate ISARepo
+
+            App --> Ctrl: storageArea
+            deactivate App
+            activate Ctrl
+
+            Ctrl -> Map: Domain -> StorageAreaDto
+            activate Map
+            Map --> DTOs: StorageAreaDto
+            deactivate Map
+            activate DTOs
+            DTOs --> Ctrl: StorageAreaDto
+            deactivate DTOs
+
+            Ctrl --> NgHttp: 201 {StorageAreaDto}
+            deactivate Ctrl
+            NgHttp --> NgSvc
+            NgSvc --> NgCmp
+            NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+            NgCmp -> NgScss: aplicar estilos de sucesso
+            NgHtml --> Officer: ver Storage Area criada\nou lista atualizada
+          end
+        end
+      else sem docks
+        App -> App: validar capacidade\n(occTeu ≤ maxTeu)
+        alt Violação de capacidade
+          App --> Ctrl: 400 {capacityViolation}
+          deactivate App
+          activate Ctrl
+          Ctrl --> NgHttp: 400 {capacityViolation}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp --> NgHtml: mostrar erro de capacidade
+          NgHtml --> Officer: ver erro 400
+        else Capacidade ok
+          App -> ISARepo: add(StorageArea.Create(...))
+          activate ISARepo
+          ISARepo -> SARepo: add(entity)
+          activate SARepo
+          SARepo --> ISARepo: ok
+          deactivate SARepo
+          ISARepo --> App: ok
+          deactivate ISARepo
+
+          App -> UoW: commit()
+          activate UoW
+          UoW --> App: ok
+          deactivate UoW
+
+          App -> ISARepo: getById(id)
+          activate ISARepo
+          ISARepo -> SARepo: getById(id)
+          activate SARepo
+          SARepo --> ISARepo: storageArea
+          deactivate SARepo
+          ISARepo --> App: storageArea
+          deactivate ISARepo
+
+          App --> Ctrl: storageArea
+          deactivate App
+          activate Ctrl
+
+          Ctrl -> Map: Domain -> StorageAreaDto
+          activate Map
+          Map --> DTOs: StorageAreaDto
+          deactivate Map
+          activate DTOs
+          DTOs --> Ctrl: StorageAreaDto
+          deactivate DTOs
+
+          Ctrl --> NgHttp: 201 {StorageAreaDto}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+          NgCmp -> NgScss: aplicar estilos de sucesso
+          NgHtml --> Officer: ver Storage Area criada\nou lista atualizada
+        end
+      end
+    end
+  end
+end
+
+' ==========================================================
+' ATUALIZAR STORAGE AREA
+' ==========================================================
+== Atualizar Storage Area (Angular) ==
+
+Officer -> NgHtml: abrir página de gestão\nStorage Area (edit)
+NgHtml -> NgScss: aplicar estilos da página
+NgHtml -> NgCmp: inicializar componente\n(ngOnInit)
+
+NgCmp -> NgSvc: loadStorageArea(id)
+NgSvc -> NgHttp: GET /storage-areas/{id}
+NgHttp -> Ctrl: GET /storage-areas/{id}
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+Auth --> Ctrl: ok
+
+Ctrl -> ISARepo: getById(id)
+activate ISARepo
+ISARepo -> SARepo: getById(id)
+activate SARepo
+SARepo --> ISARepo: storageArea/null
+deactivate SARepo
+ISARepo --> Ctrl: storageArea/null
+deactivate ISARepo
+
+alt Não encontrada
+  Ctrl --> NgHttp: 404 Not Found
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: mostrar mensagem\n"Storage Area não encontrada"
+  NgHtml --> Officer: ver erro 404
+else Encontrada
+  Ctrl -> Map: Domain -> StorageAreaDto
+  activate Map
+  Map --> DTOs: StorageAreaDto
+  deactivate Map
+  activate DTOs
+  DTOs --> Ctrl: StorageAreaDto
+  deactivate DTOs
+  Ctrl --> NgHttp: 200 {StorageAreaDto}
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp -> NgHtml: preencher formulário\ncom dados atuais
+end
+
+Officer -> NgHtml: alterar campos\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleSubmit()
+
+NgCmp -> NgCmp: validação client-side
+
+alt Erro de validação (client-side)
+  NgCmp --> NgHtml: mostrar mensagens\nde validação
+  NgHtml --> Officer: ver erros no UI
+else Dados válidos (client-side)
+  NgCmp -> NgSvc: updateStorageArea(id, dto: StorageAreaDto)
+  NgSvc -> NgHttp: PUT /storage-areas/{id} {StorageAreaDto}
+  NgHttp -> Ctrl: PUT /storage-areas/{id} {StorageAreaDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  Auth --> Ctrl: ok
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt Erro de validação/dados (backend)
+    Ctrl --> NgHttp: 400 {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros no formulário
+    NgHtml --> Officer: ver erros vindos do backend
+  else Dados válidos (backend)
+    Ctrl -> App: UpdateStorageArea(dto)
+    deactivate Ctrl
+    activate App
+
+    App -> ISARepo: getById(id)
+    activate ISARepo
+    ISARepo -> SARepo: getById(id)
+    activate SARepo
+    SARepo --> ISARepo: storageArea/null
+    deactivate SARepo
+    ISARepo --> App: storageArea/null
+    deactivate ISARepo
+
+    alt Não encontrado
+      App --> Ctrl: 404 Not Found
+      deactivate App
+      activate Ctrl
+      Ctrl --> NgHttp: 404 Not Found
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro\n"Storage Area não encontrada"
+      NgHtml --> Officer: ver erro 404
+    else Encontrado
+      App -> App: aplicar updates válidos\n(type?/max?/occ?/location?/info?)
+
+      alt dockIds fornecidos
+        App -> IDockRepo: getByIds(dockIds[])
+        activate IDockRepo
+        IDockRepo -> DockRepo: getByIds(dockIds[])
+        activate DockRepo
+        DockRepo --> IDockRepo: docks[]/missing
+        deactivate DockRepo
+        IDockRepo --> App: docks[]/missing
+        deactivate IDockRepo
+
+        alt Algum dockId inválido
+          App --> Ctrl: 422 {invalidDockIds}
+          deactivate App
+          activate Ctrl
+          Ctrl --> NgHttp: 422 {invalidDockIds}
+          deactivate Ctrl
+          NgHttp --> NgSvc
+          NgSvc --> NgCmp
+          NgCmp --> NgHtml: mostrar erro\nde docks inválidos
+          NgHtml --> Officer: ver erro 422
+        else Docks válidos
+          App -> App: storageArea.SetDocks(docks)
+        end
+      end
+
+      App -> App: validar capacidade\n(occTeu ≤ maxTeu)
+      alt Violação de capacidade
+        App --> Ctrl: 400 {capacityViolation}
+        deactivate App
+        activate Ctrl
+        Ctrl --> NgHttp: 400 {capacityViolation}
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp --> NgHtml: mostrar erro de capacidade
+        NgHtml --> Officer: ver erro 400
+      else Capacidade ok
+        App -> UoW: commit()
+        activate UoW
+        UoW --> App: ok
+        deactivate UoW
+
+        App -> ISARepo: getById(id)
+        activate ISARepo
+        ISARepo -> SARepo: getById(id)
+        activate SARepo
+        SARepo --> ISARepo: storageArea
+        deactivate SARepo
+        ISARepo --> App: storageArea
+        deactivate ISARepo
+
+        App --> Ctrl: storageArea
+        deactivate App
+        activate Ctrl
+
+        Ctrl -> Map: Domain -> StorageAreaDto
+        activate Map
+        Map --> DTOs: StorageAreaDto
+        deactivate Map
+        activate DTOs
+        DTOs --> Ctrl: StorageAreaDto
+        deactivate DTOs
+
+        Ctrl --> NgHttp: 200 {StorageAreaDto}
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+        NgCmp -> NgScss: aplicar estilos de sucesso
+        NgHtml --> Officer: ver dados atualizados
+      end
+    end
+  end
+end
+
+@enduml

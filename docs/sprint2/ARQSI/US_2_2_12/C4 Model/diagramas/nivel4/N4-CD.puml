@@ -1,0 +1,231 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+skinparam package {
+  BackgroundColor #F9F9F9
+  BorderColor black
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #DFF1FB
+  BorderColor black
+}
+
+' ===========================
+' FRONTEND (ANGULAR)
+' ===========================
+package "Frontend (Angular)" #E3F2FD {
+
+  class ResourceComponent {
+    - form : FormGroup
+    - loading : boolean
+    - error : string
+    - resources : ResourceDto[]
+    - selectedResource : ResourceDto
+    - filters : SearchResourceDto
+    + ngOnInit() : void
+    + createResource() : void
+    + updateResource() : void
+    + loadResource(id: string) : void
+    + search() : void
+    + readError(err: any) : string
+  }
+
+  class "HTML Template\n(*.component.html)" as ResourceHtml <<HTML Template>>
+  class "SCSS Styles\n(*.component.scss)" as ResourceScss <<Styles>>
+
+  class ResourceService_ng {
+    + create(dto: CreatingResourceDto) : Observable<ResourceDto>
+    + update(id: string, dto: ResourceDto) : Observable<ResourceDto>
+    + getById(id: string) : Observable<ResourceDto>
+    + search(filters: SearchResourceDto) : Observable<ResourceDto[]>
+  }
+
+  class HttpClient <<Angular>> {
+    + get(url: string, options?: any) : Observable<any>
+    + post(url: string, body: any) : Observable<any>
+    + put(url: string, body: any) : Observable<any>
+    + delete(url: string) : Observable<any>
+  }
+
+  class CreatingResourceDto <<DTO>> {
+    + code : string
+    + description : string
+    + resourceType : string
+    + capacity : number
+    + setupTime : number
+    + qualificationCode : string
+  }
+
+  class ResourceDto <<DTO>> {
+    + id : string
+    + code : string
+    + description : string
+    + resourceType : string
+    + capacity : number
+    + setupTime : number
+    + active : boolean
+    + qualificationCode : string
+  }
+
+  class SearchResourceDto <<DTO>> {
+    + code : string
+    + description : string
+    + type : string
+    + status : string
+  }
+}
+
+ResourceComponent --> ResourceHtml
+ResourceComponent --> ResourceScss
+ResourceComponent --> ResourceService_ng
+ResourceService_ng --> HttpClient
+ResourceService_ng --> CreatingResourceDto
+ResourceService_ng --> ResourceDto
+ResourceService_ng --> SearchResourceDto
+
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+package "Backend (.NET API)" #FFFFFF {
+
+  class ResourceController {
+    + Post(dto: CreatingResourceDto_b) : ActionResult<ResourceDto_b>
+    + Put(id: Guid, dto: ResourceDto_b) : ActionResult<ResourceDto_b>
+    + Get(code: string, desc: string,\n    type: string, status: string) : ActionResult<List<ResourceDto_b>>
+    + GetById(id: Guid) : ActionResult<ResourceDto_b>
+  }
+
+  class AuthService {
+    + ValidateSession(token: string) : bool
+    + EnsureRole(user: object, role: string) : void
+  }
+
+  class ResourceService <<AppService>> {
+    + Add(dto: CreatingResourceDto_b) : Resource
+    + Update(id: Guid, dto: ResourceDto_b) : Resource
+    + GetAll(filter: SearchResourceQuery) : List<Resource>
+    + GetById(id: Guid) : Resource
+  }
+
+  class ResourceMapper {
+    + ToDomain(dto: CreatingResourceDto_b) : Resource
+    + ApplyUpdate(dto: ResourceDto_b, res: Resource) : void
+    + ToDto(entity: Resource) : ResourceDto_b
+    + ToDtoList(list: List<Resource>) : List<ResourceDto_b>
+    + ToSearchQuery(code: string,\n   desc: string,\n   type: string,\n   status: string) : SearchResourceQuery
+  }
+
+  interface IResourceRepository {
+    + Add(resource: Resource) : void
+    + Update(resource: Resource) : void
+    + GetById(id: Guid) : Resource
+    + GetAll(filter: SearchResourceQuery) : List<Resource>
+  }
+
+  class ResourceRepository {
+    + Add(resource: Resource) : void
+    + Update(resource: Resource) : void
+    + GetById(id: Guid) : Resource
+    + GetAll(filter: SearchResourceQuery) : List<Resource>
+  }
+
+  class UnitOfWork {
+    + Commit() : void
+    + CommitAsync() : Task
+  }
+
+  ' ===== BACKEND DTOs =====
+  class CreatingResourceDto_b <<DTO>> {
+    + Code : string
+    + Description : string
+    + ResourceType : ResourceType
+    + Capacity : int
+    + SetupTime : int
+    + QualificationCode : string
+  }
+
+  class ResourceDto_b <<DTO>> {
+    + Id : Guid
+    + Code : string
+    + Description : string
+    + ResourceType : ResourceType
+    + Capacity : int
+    + SetupTime : int
+    + Active : bool
+    + QualificationCode : string
+  }
+
+  ' ===== QUERY OBJECT =====
+  class SearchResourceQuery {
+    + Code : string
+    + Description : string
+    + Type : ResourceType?
+    + Status : ResourceStatus?
+  }
+
+  ' ===== DOMAIN =====
+  class Resource {
+    - id : Guid
+    - code : string
+    - description : string
+    - resourceType : ResourceType
+    - capacity : int
+    - setupTime : int
+    - active : bool
+    - qualificationCode : string
+    + Update(dto: ResourceDto_b) : void
+    + Activate() : void
+    + Deactivate() : void
+  }
+
+  enum ResourceType {
+    CRANE
+    FORKLIFT
+    YARD_TRUCK
+    OTHER
+  }
+
+  enum ResourceStatus {
+    ACTIVE
+    INACTIVE
+  }
+}
+
+' ===========================
+' RELAÇÕES FRONTEND <-> BACKEND DTOs
+' ===========================
+CreatingResourceDto -[dashed]- CreatingResourceDto_b
+ResourceDto -[dashed]- ResourceDto_b
+
+' ===========================
+' RELAÇÕES BACKEND
+' ===========================
+HttpClient ..> ResourceController : HTTP/JSON
+
+ResourceController --> AuthService
+ResourceController --> ResourceService
+ResourceController --> ResourceMapper
+ResourceController --> CreatingResourceDto_b
+ResourceController --> ResourceDto_b
+
+ResourceService --> IResourceRepository
+ResourceService --> UnitOfWork
+ResourceService --> Resource
+ResourceService --> SearchResourceQuery
+
+IResourceRepository <|.. ResourceRepository
+
+ResourceMapper --> Resource
+ResourceMapper --> ResourceDto_b
+ResourceMapper --> CreatingResourceDto_b
+ResourceMapper --> SearchResourceQuery
+
+Resource --> ResourceType
+Resource --> ResourceStatus
+
+@enduml

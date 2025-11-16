@@ -1,14 +1,11 @@
-# C4 Model - Views - Vessel Types
+# C4 Model - Views - Vessels
 
 	## Indice / Contents
 - [C4 Model - Views](#c4-model---views)
     - [Introduction](#introduction)
-    - [Nível 3](#nível-3)
-        - [Vista Lógica](#vista-lógica-2)
-        - [Vista de Processos](#vista-de-processos-1)
-            - [System Sequence Diagram](#ssd---system-sequence-diagram)
-            - [Data Flow Diagram](#dfd---data-flow-diagram)
-        - [Vista de Implementação](#vista-de-implementação)
+    - [Nível 4](#nível-4)
+        - [Class Diagram](#class-diagram)
+        - [System Sequence Diagram](#ssd---system-sequence-diagram)
 
 ## Introduction
 A arquitetura do **Port Management System** é documentada combinando os modelos **C4** e **4+1**, de forma a representar o sistema em diferentes níveis de detalhe e perspetivas complementares.
@@ -31,16 +28,9 @@ Em complemento, o modelo **C4** [[Brown-2020]](References.md#Brown-2020) [[C4-20
 A combinação destes dois modelos permite representar o Port Management System **de forma coerente e multiescala**, oferecendo uma visão global (C4) e simultaneamente centrada em diferentes perspetivas de análise (4+1).  
 Os diagramas são representados utilizando **PUML** [[PUML-2020]](References.md#PUML-2020) [[PUMLDiagrams-2020]](References.md#PUMLDiagrams-2020), refletindo tanto a estrutura implementada como as decisões arquiteturais consideradas.
 
-## Nível 3
-### Vista Lógica
-![N3-VL](diagramas/nivel3/N3-VL.png)
+## Nível 4
+### Class Diagram
+![N4-CD](diagramas/nivel4/N4-CD.png)
 
-### Vista de Processos
-#### SSD - System Sequence Diagram
-![N3-VP-SSD](diagramas/nivel3/N3-VP-SSD.png)
-
-#### DFD - Data Flow Diagram
-![N3-VP](diagramas/nivel3/N3-VP.png)
-
-### Vista de Implementação
-![N3-VI](diagramas/nivel3/N3-VI.png)
+### SSD - System Sequence Diagram
+![N4-SSD](diagramas/nivel4/N4-SSD.png)
