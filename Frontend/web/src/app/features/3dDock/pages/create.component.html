@@ -98,4 +98,28 @@
       </div>
     </div>
   </section>
+
+  <!-- 🔹 NOVA CARD: Viewer 3D -->
+  <section class="card">
+    <header class="card__header card__header--compact">
+      <h2 class="card__title">3D Preview</h2>
+    </header>
+
+    <div class="card__body">
+      <iframe
+        #port3dIframe
+        src="/3DVisualization/index.html"
+        width="100%"
+        height="600"
+        style="border: 0;"
+      ></iframe>
+
+
+      <div class="actions">
+        <button class="btn btn-primary" (click)="sendLayoutTo3D()">
+          Enviar layout para 3D
+        </button>
+      </div>
+    </div>
+  </section>
 </section>

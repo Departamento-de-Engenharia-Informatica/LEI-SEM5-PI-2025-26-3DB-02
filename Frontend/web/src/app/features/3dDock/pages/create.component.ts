@@ -26,6 +26,9 @@ export class Dock3dCreateComponent {
   private lastPanX = 0;
   private lastPanY = 0;
 
+  // 🔹 NOVO: iframe do viewer 3D
+  @ViewChild('port3dIframe') port3dIframe?: ElementRef<HTMLIFrameElement>;
+
   // zoom
   gridScale = 1;
 
@@ -222,4 +225,31 @@ export class Dock3dCreateComponent {
 
     return 'grid-cell--ground';
   }
+
+  /** ============================
+   *    ENVIAR PARA O VIEWER 3D
+   *  ============================ */
+  sendLayoutTo3D() {
+    const iframe = this.port3dIframe?.nativeElement;
+    if (!iframe) {
+      console.error('Iframe 3D ainda não está disponível');
+      return;
+    }
+
+    // Reload the iframe content
+    iframe.src = iframe.src;
+
+    // Esperar o iframe recarregar
+    iframe.onload = () => {
+      const win = iframe.contentWindow as any; // pegar o contentWindow atualizado
+      if (!win || typeof win.initPortFromLayout !== 'function') {
+        console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
+        return;
+      }
+
+      // Chamar a função depois que o iframe estiver pronto
+      win.initPortFromLayout(this.grid);
+    };
+  }
+
 }

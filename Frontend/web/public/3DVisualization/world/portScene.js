@@ -6,22 +6,20 @@ import { WarehouseManager } from './warehouseManager.js';
 import { CraneManager } from './craneManager.js';
 import { VesselManager } from './vesselManager.js';
 
-export class PortScene
-
 // world/portScene.js
 export class PortScene {
     constructor(app, layout) {
         this.app = app;
         this.layout = layout;
         const scene = app.scene;
-        
+
         // Lighting
         scene.add(new THREE.AmbientLight(0xffffff, 0.7));
         const sun = new THREE.DirectionalLight(0xffffff, 1.2);
         sun.position.set(200, 400, -200);
         sun.castShadow = true;
         scene.add(sun);
-        
+
         // Managers
         this.craneManager = new CraneManager(scene);
         this.dockManager = new DockManager(scene);
@@ -29,12 +27,13 @@ export class PortScene {
         this.containerManager = new ContainerManager(scene);
         this.warehouseManager = new WarehouseManager(scene);
 
-        this.init();
+        this.init(layout);
     }
 
-    async init() {
+    async init(layout) {
         // ---- Warehouses from layout ----
         // Full test layout for ground, triangles, containers, warehouses, cranes, vessels
+      /*
         const layout = [
             [ 'v','v',  0,   0,   0,   0,   0,   0,   'v', 'v',  0,   0 ],
             [ 'v','v',  0,   0,   0,   0,   0,   0,   'v', 'v',  0,   0 ],
@@ -52,9 +51,7 @@ export class PortScene {
             [  0,   0,  0,   0,   0,   0,   0,   0,     0,   0, 'v', 'v' ],
             [ 'v','v','v', 'v', 'v', 'v', 'v', 'v',   'v', 'v', 'v', 'v' ],
             [ 'v','v','v', 'v', 'v', 'v', 'v', 'v',   'v', 'v', 'v', 'v' ]
-        ];
-
-
+        ];*/
 
         /*
          const layout = [
@@ -72,7 +69,7 @@ export class PortScene {
              [2, 2, 2, 2, 2, 'S', 'v', 'v'],
              [2, 2, 2, 2, 2, 'TUL', 0, 0]
          ];*/
-        
+
         /*
         const layout = [
             [4,4],
@@ -80,7 +77,7 @@ export class PortScene {
         ];
         */
         /*
-        
+
         const layout = [
             [1, 1, 1, 1, 4, 4],
             [1, 4, 4, 1, 4, 4],
@@ -112,7 +109,7 @@ export class PortScene {
             scale: 1.0,
             // predicate: v => v === 3, // default
         });
-        
+
         // Load warehouse
         await this.warehouseManager.loadFromLayout(layout, {
             cellSize: 80,
@@ -129,7 +126,7 @@ export class PortScene {
             innerZGap: 12,
             baseFacing: Math.PI/2
         });
-        
+
         // Load vessel
         await this.vesselManager.loadFromLayout(layout, {
             cellSize: 80,
