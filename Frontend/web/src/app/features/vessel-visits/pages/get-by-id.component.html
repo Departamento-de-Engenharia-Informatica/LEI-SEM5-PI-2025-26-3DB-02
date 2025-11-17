@@ -61,7 +61,7 @@
             <div><strong>ETA:</strong> {{ visit.eta | date: 'dd/MM/yyyy HH:mm' }}</div>
             <div><strong>ETD:</strong> {{ visit.etd | date: 'dd/MM/yyyy HH:mm' }}</div>
           </div>
-          <div><strong>Dock ID:</strong> {{ visit.dockId?.entityID || '—' }}</div>
+          <div><strong>Dock ID:</strong> {{ visit.dockId.entityID || '—' }}</div>
           <div><strong>Representative ID:</strong> {{ visit.representativeId }}</div>
           <div><strong>Justification:</strong> {{ visit.justification || '—' }}</div>
         </section>

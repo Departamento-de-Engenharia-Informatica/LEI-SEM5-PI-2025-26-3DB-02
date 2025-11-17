@@ -16,6 +16,9 @@ import {
   CreatingVesselVisitDto,
   CrewInformationDto
 } from '../models/vessel-visit.dto';
+import { DockService } from '../../docks/services/dock.service';
+import { DockDto } from '../../docks/models/dock.dto';
+
 
 @Component({
   selector: 'app-vessel-visit-create',
@@ -28,6 +31,7 @@ export class VesselVisitCreateComponent {
   private fb = inject(FormBuilder);
   private svc = inject(VesselVisitService);
   private router = inject(Router);
+  private dockSvc = inject(DockService);
 
   // options for CargoType
   readonly cargoTypes: CargoType[] = [
@@ -37,6 +41,8 @@ export class VesselVisitCreateComponent {
   // 🔹 Preenchidos no ngOnInit a partir do service
   existingManifests: CargoManifestDto[] = [];
   existingContainers: ContainerDto[] = [];
+
+  docks: DockDto[] = [];
 
   form = this.fb.group({
     id: ['', [Validators.required, Validators.minLength(3)]],
@@ -71,6 +77,12 @@ export class VesselVisitCreateComponent {
     this.svc.listContainerTemplates().subscribe({
       next: cs => this.existingContainers = cs,
       error: () => { /* idem */ }
+    });
+
+    // carregar todas as docks disponíveis
+    this.dockSvc.listAll().subscribe({
+      next: ds => this.docks = ds,
+      error: () => { /* se falhar, o utilizador ainda pode escrever o ID à mão (fallback no HTML) */ }
     });
   }
 
@@ -312,7 +324,7 @@ export class VesselVisitCreateComponent {
       id: v.id.trim(),
       etaUtc: etaIso,
       etdUtc: etdIso,
-      dockId: v.dockId.trim(),
+      dockId: dockId,
       representativeId: v.representativeId.trim(),
       crewInfo,
       manifests,
@@ -324,7 +336,6 @@ export class VesselVisitCreateComponent {
       etaUtc: dto.etaUtc,
       etdUtc: dto.etdUtc,
 
-      // backend requer "assignedDockId" (não "dockId")
       assignedDockId: dto.dockId,
 
       representativeId: dto.representativeId,

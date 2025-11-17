@@ -1,29 +1,115 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 
-import { ListComponent } from './list.component';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {RouterTestingModule} from '@angular/router/testing';
+import { VesselVisitListComponent } from './list.component';
+import { VesselVisitService } from '../services/vessel-visit.service';
+import { VesselVisitDto } from '../models/vessel-visit.dto';
 
-describe('ListComponent', () => {
-  let component: ListComponent;
-  let fixture: ComponentFixture<ListComponent>;
+describe('VesselVisitListComponent', () => {
+  let component: VesselVisitListComponent;
+  let fixture: any;
+  let service: jasmine.SpyObj<VesselVisitService>;
+
+  const mockVisits: VesselVisitDto[] = [
+    {
+      id: 'Visit-001',
+      eta: '2025-01-01T10:00:00Z',
+      etd: '2025-01-01T18:00:00Z',
+      status: 'InProgress',
+      dockId: { entityID: 'Dock-FDR-1' },
+      representativeId: '900000001',
+      vesselId: 9988776,
+      justification: null,
+      crewInfo: null,
+      manifests: null
+    }
+  ];
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        ListComponent,
-        HttpClientTestingModule,
-        RouterTestingModule
-      ]
-    })
-    .compileComponents();
+    const svc = jasmine.createSpyObj('VesselVisitService', ['getAll']);
 
-    fixture = TestBed.createComponent(ListComponent);
+    await TestBed.configureTestingModule({
+      imports: [VesselVisitListComponent],
+      providers: [
+        { provide: VesselVisitService, useValue: svc }
+      ],
+      schemas: [NO_ERRORS_SCHEMA] // ignora subcomponentes/estruturas HTML
+    }).compileComponents();
+
+    service = TestBed.inject(VesselVisitService) as jasmine.SpyObj<VesselVisitService>;
+
+    fixture = TestBed.createComponent(VesselVisitListComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
+
+  // ------------------------------------------------------
+  // BASICS
+  // ------------------------------------------------------
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  // ------------------------------------------------------
+  // LOAD SUCCESS
+  // ------------------------------------------------------
+
+  it('should load all visits when loadAllVisits is called', () => {
+    service.getAll.and.returnValue(of(mockVisits));
+
+    component.loadAllVisits();
+    fixture.detectChanges();
+
+    expect(service.getAll).toHaveBeenCalled();
+    expect(component.visits().length).toBe(1);
+
+    const visit = component.visits()[0];
+    expect(visit.id).toBe('Visit-001');
+    expect(visit.dockId.entityID).toBe('Dock-FDR-1');
+  });
+
+  // ------------------------------------------------------
+  // EMPTY RESULT
+  // ------------------------------------------------------
+
+  it('should handle empty visit list', () => {
+    service.getAll.and.returnValue(of([]));
+
+    component.loadAllVisits();
+    fixture.detectChanges();
+
+    expect(component.visits().length).toBe(0);
+  });
+
+  // ------------------------------------------------------
+  // ERROR CASE
+  // ------------------------------------------------------
+
+  it('should set error() state when service returns an error', () => {
+    service.getAll.and.returnValue(throwError(() => new Error('Server error')));
+
+    component.loadAllVisits();
+    fixture.detectChanges();
+
+    expect(component.error()).toBeTruthy();
+    expect(component.visits().length).toBe(0);
+  });
+
+  // ------------------------------------------------------
+  // LOADING FLAG
+  // ------------------------------------------------------
+
+  it('should toggle loading() during request', () => {
+    service.getAll.and.returnValue(of(mockVisits));
+
+    expect(component.loading()).toBeFalse();
+
+    component.loadAllVisits();
+    expect(component.loading()).toBeTrue();
+
+    fixture.detectChanges();
+    expect(component.loading()).toBeFalse();
+  });
+
 });

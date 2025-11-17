@@ -1,0 +1,165 @@
+<section class="vessel-visit">
+  <header class="vessel-visit__head">
+    <div class="eyebrow">Vessel Visits Management</div>
+    <h2 class="vessel-visit__title">Approve Vessel Visit</h2>
+    <p class="vessel-visit__sub">
+      Choose a <strong>Submitted</strong> vessel visit, assign a dock and approve it.
+    </p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Approve Vessel Visit</h3>
+      <p class="card__sub">
+        Only visits with status <strong>Submitted</strong> are available for approval.
+      </p>
+    </header>
+
+    <div class="card__body">
+      <!-- Selector de visitas Submitted -->
+      <div class="row row--selector">
+        <label class="label" for="visitSelect">Vessel Visit (Submitted) *</label>
+        <div class="select-wrapper">
+          <select
+            id="visitSelect"
+            class="input select"
+            [disabled]="loadingVisits() || !visitsSubmitted().length"
+            (change)="onSelectVisit($any($event.target).value)"
+          >
+            <option value="">Select a Submitted vessel visit</option>
+            <option
+              *ngFor="let v of visitsSubmitted()"
+              [value]="v.id"
+              [selected]="v.id === selectedVisitId()"
+            >
+              {{ displayVisitOption(v) }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div *ngIf="loadingVisits()" class="state state--hint">
+        Loading vessel visits…
+      </div>
+
+      <!-- Conteúdo principal: detalhes + dock + ações -->
+      <div *ngIf="!loadingVisits()">
+        <!-- Selected visit details -->
+        <section *ngIf="visit() as v" class="fieldset fieldset--selected">
+          <legend>Selected Visit</legend>
+
+          <div class="selected-grid">
+            <div class="selected-block">
+              <div class="selected-label">Visit ID</div>
+              <div class="selected-value">{{ v.id }}</div>
+            </div>
+
+            <div class="selected-block">
+              <div class="selected-label">Vessel IMO</div>
+              <div class="selected-value">{{ v.vesselId }}</div>
+            </div>
+
+            <div class="selected-block">
+              <div class="selected-label">Current Dock</div>
+              <div class="selected-value">
+                {{ v.dockId.entityID || '—' }}
+              </div>
+            </div>
+
+            <div class="selected-block">
+              <div class="selected-label">Representative</div>
+              <div class="selected-value">{{ v.representativeId }}</div>
+            </div>
+
+            <div class="selected-block">
+              <div class="selected-label">ETA (UTC)</div>
+              <div class="selected-value">
+                {{ v.eta | date: 'dd/MM/yyyy HH:mm' }}
+              </div>
+            </div>
+
+            <div class="selected-block">
+              <div class="selected-label">ETD (UTC)</div>
+              <div class="selected-value">
+                {{ v.etd | date: 'dd/MM/yyyy HH:mm' }}
+              </div>
+            </div>
+
+            <div class="selected-block selected-block--status">
+              <div class="selected-label">Status</div>
+              <span class="status-pill status-pill--submitted">
+                {{ v.status }}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <div *ngIf="!visit()" class="state state--hint">
+          Select a Submitted vessel visit above to see the details and approve it.
+        </div>
+
+        <!-- Assign Dock -->
+        <fieldset class="fieldset" *ngIf="visit()">
+          <legend>Assign Dock</legend>
+
+          <div class="row">
+            <label class="label" for="dockSelect">Dock *</label>
+            <div class="select-wrapper">
+              <select
+                id="dockSelect"
+                class="input select"
+                [disabled]="loadingDocks() || !docks().length"
+                (change)="onSelectDock($any($event.target).value)"
+              >
+                <option value="">Select a dock</option>
+                <option
+                  *ngFor="let d of docks()"
+                  [value]="d.id"
+                  [selected]="d.id === selectedDockId()"
+                >
+                  {{ dockNameFor(d.id) }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <p class="hint">
+            The vessel will be approved and assigned to the selected dock.
+          </p>
+        </fieldset>
+
+        <!-- Actions -->
+        <div class="toolbar">
+          <button type="button" class="btn btn-secondary" (click)="back()">
+            Back
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="
+              loadingApprove() ||
+              !selectedVisitId() ||
+              !selectedDockId() ||
+              !visit()
+            "
+            (click)="approve()
+            "
+          >
+            {{ loadingApprove() ? 'Approving…' : 'Approve' }}
+          </button>
+        </div>
+
+        <!-- Messages -->
+        <div *ngIf="success()" class="state state--success">
+          {{ success() }}
+        </div>
+        <div *ngIf="error()" class="state state--error">
+          {{ error() }}
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+
+

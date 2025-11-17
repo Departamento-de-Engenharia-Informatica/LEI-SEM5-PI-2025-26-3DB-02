@@ -213,21 +213,38 @@ export class VesselVisitService {
   }
 
   // PUT: api/VesselVisit/{id}/approve/{dockId}
-  approve(id: string, dockId: string): Observable<VesselVisitDto> {
-    return this.http.put<VesselVisitDto>(
-      `${this.base}/${encodeURIComponent(id)}/approve/${encodeURIComponent(dockId)}`,
-      {}
-    ).pipe(
-      map(x => this.normVesselVisit(x))
-    );
+  approve(id: string, dockId: string, officerId: string): Observable<VesselVisitDto> {
+    // OfficerId tem de ir na query string (obrigatório no backend)
+    let params = new HttpParams();
+    if (officerId) {
+      params = params.set('OfficerId', officerId);   // <- nome esperado pelo backend
+    }
+
+    return this.http
+      .put<VesselVisitDto>(
+        `${this.base}/${encodeURIComponent(id)}/approve/${encodeURIComponent(dockId)}`,
+        {},
+        { params }
+      )
+      .pipe(map(x => this.normVesselVisit(x)));
   }
 
+
   // PUT: api/VesselVisit/{id}/reject
-  reject(id: string, justification: string): Observable<VesselVisitDto> {
+  reject(id: string, justification: string, officerId: string): Observable<VesselVisitDto> {
+
+    let params = new HttpParams();
+    if (officerId) {
+      params = params.set('OfficerId', officerId); // backend exige este nome
+    }
+
     return this.http.put<VesselVisitDto>(
       `${this.base}/${encodeURIComponent(id)}/reject`,
       JSON.stringify(justification),
-      { headers: { 'Content-Type': 'application/json' } }
+      {
+        headers: { 'Content-Type': 'application/json' },
+        params
+      }
     ).pipe(
       map(x => this.normVesselVisit(x))
     );
@@ -254,5 +271,4 @@ export class VesselVisitService {
       })
     );
   }
-
 }

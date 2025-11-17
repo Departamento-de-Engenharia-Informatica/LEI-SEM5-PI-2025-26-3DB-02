@@ -55,15 +55,39 @@
         <fieldset class="fieldset">
           <legend>Dock &amp; Representative</legend>
 
-          <div class="row">
-            <label class="label" for="dockId">Dock ID *</label>
-            <input
-              id="dockId"
-              class="input"
-              formControlName="dockId"
-              placeholder="e.g. Dock-FDR-1"
-            />
-          </div>
+          <!-- 🔹 Se há docks carregadas, mostra o SELECT -->
+          <ng-container *ngIf="docks.length; else manualDockId">
+            <div class="row">
+              <label class="label" for="dockId">Dock *</label>
+              <div class="select-wrapper">
+                <select
+                  id="dockId"
+                  class="input select"
+                  formControlName="dockId"
+                >
+                  <option value="">Select a dock</option>
+                  <option *ngFor="let d of docks" [value]="d.id">
+                    {{ d.id }} — {{ d.name.firstName }} {{ d.name.lastName }}
+                    ({{ d.location.terminalName }} / {{ d.location.berthCode }})
+                  </option>
+                </select>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- 🔹 Fallback: se o load das docks falhar, permite escrever à mão -->
+          <ng-template #manualDockId>
+            <div class="row">
+              <label class="label" for="dockId">Dock ID *</label>
+              <input
+                id="dockId"
+                class="input"
+                formControlName="dockId"
+                placeholder="e.g. Dock-FDR-1"
+              />
+            </div>
+          </ng-template>
+
 
           <div class="row">
             <label class="label" for="representativeId">Representative ID *</label>

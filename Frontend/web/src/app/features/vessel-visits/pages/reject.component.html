@@ -1,0 +1,116 @@
+<section class="vessel-visit">
+  <header class="vessel-visit__head">
+    <div class="eyebrow">Vessel Visits Management</div>
+    <h2 class="vessel-visit__title">Reject Vessel Visit</h2>
+    <p class="vessel-visit__sub">
+      Choose a <strong>Submitted</strong> visit and provide a justification to reject it.
+    </p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Reject Vessel Visit</h3>
+      <p class="card__sub">Only visits with status <strong>Submitted</strong> can be rejected.</p>
+    </header>
+
+    <div class="card__body">
+      <!-- Select visit -->
+      <div class="row">
+        <label class="label">Vessel Visit (Submitted) *</label>
+        <div class="select-wrapper">
+          <select
+            class="input select"
+            [disabled]="loadingVisits()"
+            (change)="onSelectVisit($any($event.target).value)"
+          >
+            <option value="">Select a Submitted vessel visit</option>
+            <option
+              *ngFor="let v of visitsSubmitted()"
+              [value]="v.id"
+              [selected]="selectedVisitId() === v.id"
+            >
+              {{ displayVisitOption(v) }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Selected visit details -->
+      <div *ngIf="visit() as v" class="fieldset fieldset--selected">
+        <legend>Selected Visit</legend>
+
+        <div class="selected-grid">
+          <div class="selected-block">
+            <div class="selected-label">Visit ID</div>
+            <div class="selected-value">{{ v.id }}</div>
+          </div>
+
+          <div class="selected-block">
+            <div class="selected-label">Vessel IMO</div>
+            <div class="selected-value">{{ v.vesselId }}</div>
+          </div>
+
+          <div class="selected-block">
+            <div class="selected-label">ETA (UTC)</div>
+            <div class="selected-value">
+              {{ v.eta | date: 'dd/MM/yyyy, HH:mm' }}
+            </div>
+          </div>
+
+          <div class="selected-block">
+            <div class="selected-label">ETD (UTC)</div>
+            <div class="selected-value">
+              {{ v.etd | date: 'dd/MM/yyyy, HH:mm' }}
+            </div>
+          </div>
+
+          <div class="selected-block selected-block--status">
+            <div class="selected-label">Status</div>
+            <span class="status-pill status-pill--submitted">
+              {{ v.status }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Justification -->
+      <fieldset *ngIf="visit()" class="fieldset">
+        <legend>Rejection Justification</legend>
+
+        <textarea
+          class="input textarea"
+          rows="4"
+          placeholder="Explain why this visit is being rejected"
+          (input)="justification.set($any($event.target).value)"
+        ></textarea>
+
+        <!-- não mostramos o officerId aqui; é tratado apenas no backend -->
+        <p class="hint">
+          A clear justification helps keep the audit log consistent.
+        </p>
+      </fieldset>
+
+      <!-- Actions -->
+      <div class="toolbar">
+        <button class="btn btn-secondary" type="button" (click)="back()">Back</button>
+
+        <button
+          class="btn btn-danger"
+          type="button"
+          [disabled]="loadingReject() || !selectedVisitId()"
+          (click)="reject()"
+        >
+          {{ loadingReject() ? 'Rejecting…' : 'Reject' }}
+        </button>
+      </div>
+
+      <!-- Messages -->
+      <div *ngIf="success()" class="state state--success">
+        {{ success() }}
+      </div>
+      <div *ngIf="error()" class="state state--error">
+        {{ error() }}
+      </div>
+    </div>
+  </section>
+</section>

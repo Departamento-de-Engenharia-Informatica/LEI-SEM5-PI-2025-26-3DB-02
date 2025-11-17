@@ -26,11 +26,10 @@ export const vesselVisitsRoutes: Routes = [
           loadComponent: () =>
             import('./pages/create.component').then(m => m.VesselVisitCreateComponent)
         },
-        /*
         {
           path: 'edit',
           loadComponent: () =>
-            import('./pages/edit-in-progress.component').then(m => m.VesselVisitEditComponent)
+            import('./pages/edit.component').then(m => m.VesselVisitEditComponent)
         },
         {
           path: 'submit',
@@ -57,8 +56,6 @@ export const vesselVisitsRoutes: Routes = [
           loadComponent: () =>
             import('./pages/delete.component').then(m => m.VesselVisitDeleteComponent)
         },
-         */
-
       ]
     }
   ]

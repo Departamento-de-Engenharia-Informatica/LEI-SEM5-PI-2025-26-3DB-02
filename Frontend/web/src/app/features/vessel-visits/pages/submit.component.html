@@ -1,0 +1,155 @@
+<section class="vessel-visit">
+  <header class="vessel-visit__head">
+    <div class="eyebrow">Vessel Visits Management</div>
+    <h2 class="vessel-visit__title">Submit Vessel Visit</h2>
+    <p class="vessel-visit__sub">
+      Choose an <strong>In&nbsp;Progress</strong> vessel visit and submit it for approval.
+    </p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Submit Vessel Visit</h3>
+      <p class="card__sub">
+        Only visits with status <strong>InProgress</strong> are available for submission.
+      </p>
+    </header>
+
+    <div class="card__body">
+      <!-- Selector de visitas InProgress -->
+      <div class="row row--selector">
+        <label class="label" for="visitSelect">Vessel Visit (In Progress) *</label>
+        <div class="select-wrapper">
+          <select
+            id="visitSelect"
+            class="input select"
+            [disabled]="loadingList() || !visitsInProgress().length"
+            (change)="onSelectVisit($any($event.target).value)"
+          >
+            <option value="">Select a vessel visit to submit</option>
+            <option
+              *ngFor="let v of visitsInProgress()"
+              [value]="v.id"
+              [selected]="v.id === selectedVisitId()"
+            >
+              {{ displayVisitOption(v) }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Estados de carregamento / vazio -->
+      <div *ngIf="loadingList()" class="state state--hint">
+        Loading vessel visits…
+      </div>
+
+      <div
+        *ngIf="!loadingList() && !visitsInProgress().length"
+        class="state state--error"
+      >
+        There are no vessel visits with status <strong>InProgress</strong> to submit.
+      </div>
+
+      <!-- Detalhes da visita seleccionada -->
+      <section
+        class="details"
+        *ngIf="!loadingList() && visit() as v"
+      >
+        <header class="details__header">
+          <h4>Selected Visit</h4>
+          <span class="status-pill" [ngClass]="'status-pill--' + v.status">
+            {{ v.status }}
+          </span>
+        </header>
+
+        <div class="details__grid">
+          <div class="details__item">
+            <span class="details__label">Visit ID</span>
+            <span class="details__value">{{ v.id }}</span>
+          </div>
+
+          <div class="details__item">
+            <span class="details__label">Vessel IMO</span>
+            <span class="details__value">{{ v.vesselId }}</span>
+          </div>
+
+          <div class="details__item">
+            <span class="details__label">Dock</span>
+            <span class="details__value">{{ v.dockId.entityID || '—' }}</span>
+          </div>
+
+          <div class="details__item">
+            <span class="details__label">Representative</span>
+            <span class="details__value">{{ v.representativeId || '—' }}</span>
+          </div>
+
+          <div class="details__item">
+            <span class="details__label">ETA (UTC)</span>
+            <span class="details__value">
+              {{ v.eta | date: 'dd/MM/yyyy HH:mm' }}
+            </span>
+          </div>
+
+          <div class="details__item">
+            <span class="details__label">ETD (UTC)</span>
+            <span class="details__value">
+              {{ v.etd | date: 'dd/MM/yyyy HH:mm' }}
+            </span>
+          </div>
+
+          <div class="details__item">
+            <span class="details__label">Manifests</span>
+            <span class="details__value">
+              {{ v.manifests?.length || 0 }}
+            </span>
+          </div>
+
+          <div class="details__item">
+            <span class="details__label">Crew</span>
+            <span class="details__value">
+              {{
+                v.crewInfo
+                  ? (v.crewInfo.crewMembersNumber ||
+                    v.crewInfo.crewMembers.length ||
+                    0)
+                  : 0
+              }}
+              member(s)
+            </span>
+          </div>
+        </div>
+
+        <p class="hint">
+          Review the visit details before submitting. Once submitted, the visit
+          will no longer be editable and will await approval.
+        </p>
+      </section>
+
+      <!-- Actions -->
+      <div class="toolbar">
+        <button type="button" class="btn btn-secondary" (click)="back()">
+          Back
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!selectedVisitId() || loadingSubmit()"
+          (click)="submit()"
+        >
+          {{ loadingSubmit() ? 'Submitting…' : 'Submit visit' }}
+        </button>
+      </div>
+
+      <!-- Messages -->
+      <div *ngIf="success()" class="state state--success">
+        {{ success() }}
+      </div>
+      <div *ngIf="error()" class="state state--error">
+        {{ error() }}
+      </div>
+    </div>
+  </section>
+</section>
+
+
+
