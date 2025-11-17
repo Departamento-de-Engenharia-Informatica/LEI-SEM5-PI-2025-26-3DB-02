@@ -6,9 +6,13 @@ import { WarehouseManager } from './warehouseManager.js';
 import { CraneManager } from './craneManager.js';
 import { VesselManager } from './vesselManager.js';
 
+export class PortScene
+
+// world/portScene.js
 export class PortScene {
-    constructor(app) {
+    constructor(app, layout) {
         this.app = app;
+        this.layout = layout;
         const scene = app.scene;
         
         // Lighting
@@ -125,7 +129,7 @@ export class PortScene {
             innerZGap: 12,
             baseFacing: Math.PI/2
         });
-
+        
         // Load vessel
         await this.vesselManager.loadFromLayout(layout, {
             cellSize: 80,
