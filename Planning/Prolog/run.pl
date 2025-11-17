@@ -153,11 +153,13 @@ seq_item_pretty(D, json([
     name=Name,
     startUnload=StartUnload,
     endLoad=EndLoad,
+    arrivalHour=Eta,
     desiredDeparture=Desired
 ])) :-
     get_dict(name,             D, Name),
     get_dict(startUnload,      D, StartUnload),
     get_dict(endLoad,          D, EndLoad),
+    get_dict(eta,              D, Eta),
     get_dict(desiredDeparture, D, Desired).
 
 /* ------------------------------------------------------------------

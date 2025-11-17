@@ -35,6 +35,17 @@ namespace APBA_PlanningAPI.Adapters
         /// var (sequence, totalDelay) = await _prolog.RunHeuristicsAsync(new DateOnly(2025, 11, 12));
         /// </example>
         Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunHeuristicsAsync(DateOnly date);
+        
+        /// <summary>
+        /// Asynchronously runs the algorithm to compute the schedule with multiple resources and returns the sequence of assignments with total delay.
+        /// </summary>
+        /// <param name="date">The date for which to compute the schedule.</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation. The task result contains a tuple:
+        /// - A list of <see cref="PrologSequenceItemMultipleResources"/> representing the sequence of vessel assignments.
+        /// - An integer representing the total delay in hours.
+        /// </returns>
+        Task<(IReadOnlyList<PrologSequenceItemMultipleResources> sequence, int totalDelayHours)> RunAlgorithmMultipleResourcesAsync(DateOnly date);
     }
 
     /// <summary>
@@ -45,6 +56,63 @@ namespace APBA_PlanningAPI.Adapters
         public string Name { get; init; } = string.Empty;
         public int StartUnload { get; init; }
         public int EndLoad { get; init; }
+        public int ArrivalHour { get; set; }
         public int? DesiredDeparture { get; init; }
+    }
+
+    /// <summary>
+    /// Represents a single item in the scheduling sequence with multiple resources and staff.
+    /// </summary>
+    public sealed record PrologSequenceItemMultipleResources
+    {
+        /// <summary>
+        /// The delay in minutes for the vessel.
+        /// </summary>
+        public int DelayMinutes { get; set; }
+
+        /// <summary>
+        /// The estimated time of arrival (ETA) in hours.
+        /// </summary>
+        public int EtaHour { get; set; }
+
+        /// <summary>
+        /// The name of the vessel.
+        /// </summary>
+        public string Name { get; init; } = string.Empty;
+
+        /// <summary>
+        /// The start hour for unloading the vessel.
+        /// </summary>
+        public int StartUnload { get; init; }
+
+        /// <summary>
+        /// The end hour for loading the vessel.
+        /// </summary>
+        public int EndLoad { get; init; }
+        
+        /// <summary>
+        /// The desired departure hour of the vessel, if specified.
+        /// </summary>
+        public int? DesiredDeparture { get; init; }
+
+        /// <summary>
+        /// The dock ID where the vessel is located.
+        /// </summary>
+        public string DockId { get; init; } = string.Empty;
+
+        /// <summary>
+        /// The crane ID assigned to the vessel.
+        /// </summary>
+        public string CraneId { get; init; } = string.Empty;
+
+        /// <summary>
+        /// The storage area ID where the vessel is assigned.
+        /// </summary>
+        public string StorageId { get; init; } = string.Empty;
+
+        /// <summary>
+        /// A list of staff IDs associated with the vessel.
+        /// </summary>
+        public List<string> StaffIds { get; init; } = [];
     }
 }

@@ -137,8 +137,9 @@ seq_to_json([(Name, StartUnload, EndLoad)|Rest],
             [_{ name: Name,
                 startUnload: StartUnload,
                 endLoad: EndLoad,
-                desiredDeparture: TDep } | JsonRest]) :-
-    vessel(Name, _, TDep, _, _),
+                desiredDeparture: TDep,
+                eta: Eta } | JsonRest]) :-
+    vessel(Name, Eta, TDep, _, _),
     seq_to_json(Rest, JsonRest).
 
 /* ------------------------------------------------------------------

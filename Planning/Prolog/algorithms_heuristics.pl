@@ -46,8 +46,10 @@ seq_to_json([(Name, StartUnload, EndLoad)|Rest],
             [_{ name: Name,
                 startUnload: StartUnload,
                 endLoad: EndLoad,
+                arrivalHour: ETA, 
                 desiredDeparture: TDep } | JsonRest]) :-
     vessel(Name, _, TDep, _, _),
+    vessel(Name, ETA, _, _, _),
     seq_to_json(Rest, JsonRest).
 
 % Helper that runs timing + delay and returns JSON + total delay.
@@ -75,11 +77,13 @@ seq_item_pretty(D, json([
     name=Name,
     startUnload=StartUnload,
     endLoad=EndLoad,
+    arrivalHour=Eta,
     desiredDeparture=Desired
 ])) :-
     get_dict(name,             D, Name),
     get_dict(startUnload,      D, StartUnload),
     get_dict(endLoad,          D, EndLoad),
+    get_dict(arrivalHour,      D, Eta),
     get_dict(desiredDeparture, D, Desired).
 
 % -----------------------------------------------------------------------------

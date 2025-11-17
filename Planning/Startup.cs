@@ -332,7 +332,7 @@ namespace APBA_PlanningAPI
                     swiplPath: swipl,
                     workingDir: prologDir,
                     entryFile: "run.pl",
-                    goal: Environment.GetEnvironmentVariable("PROLOG_GOAL") ?? "schedule_algorithm"
+                    algorithm: Environment.GetEnvironmentVariable("PROLOG_GOAL") ?? "schedule_algorithm"
                 );
             });
 

@@ -48,6 +48,11 @@ namespace APBA_PlanningAPI.DTOs
         public int EndHour { get; init; }
 
         /// <summary>
+        /// The estimated time of arrival (ETA) in hours.
+        /// </summary>
+        public int ArrivalHour { get; set; }
+        
+        /// <summary>
         /// Desired departure hour (relative). Used to compute delay. If this field
         /// is not available from upstream services, it can be 0 and the delay will
         /// be derived at the aggregator level.
