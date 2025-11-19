@@ -1,0 +1,117 @@
+<section class="shipping-agent-rep-create">
+
+  <!-- hero -->
+  <header class="hero">
+    <span class="eyebrow">Shipping Agent Management</span>
+    <h1 class="hero__title">Create Shipping Agent Representative</h1>
+    <p class="hero__sub">Fill in the details to register a new representative.</p>
+  </header>
+
+  <!-- card -->
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">New Representative</h2>
+      <p class="card__sub">Provide identification, name, nationality, scaling request and organization.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="createRep()" class="form">
+
+        <!-- citizen id -->
+        <div class="field">
+          <label class="label" for="citizenId">Citizen ID</label>
+          <input id="citizenId" class="input" formControlName="citizenId" placeholder="e.g. 987654321" />
+          <small *ngIf="form.controls['citizenId'].invalid && form.controls['citizenId'].touched"
+                 class="hint error">
+            Please enter a valid Citizen ID (at least one character).
+          </small>
+        </div>
+
+        <!-- name -->
+        <div class="field">
+          <label class="label" for="name">Full Name</label>
+          <input id="name" class="input" formControlName="name" placeholder="e.g. John Doe" />
+          <small *ngIf="form.controls['name'].invalid && form.controls['name'].touched"
+                 class="hint error">
+            Please enter a valid full name (minimum two words).
+          </small>
+        </div>
+
+        <!-- nationality -->
+        <div class="field">
+          <label class="label" for="nationality">Nationality</label>
+          <input id="nationality" class="input" formControlName="nationality" placeholder="e.g. Portuguese" />
+          <small *ngIf="form.controls['nationality'].invalid && form.controls['nationality'].touched"
+                 class="hint error">
+            Nationality is required.
+          </small>
+        </div>
+
+        <!-- ID -->
+        <div class="field">
+          <label class="label" for="id">ID</label>
+          <input
+            id="id"
+            class="input"
+            formControlName="id"
+            placeholder="e.g. 123"
+          />
+        </div>
+
+        <!-- scaling request -->
+        <div class="grid">
+          <div class="field">
+            <label class="label" for="scalingDescription">Scaling Request Description</label>
+            <input
+              id="scalingDescription"
+              class="input"
+              formControlName="scalingDescription"
+              placeholder="e.g. Requires port access badge renewal"
+            />
+          </div>
+
+          <div class="field">
+            <label class="label" for="scalingStatus">Scaling Request Status</label>
+            <select id="scalingStatus" class="input" formControlName="scalingStatus">
+              <option value="" disabled selected>Select status</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- organization -->
+        <div class="field">
+          <label class="label" for="org">Organization Tax Number</label>
+          <input id="org" class="input" formControlName="org" placeholder="e.g. 123456789" />
+          <small *ngIf="form.controls['org'].invalid && form.controls['org'].touched"
+                 class="hint error">
+            Please provide a valid 9-digit tax number.
+          </small>
+        </div>
+
+        <!-- error -->
+        <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+        <!-- success -->
+        <div *ngIf="success" class="alert alert--success">
+          {{ success }}
+        </div>
+
+        <!-- actions -->
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
+            Create
+          </button>
+
+          <button class="btn btn-ghost" type="button" (click)="cancelCreation()">
+            Cancel
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </section>
+
+</section>

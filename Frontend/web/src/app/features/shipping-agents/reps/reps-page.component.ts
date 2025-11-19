@@ -3,10 +3,10 @@ import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
-  selector: 'app-vessel-types-page',
+  selector: 'app-reps-page',
   standalone: true,
   imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet],
-  templateUrl: './vessel-type-page.component.html',
-  styleUrls: ['./vessel-type-page.component.scss']
+  templateUrl: './reps-page.component.html',
+  styleUrls: ['./reps-page.component.scss']
 })
-export class VesselTypesPageComponent {}
+export class RepsPageComponent {}
