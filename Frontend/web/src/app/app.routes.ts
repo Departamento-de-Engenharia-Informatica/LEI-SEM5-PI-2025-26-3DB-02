@@ -60,10 +60,10 @@ export const routes: Routes = [
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
         loadChildren: () => import('./features/shipping-agents/orgs/org.routes').then(m => m.orgRoutes) },
 
-      /* { path: 'shipping-agents/reps',
+       { path: 'shipping-agents/reps',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/shipping-agents/pages/rep-list.component').then(m => m.) },
-*/
+        loadChildren: () => import('./features/shipping-agents/reps/reps.routes').then(m => m.repRoutes) },
+
       { path: 'vessel-visits',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer','ShippingAgentRepresentative'] },
         loadChildren: () => import('./features/vessel-visits/vessel-visits.routes').then(m => m.vesselVisitsRoutes) },
