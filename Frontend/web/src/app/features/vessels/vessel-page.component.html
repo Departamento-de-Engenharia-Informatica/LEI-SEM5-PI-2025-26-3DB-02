@@ -1,0 +1,20 @@
+<header class="page-header">
+  <div class="header-inner">
+    <h1 class="page-title">
+      <span class="icon">🚢</span>
+      Vessels
+    </h1>
+    <p class="page-subtitle">Manage vessels and their details.</p>
+  </div>
+
+  <nav class="subnav">
+    <a routerLink="./" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">List</a>
+    <a routerLink="./new" routerLinkActive="active">Create</a>
+    <a routerLink="./edit" routerLinkActive="active">Edit</a>
+    <a routerLink="./delete" routerLinkActive="active">Delete</a>
+  </nav>
+</header>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>

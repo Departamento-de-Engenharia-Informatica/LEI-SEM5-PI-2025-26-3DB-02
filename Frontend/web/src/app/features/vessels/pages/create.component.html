@@ -1,0 +1,110 @@
+<section class="vessel-create">
+  <!-- Hero / Header -->
+  <header class="hero">
+    <span class="eyebrow">Vessel Management</span>
+    <h1 class="hero__title">Create Vessel</h1>
+    <p class="hero__sub">Fill in the details to create a new vessel.</p>
+  </header>
+
+  <!-- Card -->
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">New Vessel</h2>
+      <p class="card__sub">Provide identification, vessel type, priority, operator, and owner details.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="createVessel()" class="form">
+        <!-- Basic Vessel Info -->
+        <div class="row">
+          <label class="label" for="id">Vessel ID *</label>
+          <input id="id" class="input" formControlName="id" placeholder="e.g. 1234567" />
+        </div>
+
+        <!-- Vessel Name -->
+        <div class="grid">
+          <div class="row">
+            <label class="label" for="firstName">Vessel First Name *</label>
+            <input id="firstName" class="input" formControlName="firstName" placeholder="e.g. Ever" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="lastName">Vessel Last Name *</label>
+            <input id="lastName" class="input" formControlName="lastName" placeholder="e.g. Given" />
+          </div>
+        </div>
+
+        <!-- Vessel Description -->
+        <div class="row">
+          <label class="label" for="description">Vessel Description *</label>
+          <input id="description" class="input" formControlName="description" placeholder="e.g. Container Ship" />
+        </div>
+
+        <!-- Vessel Type -->
+        <div class="row">
+          <label class="label" for="vesselType">Vessel Type *</label>
+          <div class="select-wrapper">
+            <select id="vesselType" class="input select" formControlName="vesselType">
+              <option *ngFor="let type of vesselTypes" [ngValue]="type">
+                {{ type.id.firstName }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Vessel Priority -->
+        <div class="row">
+          <label class="label" for="priority">Priority *</label>
+          <div class="select-wrapper">
+            <select id="priority" class="input select" formControlName="priority">
+              <option *ngFor="let p of priorityOptions" [value]="p.key">
+                {{ p.label }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Operator Information -->
+        <div class="grid">
+          <div class="row">
+            <label class="label" for="operatorFirstName">Operator First Name *</label>
+            <input id="operatorFirstName" class="input" formControlName="operatorFirstName" placeholder="e.g. ABC" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="operatorLastName">Operator Last Name *</label>
+            <input id="operatorLastName" class="input" formControlName="operatorLastName" placeholder="e.g. Corp" />
+          </div>
+        </div>
+
+        <!-- Owner ID -->
+        <div class="row">
+          <label class="label" for="ownerId">Owner ID *</label>
+          <div class="select-wrapper">
+            <select id="ownerId" class="input select" formControlName="ownerId">
+              <option *ngFor="let owner of ownerIds" [value]="owner.id">
+                {{ owner.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Error message -->
+        <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+        <!-- Actions -->
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelCreation()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid || loading">
+            {{ loading ? 'Creating…' : 'Create' }}
+          </button>
+        </div>
+
+        <p class="hint">Fields marked * are required.</p>
+
+        <!-- Success message -->
+        <div *ngIf="success" class="alert alert--success">{{ success }}</div>
+      </form>
+    </div>
+  </section>
+</section>

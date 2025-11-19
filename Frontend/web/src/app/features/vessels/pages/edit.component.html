@@ -1,0 +1,244 @@
+<section class="vessel-edit">
+  <!-- Hero / Header -->
+  <header class="hero">
+    <span class="eyebrow">Vessel Management</span>
+    <h1 class="hero__title">Edit Vessel</h1>
+    <p class="hero__sub">Select a vessel and update its details.</p>
+  </header>
+
+  <!-- LIST CARD -->
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">Vessels</h2>
+      <p class="card__sub">
+        Choose a vessel from the list to open it for editing. While editing, only that vessel card stays visible.
+      </p>
+    </header>
+
+    <div class="card__body">
+      <!-- STATE: loading -->
+      <div *ngIf="loading" class="state">
+        Loading…
+      </div>
+
+      <!-- STATE: error -->
+      <div *ngIf="errorMessage" class="alert alert--error">
+        {{ errorMessage }}
+      </div>
+
+      <!-- STATE: empty -->
+      <div *ngIf="!loading && !errorMessage && !vessels.length" class="hint">
+        No vessels available.
+      </div>
+
+      <!-- VESSEL LIST -->
+      <div *ngIf="!loading && !errorMessage && vessels.length" class="vessel-list__grid">
+        <ng-container *ngFor="let vessel of vessels">
+          <!-- show all when nothing is selected, only the chosen one after clicking Edit -->
+          <article
+            *ngIf="!selectedVessel || vessel === selectedVessel"
+            class="vessel-item"
+            [ngClass]="{ 'selected': vessel === selectedVessel }"
+          >
+            <header class="vessel-item__head">
+              <h3 class="vessel-item__title">
+                IMO {{ vessel.id.entityID }}
+              </h3>
+              <div class="vessel-item__meta">
+                <span><strong>Name:</strong> {{ vessel.name.firstName }} {{ vessel.name.lastName }}</span>
+                <span><strong>Type:</strong> {{ vessel.vesselType.id.firstName }}</span>
+              </div>
+            </header>
+
+            <section class="vessel-item__section">
+              <h4>Description</h4>
+              <div>{{ vessel.description || '—' }}</div>
+            </section>
+
+            <section class="vessel-item__section">
+              <h4>Vessel Info</h4>
+              <div><strong>Priority:</strong> {{ vessel.priority }}</div>
+              <div>
+                <strong>Operator:</strong>
+                {{ vessel.operator.firstName }} {{ vessel.operator.lastName }}
+              </div>
+              <div><strong>Owner ID:</strong> {{ vessel.ownerId }}</div>
+            </section>
+
+            <div class="actions">
+              <button
+                type="button"
+                class="btn btn-primary"
+                (click)="editVessel(vessel)"
+              >
+                {{ selectedVessel === vessel ? 'Editing…' : 'Edit' }}
+              </button>
+
+              <button
+                *ngIf="selectedVessel === vessel"
+                type="button"
+                class="btn btn-ghost"
+                (click)="selectedVessel = null"
+              >
+                Close
+              </button>
+            </div>
+          </article>
+        </ng-container>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDIT CARD -->
+  <section *ngIf="selectedVessel" class="card vessel-edit__form-card">
+    <header class="card__header">
+      <h2 class="card__title">
+        Edit Vessel – IMO {{ selectedVessel.id.entityID }}
+      </h2>
+      <p class="card__sub">
+        Update identification, type, priority, operator and owner information.
+      </p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="saveVessel()" class="form">
+        <!-- Basic Vessel Info -->
+        <div class="row">
+          <label class="label" for="id">Vessel ID (IMO) *</label>
+          <input
+            id="id"
+            class="input"
+            type="number"
+            formControlName="id"
+            readonly
+          />
+          <p class="hint">IMO is validated and cannot be changed.</p>
+        </div>
+
+        <!-- Vessel Name -->
+        <div class="grid">
+          <div class="row">
+            <label class="label" for="firstName">Vessel First Name *</label>
+            <input
+              id="firstName"
+              class="input"
+              formControlName="firstName"
+              placeholder="e.g. Ever"
+            />
+          </div>
+
+          <div class="row">
+            <label class="label" for="lastName">Vessel Last Name *</label>
+            <input
+              id="lastName"
+              class="input"
+              formControlName="lastName"
+              placeholder="e.g. Given"
+            />
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="row">
+          <label class="label" for="description">Vessel Description *</label>
+          <input
+            id="description"
+            class="input"
+            formControlName="description"
+            placeholder="e.g. Container Ship"
+          />
+        </div>
+
+        <!-- Vessel Type (simple text for now) -->
+        <div class="row">
+          <label class="label" for="vesselType">Vessel Type *</label>
+          <input
+            id="vesselType"
+            class="input"
+            formControlName="vesselType"
+            placeholder="e.g. ULCV"
+          />
+        </div>
+
+        <!-- Priority -->
+        <div class="row">
+          <label class="label" for="priority">Priority *</label>
+          <div class="select-wrapper">
+            <select
+              id="priority"
+              class="input select"
+              formControlName="priority"
+            >
+              <option *ngFor="let p of priorityOptions" [value]="p.key">
+                {{ p.label }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Operator -->
+        <div class="grid" formGroupName="operator">
+          <div class="row">
+            <label class="label" for="operatorFirstName">
+              Operator First Name *
+            </label>
+            <input
+              id="operatorFirstName"
+              class="input"
+              formControlName="firstName"
+              placeholder="e.g. Luis"
+            />
+          </div>
+
+          <div class="row">
+            <label class="label" for="operatorLastName">
+              Operator Last Name *
+            </label>
+            <input
+              id="operatorLastName"
+              class="input"
+              formControlName="lastName"
+              placeholder="e.g. Ferreira"
+            />
+          </div>
+        </div>
+
+        <!-- Owner -->
+        <div class="row">
+          <label class="label" for="ownerId">Owner ID *</label>
+          <input
+            id="ownerId"
+            class="input"
+            formControlName="ownerId"
+            placeholder="e.g. 123456789"
+          />
+        </div>
+
+        <!-- Error -->
+        <div *ngIf="errorMessage" class="alert alert--error">
+          {{ errorMessage }}
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            (click)="selectedVessel = null"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="form.invalid || loading"
+          >
+            {{ loading ? 'Saving…' : 'Save Changes' }}
+          </button>
+        </div>
+
+        <p class="hint">Fields marked * are required.</p>
+      </form>
+    </div>
+  </section>
+</section>

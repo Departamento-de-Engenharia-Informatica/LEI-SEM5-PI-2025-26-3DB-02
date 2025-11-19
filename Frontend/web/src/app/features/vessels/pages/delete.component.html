@@ -1,0 +1,78 @@
+<section class="vessel-delete">
+  <header class="vessel-delete__head">
+    <div class="eyebrow">Vessel Management</div>
+    <h2 class="vessel-delete__title">Delete Vessel</h2>
+    <p class="vessel-delete__sub">Select a vessel to delete. This operation is permanent.</p>
+  </header>
+
+  <!-- SUCCESS MESSAGE -->
+  <div *ngIf="successMessage" class="state state--success success-box">
+    {{ successMessage }}
+  </div>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Vessels</h3>
+      <p class="card__sub">Select a vessel to permanently remove it from the system.</p>
+    </header>
+
+    <div class="card__body">
+
+      <div *ngIf="getLoadingState()" class="state">Loading…</div>
+
+      <div *ngIf="getErrorMessage()" class="state state--error">
+        {{ getErrorMessage() }}
+      </div>
+
+      <div *ngIf="!getLoadingState() && !getErrorMessage() && !getVessels().length" class="state">
+        No vessels to delete. Please try again.
+      </div>
+
+      <div *ngIf="!getLoadingState() && !getErrorMessage() && getVessels().length"
+           class="vessel-list__grid">
+
+        <article *ngFor="let vessel of getVessels()" class="vessel-item">
+          <header class="vessel-item__head">
+            <h3 class="vessel-item__title">{{ vessel.id.number }}</h3>
+            <div class="vessel-item__meta">
+              <span><strong>Name:</strong> {{ vessel.name.firstName }} {{ vessel.name.lastName }}</span>
+              <span><strong>Type:</strong> {{ vessel.vesselType.id.firstName }} {{ vessel.vesselType.id.lastName }}</span>
+            </div>
+          </header>
+
+          <section class="vessel-item__section">
+            <h4>Description</h4>
+            <div>{{ vessel.description || '—' }}</div>
+          </section>
+
+          <section class="vessel-item__section">
+            <h4>Vessel Info</h4>
+            <div><strong>Priority:</strong> {{ vessel.priority.priorityLevel }}</div>
+            <div><strong>Operator:</strong> {{ vessel.operator.firstName }} {{ vessel.operator.lastName }}</div>
+            <div><strong>Owner ID:</strong> {{ vessel.ownerId }}</div>
+          </section>
+
+          <footer class="vessel-item__footer">
+            <button class="btn btn-danger" (click)="confirmDelete(vessel)">Delete</button>
+          </footer>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIRMATION MODAL -->
+  <div class="modal-backdrop" *ngIf="showConfirm">
+    <div class="modal">
+      <h3>Confirm Deletion</h3>
+      <p>Are you sure you want to permanently delete vessel
+        <strong>#{{ vesselToDelete?.id.number }}</strong>?</p>
+
+      <div class="modal__actions">
+        <button class="btn btn-secondary" (click)="cancelDelete()">Cancel</button>
+        <button class="btn btn-danger" (click)="deleteConfirmed()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+</section>

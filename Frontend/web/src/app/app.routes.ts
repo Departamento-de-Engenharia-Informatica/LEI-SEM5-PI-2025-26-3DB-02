@@ -30,7 +30,7 @@ export const routes: Routes = [
 
       { path: 'vessels',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/vessels/pages/list.component').then(m => m.ListComponent) },
+        loadChildren: () => import('./features/vessels/vessel.routes').then(m => m.VesselRoutes) },
 
       { path: 'vessel-types',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
@@ -42,7 +42,7 @@ export const routes: Routes = [
 
       { path: 'storage-areas',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadComponent: () => import('./features/storage-areas/pages/list.component').then(m => m.ListComponent) },
+        loadChildren: () => import('./features/storage-areas/storage-areas.routes').then(m => m.StorageAreasRoutes) },
 
       { path: 'resources',
         canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },

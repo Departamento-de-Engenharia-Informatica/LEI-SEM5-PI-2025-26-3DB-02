@@ -1,0 +1,339 @@
+.vessel-edit {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2.5rem;
+  animation: fadeInUp 0.6s ease both;
+  color: #eaf2ff;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------------------------------------------------- */
+/* HERO (same vibe as create page)                      */
+/* ---------------------------------------------------- */
+
+.hero {
+  text-align: center;
+  margin: 0 auto 1.25rem;
+  max-width: 980px;
+
+  &__title {
+    font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+    font-weight: 800;
+    color: #e5e7eb;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.25rem;
+  }
+
+  &__sub {
+    color: #9ca3af;
+    font-size: 0.98rem;
+    margin: 0;
+  }
+}
+
+/* eyebrow pill (shared) */
+.eyebrow {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  background: rgba(59, 130, 246, 0.18);
+  color: #bfdbfe;
+}
+
+/* ---------------------------------------------------- */
+/* CARD SHELL                                           */
+/* ---------------------------------------------------- */
+
+.card {
+  background: rgba(17, 24, 39, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+
+  &__header {
+    padding: 1rem 1.25rem 0.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  &__title {
+    margin: 0.35rem 0 0.25rem;
+    font-weight: 700;
+    color: #f3f4f6;
+    font-size: 1.35rem;
+  }
+
+  &__sub {
+    margin: 0;
+    color: #9ca3af;
+    font-size: 0.95rem;
+  }
+
+  &__body {
+    padding: 1rem 1.25rem 1.25rem;
+  }
+}
+
+/* Slight visual separation for the edit form card */
+.vessel-edit__form-card {
+  margin-top: 0.5rem;
+}
+
+/* ---------------------------------------------------- */
+/* VESSEL LIST                                          */
+/* ---------------------------------------------------- */
+
+.vessel-list__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.vessel-item {
+  background: rgba(15, 23, 42, 0.95);
+  padding: 1rem;
+  border-radius: 12px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &.selected {
+    border-color: rgba(59, 130, 246, 0.85);
+    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.6), 0 12px 28px rgba(15, 23, 42, 0.9);
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+  }
+}
+
+.vessel-item__head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.vessel-item__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #eaf2ff;
+}
+
+.vessel-item__meta {
+  font-size: 0.9rem;
+  color: #93c5fd;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.vessel-item__section {
+  margin-top: 0.25rem;
+
+  h4 {
+    margin: 0 0 0.15rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #cbd5f5;
+  }
+
+  div {
+    font-size: 0.9rem;
+    color: #c7d2fe;
+  }
+}
+
+/* ---------------------------------------------------- */
+/* FORM LAYOUT (same as create)                         */
+/* ---------------------------------------------------- */
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+/* rows & grid for compact fields */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1rem;
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.label {
+  color: #cbd5e1;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.input {
+  width: 100%;
+  height: 40px;
+  padding: 0 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e5e7eb;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+
+  &::placeholder {
+    color: #9ca3af;
+  }
+
+  &:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  &[readonly] {
+    opacity: 0.75;
+    cursor: not-allowed;
+  }
+}
+
+/* Select styling (same as create) */
+.select-wrapper {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+
+.select {
+  appearance: none;
+  width: 100%;
+  min-height: 40px;
+  padding-right: 2rem;
+  background-color: rgba(15, 23, 42, 0.95);
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.9);
+  color: #e5e7eb;
+}
+
+.select-wrapper::after {
+  content: '▼';
+  font-size: 0.75rem;
+  color: #e5e7eb;
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+/* ---------------------------------------------------- */
+/* HINTS & ALERTS                                       */
+/* ---------------------------------------------------- */
+
+.hint {
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+  color: #9ca3af;
+
+  &.error {
+    color: #fca5a5;
+  }
+}
+
+.alert {
+  margin-top: 0.25rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  font-size: 0.92rem;
+
+  &--error {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #fecaca;
+  }
+
+  &--success {
+    background: rgba(22, 163, 74, 0.12);
+    border: 1px solid rgba(22, 163, 74, 0.45);
+    color: #bbf7d0;
+  }
+}
+
+/* Loading / simple state text */
+.state {
+  font-size: 0.95rem;
+  color: #e5e7eb;
+}
+
+/* ---------------------------------------------------- */
+/* BUTTONS (shared with create)                         */
+/* ---------------------------------------------------- */
+
+.actions {
+  margin-top: 0.25rem;
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 0.65rem 1.1rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: transform 0.1s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+
+  &-primary {
+    background: linear-gradient(90deg, #2563eb, #3b82f6);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(59, 130, 246, 0.3);
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    &:not(:disabled):hover {
+      transform: translateY(-1px);
+    }
+  }
+
+  &-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e5e7eb;
+
+    &:hover {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+  }
+}

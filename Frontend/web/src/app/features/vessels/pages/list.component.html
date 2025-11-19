@@ -1,1 +1,145 @@
-<p>list works!</p>
+<section class="vessel-list">
+  <header class="vessel-list__head center">
+    <div class="eyebrow">Port · Vessels</div>
+    <h2 class="title">Vessels</h2>
+    <p class="subtitle">View, search, and inspect vessels by different criteria.</p>
+  </header>
+
+  <div class="grid">
+    <!-- Fetch all vessels -->
+    <section class="card">
+      <header class="card__header">
+        <h3>List All Vessels</h3>
+        <p class="card__sub">Full roster of all vessels registered in the system.</p>
+      </header>
+      <div class="card__body">
+        <div class="toolbar">
+          <button class="btn btn-primary btn-small" (click)="loadAllVessels()">Fetch all</button>
+          <span class="hint">Loads every vessel registered.</span>
+        </div>
+        <div *ngIf="getLoadingState()" class="state">Loading…</div>
+        <div *ngIf="getErrorMessage()" class="alert-error">
+          {{ getErrorMessage() }}
+        </div>
+        <ul *ngIf="!getLoadingState() && !getErrorMessage() && getVessels().length" class="list">
+          <li *ngFor="let vessel of getVessels()" class="list__item">
+            <div class="item__top">
+              <span class="mono id">IMO {{ vessel.id.number }}</span>
+              <strong class="name">
+                {{ vessel.name.firstName }} {{ vessel.name.lastName }}
+              </strong>
+            </div>
+            <div class="item__bottom">
+              <span class="pill">
+                Type: {{ vessel.vesselType.id.firstName }} {{ vessel.vesselType.id.lastName }}
+              </span>
+              <span class="pill">
+                Priority: {{ vessel.priority }}
+              </span>
+            </div>
+          </li>
+        </ul>
+        <div *ngIf="!getLoadingState() && !getErrorMessage() && !getVessels().length" class="state">
+          Click <b>Fetch all</b> to load vessels.
+        </div>
+      </div>
+    </section>
+
+    <!-- Fetch by IMO -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by IMO code</h3>
+        <p class="card__sub">Search a specific vessel by its IMO number.</p>
+      </header>
+      <div class="card__body">
+        <input class="input" [(ngModel)]="imoCode" placeholder="e.g. 1234567" />
+        <button class="btn btn-primary" (click)="fetchByImo()">Fetch</button>
+        <div *ngIf="loadingImo" class="state">Loading…</div>
+        <div *ngIf="errorImo" class="alert-error">{{ errorImo }}</div>
+        <div *ngIf="vesselByImo" class="result">
+          <p class="title">
+            <b>{{ vesselByImo.name.firstName }} {{ vesselByImo.name.lastName }}</b>
+            <small class="muted"> (IMO: {{ vesselByImo.id.number }})</small>
+          </p>
+          <p class="muted">
+            Type: {{ vesselByImo.vesselType.id.firstName }} {{ vesselByImo.vesselType.id.lastName }}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fetch by Vessel Name -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by name</h3>
+        <p class="card__sub">Search vessels by their name.</p>
+      </header>
+      <div class="card__body">
+        <input class="input" [(ngModel)]="vesselName" placeholder="e.g. Ever Given" />
+        <button class="btn btn-primary" (click)="fetchByName()">Fetch</button>
+        <div *ngIf="loadingName" class="state">Loading…</div>
+        <div *ngIf="errorName" class="alert-error">{{ errorName }}</div>
+        <div *ngIf="vesselByName" class="result">
+          <p class="title">
+            <b>{{ vesselByName.name.firstName }} {{ vesselByName.name.lastName }}</b>
+            <small class="muted"> (IMO: {{ vesselByName.id.number }})</small>
+          </p>
+          <p class="muted">
+            Type: {{ vesselByName.vesselType.id.firstName }} {{ vesselByName.vesselType.id.lastName }}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fetch by Operator Name -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by operator</h3>
+        <p class="card__sub">Search vessels by the operator's name.</p>
+      </header>
+      <div class="card__body">
+        <input class="input" [(ngModel)]="operatorName" placeholder="e.g. John Doe" />
+        <button class="btn btn-primary" (click)="fetchByOperator()">Fetch</button>
+        <div *ngIf="loadingOperator" class="state">Loading…</div>
+        <div *ngIf="errorOperator" class="alert-error">{{ errorOperator }}</div>
+        <div *ngIf="vesselByOperator" class="result">
+          <p class="title">
+            <b>{{ vesselByOperator.name.firstName }} {{ vesselByOperator.name.lastName }}</b>
+            <small class="muted"> (IMO: {{ vesselByOperator.id.number }})</small>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fetch by Vessel Type -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by vessel type</h3>
+        <p class="card__sub">Search vessels by their type.</p>
+      </header>
+      <div class="card__body">
+        <select class="input" [(ngModel)]="vesselTypeId">
+          <option *ngFor="let type of vesselTypes" [value]="type.id.firstName + ' ' + type.id.lastName">
+            {{ type.id.firstName }} {{ type.id.lastName }}
+          </option>
+        </select>
+        <button class="btn btn-primary" (click)="fetchByVesselType()">Fetch</button>
+        <div *ngIf="loadingVesselType" class="state">Loading…</div>
+        <div *ngIf="errorVesselType" class="alert-error">{{ errorVesselType }}</div>
+        <div *ngIf="vesselsByVesselType" class="result">
+          <ul class="list">
+            <li *ngFor="let vessel of vesselsByVesselType" class="list__item">
+              <p class="title">
+                <b>{{ vessel.name.firstName }} {{ vessel.name.lastName }}</b>
+                <small class="muted"> (IMO: {{ vessel.id.number }})</small>
+              </p>
+              <p class="muted">
+                Type: {{ vessel.vesselType.id.firstName }} {{ vessel.vesselType.id.lastName }}
+              </p>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
