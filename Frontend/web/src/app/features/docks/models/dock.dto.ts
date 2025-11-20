@@ -1,4 +1,4 @@
-import {ResourceDTO} from '../../resources/models/resource.dto';
+  import {CreatingResourceDTO} from '../../resources/models/resource.dto';
 import {UnavailabilityWindowDto} from '../../operational-staff/models/operational-staff.dto';
 import {VesselTypeDto} from '../../vessel-types/models/vessel-type.dto';
 
@@ -13,7 +13,7 @@ export interface DockDto {
   location: Location;
   availability: AvailabilityType;
   unavailability?: UnavailabilityWindowDto;
-  resources: ResourceDTO[];
+  resources: CreatingResourceDTO[];
   allowedVesselTypes: VesselTypeDto[];
 }
 
@@ -26,7 +26,7 @@ export interface CreatingDockDto {
   location: Location;
   availability: AvailabilityType;
   unavailability?: UnavailabilityWindowDto;
-  resources?: ResourceDTO[];
+  resources?: CreatingResourceDTO[];
   allowedVesselTypes?: VesselTypeDto[];
 }
 

@@ -55,5 +55,26 @@ export interface CreatingResourceDTO {
   // dockId NÃO entra aqui – o backend não o conhece neste DTO
 }
 
+export interface CreatingResourceForDockDTO {
+  id?: string | null;
+  name: string;
+  active?: boolean | null;
+  resourceType: string;
+  availabilityType: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE' | null;
+
+  setupMinutes?: number | null;
+  setupDescription?: string | null;
+
+  containersPerHour?: number | null;
+  containersPerTrip?: number | null;
+  avgSpeedKmPerHour?: number | null;
+
+  unavailStartUtc?: string | null;
+  unavailEndUtc?: string | null;
+  unavailReason?: string | null;
+
+  qualifications?: QualificationDTO[] | null;
+}
+
 // Tipo que já tinhas para o resto da app
 export type AvailabilityType = 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE';
