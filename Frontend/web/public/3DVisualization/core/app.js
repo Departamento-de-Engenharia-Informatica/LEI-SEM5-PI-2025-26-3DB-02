@@ -17,6 +17,8 @@ export class App {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x87ceeb);
 
+    this.scene.scale.set(0.1, 0.1, 0.1);
+
     // Camera
     this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 8000);
     this.camera.position.set(200, 120, 300);  // Camera starting position
@@ -37,7 +39,6 @@ export class App {
     this.camera.lookAt(center);
 
     // --- Clear existing lights and sun, then add new ones
-    this.clearLighting();
     this.addLighting();
 
     // --- Resize handling
@@ -48,37 +49,61 @@ export class App {
     window.addEventListener('unhandledrejection', (e) => console.error('Unhandled promise rejection:', e.reason));
   }
 
-  // Function to clear existing lights and sun
-  clearLighting() {
-    // Remove all children related to lights (ambient and directional)
-    this.scene.children.forEach(child => {
-      if (child instanceof THREE.AmbientLight || child instanceof THREE.DirectionalLight) {
-        this.scene.remove(child);
-        child.dispose();
-      }
-    });
-    console.log("Lighting cleared");
-  }
-
   // Function to add lighting (sun and ambient light)
-  addLighting() {
-    // Ambient light
+  addLighting(scene) {
+    //sunlight (DirectionalLight)
+    const sun = new THREE.DirectionalLight(0xffffff, 3);
+    sun.position.set(200, 400, -200);
+    sun.castShadow = true;
+
+    //configure the shadow properties to make the shadows softer
+    sun.shadow.mapSize.width = 2048;  // Higher resolution shadows
+    sun.shadow.mapSize.height = 2048;
+    sun.shadow.camera.near = 0.5;
+    sun.shadow.camera.far = 5000; // Increase far distance for large scenes
+
+    // Add to the scene
+    this.scene.add(sun);
+
+    const helper = new THREE.DirectionalLightHelper(sun);
+    this.scene.add(helper);
+
+    const cameraHelper = new THREE.CameraHelper(sun.shadow.camera);
+    this.scene.add(cameraHelper);
+
+    sun.shadow.camera.left = -1000;    // Increase the shadow camera range
+    sun.shadow.camera.right = 1000;
+    sun.shadow.camera.top = 1000;
+    sun.shadow.camera.bottom = -1000;
+
+    sun.shadow.bias = -0.001;  // Adjust this to fix shadow artifacts
+    sun.shadow.radius = 10;     // Soften shadow edges
+
+
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.7); // white ambient light, intensity 0.7
     this.scene.add(ambientLight);
 
-    // Sun (Directional light)
-    const sun = new THREE.DirectionalLight(0xffffff, 1.2);  // white sunlight, intensity 1.2
-    sun.position.set(200, 400, -200); // position the sun
-    sun.castShadow = true;  // Enable shadow for the sun
-    sun.shadow.mapSize.width = 1024;  // Shadow map resolution (adjust as needed)
-    sun.shadow.mapSize.height = 1024;
-    sun.shadow.camera.near = 0.5;  // Shadow camera near/far
-    sun.shadow.camera.far = 500;
-    this.scene.add(sun);
 
-    // Ensure the sun casts shadows
-    sun.target = new THREE.Object3D();  // Make the light target something in the scene (optional)
-    sun.target.position.set(0, 0, 0);
+    /*
+    // Ambient light
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7); // white ambient light, intensity 0.7
+    //this.scene.add(ambientLight);
+
+    // Sun (Directional light)
+    const color = 0xFFFFFF;
+    const intensity = 2000000;
+    const light = new THREE.PointLight(color, intensity, 2000);
+    light.position.set(0, 1000, 0);
+    this.scene.add(light);
+    const helper = new THREE.PointLightHelper(light);
+    this.scene.add(helper);
+
+    // 1. Create the sphere geometry
+    const geometry = new THREE.SphereGeometry(
+      10,     // radius
+      32,    // width segments
+      32     // height segments
+    );*/
 
     console.log("New lighting added");
   }
