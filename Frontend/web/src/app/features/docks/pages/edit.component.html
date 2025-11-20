@@ -14,10 +14,12 @@
 
       <div class="card__body">
         <form [formGroup]="form" (ngSubmit)="submit()">
-          <!-- ID Field -->
           <div class="row">
-            <label class="label" for="id">Dock ID *</label>
-            <input id="id" class="input" placeholder="Dock ID" formControlName="id" />
+            <label class="label" for="name" >Select Dock *</label>
+            <select id="name" class="input" formControlName="id">
+              <option *ngFor="let dock of docks" [value]="dock.id">{{ dock.id }}</option>
+              <span *ngIf="id?.errors?.['required']">Dock ID is required to select.</span>
+            </select>
           </div>
 
           <!-- Name Field -->
@@ -26,18 +28,37 @@
             <input id="name" class="input" placeholder="Dock Name" formControlName="name" />
           </div>
           <div class="hint" *ngIf="name?.touched && name?.invalid">
-            {{ nameError() }}
+            <span *ngIf="name?.errors?.['required']">Dock Name is required.</span>
+            <span *ngIf="name?.errors?.['twoNamesRequired']">Please enter both first and last names separated by a space.</span>
           </div>
 
           <!-- Location Fields -->
+          <div formGroupName="location">
+            <div class="row">
+              <label class="label" for="terminalName">Terminal Name *</label>
+              <input id="terminalName" class="input" placeholder="Terminal Name" formControlName="terminalName"/>
+            </div>
+
+            <div class="row">
+              <label class="label" for="berthCode">Berth Code *</label>
+              <input id="berthCode" class="input" placeholder="Berth Code" formControlName="berthCode"/>
+            </div>
+          </div>
+
+          <!-- Length, Depth, Max Draft -->
           <div class="row">
-            <label class="label" for="terminalName">Terminal Name *</label>
-            <input id="terminalName" class="input" placeholder="Terminal Name" formControlName="location.terminalName" />
+            <label class="label" for="lengthM">Length (meters) *</label>
+            <input id="lengthM" class="input" placeholder="Enter the length in meters" formControlName="lengthM" type="number" />
           </div>
 
           <div class="row">
-            <label class="label" for="berthCode">Berth Code *</label>
-            <input id="berthCode" class="input" placeholder="Berth Code" formControlName="location.berthCode" />
+            <label class="label" for="depthM">Depth (meters) *</label>
+            <input id="depthM" class="input" placeholder="Enter the depth in meters" formControlName="depthM" type="number" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="maxDraftM">Max Draft (meters) *</label>
+            <input id="maxDraftM" class="input" placeholder="Enter the max draft in meters" formControlName="maxDraftM" type="number" />
           </div>
 
           <!-- Availability Fields -->
@@ -87,7 +108,7 @@
                   type="checkbox"
                   class="role-input"
                   [checked]="hasVesselType(r.id.firstName)"
-                  (change)="toggleVesselType(r.id.firstName, $event)"
+                  (change)="toggleVesselType(r.id.firstName, r.id.lastName, $event)"
                 />
                 <span class="chip">{{ r.id.firstName }} {{ r.id.lastName }}</span>
               </label>
@@ -110,22 +131,6 @@
               </label>
             </div>
             <small class="hint">Select one or more resources for the dock.</small>
-          </div>
-
-          <!-- Length, Depth, Max Draft -->
-          <div class="row">
-            <label class="label" for="lengthM">Length (meters) *</label>
-            <input id="lengthM" class="input" formControlName="lengthM" type="number" />
-          </div>
-
-          <div class="row">
-            <label class="label" for="depthM">Depth (meters) *</label>
-            <input id="depthM" class="input" formControlName="depthM" type="number" />
-          </div>
-
-          <div class="row">
-            <label class="label" for="maxDraftM">Max Draft (meters) *</label>
-            <input id="maxDraftM" class="input" formControlName="maxDraftM" type="number" />
           </div>
 
           <!-- Submit/Reset Buttons -->

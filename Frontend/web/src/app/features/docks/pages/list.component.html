@@ -33,6 +33,12 @@
               <span class="berth">Berth: {{ dock.location.berthCode }}</span>
             </div>
 
+            <div class="dock-params">
+              <span class="param">Length (m) : {{ dock.lengthM }}</span>
+              <span class="param">Depth (m) : {{ dock.depthM }}</span>
+              <span class="param">Max Draft (m) : {{ dock.maxDraftM }}</span>
+            </div>
+
             <div class="subline">
               <i [class.badge]="true" [class.active]="dock.availability === 'Active'"
                  [class.inactive]="dock.availability !== 'Active'">
@@ -95,6 +101,12 @@
               <span class="berth">Berth: {{ dock.location.berthCode }}</span>
             </div>
 
+            <div class="dock-params">
+              <span class="param">Length (m) : {{ dock.lengthM }}</span>
+              <span class="param">Depth (m) : {{ dock.depthM }}</span>
+              <span class="param">Max Draft (m) : {{ dock.maxDraftM }}</span>
+            </div>
+
             <div class="subline">
               <i [class.badge]="true" [class.active]="dock.availability === 'Active'"
                  [class.inactive]="dock.availability !== 'Active'">
@@ -151,6 +163,12 @@
             <div class="terminal-berth">
               <span class="terminal">Terminal: {{ dock.location.terminalName }}</span>
               <span class="berth">Berth: {{ dock.location.berthCode }}</span>
+            </div>
+
+            <div class="dock-params">
+              <span class="param">Length (m) : {{ dock.lengthM }}</span>
+              <span class="param">Depth (m) : {{ dock.depthM }}</span>
+              <span class="param">Max Draft (m) : {{ dock.maxDraftM }}</span>
             </div>
 
             <div class="subline">
@@ -212,6 +230,12 @@
               <span class="berth">Berth: {{ dock.location.berthCode }}</span>
             </div>
 
+            <div class="dock-params">
+              <span class="param">Length (m) : {{ dock.lengthM }}</span>
+              <span class="param">Depth (m) : {{ dock.depthM }}</span>
+              <span class="param">Max Draft (m) : {{ dock.maxDraftM }}</span>
+            </div>
+
             <div class="subline">
               <i [class.badge]="true" [class.active]="dock.availability === 'Active'"
                  [class.inactive]="dock.availability !== 'Active'">
@@ -268,6 +292,12 @@
             <div class="terminal-berth">
               <span class="terminal">Terminal: {{ dock.location.terminalName }}</span>
               <span class="berth">Berth: {{ dock.location.berthCode }}</span>
+            </div>
+
+            <div class="dock-params">
+              <span class="param">Length (m) : {{ dock.lengthM }}</span>
+              <span class="param">Depth (m) : {{ dock.depthM }}</span>
+              <span class="param">Max Draft (m) : {{ dock.maxDraftM }}</span>
             </div>
 
             <div class="subline">

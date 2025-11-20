@@ -29,35 +29,42 @@
             <input id="name" class="input" placeholder="Dock Name" formControlName="name"/>
           </div>
           <div class="hint" *ngIf="name?.touched && name?.invalid">
-            {{ nameError() }}
+            <span *ngIf="name?.errors?.['required']">Dock Name is required.</span>
+            <span *ngIf="name?.errors?.['twoNamesRequired']">Please enter both first and last names separated by a space.</span>
           </div>
 
           <!-- Location Fields -->
-          <div class="row">
-            <label class="label" for="terminalName">Terminal Name *</label>
-            <input id="terminalName" class="input" placeholder="Terminal Name" formControlName="location.terminalName"/>
-          </div>
-          <div class="row">
-            <label class="label" for="berthCode">Berth Code *</label>
-            <input id="berthCode" class="input" placeholder="Berth Code" formControlName="location.berthCode"/>
+          <div formGroupName="location">
+            <div class="row">
+              <label class="label" for="terminalName">Terminal Name *</label>
+              <input id="terminalName" class="input" placeholder="Terminal Name" formControlName="terminalName"/>
+            </div>
+
+            <div class="row">
+              <label class="label" for="berthCode">Berth Code *</label>
+              <input id="berthCode" class="input" placeholder="Berth Code" formControlName="berthCode"/>
+            </div>
           </div>
 
           <!-- Length (m) -->
           <div class="row">
             <label class="label" for="lengthM">Length (m) *</label>
-            <input id="lengthM" class="input" placeholder="Enter the length in meters" formControlName="lengthM" type="number" />
+            <input id="lengthM" class="input" placeholder="Enter the length in meters" formControlName="lengthM"
+                   type="number"/>
           </div>
 
           <!-- Depth (m) -->
           <div class="row">
             <label class="label" for="depthM">Depth (m) *</label>
-            <input id="depthM" class="input" placeholder="Enter the depth in meters" formControlName="depthM" type="number" />
+            <input id="depthM" class="input" placeholder="Enter the depth in meters" formControlName="depthM"
+                   type="number"/>
           </div>
 
           <!-- Max Draft (m) -->
           <div class="row">
             <label class="label" for="maxDraftM">Max Draft (m) *</label>
-            <input id="maxDraftM" class="input" placeholder="Enter the max draft in meters" formControlName="maxDraftM" type="number" />
+            <input id="maxDraftM" class="input" placeholder="Enter the max draft in meters"
+                   formControlName="maxDraftM" type="number"/>
           </div>
 
           <!-- Availability -->
@@ -70,32 +77,35 @@
             </select>
           </div>
 
-          <fieldset>
-            <legend>Unavailability Window</legend>
-            <p class="field-hint">Required for “Unavailable” or “OutOfService” statuses.</p>
+          <div *ngIf="form.get('availability')?.value === 'Unavailable' || form.get('availability')?.value === 'OutOfService'">
+            <fieldset>
+              <legend>Unavailability Window</legend>
+              <p class="field-hint">Required for “Unavailable” or “OutOfService” statuses.</p>
 
-            <div class="row">
-              <label class="label" for="windowStart">Start (local → sent as UTC)</label>
-              <input type="datetime-local" id="windowStart" class="input" formControlName="unavailabilityStart" />
-            </div>
+              <div class="row">
+                <label class="label" for="windowStart">Start (local → sent as UTC)</label>
+                <input type="datetime-local" id="windowStart" class="input" formControlName="unavailabilityStart"/>
+              </div>
 
-            <div class="row">
-              <label class="label" for="windowEnd">End (local → sent as UTC)</label>
-              <input type="datetime-local" id="windowEnd" class="input" formControlName="unavailabilityEnd" />
-            </div>
+              <div class="row">
+                <label class="label" for="windowEnd">End (local → sent as UTC)</label>
+                <input type="datetime-local" id="windowEnd" class="input" formControlName="unavailabilityEnd"/>
+              </div>
 
-            <div class="row">
-              <label class="label" for="windowReason">Reason</label>
-              <input id="windowReason" class="input" formControlName="unavailabilityReason" placeholder="e.g. Sick leave, Maintenance" />
-            </div>
+              <div class="row">
+                <label class="label" for="windowReason">Reason</label>
+                <input id="windowReason" class="input" formControlName="unavailabilityReason"
+                       placeholder="e.g. Sick leave, Maintenance"/>
+              </div>
 
-            <div class="row">
-              <label class="label" for="windowKind">Kind</label>
-              <select id="windowKind" class="input" formControlName="unavailabilityKind">
-                <option *ngFor="let k of kindOptions" [value]="k">{{ k }}</option>
-              </select>
-            </div>
-          </fieldset>
+              <div class="row">
+                <label class="label" for="windowKind">Kind</label>
+                <select id="windowKind" class="input" formControlName="unavailabilityKind">
+                  <option *ngFor="let k of kindOptions" [value]="k">{{ k }}</option>
+                </select>
+              </div>
+            </fieldset>
+          </div>
 
           <!-- Vessel Types -->
           <div class="row">
@@ -106,7 +116,7 @@
                   type="checkbox"
                   class="role-input"
                   [checked]="hasVesselType(r.id.firstName)"
-                  (change)="toggleVesselType(r.id.firstName, $event)"
+                  (change)="toggleVesselType(r.id.firstName, r.id.lastName, $event)"
                 />
                 <span class="chip">{{ r.id.firstName }} {{ r.id.lastName }}</span>
               </label>

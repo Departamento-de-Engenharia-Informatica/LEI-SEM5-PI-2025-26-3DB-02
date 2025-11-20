@@ -1,21 +1,29 @@
-import {Component, inject, OnInit} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {DockService} from '../services/dock.service';
+import { Component, inject, OnInit } from '@angular/core';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators
+} from '@angular/forms';
+import { DockService } from '../services/dock.service';
+import { VesselTypeService } from '../../vessel-types/services/vessel-type.service';
+import { ResourceService } from '../../resources/services/resource.service';
+import { VesselTypeDto } from '../../vessel-types/models/vessel-type.dto';
+import {CreatingResourceForDockDTO, ResourceDTO} from '../../resources/models/resource.dto';
+import { UnavailabilityKind, UnavailabilityWindowDto } from '../../operational-staff/models/operational-staff.dto';
+import {AvailabilityType, CreatingDockDto, DockDto} from '../models/dock.dto';
 import {NgForOf, NgIf} from '@angular/common';
-import {AvailabilityType, CreatingDockDto} from '../models/dock.dto';
-import {VesselTypeDto} from '../../vessel-types/models/vessel-type.dto';
-import {VesselTypeService} from '../../vessel-types/services/vessel-type.service';
-import {ResourceService} from '../../resources/services/resource.service';
-import {ResourceDTO} from '../../resources/models/resource.dto';
-import {UnavailabilityKind, UnavailabilityWindowDto} from '../../operational-staff/models/operational-staff.dto';
 
 @Component({
   selector: 'app-dock-create',
   templateUrl: './create.component.html',
   standalone: true,
   imports: [
-    NgIf,
     ReactiveFormsModule,
+    NgIf,
     NgForOf
   ],
   styleUrls: ['./create.component.scss']
@@ -33,31 +41,48 @@ export class CreateDockComponent implements OnInit {
   kindOptions: UnavailabilityKind[] = ['Maintenance', 'ContractLimit', 'Leave', 'Training', 'Other'];
   possibleVesselTypes: VesselTypeDto[] = [];
   possibleResources: ResourceDTO[] = [];
+  created: DockDto | null = null;
 
   ngOnInit() {
-    this.vesselTypeService.getAll().subscribe(
-      (types) => {
+    this.vesselTypeService.getAll().subscribe({
+      next: (types) => {
         this.possibleVesselTypes = types;
       },
-      (_) => {
+      error: (_) => {
         this.error = 'Failed to load vessel types';
       }
-    );
+    });
 
-    this.resourceService.list().subscribe(
-      (resources) => {
+    this.resourceService.list().subscribe({
+      next: (resources) => {
         this.possibleResources = resources;
       },
-      (_) => {
+      error: (_) => {
         this.error = 'Failed to load resources';
       }
-    );
+    });
+  }
+
+  hasVesselType(type: string): boolean {
+    return this.form.value.allowedVesselTypes.includes(type);
+  }
+
+  hasResource(type: string | null | undefined): boolean {
+    return this.form.value.allowedResources.includes(type);
+  }
+
+  trackById(_: number, item: VesselTypeDto): string {
+    return item.id.firstName;
+  }
+
+  trackResourceById(_: number, item: any): string {
+    return item.id.firstName;
   }
 
   constructor() {
     this.form = this.fb.group({
       id: ['', Validators.required],
-      name: ['', Validators.required],
+      name: ['', [Validators.required, twoNamesValidator()]],
       location: this.fb.group({
         terminalName: ['', Validators.required],
         berthCode: ['', Validators.required],
@@ -83,30 +108,26 @@ export class CreateDockComponent implements OnInit {
     return this.form.get('name');
   }
 
-  hasVesselType(type: string): boolean {
-    return this.form.value.allowedVesselTypes.includes(type);
-  }
-
-  trackById(index: number, item: VesselTypeDto): string {
-    return item.id.firstName;
-  }
-
-  toggleVesselType(type: string, event: Event) {
+  toggleVesselType(typeFirstName: string, typeSecondName: string, event: Event) {
     const input = event.target as HTMLInputElement;
     const checked = input.checked;
 
     const allowedVesselTypes = [...(this.form.value.allowedVesselTypes ?? [])];
-    const idx = allowedVesselTypes.indexOf(type);
-    if (checked && idx === -1) allowedVesselTypes.push(type);
-    if (!checked && idx !== -1) allowedVesselTypes.splice(idx, 1);
-    this.form.patchValue({allowedVesselTypes});
+    const vesselTypeId = typeFirstName + ' ' + typeSecondName;
+
+    const idx = allowedVesselTypes.findIndex((type: string) => type === vesselTypeId);
+    if (checked && idx === -1) {
+      allowedVesselTypes.push(vesselTypeId);
+    }
+
+    if (!checked && idx !== -1) {
+      allowedVesselTypes.splice(idx, 1);
+    }
+
+    this.form.patchValue({ allowedVesselTypes });
   }
 
-  hasResource(type: string): boolean {
-    return this.form.value.allowedResources.includes(type);
-  }
-
-  toggleResource(type: string, event: Event) {
+  toggleResource(type: string | null | undefined, event: Event) {
     const input = event.target as HTMLInputElement;
     const checked = input.checked;
 
@@ -115,10 +136,6 @@ export class CreateDockComponent implements OnInit {
     if (checked && idx === -1) allowedResources.push(type);
     if (!checked && idx !== -1) allowedResources.splice(idx, 1);
     this.form.patchValue({ allowedResources });
-  }
-
-  trackResourceById(index: number, item: any): string {
-    return item.id.firstName;
   }
 
   submit() {
@@ -134,24 +151,19 @@ export class CreateDockComponent implements OnInit {
       ? f.availability?.trim() as AvailabilityType
       : 'Active';
 
-    if (availability === 'Unavailable' && !f.unavailability) {
+    if (availability === 'Unavailable' && (!f.unavailabilityStart || !f.unavailabilityEnd || !f.unavailabilityReason || !f.unavailabilityKind)) {
       this.error = 'Unavailability details are required when the availability is set to "Unavailable".';
       this.success = null;
       return;
     }
 
-    const vesselTypes: VesselTypeDto[] = (f.allowedVesselTypes ?? []).map((type: string) => ({
-      id: { firstName: type, lastName: '' },
-      description: type,
-      dimension: { length: 0, width: 0, height: 0 },
-      maxCapacity: { capacity: 0 }
-    }));
+    const filteredVesselTypes = this.possibleVesselTypes.filter(vesselType =>
+      f.allowedVesselTypes.includes(vesselType.id.firstName + ' ' + vesselType.id.lastName)
+    );
 
-    const resources = (f.allowedResources ?? []).map((type: string) => ({
-      id: { firstName: type, lastName: '' },
-      description: type,
-      capacity: 0
-    }));
+    const filteredResources = this.possibleResources.filter(resource =>
+      f.allowedResources.includes(resource.id)
+    );
 
     let unavailability: UnavailabilityWindowDto | undefined;
     if (availability === 'Unavailable') {
@@ -163,42 +175,83 @@ export class CreateDockComponent implements OnInit {
       };
     }
 
-    const payload: CreatingDockDto = {
-      id: f.id.trim(),
-      name: {
-        firstName: f.name.trim(),
-        lastName: '',
-      },
-      location: {
-        terminalName: f.location.terminalName.trim(),
-        berthCode: f.location.berthCode.trim(),
-      },
-      availability,
-      allowedVesselTypes: vesselTypes,
-      resources: resources,
-      lengthM: f.lengthM ?? 0,
-      depthM: f.depthM ?? 0,
-      maxDraftM: f.maxDraftM ?? 0,
-    };
+    const nameParts = f.name.trim().split(' ');
+    const firstName = nameParts[0];
+    const lastName = nameParts[1] || '';
 
-    if (unavailability) {
-      payload.unavailability = unavailability;
-    }
+    Promise.all([
+      Promise.resolve(filteredVesselTypes),
+      Promise.all(filteredResources)
+    ]).then(([vesselTypes, resources]) => {
+      const payload: CreatingDockDto = {
+        id: f.id.trim(),
+        name: {
+          firstName: firstName,
+          lastName: lastName,
+        },
+        location: {
+          terminalName: f.location.terminalName.trim(),
+          berthCode: f.location.berthCode.trim(),
+        },
+        availability: availability,
+        unavailability: unavailability,
+        allowedVesselTypes: vesselTypes.map((type: VesselTypeDto) => ({
+          id: type.id,
+          description: type.description,
+          dimension: type.dimension,
+          maxCapacity: type.maxCapacity
+        })),
+        resources: resources.map((resource: CreatingResourceForDockDTO) => ({
+          id: resource.id,
+          name: resource.name,
+          active: resource.active,
+          resourceType: resource.resourceType,
+          availability: resource.availabilityType === 'ACTIVE' ? 'Active' :
+            resource.availabilityType === 'INACTIVE' ? 'Unavailable' :
+              resource.availabilityType === 'MAINTENANCE' ? 'OutOfService' :
+                'Active',
+          setupMinutes: resource.setupMinutes ?? null,
+          setupDescription: resource.setupDescription ?? null,
+          containersPerHour: resource.containersPerHour ?? null,
+          containersPerTrip: resource.containersPerTrip ?? null,
+          avgSpeedKmPerHour: resource.avgSpeedKmPerHour ?? null,
+          unavailStartUtc: resource.unavailStartUtc ?? null,
+          unavailEndUtc: resource.unavailEndUtc ?? null,
+          unavailReason: resource.unavailReason ?? null,
+          qualifications: resource.qualifications ?? [],
+        })),
+        lengthM: f.lengthM ?? 0,
+        depthM: f.depthM ?? 0,
+        maxDraftM: f.maxDraftM ?? 0,
+      };
 
-    this.loading = true;
-    this.error = null;
-    this.success = null;
-
-    this.dockService.create(payload).subscribe({
-      next: _ => {
-        this.success = 'Dock created successfully!';
-        this.loading = true;
-        this.resetForm();
-      },
-      error: (err) => {
-        this.error = `Error: ${err.message || 'Unknown error'}`;
-        this.loading = false;
+      if (unavailability) {
+        payload.unavailability = unavailability;
       }
+
+      this.loading = true;
+      this.error = null;
+      this.success = null;
+      this.created = null;
+
+      this.dockService.create(payload).subscribe({
+        next: dock => {
+          this.created = dock;
+          alert('Dock created successfully!');
+          this.success = 'Dock created successfully!';
+          this.loading = false;
+          this.resetForm();
+        },
+        error: (err) => {
+          const errorMessage = this.formatErrorMessage(err);
+          alert(errorMessage);
+          console.error('Error response:', err);
+          this.loading = false;
+        }
+      });
+    }).catch((err) => {
+      console.error('Error fetching Vessel Types:', err);
+      this.loading = false;
     });
   }
 
@@ -206,7 +259,7 @@ export class CreateDockComponent implements OnInit {
     this.form.reset({
       id: '',
       name: '',
-      location: {terminalName: '', berthCode: ''},
+      location: { terminalName: '', berthCode: '' },
       availability: '',
       allowedVesselTypes: [],
       resources: [],
@@ -216,6 +269,18 @@ export class CreateDockComponent implements OnInit {
     });
     this.error = null;
     this.success = null;
+
+    const allowedVesselTypesControl = this.form.get('allowedVesselTypes');
+    if (allowedVesselTypesControl) {
+      allowedVesselTypesControl.setValue([]);
+    }
+    const allowedResourcesControl = this.form.get('allowedResources');
+    if (allowedResourcesControl) {
+      allowedResourcesControl.setValue([]);
+    }
+
+    allowedVesselTypesControl?.updateValueAndValidity();
+    allowedResourcesControl?.updateValueAndValidity();
   }
 
   idError(): string {
@@ -224,10 +289,23 @@ export class CreateDockComponent implements OnInit {
     return '';
   }
 
-  nameError(): string {
-    if (!this.name) return '';
-    if (this.name.hasError('required')) return 'Dock Name is required.';
-    return '';
+  private formatErrorMessage(err: any): string {
+    if (err && err.message) {
+      return err.message;
+    } else if (err && err.error && err.error.message) {
+      return err.error.message;
+    } else {
+      return 'An unknown error occurred.';
+    }
   }
 }
 
+export function twoNamesValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const name = control.value;
+    if (name && name.trim().split(' ').length === 2) {
+      return null;
+    }
+    return { twoNamesRequired: true };
+  };
+}

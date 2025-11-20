@@ -42,7 +42,7 @@ export const routes: Routes = [
 
       { path: 'storage-areas',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadChildren: () => import('./features/storage-areas/storage-areas.routes').then(m => m.StorageAreasRoutes) },
+        loadChildren: () => import('./features/storage-areas/storage-areas.routes').then(m => m.storageareasRoutes) },
 
       { path: 'resources',
         canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },

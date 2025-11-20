@@ -21,6 +21,11 @@ export const docksRoutes: Routes = [
         loadComponent: () =>
           import('./pages/edit.component').then(m => m.EditDockComponent)
       },
+      {
+        path: 'delete',
+        loadComponent: () =>
+          import('./pages/delete.component').then(m => m.DockDeleteComponent)
+      },
     ]
   }
 ];

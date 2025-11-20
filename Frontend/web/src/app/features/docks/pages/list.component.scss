@@ -4,6 +4,20 @@
   margin: .25rem 0 1.25rem;
 }
 
+.dock-params {
+  display: flex;
+  gap: 20px;
+  margin-top: 15px;
+}
+
+.param {
+  background-color: #3a4a61;
+  padding: 8px 15px;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
 .docks .list__item {
   display: flex;
   flex-direction: column;
