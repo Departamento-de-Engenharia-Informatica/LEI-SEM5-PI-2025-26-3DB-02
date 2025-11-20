@@ -1,0 +1,52 @@
+<section class="dock">
+  <header class="dock__head center">
+    <div class="eyebrow">Docks Management</div>
+    <h2 class="dock__title">Delete Dock</h2>
+    <p class="dock__sub">Enter the ID of the dock you want to remove from the system.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Delete Dock</h3>
+        <p class="card__sub">Provide the ID of the dock to delete.</p>
+      </header>
+
+      <div class="card__body">
+        <form [formGroup]="form" class="form">
+          <div class="row">
+            <label class="label" for="id">Select Dock ID *</label>
+            <select id="id" class="input" formControlName="id">
+              <option *ngFor="let dock of docks" [value]="dock.id">{{ dock.id }}</option>
+            </select>
+            <span *ngIf="form.controls['id'].hasError('required')" class="note" > * Dock ID is required to select.</span>
+          </div>
+
+          <div class="toolbar">
+            <button
+              type="button"
+              class="btn ghost"
+              (click)="cancel()"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn danger"
+              [disabled]="form.invalid"
+              (click)="submit()"
+            >
+              Delete
+            </button>
+          </div>
+
+          <p class="note">Fields marked * are required.</p>
+        </form>
+
+        <!-- Alerts -->
+        <div *ngIf="successMessage" class="alert-success">✅ {{ successMessage }}</div>
+        <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+      </div>
+    </section>
+  </div>
+</section>

@@ -79,28 +79,10 @@ export class EditDockComponent implements OnInit {
     return item.id.firstName;
   }
 
-  onDockSelect(event: Event) {
-    const target = event.target as HTMLSelectElement;
-    const dockId = target.value;
-    this.dockId = dockId;
-    this.loadDockDetails(dockId);
-  }
-
-  loadDockDetails(dockId: string) {
-    this.dockService.getById(dockId).subscribe({
-      next: (dock: DockDto) => {
-        this.form.patchValue(dock);
-      },
-      error: (e: HttpErrorResponse) => {
-        this.error = `Error: ${e.message || 'Failed to load dock details'}`;
-      },
-    });
-  }
-
   constructor() {
     this.form = this.fb.group({
       id: ['', Validators.required],
-      name: ['', Validators.required, twoNamesValidator()],
+      name: ['', [Validators.required, twoNamesValidator()]],
       location: this.fb.group({
         terminalName: ['', Validators.required],
         berthCode: ['', Validators.required],

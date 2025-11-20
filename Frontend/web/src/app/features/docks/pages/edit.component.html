@@ -16,7 +16,7 @@
         <form [formGroup]="form" (ngSubmit)="submit()">
           <div class="row">
             <label class="label" for="name" >Select Dock *</label>
-            <select id="name" class="input" (change)="onDockSelect($event)">
+            <select id="name" class="input" formControlName="id">
               <option *ngFor="let dock of docks" [value]="dock.id">{{ dock.id }}</option>
               <span *ngIf="id?.errors?.['required']">Dock ID is required to select.</span>
             </select>
