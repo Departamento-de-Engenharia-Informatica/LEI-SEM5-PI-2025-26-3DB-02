@@ -13,13 +13,6 @@ export class PortScene {
         this.layout = layout;
         const scene = app.scene;
 
-        // Lighting
-        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-        const sun = new THREE.DirectionalLight(0xffffff, 1.2);
-        sun.position.set(200, 400, -200);
-        sun.castShadow = true;
-        scene.add(sun);
-
         // Managers
         this.craneManager = new CraneManager(scene);
         this.dockManager = new DockManager(scene);
