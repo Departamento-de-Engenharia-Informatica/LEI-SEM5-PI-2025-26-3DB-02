@@ -233,7 +233,6 @@ export class EditDockComponent implements OnInit {
       if (unavailability) {
         payload.unavailability = unavailability;
       }
-      console.log('Mapped Payload:', payload);
 
       this.loading = true;
       this.error = null;
@@ -244,7 +243,6 @@ export class EditDockComponent implements OnInit {
         next: dock => {
           this.created = dock;
           alert('Dock updated successfully!');
-          this.success = 'Dock updated successfully!';
           this.loading = false;
           this.resetForm();
         },

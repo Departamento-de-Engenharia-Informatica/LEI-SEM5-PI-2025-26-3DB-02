@@ -24,7 +24,6 @@ describe('User List (cards)', () => {
     const fixture = TestBed.createComponent(ListComponent);
     const httpMock = TestBed.inject(HttpTestingController);
 
-    // Clica no botão "Fetch all"
     fixture.detectChanges();
     fixture.debugElement.query(By.css('.btn.btn-primary'))?.nativeElement.click();
 

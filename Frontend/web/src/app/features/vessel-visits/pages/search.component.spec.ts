@@ -141,6 +141,7 @@ describe('VesselVisitSearchComponent', () => {
   it('should handle empty results', () => {
     visitSvc.search.and.returnValue(of([] as VesselVisitDto[]));
 
+    component.onCallerRepIdInput('900000001');
     component.search();
 
     expect(component.results().length).toBe(0);

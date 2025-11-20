@@ -238,7 +238,6 @@ export class CreateDockComponent implements OnInit {
         next: dock => {
           this.created = dock;
           alert('Dock created successfully!');
-          this.success = 'Dock created successfully!';
           this.loading = false;
           this.resetForm();
         },

@@ -51,6 +51,7 @@ export class VesselVisitGetByIdComponent {
   clear(): void {
     this.idInput.set('');
     this.error.set(null);
+    this.loading.set(false);
     this.result.set(null);
   }
 

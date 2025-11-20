@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import {delay, of, throwError} from 'rxjs';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { VesselVisitListComponent } from './list.component';
@@ -100,16 +100,20 @@ describe('VesselVisitListComponent', () => {
   // LOADING FLAG
   // ------------------------------------------------------
 
-  it('should toggle loading() during request', () => {
-    service.getAll.and.returnValue(of(mockVisits));
+  it('should toggle loading() during request', (done) => { // Adicionar 'done' para assincronia
+    // Simula um atraso para que o loading: true possa ser verificado
+    service.getAll.and.returnValue(of(mockVisits).pipe(delay(10)));
 
     expect(component.loading()).toBeFalse();
 
     component.loadAllVisits();
     expect(component.loading()).toBeTrue();
 
-    fixture.detectChanges();
-    expect(component.loading()).toBeFalse();
+    // espera pelo delay
+    setTimeout(() => {
+      fixture.detectChanges();
+      expect(component.loading()).toBeFalse();
+      done();
+    }, 20);
   });
-
 });
