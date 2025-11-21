@@ -1,0 +1,201 @@
+<section class="rep-section">
+
+  <header class="rep-header">
+    <div class="eyebrow">Shipping Agent Representative Management</div>
+    <h2 class="title">List Shipping Agent Representatives</h2>
+    <p class="subtitle">Find, search, and manage shipping agent representatives.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- CARD 1: LIST ALL -->
+    <section class="card">
+      <header class="card__header">
+        <h3>List All Representatives</h3>
+        <p class="card__sub">Full list of registered representatives.</p>
+      </header>
+
+      <div class="card__body">
+        <div class="toolbar">
+          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
+        </div>
+
+        <div *ngIf="loadingAll()" class="state">Loading...</div>
+        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+
+        <ul *ngIf="!loadingAll() && reps().length" class="list">
+          <li *ngFor="let rep of reps()" class="list__item">
+
+            <div class="item__top">
+              <span class="mono id">Citizen ID: {{ rep.citizenId }}</span>
+
+              <strong class="other_attributes">
+                Name: {{ rep.name.firstName }} {{ rep.name.lastName }}
+              </strong>
+            </div>
+
+            <div class="info"><strong>Nationality:</strong> {{ rep.nationality }}</div>
+            <div class="info"><strong>Org:</strong> {{ rep.org.entityID }}</div>
+
+            <div class="info">
+              <strong>Scaling Request:</strong><br />
+              {{ rep.scalingRequest.id }} - {{ rep.scalingRequest.status }}<br />
+              {{ rep.scalingRequest.description }}
+            </div>
+
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingAll() && !reps().length" class="state">Click "Fetch all".</div>
+      </div>
+    </section>
+
+    <!-- CARD 2: FIND BY CITIZEN ID -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by Citizen ID</h3>
+        <p class="card__sub">Search a representative by their ID.</p>
+      </header>
+
+      <div class="card__body">
+
+        <div class="row">
+          <label class="label">Citizen ID</label>
+          <input
+            class="input"
+            (input)="citizenInput.set($any($event.target).value)"
+            [value]="citizenInput()"
+            placeholder="900000001"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchByCitizenId()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingCitizen()" class="state">Loading...</div>
+        <div *ngIf="errorCitizen()" class="state state--error">{{ errorCitizen() }}</div>
+
+        <div *ngIf="repByCitizen()" class="result">
+
+          <div class="item__top">
+            <span class="mono id">Citizen ID: {{ repByCitizen()!.citizenId }}</span>
+
+            <strong class="other_attributes">
+              Name: {{ repByCitizen()!.name.firstName }} {{ repByCitizen()!.name.lastName }}
+            </strong>
+          </div>
+
+          <div class="info"><strong>Nationality:</strong> {{ repByCitizen()!.nationality }}</div>
+          <div class="info"><strong>Org:</strong> {{ repByCitizen()!.org.entityID }}</div>
+
+          <div class="info">
+            <strong>Scaling Request:</strong><br />
+            {{ repByCitizen()!.scalingRequest.id }} - {{ repByCitizen()!.scalingRequest.status }}<br />
+            {{ repByCitizen()!.scalingRequest.description }}
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 3: FIND BY ORG -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by Organization</h3>
+        <p class="card__sub">Search representatives belonging to an organization.</p>
+      </header>
+
+      <div class="card__body">
+
+        <div class="row">
+          <label class="label">Org Tax Nº</label>
+          <input
+            class="input"
+            (input)="orgInput.set($any($event.target).value)"
+            [value]="orgInput()"
+            placeholder="123456789"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchByOrg()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingOrg()" class="state">Loading...</div>
+        <div *ngIf="errorOrg()" class="state state--error">{{ errorOrg() }}</div>
+
+        <ul *ngIf="repsByOrg().length" class="list">
+          <li *ngFor="let rep of repsByOrg()" class="list__item">
+
+            <div class="item__top">
+              <span class="mono id">Citizen ID: {{ rep.citizenId }}</span>
+
+              <strong class="other_attributes">
+                Name: {{ rep.name.firstName }} {{ rep.name.lastName }}
+              </strong>
+            </div>
+
+            <div class="info"><strong>Nationality:</strong> {{ rep.nationality }}</div>
+
+            <div class="info">
+              <strong>Scaling Request:</strong><br />
+              {{ rep.scalingRequest.id }} - {{ rep.scalingRequest.status }}<br />
+              {{ rep.scalingRequest.description }}
+            </div>
+
+          </li>
+        </ul>
+
+      </div>
+    </section>
+
+    <!-- CARD 4: FIND BY NAME -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by Name</h3>
+        <p class="card__sub">Search representatives by their name.</p>
+      </header>
+
+      <div class="card__body">
+
+        <div class="row">
+          <label class="label">Name</label>
+          <input
+            class="input"
+            (input)="nameInput.set($any($event.target).value)"
+            [value]="nameInput()"
+            placeholder="Alice"
+          />
+          <button class="btn btn-primary btn-wide" (click)="fetchByName()">Fetch</button>
+        </div>
+
+        <div *ngIf="loadingName()" class="state">Loading...</div>
+        <div *ngIf="errorName()" class="state state--error">{{ errorName() }}</div>
+
+        <ul *ngIf="repsByName().length" class="list">
+          <li *ngFor="let rep of repsByName()" class="list__item">
+
+            <div class="item__top">
+              <span class="mono id">Citizen ID: {{ rep.citizenId }}</span>
+
+              <strong class="other_attributes">
+                Name: {{ rep.name.firstName }} {{ rep.name.lastName }}
+              </strong>
+            </div>
+
+            <div class="info"><strong>Nationality:</strong> {{ rep.nationality }}</div>
+            <div class="info"><strong>Org:</strong> {{ rep.org.entityID }}</div>
+
+            <div class="info">
+              <strong>Scaling Request:</strong><br />
+              {{ rep.scalingRequest.id }} - {{ rep.scalingRequest.status }}<br />
+              {{ rep.scalingRequest.description }}
+            </div>
+
+          </li>
+        </ul>
+
+        <div *ngIf="!loadingName() && !repsByName().length && !errorName()" class="state">
+          No results.
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+</section>

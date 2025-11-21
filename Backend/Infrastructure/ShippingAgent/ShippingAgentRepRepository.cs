@@ -62,14 +62,27 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure.ShippingAgent
         /// </summary>
         public async Task<List<ShippingAgentRep>> GetByNameAsync(string name)
         {
-            var lower = name.ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(name))
+                return new List<ShippingAgentRep>();
 
-            return await _context.ShippingAgentReps
+            string search = name.Trim();
+
+            // 1) Load all reps with related data into memory
+            var reps = await _context.ShippingAgentReps
                 .Include(r => r.ScalingRequest)
-                .Where(r => EF.Functions.Like(r.Name.AsString().ToLower(), $"%{lower}%"))
                 .AsNoTracking()
                 .ToListAsync();
+
+            // 2) Filter in memory using the Name value object (safe)
+            return reps
+                .Where(r =>
+                    r.Name != null &&
+                    r.Name.ToString()
+                        .Contains(search, StringComparison.InvariantCultureIgnoreCase)
+                )
+                .ToList();
         }
+
 
         /// <summary>
         /// Adds a new representative to the repository.

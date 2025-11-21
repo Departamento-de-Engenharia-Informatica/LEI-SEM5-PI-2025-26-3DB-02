@@ -13,6 +13,11 @@ export const repRoutes: Routes = [
       },
       {
         path: '',
+        loadComponent: () =>
+          import('./pages/list.component').then(o => o.RepListComponent)
+      },
+      {
+        path: '',
         redirectTo: 'new',
         pathMatch: 'full'
       }
