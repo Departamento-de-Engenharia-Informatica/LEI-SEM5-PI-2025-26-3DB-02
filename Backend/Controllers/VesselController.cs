@@ -66,9 +66,10 @@ namespace APBA_PortManagementAPI.Backend.Controllers
 
         [HttpGet("vesselType/{typeId}")]
         [AllowAnonymous]
-        public async Task<ActionResult<IEnumerable<VesselDto>>> GetByVesselType(Name typeId)
+        public async Task<ActionResult<IEnumerable<VesselDto>>> GetByVesselType(string typeId)
         {
-            var type = await _vesselTypeService.GetByIdAsync(typeId);
+    		Console.WriteLine(typeId);
+            var type = await _vesselTypeService.GetByIdAsync(new Name(typeId));
             if (type == null) return NotFound($"VesselType '{typeId}' not found.");
 
             var vessels = await _service.GetByVesselTypeAsync(type.Id);
