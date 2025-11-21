@@ -14,7 +14,7 @@
               [class.tile-palette__item--active]="selectedTileId === 'ground'"
               (click)="showGroundMenu = !showGroundMenu"
             >
-              ground: {{ groundMode }} ▾
+              Ground: {{ groundMode }} ▾
             </button>
 
             <div class="dropdown" *ngIf="showGroundMenu">
@@ -28,7 +28,7 @@
             </div>
           </div>
 
-          <!-- OUTROS TILES -->
+          <!-- OTHER TILES -->
           <ng-template #normalTile>
             <button
               type="button"
@@ -45,8 +45,7 @@
 
     <div class="card__body">
       <div class="layout-grid-box">
-
-        <!-- Zoom visual -->
+        <!-- Zoom controls -->
         <div class="zoom-controls">
           <button class="zoom-btn" (click)="zoomOut()">−</button>
           <span class="zoom-label">{{ (gridScale * 100) | number:'1.0-0' }}%</span>
@@ -60,7 +59,7 @@
           <button class="zoom-btn" (click)="growGrid()">+ grid</button>
         </div>
 
-        <!-- GRELHA COM PAN (botão direito) -->
+        <!-- Grid editor -->
         <div
           #gridWrapper
           class="grid-editor-wrapper"
@@ -83,30 +82,68 @@
         </div>
 
         <small class="hint">
-          Left click + arrastar = pintar<br>
-          Tile "clear" = borracha<br>
-          Botão direito + arrastar = pan estilo Google Maps<br>
-          Grow/Shrink = aumenta ou diminui nº de células centrando o layout<br>
-          Ground: S = quadrado cheio · TUL/TUR/TDL/TDR = triângulos geométricos
+          Left click + drag = paint<br>
+          Tile "clear" = erase<br>
+          Right click + drag = pan (Google Maps style)<br>
+          Grow/Shrink = adjust number of cells while centering layout<br>
+          Ground: S = full square · TUL/TUR/TDL/TDR = geometric triangles
         </small>
 
         <div class="actions">
           <button class="btn btn-primary" (click)="printLayout()">Print layout</button>
           <button class="btn btn-ghost" (click)="resetGrid()">Clear grid</button>
         </div>
-
       </div>
     </div>
   </section>
 
-  <!-- 🔹 NOVA CARD: Viewer 3D -->
+  <!-- 🔹 CARD: Viewer 3D -->
   <section class="card">
     <header class="card__header card__header--compact">
       <h2 class="card__title">3D Preview</h2>
     </header>
 
     <div class="card__body">
-      <iframe
+      <!-- 🔹 NEW: Texture & color selector -->
+      <div class="texture-controls">
+        <!-- Texture selection section -->
+        <div class="texture-select">
+          <label class="texture-select-label">
+            Dock Texture:
+          </label>
+          <button
+            class="tile-palette__item"
+            [class.tile-palette__item--active]="selectedTexture === 'Asphalt'"
+            (click)="selectedTexture = 'Asphalt'"
+          >
+            Asphalt
+          </button>
+          <button
+            class="tile-palette__item"
+            [class.tile-palette__item--active]="selectedTexture === 'StoneBricks'"
+            (click)="selectedTexture = 'StoneBricks'"
+          >
+            StoneBricks
+          </button>
+        </div>
+
+        <!-- Color tint section -->
+        <div class="color-tint">
+          <label class="color-tint-label">
+            <input type="checkbox" [(ngModel)]="useColorTint" />
+            Apply Color Tint
+          </label>
+
+          <input
+            *ngIf="useColorTint"
+            type="color"
+            [(ngModel)]="colorHex"
+            class="color-picker"
+          />
+        </div>
+      </div>
+
+    <iframe
         #port3dIframe
         src="/3DVisualization/index.html"
         width="100%"
@@ -114,10 +151,9 @@
         style="border: 0;"
       ></iframe>
 
-
       <div class="actions">
         <button class="btn btn-primary" (click)="sendLayoutTo3D()">
-          Enviar layout para 3D
+          Send Layout to 3D
         </button>
       </div>
     </div>

@@ -128,9 +128,9 @@
 
 /* actions */
 .actions {
-  margin-top: .25rem;
   display: flex;
-  gap: .6rem;
+  gap: 1rem;
+  margin-top: 1.5rem;
 }
 
 .btn {
@@ -351,7 +351,6 @@
 /* EMPTY */
 .grid-cell--empty { background: #020617; }
 
-/* SQUARE ground */
 .grid-cell--ground {
   background: #475569;
 }
@@ -469,34 +468,64 @@
 }
 
 
-/* =============================================================== */
-/*     TILES COM ICONS                                             */
-/* =============================================================== */
+/* ========================== */
+/* TEXTURE & COLOR CONTROLS   */
+/* ========================== */
 
-/* formato de emoji no menu */
-.icon-emoji {
-  width: 18px;
-  height: 18px;
-  margin-right: 6px;
-  vertical-align: middle;
-  object-fit: contain;
+.texture-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
-/*
-.grid-cell--warehouse {
-  background-color: #475569;
-  background-image: url("../icons/warehouse.png");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  border: 1px solid rgba(200, 210, 225, 0.55);
+.texture-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.grid-cell--container {
-  background-color: #475569;
-  background-image: url("../icons/container.png");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  border: 1px solid rgba(200, 210, 225, 0.55);
-}*/
+.texture-select-label {
+  color: #e5e7eb;  /* Color to match the other labels */
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.color-tint {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.texture-select select {
+  background-color: #0f172a;
+  color: #e5e7eb;
+  padding: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.color-tint-label {
+  color: #e5e7eb;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.color-picker {
+  width: 50px;
+  height: 30px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1px solid #ccc;
+}
+
+.actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}

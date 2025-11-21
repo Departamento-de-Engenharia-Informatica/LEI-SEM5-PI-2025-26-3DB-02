@@ -6,7 +6,7 @@ type LayoutCell = number | string;
 
 @Component({
   standalone: true,
-  selector: 'app-vessel-type-create',
+  selector: 'app-dock3d-create',
   imports: [CommonModule, FormsModule],
   templateUrl: './create.component.html',
   styleUrls: ['./create.component.scss']
@@ -17,16 +17,16 @@ export class Dock3dCreateComponent {
   cols = 33;
   grid: LayoutCell[][] = [];
 
-  // pintura
+  // painting
   private isPainting = false;
 
-  // pan tipo Google Maps
+  // pan like Google Maps
   @ViewChild('gridWrapper') gridWrapper?: ElementRef<HTMLDivElement>;
   private isPanning = false;
   private lastPanX = 0;
   private lastPanY = 0;
 
-  // 🔹 NOVO: iframe do viewer 3D
+  // iframe of 3D viewer
   @ViewChild('port3dIframe') port3dIframe?: ElementRef<HTMLIFrameElement>;
 
   // zoom
@@ -36,7 +36,7 @@ export class Dock3dCreateComponent {
   groundMode: 'S' | 'TUL' | 'TUR' | 'TDL' | 'TDR' = 'S';
   showGroundMenu = false;
 
-  /** TIPOS DE TILE **/
+  /** TILE TYPES **/
   tileTypes = [
     { id: 'clear',     label: 'clear',     value: 0   },
     {
@@ -52,6 +52,13 @@ export class Dock3dCreateComponent {
   ];
 
   selectedTileId = 'ground';
+
+  // 🔹 Texture & color config for dock (UI state)
+  selectedTexture: 'Asphalt' | 'StoneBricks' = 'Asphalt';
+
+  // default grey (0xCCCCCC)
+  useColorTint = false;
+  colorHex = '#cccccc';
 
   constructor() {
     this.buildInitialGrid();
@@ -84,15 +91,15 @@ export class Dock3dCreateComponent {
   }
 
   /** ============================
-   *   PINTAR + ARRASTAR (pincel)
+   *   PAINT + DRAG (brush)
    *  ============================ */
   onCellMouseDown(event: MouseEvent, r: number, c: number) {
     if (event.button === 0) {
-      // pintar
+      // paint
       this.isPainting = true;
       this.paintCell(r, c);
     } else if (event.button === 2) {
-      // botão direito → pan
+      // right button → pan
       event.preventDefault();
       this.startPan(event);
     }
@@ -165,7 +172,7 @@ export class Dock3dCreateComponent {
   zoomOut() { this.gridScale = Math.max(0.4, this.gridScale - 0.1); }
 
   /** ============================
-   *     CRESCER / ENCOLHER GRID
+   *     GROW / SHRINK GRID
    *  ============================ */
   growGrid() { this.resizeGrid(2, 2); }
   shrinkGrid() { this.resizeGrid(-2, -2); }
@@ -198,7 +205,7 @@ export class Dock3dCreateComponent {
   }
 
   /** ============================
-   *            OUTROS
+   *            OTHER
    *  ============================ */
   resetGrid() { this.buildInitialGrid(); }
 
@@ -227,7 +234,38 @@ export class Dock3dCreateComponent {
   }
 
   /** ============================
-   *    ENVIAR PARA O VIEWER 3D
+   *   TEXTURE CONFIG BUILDERS
+   *  ============================ */
+  private buildTexturesConfig() {
+    if (this.selectedTexture === 'StoneBricks') {
+      return {
+        dock: {
+          colorMap: 'textures/color/StoneBricks.jpg',
+          roughnessMap: 'textures/roughness/StoneBricks.jpg',
+          normalMap: 'textures/normal/StoneBricks.png',
+          material: { roughness: 0.9, metalness: 0.1 }
+        }
+      };
+    }
+
+    // Default: Asphalt
+    return {
+      dock: {
+        colorMap: 'textures/color/Asphalt.png',
+        roughnessMap: 'textures/roughness/Asphalt.png',
+        normalMap: 'textures/normal/AsphaltGL.png',
+        material: { roughness: 0.9, metalness: 0.1 }
+      }
+    };
+  }
+
+  private hexToNumber(hex: string): number {
+    // "#cccccc" -> 0xcccccc -> number
+    return parseInt(hex.replace('#', '0x'), 16);
+  }
+
+  /** ============================
+   *   SEND TO 3D VIEWER
    *  ============================ */
   sendLayoutTo3D() {
     const iframe = this.port3dIframe?.nativeElement;
@@ -236,19 +274,23 @@ export class Dock3dCreateComponent {
       return;
     }
 
-    // Reload the iframe content
+    const texturesConfig = this.buildTexturesConfig();
+    const colorTint = this.useColorTint ? this.hexToNumber(this.colorHex) : null;
+    // Reload iframe
     iframe.src = iframe.src;
 
-    // Esperar o iframe recarregar
     iframe.onload = () => {
-      const win = iframe.contentWindow as any; // pegar o contentWindow atualizado
+      const win = iframe.contentWindow as any;
       if (!win || typeof win.initPortFromLayout !== 'function') {
         console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
         return;
       }
 
-      // Chamar a função depois que o iframe estiver pronto
-      win.initPortFromLayout(this.grid);
+      // Send layout + texturesConfig + colorTint
+      win.initPortFromLayout(this.grid, {
+        textures: texturesConfig,
+        colorTint
+      });
     };
   }
 

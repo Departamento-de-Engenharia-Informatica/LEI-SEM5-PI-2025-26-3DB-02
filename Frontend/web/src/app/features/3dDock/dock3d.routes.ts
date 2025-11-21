@@ -9,7 +9,7 @@ export const dock3dRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'create'       // /app/3dDock → /app/3dDock/create
+        redirectTo: 'create'
       },
       {
         path: 'create',
