@@ -1,9 +1,5 @@
 // vessel.dto.ts
-
-export interface NameDto {
-  firstName: string;
-  lastName: string;
-}
+import { VesselTypeDto, NameDto, flattenName, wrapName } from '../../vessel-types/models/vessel-type.dto'; // Adjust path if needed
 
 export interface Imo {
   number: number;   // matches backend
@@ -19,14 +15,6 @@ export interface VesselDimensionDto {
 
 export interface TeuCapacityDto {
   capacity: number;
-}
-
-// Vessel Type
-export interface VesselTypeDto {
-  id: NameDto;
-  description: string;
-  dimension: VesselDimensionDto;
-  maxCapacity: TeuCapacityDto;
 }
 
 // Backend is currently sending a string like "Normal"
@@ -58,17 +46,6 @@ export interface CreatingVesselDto {
 // ------------------------------------------- utilities ---------------------------------------- //
 // ---------------------------------------------------------------------------------------------- //
 
-export function wrapName(firstName: string, lastName: string): NameDto {
-  return { firstName: firstName.trim(), lastName: lastName.trim() };
-}
-
-export function flattenName(n?: NameDto | null): string {
-  if (!n) return '';
-  const parts = [n.firstName, n.lastName].filter(p => p && p.trim() !== '');
-  return parts.join(' ').trim();
-}
-
-// IMO validation based on the numeric part
 export function isValidImo(number: number): boolean {
   const digits = number.toString().padStart(7, '0').split('').map(Number);
   if (digits.length !== 7) return false;

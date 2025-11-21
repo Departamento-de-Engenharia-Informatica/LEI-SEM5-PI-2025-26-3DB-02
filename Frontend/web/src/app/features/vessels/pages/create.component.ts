@@ -4,10 +4,10 @@ import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { Router } from '@angular/router';
 import { VesselService } from '../services/vessel.service';
 import { VesselTypeService } from '../../vessel-types/services/vessel-type.service';
+import { VesselTypeDto } from '../../vessel-types/models/vessel-type.dto';
 import { ShippingAgentOrgService } from '../../shipping-agents/orgs/services/shipping-agent-org.service';
 import {
   CreatingVesselDto,
-  VesselTypeDto,
   ImoNumber,
   VesselPriority,
   isValidImo

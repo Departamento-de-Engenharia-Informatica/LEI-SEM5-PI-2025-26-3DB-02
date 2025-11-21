@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { VesselDto, VesselTypeDto } from '../models/vessel.dto';
+import { VesselDto } from '../models/vessel.dto';
+import { VesselTypeDto, flattenName } from '../../vessel-types/models/vessel-type.dto'; // <- import flattenName
 
 @Injectable({ providedIn: 'root' })
 export class VesselService {
@@ -20,21 +21,23 @@ export class VesselService {
 
   // GET: api/Vessel/name/{name}
   getByName(name: string): Observable<VesselDto> {
-    const encodedName = encodeURIComponent(name);  // Encode the name to handle spaces and special characters
+    const encodedName = encodeURIComponent(name);
     return this.http.get<VesselDto>(`${this.base}/name/${encodedName}`);
   }
 
   // GET: api/Vessel/operator/{operatorName}
   getByOperator(operatorName: string): Observable<VesselDto> {
-    const encodedOperatorName = encodeURIComponent(operatorName);  // Encode the operator name
+    const encodedOperatorName = encodeURIComponent(operatorName);
     return this.http.get<VesselDto>(`${this.base}/operator/${encodedOperatorName}`);
   }
 
-  // GET: api/Vessel/vesselType/{typeId}
+  // GET: api/Vessel/vesselType/{typeName}
   getByVesselType(vesselType: VesselTypeDto): Observable<VesselDto[]> {
-    const typeId = vesselType.id; // Pass the whole NameDto object if needed
-    return this.http.get<VesselDto[]>(`${this.base}/vesselType/${encodeURIComponent(typeId.firstName)}%20${encodeURIComponent(typeId.lastName)}`);
+    const typeName = `${vesselType.id.firstName} ${vesselType.id.lastName}`;
+    return this.http.get<VesselDto[]>(`${this.base}/vesselType/${typeName}`);
+    //return this.http.get<VesselDto[]>(`${this.base}/vesselType/${encodedTypeName}`);
   }
+
 
   // GET: api/Vessel/{imoCode}/owner
   getOwner(imoCode: number): Observable<any> {
