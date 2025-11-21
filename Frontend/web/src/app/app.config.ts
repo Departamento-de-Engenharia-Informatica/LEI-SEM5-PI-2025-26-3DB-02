@@ -29,7 +29,7 @@ export const appConfig: ApplicationConfig = {
           scope: 'openid profile email api.read api.write offline_access'
         },
         httpInterceptor: {
-          allowedList: [`${environment.apiBaseUrl}/*`, { uri: '/api/*' }]
+          allowedList: [`${environment.apiBaseUrl}/*`, `${environment.planningApiBaseUrl}/*`, { uri: '/api/*' }]
         },
         cacheLocation: 'memory',
         useRefreshTokens: true

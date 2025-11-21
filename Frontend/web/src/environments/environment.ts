@@ -2,6 +2,7 @@ export const environment = {
   devHeaderAuth: true,
   production: true,
   apiBaseUrl: 'https://localhost:7096',
+  planningApiBaseUrl: 'https://localhost:7124',
   auth0: {
     domain: 'dev-vsqhvvmk7orgormc.us.auth0.com',
     clientId: '4SArxZsZdYTbBrgSAFFPBx4ykgBmtILx',

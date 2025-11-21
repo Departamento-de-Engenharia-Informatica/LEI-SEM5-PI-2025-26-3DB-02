@@ -55,6 +55,10 @@
            routerLinkActive="active"
            (mouseenter)="moveIndicator($event)">Vessel Visits</a>
 
+        <a routerLink="/app/planning" *appHasAnyRole="['LogisticsOperator']"
+           routerLinkActive="active"
+           (mouseenter)="moveIndicator($event)">Planning</a>
+
         <a routerLink="/app/users" *appHasAnyRole="['Administrator']" routerLinkActive="active"
            (mouseenter)="moveIndicator($event)">Users</a>
 

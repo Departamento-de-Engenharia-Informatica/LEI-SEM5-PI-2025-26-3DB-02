@@ -2,11 +2,9 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import {
-  CargoManifestDto,
-  ContainerDto,
-  CreatingVesselVisitDto, CrewInformationDto,
+  CargoManifestDto, CrewInformationDto, ContainerDto, Status,
+  CreatingVesselVisitDto,
   SearchingVesselVisitDto,
-  Status,
   UpdatingVesselVisitDto,
   VesselVisitDto
 } from '../models/vessel-visit.dto';

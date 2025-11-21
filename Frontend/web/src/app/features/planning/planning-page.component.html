@@ -1,0 +1,18 @@
+<header class="page-header">
+  <div class="header-inner">
+    <h1 class="page-title">
+      <span class="icon">🚢</span>
+      Planning
+    </h1>
+    <p class="page-subtitle">Planning vessel visits.</p>
+  </div>
+
+  <nav class="subnav">
+    <a routerLink="./" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Plan Daily Schedule</a>
+    <a routerLink="./daily-heuristics" routerLinkActive="active">Plan Daily S. with Heuristics</a>
+  </nav>
+</header>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>

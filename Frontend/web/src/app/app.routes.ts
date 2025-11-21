@@ -68,6 +68,10 @@ export const routes: Routes = [
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer','ShippingAgentRepresentative'] },
         loadChildren: () => import('./features/vessel-visits/vessel-visits.routes').then(m => m.vesselVisitsRoutes) },
 
+      { path: 'planning',
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
+        loadChildren: () => import('./features/planning/planning.routes').then(m => m.planningRoutes) },
+
       { path: '3dDock',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
         loadChildren: () => import('./features/3dDock/dock3d.routes').then(m => m.dock3dRoutes) },

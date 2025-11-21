@@ -3,6 +3,11 @@
     "target": "https://localhost:7096",
     "secure": false,
     "changeOrigin": true
+  },
+  "/api/planning": {
+    "target": "https://localhost:7124",
+    "secure": false,
+    "changeOrigin": true
   }
 }
 
