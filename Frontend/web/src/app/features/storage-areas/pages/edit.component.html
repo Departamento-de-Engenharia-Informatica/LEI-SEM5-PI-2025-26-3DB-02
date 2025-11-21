@@ -1,0 +1,209 @@
+﻿<section class="storage-area-edit">
+  <!-- Hero / Header -->
+  <header class="hero">
+    <span class="eyebrow">Storage Area Management</span>
+    <h1 class="hero__title">Edit Storage Area</h1>
+    <p class="hero__sub">Select a storage area and update its details.</p>
+  </header>
+
+  <!-- LIST CARD -->
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">Storage Areas</h2>
+      <p class="card__sub">
+        Choose a storage area from the list to open it for editing. While editing, only that storage area card stays visible.
+      </p>
+    </header>
+
+    <div class="card__body">
+      <!-- STATE: loading -->
+      <div *ngIf="loading" class="state">
+        Loading…
+      </div>
+
+      <!-- STATE: error -->
+      <div *ngIf="errorMessage" class="alert alert--error">
+        {{ errorMessage }}
+      </div>
+
+      <!-- STATE: empty -->
+      <div *ngIf="!loading && !errorMessage && !storageAreas.length" class="hint">
+        No storage areas available.
+      </div>
+
+      <!-- STORAGE AREA LIST -->
+      <div *ngIf="!loading && !errorMessage && storageAreas.length" class="storage-area-list__grid">
+        <ng-container *ngFor="let area of storageAreas">
+          <!-- show all when nothing is selected, only the chosen one after clicking Edit -->
+          <article
+            *ngIf="!selectedStorageArea || area === selectedStorageArea"
+            class="storage-area-item"
+            [ngClass]="{ 'selected': area === selectedStorageArea }"
+            (click)="selectStorageArea(area)"
+          >
+            <header class="storage-area-item__head">
+              <h3 class="storage-area-item__title">
+                {{ area.id }}
+              </h3>
+              <div class="storage-area-item__meta">
+                <span><strong>Type:</strong> {{ area.type }}</span>
+                <span><strong>Location:</strong> {{ area.location.terminalName }}</span>
+              </div>
+            </header>
+
+            <section class="storage-area-item__section">
+              <h4>Description</h4>
+              <div>{{ area.complementaryInformation || '—' }}</div>
+            </section>
+
+            <section class="storage-area-item__section">
+              <h4>Docks</h4>
+              <div *ngFor="let dock of area.docks">
+                {{ dock.id }}
+              </div>
+            </section>
+
+            <div class="actions">
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="selectedStorageArea === area"
+              >
+                {{ selectedStorageArea === area ? 'Editing…' : 'Edit' }}
+              </button>
+
+              <button
+                *ngIf="selectedStorageArea === area"
+                type="button"
+                class="btn btn-ghost"
+                (click)="selectedStorageArea = null"
+              >
+                Close
+              </button>
+            </div>
+          </article> <!-- Close article tag here -->
+        </ng-container>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDIT CARD -->
+  <section *ngIf="selectedStorageArea" class="card storage-area-edit__form-card">
+    <header class="card__header">
+      <h2 class="card__title">
+        Edit Storage Area – {{ selectedStorageArea.id }}
+      </h2>
+      <p class="card__sub">
+        Update identification, type, capacity, location, and more.
+      </p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="saveStorageArea()" class="form">
+        <!-- Type -->
+        <div class="row">
+          <label class="label" for="type">Storage Area Type *</label>
+          <input
+            id="type"
+            class="input"
+            formControlName="type"
+            placeholder="e.g. Yard"
+          />
+        </div>
+
+        <!-- Maximum Capacity -->
+        <div class="row">
+          <label class="label" for="maximumCapacity">Maximum Capacity (TEU) *</label>
+          <input
+            id="maximumCapacity"
+            class="input"
+            type="number"
+            formControlName="maximumCapacity.capacity"
+          />
+        </div>
+
+        <!-- Current Occupancy -->
+        <div class="row">
+          <label class="label" for="currentOccupancy">Current Occupancy (TEU) *</label>
+          <input
+            id="currentOccupancy"
+            class="input"
+            type="number"
+            formControlName="currentOccupancy.capacity"
+          />
+        </div>
+
+        <!-- Location -->
+        <div class="row">
+          <label class="label" for="location">Location *</label>
+          <input
+            id="location"
+            class="input"
+            formControlName="location"
+            placeholder="e.g. T1 - B01"
+          />
+        </div>
+
+        <!-- Berth Code (Added) -->
+        <div class="row">
+          <label class="label" for="berthCode">Berth Code *</label>
+          <input
+            id="berthCode"
+            class="input"
+            formControlName="berthCode"
+            placeholder="e.g. B01"
+          />
+        </div>
+
+        <!-- Optional Information -->
+        <div class="row">
+          <label class="label" for="complementaryInformation">Complementary Information</label>
+          <input
+            id="complementaryInformation"
+            class="input"
+            formControlName="complementaryInformation"
+            placeholder="e.g. Storage area for hazardous materials"
+          />
+        </div>
+
+        <!-- Docks Selection -->
+        <div class="row">
+          <label class="label" for="docks">Docks *</label>
+          <div *ngFor="let dock of docks">
+            <input
+              type="checkbox"
+              [value]="dock.id"
+              [(ngModel)]="form.value.docks"
+              [checked]="form.value.docks?.includes(dock.id)"
+            />
+            <!-- Fix the dock name display -->
+            <label>{{ dock.name.firstName }} {{ dock.name.lastName }}</label>
+          </div>
+        </div>
+
+        <!-- Error message -->
+        <div *ngIf="errorMessage" class="alert alert--error">{{ errorMessage }}</div>
+
+        <!-- Actions -->
+        <div class="actions">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            (click)="cancelEditing()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="form.invalid || loading"
+          >
+            {{ loading ? 'Saving…' : 'Save Changes' }}
+          </button>
+        </div>
+
+        <p class="hint">Fields marked * are required.</p>
+      </form>
+    </div>
+  </section>
+</section>

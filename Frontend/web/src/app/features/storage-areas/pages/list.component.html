@@ -1,1 +1,155 @@
-<p>list works!</p>
+<section class="storage-area-list">
+  <header class="storage-area-list__head center">
+    <div class="eyebrow">Storage Area Management</div>
+    <h2 class="storage-area-edit__title">Storage Areas</h2>
+    <p class="storage-area-edit__sub">Search, view, and manage your storage areas by ID or Type.</p>
+  </header>
+
+  <!-- Fetch all storage areas -->
+  <section class="card">
+    <header class="card__header">
+      <h3>List All Storage Areas</h3>
+      <p class="card__sub">Full roster of all storage areas registered in the system.</p>
+    </header>
+    <div class="card__body">
+      <div class="toolbar">
+        <button class="btn btn-primary btn-small" (click)="loadAllStorageAreas()">Fetch all</button>
+        <span class="hint">Loads every storage area registered.</span>
+      </div>
+      <div *ngIf="getLoadingState()" class="state">Loading…</div>
+      <div *ngIf="getErrorMessage()" class="alert-error">
+        {{ getErrorMessage() }}
+      </div>
+
+      <!-- Display storage areas as separate cards -->
+      <div *ngIf="!getLoadingState() && !getErrorMessage() && getStorageAreas().length" class="storage-area-list__grid">
+        <div *ngFor="let area of getStorageAreas()" class="storage-area-item">
+          <header class="storage-area-item__head">
+            <h3 class="storage-area-item__title">{{ area.id }}</h3>
+            <div class="storage-area-item__meta">
+              <span><strong>Type:</strong> {{ area.type }}</span>
+            </div>
+          </header>
+
+          <section class="storage-area-item__section">
+            <h4>Location</h4>
+            <div><strong>Terminal:</strong> {{ area.location.terminalName }} <strong>Berth:</strong> {{ area.location.berthCode }}</div>
+          </section>
+
+          <section class="storage-area-item__section">
+            <h4><strong>Max Capacity</strong></h4>
+            <div>{{ area.maximumCapacity.capacity }} TEU</div>
+            <div>Current Occupancy: {{ area.currentOccupancy.capacity }} TEU</div>
+          </section>
+
+          <section class="storage-area-item__section">
+            <h4>Current Occupancy</h4>
+            <div>{{ area.currentOccupancy.capacity }} TEU</div>
+          </section>
+
+          <section class="storage-area-item__section">
+            <h4>Complementary Info</h4>
+            <div>{{ area.complementaryInformation}}</div>
+          </section>
+
+          <footer class="storage-area-item__section">
+            <h4>Docks</h4>
+            <div *ngFor="let dock of area.docks">
+              {{ dock.id }}
+            </div>
+          </footer>
+
+
+        </div>
+      </div>
+
+      <!-- No areas message -->
+      <div *ngIf="!getLoadingState() && !getErrorMessage() && !getStorageAreas().length" class="state">
+        Click <b>Fetch all</b> to load storage areas.
+      </div>
+    </div>
+  </section>
+
+  <!-- Section for fetching storage area by ID or Type -->
+  <div class="grid">
+    <!-- Fetch by ID -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by Storage Area ID</h3>
+        <p class="card__sub">Search a specific storage area by its ID.</p>
+      </header>
+      <div class="card__body">
+        <input class="input" [(ngModel)]="storageAreaId" placeholder="e.g. SA12345" />
+        <button class="btn btn-primary" (click)="fetchById()">Fetch</button>
+        <div *ngIf="loadingId" class="state">Loading…</div>
+        <div *ngIf="errorId" class="alert-error">{{ errorId }}</div>
+        <section *ngIf="storageAreaById" class="card">
+          <div class="card__body">
+            <div *ngIf="storageAreaById " class="result">
+              <header class="storage-area-item__head">
+                <h3 class="storage-area-item__title">{{ storageAreaById.id }}</h3>
+                <div class="storage-area-item__meta">
+                  <span><strong>Type:</strong> {{ storageAreaById.type }}</span>
+                </div>
+              </header>
+
+              <section class="storage-area-item__section">
+                <h4>Location</h4>
+                <div><strong>Terminal:</strong> {{ storageAreaById.location.terminalName }} <strong>Berth:</strong> {{ storageAreaById.location.berthCode }}</div>
+              </section>
+
+              <section class="storage-area-item__section">
+                <h4><strong>Max Capacity</strong></h4>
+                <div>{{ storageAreaById.maximumCapacity.capacity }} TEU</div>
+                <div>Current Occupancy: {{ storageAreaById.currentOccupancy.capacity }} TEU</div>
+              </section>
+
+              <section class="storage-area-item__section">
+                <h4>Current Occupancy</h4>
+                <div>{{ storageAreaById.currentOccupancy.capacity }} TEU</div>
+              </section>
+
+              <section class="storage-area-item__section">
+                <h4>Complementary Info</h4>
+                <div>{{ storageAreaById.complementaryInformation}}</div>
+              </section>
+
+              <footer class="storage-area-item__section">
+                <h4>Docks</h4>
+                <div *ngFor="let dock of storageAreaById.docks">
+                  {{ dock.id }}
+                </div>
+              </footer>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- Fetch by Type -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Find by Type</h3>
+        <p class="card__sub">Search storage areas by their type.</p>
+      </header>
+      <div class="card__body">
+        <input class="input" [(ngModel)]="storageAreaType" placeholder="e.g. Yard, Warehouse" />
+        <button class="btn btn-primary" (click)="fetchByType()">Fetch</button>
+        <div *ngIf="loadingType" class="state">Loading…</div>
+        <div *ngIf="errorType" class="alert-error">{{ errorType }}</div>
+        <section *ngIf="storageAreaByType.length" class="card">
+          <div class="card__body">
+            <div *ngIf="storageAreaByType.length" class="result">
+              <h4>Storage Areas by Type:</h4>
+              <ul class="list">
+                <li *ngFor="let area of storageAreaByType" class="storage-area-item__section">
+                  <p><strong>ID:</strong> {{ area.id }} | <strong>Type:</strong> {{ area.type }}</p>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+</section>

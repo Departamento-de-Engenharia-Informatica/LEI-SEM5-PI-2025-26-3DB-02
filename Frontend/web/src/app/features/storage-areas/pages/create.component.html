@@ -1,0 +1,106 @@
+﻿<section class="storage-area-create">
+  <!-- Hero / Header -->
+  <header class="hero">
+    <span class="eyebrow">Storage Area Management</span>
+    <h1 class="hero__title">Create Storage Area</h1>
+    <p class="hero__sub">Fill in the details to create a new storage area.</p>
+  </header>
+
+  <!-- Card -->
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">New Storage Area</h2>
+      <p class="card__sub">Provide storage area ID, type, capacity, and location details.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="createStorageArea()" class="form">
+        <!-- Storage Area ID -->
+        <div class="row">
+          <label class="label" for="id">Storage Area ID *</label>
+          <input id="id" class="input" formControlName="id" placeholder="e.g. SA001" />
+        </div>
+
+        <!-- Storage Area Type -->
+        <div class="row">
+          <label class="label" for="type">Storage Area Type *</label>
+          <div class="select-wrapper">
+            <select id="type" class="input select" formControlName="type">
+              <option *ngFor="let type of storageTypes" [value]="type">
+                {{ type }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Maximum Capacity (TEU) -->
+        <div class="row">
+          <label class="label" for="maximumCapacity">Maximum Capacity (TEU) *</label>
+          <input id="maximumCapacity" class="input" formControlName="maximumCapacity" placeholder="e.g. 500" type="number" />
+        </div>
+
+        <!-- Current Occupancy (TEU) -->
+        <div class="row">
+          <label class="label" for="currentOccupancy">Current Occupancy (TEU) *</label>
+          <input id="currentOccupancy" class="input" formControlName="currentOccupancy" placeholder="e.g. 200" type="number" />
+        </div>
+
+        <!-- Location -->
+        <div class="row">
+          <label class="label" for="terminalName">Terminal Name *</label>
+          <input id="terminalName" class="input" formControlName="terminalName" placeholder="e.g. Terminal A" />
+        </div>
+
+        <!-- Berth Code -->
+        <div class="row">
+          <label class="label" for="berthCode">Berth Code *</label>
+          <input id="berthCode" class="input" formControlName="berthCode" placeholder="e.g. B01" />
+        </div>
+
+        <!-- Complementary Information (optional) -->
+        <div class="row">
+          <label class="label" for="complementaryInformation">Complementary Information</label>
+          <input id="complementaryInformation" class="input" formControlName="complementaryInformation" placeholder="e.g. Storage area for hazardous materials" />
+        </div>
+
+        <!-- Docks Selection -->
+        <div class="row">
+          <label class="label" for="docks">Select Docks *</label>
+          <div class="docks-list">
+            <div *ngFor="let dock of docks" class="dock-item" (click)="addDockToSelection(dock.id)">
+              <p>{{ dock.id }}</p>
+            </div>
+          </div>
+
+          <!-- Display selected docks with remove option -->
+          <div *ngIf="form.get('docks')?.value?.length > 0" class="selected-docks">
+            <p class="selected-docks__title">Selected Docks:</p>
+            <div class="selected-docks__tags">
+              <span *ngFor="let dockId of form.get('docks')?.value" class="selected-dock">
+                {{ dockId }} <span (click)="removeDock(dockId)" class="remove-tag">x</span>
+              </span>
+            </div>
+          </div>
+
+          <div *ngIf="form.get('docks')?.invalid && form.get('docks')?.touched" class="alert-error">
+            Please select at least one dock.
+          </div>
+        </div>
+
+        <!-- Error message -->
+        <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+        <!-- Actions -->
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelCreation()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid || loading">
+            {{ loading ? 'Creating…' : 'Create' }}
+          </button>
+        </div>
+
+        <!-- Success message -->
+        <div *ngIf="success" class="alert alert--success">{{ success }}</div>
+      </form>
+    </div>
+  </section>
+</section>

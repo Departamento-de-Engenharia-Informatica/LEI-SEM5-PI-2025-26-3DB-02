@@ -1,0 +1,92 @@
+﻿<section class="storage-area-delete">
+  <header class="storage-area-delete__head">
+    <div class="eyebrow">Storage Area Management</div>
+    <h2 class="storage-area-delete__title">Delete Storage Area</h2>
+    <p class="storage-area-delete__sub">Select a storage area to delete. This operation is permanent.</p>
+  </header>
+
+  <!-- SUCCESS MESSAGE -->
+  <div *ngIf="successMessage" class="state state--success success-box">
+    {{ successMessage }}
+  </div>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Storage Areas</h3>
+      <p class="card__sub">Select a storage area to permanently remove it from the system.</p>
+    </header>
+
+    <div class="card__body">
+
+      <div *ngIf="getLoadingState()" class="state">Loading…</div>
+
+      <div *ngIf="getErrorMessage()" class="state state--error">
+        {{ getErrorMessage() }}
+      </div>
+
+      <div *ngIf="!getLoadingState() && !getErrorMessage() && !getStorageAreas().length" class="state">
+        No storage areas to delete. Please try again.
+      </div>
+
+      <div *ngIf="!getLoadingState() && !getErrorMessage() && getStorageAreas().length"
+           class="storage-area-list__grid">
+
+        <article *ngFor="let area of getStorageAreas()" class="storage-area-item">
+          <header class="storage-area-item__head">
+            <h3 class="storage-area-item__title">{{ area.id }}</h3>
+            <div class="storage-area-item__meta">
+              <span><strong>Type:</strong> {{ area.type }}</span>
+            </div>
+          </header>
+
+          <section class="storage-area-item__section">
+            <h4>Maximum Capacity</h4>
+            <div>{{ area.maximumCapacity.capacity}}</div>
+          </section>
+
+          <section class="storage-area-item__section">
+            <h4>Current Occupancy</h4>
+            <div>{{ area.currentOccupancy.capacity}}</div>
+          </section>
+
+          <section class="storage-area-item__section">
+            <h4>Location</h4>
+            <div><strong>Terminal:</strong> {{ area.location.terminalName }} <strong>Berth:</strong> {{ area.location.berthCode }}</div>
+          </section>
+
+          <section class="storage-area-item__section">
+            <h4>Complementary Info</h4>
+            <div>{{ area.complementaryInformation}}</div>
+          </section>
+
+          <section class="storage-area-item__section">
+            <h4>Docks</h4>
+            <div *ngFor="let dock of area.docks">
+              {{ dock.id }}
+            </div>
+          </section>
+
+          <footer class="storage-area-item__footer">
+            <button class="btn btn-danger" (click)="confirmDelete(area)">Delete</button>
+          </footer>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIRMATION MODAL -->
+  <div class="modal-backdrop" *ngIf="showConfirm">
+    <div class="modal">
+      <h3>Confirm Deletion</h3>
+      <p>Are you sure you want to permanently delete storage area
+        <strong>#{{ storageAreaToDelete?.id }}</strong>?</p>
+
+      <div class="modal__actions">
+        <button class="btn btn-secondary" (click)="cancelDelete()">Cancel</button>
+        <button class="btn btn-danger" (click)="deleteConfirmed()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+</section>
