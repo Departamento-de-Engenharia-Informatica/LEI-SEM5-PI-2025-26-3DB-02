@@ -5,12 +5,12 @@
 :- use_module(config).
 :- use_module(algorithms).
 :- use_module(algorithms_heuristics).
-:- use_module('controllers/vesselcontroller.pl').
-:- use_module('controllers/vesselvisitcontroller.pl').
-:- use_module('controllers/storageareacontroller.pl').
-:- use_module('controllers/dockcontroller.pl').
-:- use_module('controllers/operationalstaffcontroller.pl').
-:- use_module('controllers/resourcecontroller.pl').
+:- use_module('Controllers/vesselcontroller.pl').
+:- use_module('Controllers/vesselvisitcontroller.pl').
+:- use_module('Controllers/storageareacontroller.pl').
+:- use_module('Controllers/dockcontroller.pl').
+:- use_module('Controllers/operationalstaffcontroller.pl').
+:- use_module('Controllers/resourcecontroller.pl').
 
 /*
  * Print all vessels with minimal data: IMO and Name.

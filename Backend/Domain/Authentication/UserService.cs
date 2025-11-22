@@ -18,13 +18,38 @@ namespace APBA_PortManagementAPI.Backend.Domain.Authentication
         private readonly APBA_PortManagementDbContext _db;
         private readonly IAuth0Provisioner _auth0;
         private readonly IEmailSender _email;
-        private const string FrontendActivationUrl = "http://localhost:4200/activate";
+        private readonly string _frontendActivationUrlBase;
 
-        public UserService(APBA_PortManagementDbContext db, IAuth0Provisioner auth0, IEmailSender email)
+        public UserService(APBA_PortManagementDbContext db, IAuth0Provisioner auth0, IEmailSender email,
+            IConfiguration configuration)
         {
             _db = db ?? throw new ArgumentNullException(nameof(db));
             _auth0 = auth0 ?? throw new ArgumentNullException(nameof(auth0));
             _email = email;
+            var spaOrigins = configuration.GetSection("Spa:Origins").Get<List<string>>();
+
+            if (spaOrigins == null || spaOrigins.Count == 0)
+            {
+                _frontendActivationUrlBase = "http://localhost:4200";
+            }
+            else
+            {
+                var env = configuration["ASPNETCORE_ENVIRONMENT"];
+                var isDevelopment = string.Equals(env, "Development", StringComparison.OrdinalIgnoreCase);
+
+                if (isDevelopment)
+                {
+                    _frontendActivationUrlBase =
+                        spaOrigins.FirstOrDefault(o => o.Contains("localhost")) ?? spaOrigins[0];
+                }
+                else
+                {
+                    _frontendActivationUrlBase = spaOrigins.FirstOrDefault(o => o.Contains("vs1029.dei.isep.ipp.pt")) ??
+                                                 spaOrigins[0];
+                }
+            }
+            
+            _frontendActivationUrlBase = _frontendActivationUrlBase.TrimEnd('/') + "/activate";
         }
 
         // --------- Queries ---------
@@ -188,7 +213,7 @@ namespace APBA_PortManagementAPI.Backend.Domain.Authentication
             _db.ActivationTokens.Add(entity);
             await _db.SaveChangesAsync();
 
-            var url = $"{FrontendActivationUrl}?token={HttpUtility.UrlEncode(raw)}";
+            var url = $"{_frontendActivationUrlBase}?token={HttpUtility.UrlEncode(raw)}";
 
             var body = $@"<!doctype html>
 <html lang=""en"">

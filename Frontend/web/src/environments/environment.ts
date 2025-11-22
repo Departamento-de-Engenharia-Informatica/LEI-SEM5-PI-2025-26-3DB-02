@@ -1,6 +1,6 @@
 export const environment = {
   devHeaderAuth: true,
-  production: true,
+  production: false,
   apiBaseUrl: 'https://localhost:7096',
   planningApiBaseUrl: 'https://localhost:7124',
   auth0: {

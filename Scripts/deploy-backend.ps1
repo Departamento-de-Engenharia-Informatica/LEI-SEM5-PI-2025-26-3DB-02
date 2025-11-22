@@ -16,10 +16,10 @@ $ErrorActionPreference = "Stop"
 # ----------------------------
 # Configuration
 # ----------------------------
-$Server      = "vs505.dei.isep.ipp.pt"   # Remote server domain
+$Server      = "vs1029.dei.isep.ipp.pt"   # Remote server domain
 $Port        = 22                        # SSH port 
 $RemotePath  = "/root/app"               # Destination folder on remote server
-$ProjectFile = "APBA_PortManagementAPI.csproj"
+$ProjectFile = "Backend/APBA_PortManagementAPI.csproj"
 $PublishDir  = "Publish"
 
 # ----------------------------

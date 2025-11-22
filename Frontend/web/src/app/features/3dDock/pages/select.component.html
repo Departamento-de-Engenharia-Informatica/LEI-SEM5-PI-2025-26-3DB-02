@@ -73,7 +73,7 @@
   <section *ngIf="selectedDock" class="card dock-details">
     <header class="card__header">
       <h2 class="card__title">
-        Dock Details – {{ selectedDock?.id }}
+        Dock Details – {{ selectedDock.id }}
       </h2>
       <p class="card__sub">
         Full information for the active dock. Its area in the grid uses its color.
@@ -84,31 +84,31 @@
       <div class="row">
         <span class="label">Name</span>
         <span class="value">
-          {{ selectedDock?.name?.firstName }} {{ selectedDock?.name?.lastName }}
+          {{ selectedDock.name.firstName }} {{ selectedDock.name.lastName }}
         </span>
       </div>
 
       <div class="row">
         <span class="label">Location</span>
         <span class="value">
-          Terminal: {{ selectedDock?.location?.terminalName }} /
-          Berth: {{ selectedDock?.location?.berthCode }}
+          Terminal: {{ selectedDock.location.terminalName }} /
+          Berth: {{ selectedDock.location.berthCode }}
         </span>
       </div>
 
       <div class="row">
         <span class="label">Dimensions</span>
         <span class="value">
-          Length: {{ selectedDock?.lengthM }} m ·
-          Depth: {{ selectedDock?.depthM }} m ·
-          Max draft: {{ selectedDock?.maxDraftM }} m
+          Length: {{ selectedDock.lengthM }} m ·
+          Depth: {{ selectedDock.depthM }} m ·
+          Max draft: {{ selectedDock.maxDraftM }} m
         </span>
       </div>
 
       <div class="row">
         <span class="label">Availability</span>
         <span class="value">
-          {{ selectedDock?.availability }}
+          {{ selectedDock.availability }}
         </span>
       </div>
     </div>
