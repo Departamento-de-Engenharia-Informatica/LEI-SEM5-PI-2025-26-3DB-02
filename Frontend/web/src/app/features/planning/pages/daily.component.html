@@ -1,0 +1,102 @@
+<section class="plan">
+  <header class="plan__head">
+    <div class="eyebrow">Scheduling and Planning</div>
+    <h2 class="plan__title">Daily Schedule</h2>
+    <p class="plan__sub">
+      Generate the daily schedule for vessel operations based on the selected date.
+    </p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Compute Daily Schedule</h3>
+      <p class="card__sub">
+        Select a date to compute the schedule.
+      </p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <div class="row">
+          <label class="label" for="date">Date</label>
+          <input
+            id="date"
+            class="input"
+            type="date"
+            formControlName="date"
+            placeholder="dd/mm/yyyy"
+          />
+        </div>
+
+        <div *ngIf="error" class="state state--error">{{ error }}</div>
+        <div *ngIf="success" class="state state--success">{{ success }}</div>
+
+        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
+          {{ loading ? 'Generating…' : 'Generate Schedule' }}
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <div *ngIf="dailyPlan">
+    <h3 class="schedule__header">Daily Plan for {{ dailyPlan.date }}</h3>
+    <div class="plan-summary">
+      <div><strong>Total Delay:</strong> {{ dailyPlan.totalDelayMinutes }} minutes</div>
+      <div><strong>Scheduled Vessels:</strong> {{ dailyPlan.scheduledVessels }}</div>
+    </div>
+
+    <div *ngIf="dailyPlan.assignments?.length">
+      <h4 class="assignments-header">Assignments</h4>
+      <div class="assignment-cards">
+        <div *ngFor="let assignment of dailyPlan.assignments" class="assignment-card">
+          <div class="assignment-detail">
+            <strong>Vessel:</strong> {{ assignment.vesselId }}
+          </div>
+          <div class="assignment-detail">
+            <strong>Dock ID:</strong> {{ assignment.dockId }}
+          </div>
+          <div class="assignment-detail">
+            <strong>Crane ID:</strong> {{ assignment.craneId }}
+          </div>
+          <div class="assignment-detail">
+            <strong>Storage ID:</strong> {{ assignment.storageId }}
+          </div>
+          <div class="assignment-detail">
+            <strong>Staff:</strong> {{ assignment.staffIds?.join(', ') }}
+          </div>
+          <div class="assignment-detail">
+            <strong>Start Hour:</strong> {{ assignment.startHour }}
+          </div>
+          <div class="assignment-detail">
+            <strong>End Hour:</strong> {{ assignment.endHour }}
+          </div>
+          <div class="assignment-detail">
+            <strong>Arrival Hour:</strong> {{ assignment.arrivalHour }}
+          </div>
+          <div class="assignment-detail">
+            <strong>Desired Departure Hour:</strong> {{ assignment.desiredDepartureHour }}
+          </div>
+          <div class="assignment-detail">
+            <strong>Delay Minutes:</strong> {{ assignment.delayMinutes }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="dailyPlan.warnings?.length">
+      <div class="assignments-header">
+        <h4>Warnings</h4>
+      </div>
+      <div class="warnings-list">
+        <div *ngFor="let warning of dailyPlan.warnings" class="warning-item">{{ warning }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+
+
+
+

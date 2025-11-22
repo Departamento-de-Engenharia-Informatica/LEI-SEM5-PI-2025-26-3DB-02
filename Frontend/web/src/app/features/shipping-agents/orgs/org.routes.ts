@@ -15,7 +15,17 @@ export const orgRoutes: Routes = [
         path: '',
         loadComponent: () =>
           import('./pages/list.component').then(o => o.OrgListComponent)
-      }
+      },
+      {
+        path: 'delete',
+        loadComponent: () =>
+          import('./pages/delete.component').then(o => o.OrgDeleteComponent),
+      },
+      {
+        path: 'edit',
+        loadComponent: () =>
+          import('./pages/edit.component').then(o => o.OrgEditComponent),
+      },
       /*  {
          path: '',
          loadComponent: () =>

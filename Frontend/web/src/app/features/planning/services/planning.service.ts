@@ -1,0 +1,43 @@
+import { inject, Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import {map, Observable} from 'rxjs';
+import { AuthService } from '@auth0/auth0-angular';
+import { environment } from '../../../../environments/environment';
+import { DailyPlanDto, ScheduleDailyRequestDto } from '../models/planning.dto';
+import {switchMap} from 'rxjs/operators';
+
+
+@Injectable({ providedIn: 'root' })
+export class PlanningService {
+  private http = inject(HttpClient);
+  private service = inject(AuthService);
+  private planningBase = environment.planningApiBaseUrl;
+
+  constructor(private auth: AuthService) {}
+
+  private getAuthHeaders(): Observable<HttpHeaders> {
+    return this.auth.idTokenClaims$.pipe(
+      map((token) => new HttpHeaders().set('Authorization', `Bearer ${token}`))
+    );
+  }
+
+  // POST: api/planning/schedule/daily
+  computeDailySchedule(date: string): Observable<DailyPlanDto> {
+    const requestBody: ScheduleDailyRequestDto = { date };
+    return this.getAuthHeaders().pipe(
+      switchMap((headers) =>
+        this.http.post<DailyPlanDto>(`${this.planningBase}/api/planning/schedule/daily`, requestBody, { headers })
+      )
+    );
+  }
+
+  // POST: api/planning/schedule/dailyHeuristics
+  computeDailyScheduleHeuristics(date: string): Observable<DailyPlanDto> {
+    const requestBody: ScheduleDailyRequestDto = { date };
+    return this.getAuthHeaders().pipe(
+      switchMap((headers) =>
+        this.http.post<DailyPlanDto>(`${this.planningBase}/api/planning/schedule/dailyHeuristics`, requestBody, { headers })
+      )
+    );
+  }
+}

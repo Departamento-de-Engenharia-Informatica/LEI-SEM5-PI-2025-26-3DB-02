@@ -1,0 +1,69 @@
+<section class="rep-delete">
+
+  <header class="hero">
+    <div class="eyebrow">Shipping Agent Representative Management</div>
+    <h1 class="hero__title">Delete Representative</h1>
+    <p class="hero__sub">Enter the Citizen ID of the representative you want to remove.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">Representative Deletion</h2>
+      <p class="card__sub">Provide identification.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" class="form">
+
+        <label class="label">Citizen ID</label>
+        <input
+          class="input"
+          formControlName="citizenId"
+          placeholder="e.g. 900000001"
+        />
+
+        <!-- Validation -->
+        <div
+          *ngIf="form.controls['citizenId'].invalid && form.controls['citizenId'].touched"
+          class="state state--error"
+        >
+          Please provide a valid Citizen ID.
+        </div>
+
+        <div class="hint">
+          This action is irreversible. The representative and all associated data will be permanently removed.
+        </div>
+
+        <!-- Error -->
+        <div *ngIf="error" class="state state--error">{{ error }}</div>
+
+        <!-- Success -->
+        <div *ngIf="success" class="state state--success">
+          Representative deleted successfully.
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+          <button
+            type="button"
+            class="btn danger"
+            (click)="deleteRep()"
+            [disabled]="form.invalid || loading"
+          >
+            Delete
+          </button>
+
+          <button
+            type="button"
+            class="btn ghost"
+            (click)="cancelDelete()"
+          >
+            Cancel
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </section>
+
+</section>

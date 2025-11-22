@@ -1,0 +1,160 @@
+.rep-delete {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+  animation: fadeInUp 0.6s ease both;
+}
+
+/* HERO */
+.hero {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(239,68,68,.18);
+  color: #fecaca;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.hero__title {
+  margin: .4rem 0 .2rem;
+  font-weight: 900;
+  font-size: 2rem;
+  color: #eaf2ff;
+}
+
+.hero__sub {
+  color: #c7d2fe;
+  margin: 0;
+}
+
+/* CARD */
+.card {
+  border-radius: 16px;
+  background: linear-gradient(180deg, #200b0b, #320f0f);
+  border: 1px solid rgba(255,255,255,.06);
+  box-shadow: 0 18px 40px rgba(23, 2, 2, .3);
+}
+
+.card__header {
+  padding: 16px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+
+.card__title {
+  color: #fff;
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.card__sub {
+  color: #fecaca;
+  margin-top: 4px;
+}
+
+.card__body {
+  padding: 20px;
+}
+
+/* FORM */
+.label {
+  display: block;
+  margin-bottom: 4px;
+  color: #ffe5e5;
+}
+
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  color: #fff;
+
+  &:focus {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248,113,113,.25);
+  }
+}
+
+/* HINT & STATES */
+.hint {
+  margin-top: 8px;
+  margin-bottom: 12px;
+  color: #fda4a4;
+  font-size: .9rem;
+}
+
+.state {
+  margin-top: .5rem;
+  font-size: .95rem;
+
+  &--error {
+    color: #fecaca;
+  }
+
+  &--success {
+    color: #bbf7d0;
+  }
+}
+
+/* ACTIONS */
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.btn {
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  border: 1px solid rgba(255,255,255,.15);
+  cursor: pointer;
+  transition: all .15s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  &.danger {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: white;
+    box-shadow: 0 6px 16px rgba(185, 28, 28, .35);
+
+    &:hover {
+      background: #991b1b;
+      box-shadow: 0 8px 20px rgba(153, 27, 27, .4);
+    }
+
+    &:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+  &.ghost {
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.2);
+
+    &:hover {
+      background: rgba(255,255,255,.1);
+    }
+  }
+}
+
+/* ANIMATIONS */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

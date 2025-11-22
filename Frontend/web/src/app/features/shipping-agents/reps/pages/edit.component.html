@@ -1,0 +1,121 @@
+<section class="rep-edit">
+
+  <header class="hero">
+    <span class="eyebrow">Shipping Agent Representative Management</span>
+    <h1 class="hero__title">Edit Representative</h1>
+    <p class="hero__sub">
+      Enter the Citizen ID and update only the fields you want to change.
+    </p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">Representative Data</h2>
+      <p class="card__sub">Name, nationality, organization, and scaling request.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="updateRep()" class="form">
+
+        <!-- SUCCESS MESSAGE -->
+        <div *ngIf="success" class="alert alert--success">{{ success }}</div>
+
+        <!-- ERROR MESSAGE -->
+        <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+        <!-- ID -->
+        <div class="field">
+          <label class="label" for="citizenId">Citizen ID</label>
+          <input
+            id="citizenId"
+            class="input"
+            formControlName="citizenId"
+            placeholder="e.g. 900000001"
+          />
+          <small *ngIf="form.controls['citizenId'].invalid && form.controls['citizenId'].touched"
+                 class="hint error">
+            Please provide a valid Citizen ID.
+          </small>
+        </div>
+
+        <!-- Name -->
+        <div class="field">
+          <label class="label" for="name">Full Name</label>
+          <input
+            id="name"
+            class="input"
+            formControlName="name"
+            placeholder="e.g. Alice Ever"
+          />
+        </div>
+
+        <!-- Nationality -->
+        <div class="field">
+          <label class="label" for="nationality">Nationality</label>
+          <input
+            id="nationality"
+            class="input"
+            formControlName="nationality"
+            placeholder="e.g. Portuguese"
+          />
+        </div>
+
+        <!-- Organization -->
+        <div class="field">
+          <label class="label" for="org">Organization Tax Nº</label>
+          <input
+            id="org"
+            class="input"
+            formControlName="org"
+            placeholder="e.g. 123456789"
+          />
+        </div>
+
+        <!-- Scaling Request -->
+        <div class="grid">
+          <div class="field">
+            <label class="label" for="srId">Scaling Request ID</label>
+            <input
+              id="srId"
+              class="input"
+              formControlName="scalingRequestId"
+              placeholder="e.g. SR-900000001"
+            />
+          </div>
+
+          <div class="field">
+            <label class="label" for="srStatus">Status</label>
+            <input
+              id="srStatus"
+              class="input"
+              formControlName="scalingRequestStatus"
+              placeholder="Approved / Pending / Rejected"
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="srDesc">Scaling Request Description</label>
+          <input
+            id="srDesc"
+            class="input"
+            formControlName="scalingRequestDescription"
+            placeholder="Description of scaling request"
+          />
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
+            Update
+          </button>
+
+          <button class="btn btn-ghost" type="button" (click)="cancelEdit()">
+            Cancel
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </section>
+</section>

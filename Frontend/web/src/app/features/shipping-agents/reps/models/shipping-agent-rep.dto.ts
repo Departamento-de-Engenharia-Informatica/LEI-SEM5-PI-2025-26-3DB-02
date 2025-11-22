@@ -10,12 +10,26 @@ export interface ScalingRequestDto {
   status: string;
 }
 
+export interface TaxNumberDto {
+  entityID: string;   // matches backend JSON: "org": { "entityID": "123456789" }
+}
+
+// ---- CREATE DTO ----
 export interface CreateShippingAgentRepDto {
   citizenId: string;           // plain string
   name: NameDto;               // VO
   nationality: string;
   scalingRequest: ScalingRequestDto;
-  org: string;                 // tax number string
+  org: string;                 // tax number string (what backend expects on create)
+}
+
+// ---- READ DTO ----
+export interface ShippingAgentRepDto {
+  citizenId: string;           // plain string
+  name: NameDto;               // VO
+  nationality: string;
+  scalingRequest: ScalingRequestDto;
+  org: TaxNumberDto;           // <-- object with entityID from backend
 }
 
 // ---- HELPERS ----
