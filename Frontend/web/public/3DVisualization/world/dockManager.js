@@ -13,7 +13,6 @@ export class DockManager {
 
   /**
    * Build ground from layout.
-   * Height is now 10 units.
    */
   async loadFromLayout(layout, options = {}) {
     const cellSize = options.cellSize ?? 80;
@@ -26,43 +25,121 @@ export class DockManager {
       return;
     }
 
-    // Load texture for the ground
+    const dockTexCfg = options.textures?.textures?.dock || {};  // Adjusted for correct structure
+    if (!dockTexCfg) {
+      console.warn('⚠️ DockManager: no dock texture config provided in options.textures.dock');
+    }
+
     const textureLoader = new THREE.TextureLoader();
-    const groundTextureSquare = textureLoader.load('./textures/asphalt-texture-close-up.jpg');
 
-    // Repeat the texture across the tiles
-    groundTextureSquare.repeat.set(0.25, 0.25); // Repeat texture
-    groundTextureSquare.wrapS = THREE.RepeatWrapping;
-    groundTextureSquare.wrapT = THREE.RepeatWrapping;
+    // Helper to load a texture with logging
+    const loadTex = (label, url) => {
+      if (!url) {
+        console.warn(`ℹ️ DockManager: no URL for ${label}, skipping`);
+        return null;
+      }
 
-    // Material with texture
+      return textureLoader.load(
+        url,
+        (tex) => {
+          console.log(`✅ ${label} loaded:`, url, tex.image?.width, 'x', tex.image?.height);
+        },
+        undefined,
+        (err) => {
+          console.error(`❌ Failed to load ${label}:`, url, err);
+        }
+      );
+    };
+
+    // ---- Load maps from config (or default) ----
+    const colorMapSquare = loadTex(
+      'dock colorMap (square)',
+      dockTexCfg?.colorMap || './textures/color/asphalt-texture-close-up.jpg'
+    );
+    const roughnessMapSquare = loadTex(
+      'dock roughnessMap (square)',
+      dockTexCfg?.roughnessMap
+    );
+    const normalMapSquare = loadTex(
+      'dock normalMap (square)',
+      dockTexCfg?.normalMap
+    );
+
+    if (colorMapSquare) {
+      colorMapSquare.repeat.set(1, 1);
+      colorMapSquare.wrapS = THREE.RepeatWrapping;
+      colorMapSquare.wrapT = THREE.RepeatWrapping;
+    }
+
     const matSquare = new THREE.MeshStandardMaterial({
-      map: groundTextureSquare,  // Apply texture to the material
-      roughness: 0.85,
-      metalness: 0.05,
+      map: colorMapSquare || null,
+      roughnessMap: roughnessMapSquare || null,
+      normalMap: normalMapSquare || null,
+      roughness: dockTexCfg?.material?.roughness ?? 0.85,
+      metalness: dockTexCfg?.material?.metalness ?? 0.05,
     });
 
+    //matSquare.normalScale.set(0.5, 0.5); // softer normals
 
-    const groundTextureTriangle = textureLoader.load('./textures/asphalt-texture-close-up.jpg');
+    // For now triangles reuse same maps/material (you can change tiling if you want)
+    const colorMapTri = loadTex(
+      'dock colorMap (triangle)',
+      dockTexCfg?.colorMap || './textures/color/asphalt-texture-close-up.jpg'
+    );
+    const roughnessMapTri = loadTex(
+      'dock roughnessMap (triangle)',
+      dockTexCfg?.roughnessMap
+    );
+    const normalMapTri = loadTex(
+      'dock normalMap (triangle)',
+      dockTexCfg?.normalMap
+    );
 
-    // Repeat the texture across the tiles
-    groundTextureTriangle.repeat.set(0.0025, 0.0025); // Repeat texture
-    groundTextureTriangle.wrapS = THREE.RepeatWrapping;
-    groundTextureTriangle.wrapT = THREE.RepeatWrapping;
+    if (colorMapTri) {
+      colorMapTri.repeat.set(0.0025, 0.0025);
+      colorMapTri.wrapS = THREE.RepeatWrapping;
+      colorMapTri.wrapT = THREE.RepeatWrapping;
+    }
 
-    // Material with texture
     const matTriangle = new THREE.MeshStandardMaterial({
-      map: groundTextureTriangle,  // Apply texture to the material
-      roughness: 0.85,
-      metalness: 0.05,
+      map: colorMapTri || null,
+      roughnessMap: roughnessMapTri || null,
+      normalMap: normalMapTri || null,
+      roughness: dockTexCfg?.material?.roughness ?? 0.85,
+      metalness: dockTexCfg?.material?.metalness ?? 0.05,
     });
+    // After creating matSquare and matTriangle
+    if (options.textures.colorTint) {
+      const color = options.textures.colorTint;
+
+      // Log the received colorTint value
+
+      // Check if colorTint is a hex string (e.g., "0xff0000") or a number (e.g., 16711680)
+      const colorValue = typeof color === 'string' ? parseInt(color.replace('#', ''), 16) : color;
+
+      try {
+        // Set color on both materials
+        matSquare.color.setHex(colorValue);
+        matTriangle.color.setHex(colorValue);
+
+        // If we reached this point, color was applied successfully
+        console.log(`✅ Color applied: 0x${colorValue.toString(16)}`);
+
+      } catch (err) {
+        // Catch any potential errors and log them
+        console.error(`❌ Failed to apply color: ${color}`, err);
+      }
+    } else {
+      console.log("❌ No colorTint provided.");
+    }
+
+    console.log('🎨 Dock material (square):', matSquare);
+    console.log('🎨 Dock material (triangle):', matTriangle);
 
     // ----- Square geometry (updated height) -----
     if (!this.squareGeom) {
       this.squareGeom = new THREE.BoxGeometry(cellSize, height, cellSize);
-
-      // Keep top at y=0 → center at y = -height/2 = -5
-      this.squareGeom.translate(0, -height / 2, 0);
+      this.squareGeom.translate(0, -height / 2, 0); // Center the geometry vertically
     }
 
     // Helper: triangle geometry
@@ -70,24 +147,35 @@ export class DockManager {
       if (this.triGeoms[dir]) return this.triGeoms[dir];
 
       const hs = cellSize / 2;
-      const h  = height;
-
+      const h = height;
       const shape = new THREE.Shape();
 
-      if (dir === 'DL') { shape.moveTo(-hs,-hs); shape.lineTo(hs,-hs); shape.lineTo(-hs,hs); }
-      else if (dir === 'DR') { shape.moveTo(hs,-hs); shape.lineTo(hs,hs); shape.lineTo(-hs,-hs); }
-      else if (dir === 'UL') { shape.moveTo(-hs,hs); shape.lineTo(-hs,-hs); shape.lineTo(hs,hs); }
-      else if (dir === 'UR') { shape.moveTo(hs,hs); shape.lineTo(hs,-hs); shape.lineTo(-hs,hs); }
-      else return this.squareGeom;
+      if (dir === 'DL') {
+        shape.moveTo(-hs, -hs);
+        shape.lineTo(hs, -hs);
+        shape.lineTo(-hs, hs);
+      } else if (dir === 'DR') {
+        shape.moveTo(hs, -hs);
+        shape.lineTo(hs, hs);
+        shape.lineTo(-hs, -hs);
+      } else if (dir === 'UL') {
+        shape.moveTo(-hs, hs);
+        shape.lineTo(-hs, -hs);
+        shape.lineTo(hs, hs);
+      } else if (dir === 'UR') {
+        shape.moveTo(hs, hs);
+        shape.lineTo(hs, -hs);
+        shape.lineTo(-hs, hs);
+      } else {
+        return this.squareGeom; // Default to square geometry
+      }
 
       const extrudeSettings = {
         depth: h,
-        bevelEnabled: false
+        bevelEnabled: false,
       };
 
       const geom = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-
-      // Rotate flat, keep top at y=0
       geom.rotateX(-Math.PI / 2);
       geom.translate(0, -h / 2, 0);
 
@@ -127,12 +215,11 @@ export class DockManager {
         mesh.receiveShadow = true;
 
         mesh.position.set(x, y, z);
-
         this.scene.add(mesh);
       }
     }
 
-    console.log('✅ Ground tiles placed with texture.');
+    console.log('✅ Ground tiles placed with dock textures.');
   }
 
   async load() {
