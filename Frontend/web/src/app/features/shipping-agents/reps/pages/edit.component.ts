@@ -2,9 +2,13 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import {
+  ShippingAgentRepDto,
+  wrapName,
+  wrapScalingRequest
+} from '../models/shipping-agent-rep.dto';
 import { ShippingAgentRepService } from '../services/shipping-agent-rep.service';
-import { NameDto, ShippingAgentRepDto, wrapName, wrapScalingRequest } from '../models/shipping-agent-rep.dto';
-import { switchMap, take, of } from 'rxjs';
+import { of, switchMap, take } from 'rxjs';
 
 @Component({
   selector: 'app-rep-edit',
@@ -22,9 +26,9 @@ export class RepEditComponent {
   form = this.fb.group({
     citizenId: ['', Validators.required],
 
-    name: [''],               // optional overwrite
-    nationality: [''],        // optional overwrite
-    org: [''],                // optional overwrite
+    name: [''],
+    nationality: [''],
+    org: [''],
 
     scalingRequestId: [''],
     scalingRequestStatus: [''],
@@ -32,14 +36,15 @@ export class RepEditComponent {
   });
 
   loading = false;
+  success: string | null = null;
   error: string | null = null;
 
   // -----------------------------
-  //        UPDATE LOGIC
+  //          UPDATE REP
   // -----------------------------
   updateRep() {
     if (this.form.invalid) {
-      this.error = 'Please fill the Citizen ID.';
+      this.error = "Please fill the Citizen ID.";
       return;
     }
 
@@ -48,14 +53,14 @@ export class RepEditComponent {
 
     this.loading = true;
     this.error = null;
+    this.success = null;
 
-    // 1️⃣ Fetch existing data
+    // Fetch existing rep
     this.svc.getByCitizenId(citizenId).pipe(
       take(1),
       switchMap(existing => {
         if (!existing) return of(null);
 
-        // 2️⃣ Build updated DTO (partial-update semantics)
         const dto: ShippingAgentRepDto = {
           citizenId: existing.citizenId,
 
@@ -86,19 +91,28 @@ export class RepEditComponent {
           }
         };
 
-        // 3️⃣ Send update request
         return this.svc.update(citizenId, dto);
       })
     ).subscribe({
       next: () => {
         this.loading = false;
-        this.router.navigate(['/app/shipping-agents/reps']);
+        this.success = "Representative updated successfully!";
+        this.autoDismissSuccess();
       },
       error: err => {
         this.loading = false;
-        this.error = err?.error?.message || 'Failed to update representative.';
+        this.error = err?.error?.message || "Failed to update representative.";
+        this.autoDismissError();
       }
     });
+  }
+
+  autoDismissSuccess() {
+    setTimeout(() => (this.success = null), 3000);
+  }
+
+  autoDismissError() {
+    setTimeout(() => (this.error = null), 5000);
   }
 
   cancelEdit() {

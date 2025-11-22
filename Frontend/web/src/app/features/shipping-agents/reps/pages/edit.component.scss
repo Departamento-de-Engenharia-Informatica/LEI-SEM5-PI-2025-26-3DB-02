@@ -32,6 +32,8 @@
   margin: 0;
 }
 
+/* CARD ----------------------------------------------------- */
+
 .card {
   border-radius: 16px;
   background: linear-gradient(180deg, #0b1220, #0f1b35);
@@ -57,8 +59,10 @@
 }
 
 .card__body {
-  padding: 16px;
+  padding: 20px;
 }
+
+/* FORM FIELDS ----------------------------------------------------- */
 
 .field {
   margin-bottom: 14px;
@@ -72,11 +76,12 @@
 
 .input {
   width: 100%;
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid rgba(255,255,255,.12);
   background: rgba(255,255,255,.06);
   color: #fff;
+  font-size: 0.95rem;
 
   &:focus {
     border-color: #60a5fa;
@@ -87,41 +92,117 @@
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 14px;
 
   @media (max-width: 700px) {
     grid-template-columns: 1fr;
   }
 }
 
+/* ALERTS ----------------------------------------------------- */
+
+.alert {
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  animation: fadeInUp 0.4s ease both;
+  font-size: 0.95rem;
+
+  &--success {
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #a7f3d0;
+  }
+
+  &--error {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #fecaca;
+  }
+}
+
+.alert__close {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0 4px;
+
+  &:hover {
+    opacity: 0.7;
+  }
+}
+
+/* ACTIONS + BUTTONS ----------------------------------------------------- */
+
 .actions {
   display: flex;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 .btn {
-  padding: 8px 16px;
-  border-radius: 12px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  line-height: 1;
+  border: 1px solid rgba(255,255,255,.15);
   cursor: pointer;
+  transition: all .15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 110px;
 
-  &.btn-primary {
-    background: #1d4ed8;
-    color: #fff;
+  &:hover {
+    transform: translateY(-1px);
   }
 
-  &.btn-ghost {
-    background: transparent;
-    border: 1px solid rgba(255,255,255,.2);
+  /* PRIMARY BUTTON --------------------- */
+  &.btn-primary {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
     color: #fff;
+    box-shadow: 0 6px 16px rgba(29, 78, 216, .35);
+
+    &:hover {
+      background: #1e40af;
+      box-shadow: 0 8px 20px rgba(30, 64, 175, .4);
+    }
+
+    &:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+  /* GHOST BUTTON ---------------------- */
+  &.btn-ghost {
+    background: rgba(255,255,255,0.06);
+    color: #eaf2ff;
+    border: 1px solid rgba(255,255,255,.15);
+
+    &:hover {
+      background: rgba(255,255,255,0.12);
+    }
   }
 }
 
-.alert--error {
-  background: rgba(255,0,0,0.15);
-  border: 1px solid rgba(255,0,0,.25);
-  padding: 10px;
-  border-radius: 8px;
-  color: #ffbaba;
-  margin: 10px 0;
+/* ANIMATION ----------------------------------------------------- */
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
