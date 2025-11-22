@@ -2,12 +2,11 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DockService } from '../../docks/services/dock.service';
-import { StorageAreaService } from '../../storage-areas/services/storage-area.service';  // Import StorageAreaService
+import { StorageAreaService } from '../../storage-areas/services/storage-area.service';
 import { DockDto } from '../../docks/models/dock.dto';
-import { StorageAreaDto, Storagetype } from '../../storage-areas/models/storage-area.dto'; // Import StorageAreaDto and Storagetype
-import { VesselVisitService  } from '../../vessel-visits/services/vessel-visit.service';
-import { VesselVisitDto, CargoManifestDto, ContainerDto } from '../../vessel-visits/models/vessel-visit.dto';
-
+import { StorageAreaDto } from '../../storage-areas/models/storage-area.dto';
+import { VesselVisitService } from '../../vessel-visits/services/vessel-visit.service';
+import { VesselVisitDto, CargoManifestDto } from '../../vessel-visits/models/vessel-visit.dto';
 
 type LayoutCell = number | string;
 
@@ -19,34 +18,38 @@ type LayoutCell = number | string;
   styleUrls: ['./select.component.scss']
 })
 export class Dock3dSelectComponent {
-
   rows = 16;
   cols = 33;
   grid: LayoutCell[][] = [];
 
+  /**
+   * dockArea[r][c] = dockId (string) or null if it doesn't belong to any dock.
+   */
+  dockArea: (string | null)[][] = [];
+
+  /**
+   * Colors per dockId (for legend + cell highlight).
+   */
+  dockColors: Record<string, string> = {};
+
   private isPainting = false;
 
-  selectedWarehouseSize: '2x2' | '3x5' = '2x2'; // Default warehouse size is 2x2
-  showWarehouseMenu = false; // Added to toggle warehouse size menu visibility
+  selectedWarehouseSize: '2x2' | '3x5' = '2x2';
+  showWarehouseMenu = false;
 
-  // pan like Google Maps
   @ViewChild('gridWrapper') gridWrapper?: ElementRef<HTMLDivElement>;
   private isPanning = false;
   private lastPanX = 0;
   private lastPanY = 0;
 
-  // iframe of 3D viewer
   @ViewChild('port3dIframe') port3dIframe?: ElementRef<HTMLIFrameElement>;
 
-  // zoom
   gridScale = 1;
 
-  // dropdown ground
   groundMode: 'S' | 'TUL' | 'TUR' | 'TDL' | 'TDR' = 'S';
   groundTypes: ('S' | 'TUL' | 'TUR' | 'TDL' | 'TDR')[] = ['S', 'TUL', 'TUR', 'TDL', 'TDR'];
 
   showGroundMenu = false;
-
   groundButton = false;
 
   /** TILE TYPES **/
@@ -58,44 +61,50 @@ export class Dock3dSelectComponent {
       value: 'S',
       subGround: ['S', 'TUL', 'TUR', 'TDL', 'TDR'] as const
     },
+    // DOCK painter: assigns cell to a specific dockId (color-coded)
+    { id: 'dock', label: 'dock', value: 'D' },
     { id: 'crane', label: 'crane', value: 3 },
     { id: 'container', label: 'container', value: '4R' },
     {
       id: 'warehouse',
       label: 'warehouse',
       value: 2,
-      subWarehouse: ['2x2', '3x5'] as const // Warehouse sizes available for selection
+      subWarehouse: ['2x2', '3x5'] as const
     },
     { id: 'vessel', label: 'vessel', value: 'v' }
   ];
 
   selectedTileId = 'ground';
 
-  // Texture & color config for dock (UI state)
   selectedTexture: 'Asphalt' | 'StoneBricks' = 'Asphalt';
 
   useColorTint = false;
   colorHex = '#cccccc';
 
-  // Docks and Resources
   docks: DockDto[] = [];
   selectedDockId: string | null = null;
   selectedDock: DockDto | null = null;
-  error: string | null = null;
+  error: string | null = null; // API-level errors (loading docks, etc.)
   loading = false;
 
-  // Track available resources (cranes, containers, etc.)
-  availableCranes = 0;
+  // Totals/remaining
+  availableCranes = 0; // total remaining (STS + yard)
   availableContainers = 0;
   availableWarehouses = 0;
   availableTrucks = 0;
   availableTerminalTractors = 0;
 
-  // Storage areas
-  storageAreas: StorageAreaDto[] = [];
+  // Split crane counts
+  availableSTSShoreCranes = 0; // border of dock area
+  availableYardCranes = 0;     // inside dock area
 
-  // vessel visit
+  storageAreas: StorageAreaDto[] = [];
   vesselVisits: VesselVisitDto[] = [];
+
+  // 🔹 UI popup error (for interactions: no cranes, outside dock, etc.)
+  uiErrorMessage: string | null = null;
+  uiErrorVisible = false;
+
   constructor(
     private dockSvc: DockService,
     private storageAreaSvc: StorageAreaService,
@@ -108,6 +117,10 @@ export class Dock3dSelectComponent {
     this.grid = Array.from({ length: this.rows }, () =>
       Array.from({ length: this.cols }, () => 0 as LayoutCell)
     );
+
+    this.dockArea = Array.from({ length: this.rows }, () =>
+      Array.from({ length: this.cols }, () => null as string | null)
+    );
   }
 
   private get selectedTileValue(): LayoutCell {
@@ -115,10 +128,20 @@ export class Dock3dSelectComponent {
       return this.groundMode;
     }
 
-    return this.tileTypes.find(t => t.id === this.selectedTileId)?.value ?? 0;
+    // Explicit safety for vessel
+    if (this.selectedTileId === 'vessel') {
+      return 'v';
+    }
+
+    // Dock area is stored only in dockArea, not in grid
+    if (this.selectedTileId === 'dock') {
+      return 0;
+    }
+
+    const def = this.tileTypes.find(t => t.id === this.selectedTileId);
+    return def ? def.value : 0;
   }
 
-  // Update available resources from selectedDock (resources are part of the selectedDock object)
   ngOnInit(): void {
     this.loadDocks();
   }
@@ -132,11 +155,15 @@ export class Dock3dSelectComponent {
         this.docks = docks ?? [];
         this.loading = false;
 
-        // After loading docks, count the resources of the selected dock
-        if (this.selectedDockId) {
-          const selectedDock = this.docks.find(dock => dock.id === this.selectedDockId);
-          if (selectedDock) {
-            this.updateAvailableResourcesFromDock(selectedDock);
+        this.assignDockColors();
+
+        // Set default active dock if none selected yet
+        if (!this.selectedDockId && this.docks.length) {
+          this.onSelectDock(this.docks[0].id);
+        } else if (this.selectedDockId) {
+          this.selectedDock = this.docks.find(dock => dock.id === this.selectedDockId) ?? null;
+          if (this.selectedDock) {
+            this.recomputeResourceCountsForActiveDock();
           }
         }
       },
@@ -148,52 +175,168 @@ export class Dock3dSelectComponent {
     });
   }
 
-  // Separate method to count the resources for the selected dock
+  /**
+   * Assign stable colors per dock (for legend + cells).
+   */
+  private assignDockColors(): void {
+    const palette = [
+      '#0ea5e9', // cyan
+      '#22c55e', // green
+      '#eab308', // yellow
+      '#f97316', // orange
+      '#a855f7', // purple
+      '#f43f5e', // red
+      '#14b8a6', // teal
+      '#6366f1', // indigo
+    ];
+
+    this.dockColors = {};
+    this.docks.forEach((d, i) => {
+      this.dockColors[d.id] = palette[i % palette.length];
+    });
+  }
+
+  /**
+   * Recomputes all "available*" counters based on:
+   *  - resources of the selected dock
+   *  - storage areas of the selected dock
+   *  - vessel visits of the selected dock
+   *  - items already placed on the grid in this dock area
+   */
+  private recomputeResourceCountsForActiveDock(): void {
+    if (!this.selectedDockId || !this.selectedDock) return;
+
+    const dockId = this.selectedDockId;
+
+    // 1) Totals from dock resources (cranes, trucks, tractors)
+    let totalSTS = 0;
+    let totalYard = 0;
+    let totalTrucks = 0;
+    let totalTractors = 0;
+
+    this.selectedDock.resources.forEach(resource => {
+      const t = resource.resourceType.toString();
+      if (t === 'STS_Crane') {
+        totalSTS++;
+      } else if (t === 'Yard_Crane' || t === 'RTG_Crane' || t === 'RMG_Crane') {
+        totalYard++;
+      } else if (t === 'Truck') {
+        totalTrucks++;
+      } else if (t === 'Terminal_Tractor') {
+        totalTractors++;
+      }
+    });
+
+    // 2) Totals from storage areas (warehouses)
+    let totalWarehouses = 0;
+    this.storageAreas.forEach(storage => {
+      if (storage.docks.some(d => d.id === dockId)) {
+        if (storage.type === 'Warehouse' || storage.type === 'Yard') {
+          totalWarehouses++;
+        }
+      }
+    });
+
+    // 3) Totals from vessel visits (containers)
+    let totalContainers = 0;
+    this.vesselVisits.forEach(visit => {
+      if (visit.dockId?.entityID !== dockId) return;
+      visit.manifests?.forEach((manifest: CargoManifestDto) => {
+        totalContainers += manifest.containers?.length ?? 0;
+      });
+    });
+
+    // 4) Count already placed items in this dock area (on the grid)
+    let placedSTS = 0;
+    let placedYard = 0;
+    let placedContainers = 0;
+    let placedWarehouses = 0;
+
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        if (this.dockArea[r]?.[c] !== dockId) continue;
+        const cell = this.grid[r][c];
+
+        if (cell === 'QC') {
+          placedSTS++;
+        } else if (cell === 'YC' || cell === 3) {
+          placedYard++;
+        } else if (typeof cell === 'string' && cell.startsWith('4')) {
+          placedContainers++;
+        } else if (cell === 2) {
+          // NOTE: this counts each "2" cell as a warehouse unit.
+          placedWarehouses++;
+        }
+      }
+    }
+
+    // 5) Set remaining counts (never negative)
+    this.availableSTSShoreCranes = Math.max(0, totalSTS - placedSTS);
+    this.availableYardCranes = Math.max(0, totalYard - placedYard);
+    this.availableCranes = this.availableSTSShoreCranes + this.availableYardCranes;
+
+    this.availableTrucks = totalTrucks;
+    this.availableTerminalTractors = totalTractors;
+
+    this.availableWarehouses = Math.max(0, totalWarehouses - placedWarehouses);
+    this.availableContainers = Math.max(0, totalContainers - placedContainers);
+
+    console.log('Recomputed for dock', dockId, {
+      totalSTS, placedSTS, remainingSTS: this.availableSTSShoreCranes,
+      totalYard, placedYard, remainingYard: this.availableYardCranes,
+      totalContainers, placedContainers, remainingContainers: this.availableContainers,
+      totalWarehouses, placedWarehouses, remainingWarehouses: this.availableWarehouses
+    });
+  }
+
+  // (old) still used in onSelectDock, but recompute will override values anyway
   private updateAvailableResourcesFromDock(dock: DockDto): void {
+    // reset all counts
     this.availableCranes = 0;
     this.availableTrucks = 0;
     this.availableTerminalTractors = 0;
+    this.availableSTSShoreCranes = 0;
+    this.availableYardCranes = 0;
 
-    // Loop through the resources of the selected dock and count them
     dock.resources.forEach(resource => {
-      if (resource.resourceType.toString() === 'STS_Crane') {
-        this.availableCranes++;  // Increment only if it's an STS Crane
-      } else if (resource.resourceType.toString() === 'Truck') {
-        this.availableTrucks++;  // Count trucks
-      } else if (resource.resourceType.toString() === 'Terminal_Tractor') {
-        this.availableTerminalTractors++;  // Count terminal tractors
+      const t = resource.resourceType.toString();
+      if (t === 'STS_Crane') {
+        this.availableCranes++;
+        this.availableSTSShoreCranes++;
+      } else if (t === 'Yard_Crane' || t === 'RTG_Crane' || t === 'RMG_Crane') {
+        this.availableCranes++;
+        this.availableYardCranes++;
+      } else if (t === 'Truck') {
+        this.availableTrucks++;
+      } else if (t === 'Terminal_Tractor') {
+        this.availableTerminalTractors++;
       }
-      console.log(resource.resourceType.toString());
     });
-
-    console.log('Available Cranes:', this.availableCranes);
-    console.log('Available Trucks:', this.availableTrucks);
-    console.log('Available TerminalTractors:', this.availableTerminalTractors);
   }
 
-  onSelectDock(dockId: string): void {
+  onSelectDock(dockId: string | null): void {
     this.selectedDockId = dockId;
     this.selectedDock = this.docks.find(d => d.id === dockId) ?? null;
 
     if (this.selectedDock) {
-      // Load related storage areas for the selected dock
+      // optional initial reset, then recompute will correct using grid
+      this.updateAvailableResourcesFromDock(this.selectedDock);
       this.loadStorageAreas();
       this.loadVesselVisits();
-      this.loadDocks();
+      this.recomputeResourceCountsForActiveDock();
     }
   }
 
   private loadStorageAreas(): void {
     if (this.selectedDock) {
-      // Fetching all storage areas
       this.storageAreaSvc.getAll().subscribe({
         next: (storageAreas: StorageAreaDto[]) => {
-          // Filter storage areas by the selected dockId
           this.storageAreas = storageAreas.filter(storage =>
             storage.docks.some(dock => dock.id === this.selectedDockId)
           );
-          // Update available resources based on filtered storage areas
           this.updateAvailableResourcesFromStorageAreas();
+          // after warehouses updated, adjust remaining counts based on grid
+          this.recomputeResourceCountsForActiveDock();
         },
         error: (err) => {
           console.error('Error loading storage areas', err);
@@ -203,16 +346,15 @@ export class Dock3dSelectComponent {
     }
   }
 
-  // NEW: load vessel visits and count containers
   private loadVesselVisits(): void {
     if (!this.selectedDock) return;
 
     this.vesselVisitSvc.getAll().subscribe({
       next: (visits) => {
-        // Assuming 'visits' is already an array of VesselVisitDto objects.
-        // Filter visits based on the selected dock id
         this.vesselVisits = visits.filter(v => v.dockId?.entityID === this.selectedDockId);
         this.updateContainersFromVesselVisits();
+        // after containers updated, adjust remaining counts based on grid
+        this.recomputeResourceCountsForActiveDock();
       },
       error: () => {
         this.error = 'Failed to load vessel visits.';
@@ -224,16 +366,13 @@ export class Dock3dSelectComponent {
     this.availableWarehouses = 0;
 
     this.storageAreas.forEach(storage => {
-      if (storage.type === 'Warehouse') {
-        this.availableWarehouses++;
-      } else if (storage.type === 'Yard') {
+      if (storage.type === 'Warehouse' || storage.type === 'Yard') {
         this.availableWarehouses++;
       }
     });
 
-    console.log('Available warehouses:', this.availableWarehouses);
+    console.log('Available warehouses (before subtracting placed):', this.availableWarehouses);
   }
-
 
   private updateContainersFromVesselVisits(): void {
     let total = 0;
@@ -243,7 +382,7 @@ export class Dock3dSelectComponent {
       });
     });
     this.availableContainers = total;
-    console.log('Available containers from vessel visits:', this.availableContainers);
+    console.log('Available containers from vessel visits (before subtracting placed):', this.availableContainers);
   }
 
   selectTile(id: string) {
@@ -259,24 +398,34 @@ export class Dock3dSelectComponent {
     this.showGroundMenu = false;
   }
 
-  // Toggle the visibility of the warehouse size menu
   toggleWarehouseMenu() {
     this.showWarehouseMenu = !this.showWarehouseMenu;
   }
 
-  // Change warehouse size when clicked
   selectWarehouseSize(size: '2x2' | '3x5') {
     this.selectedWarehouseSize = size;
-
-    // Make sure the selected tile becomes "warehouse"
     this.selectedTileId = 'warehouse';
-
     this.showWarehouseMenu = false;
   }
 
+  // 🔹 Popup helpers
+  private showPopupError(message: string) {
+    this.uiErrorMessage = message;
+    this.uiErrorVisible = true;
+  }
+
+  closePopupError() {
+    this.uiErrorVisible = false;
+  }
+
+  // 🔹 Paint while dragging with left mouse
   onCellMouseEnter(r: number, c: number) {
     if (this.selectedTileId === 'warehouse') {
       this.previewCells = this.calculatePreviewCells(r, c);
+    }
+
+    if (this.isPainting) {
+      this.paintCell(r, c);
     }
   }
 
@@ -297,7 +446,7 @@ export class Dock3dSelectComponent {
 
   onCellMouseDown(event: MouseEvent, r: number, c: number) {
     if (event.button === 0) {
-      // paint
+      // left click → start painting
       this.isPainting = true;
       this.paintCell(r, c);
     } else if (event.button === 2) {
@@ -339,25 +488,128 @@ export class Dock3dSelectComponent {
     }
   }
 
+  /**
+   * Helper: is this cell inside the *active* dock area?
+   */
+  private isInsideActiveDock(r: number, c: number): boolean {
+    if (!this.selectedDockId) return false;
+    return this.dockArea[r]?.[c] === this.selectedDockId;
+  }
+
+  /**
+   * Helper: is this cell on the border of its dock area?
+   * Border = cell belongs to a dockId, but at least one neighbor is a different dock or null.
+   */
+  private isDockBorderCell(r: number, c: number): boolean {
+    const dockId = this.dockArea[r]?.[c];
+    if (!dockId) return false;
+
+    const dirs = [
+      [-1, 0], [1, 0],
+      [0, -1], [0, 1],
+    ];
+
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr < 0 || nr >= this.rows || nc < 0 || nc >= this.cols) {
+        // Edge of grid → border
+        return true;
+      }
+      if (this.dockArea[nr][nc] !== dockId) {
+        // Neighbor belongs to a different dock or no dock → border
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   paintCell(r: number, c: number) {
-    // Prevent painting more cranes, containers, or warehouses than available
-    if (this.selectedTileId === 'crane' && this.availableCranes <= 0) {
-      console.log('No cranes available to place!');
+    // 1) Painting DOCK AREA: assign cell to active dock
+    if (this.selectedTileId === 'dock') {
+      if (!this.selectedDockId) {
+        this.showPopupError('Select a dock first to paint its area.');
+        return;
+      }
+      this.dockArea[r][c] = this.selectedDockId;
       return;
     }
+
+    // 2) CLEAR removes item + dock area
+    if (this.selectedTileId === 'clear') {
+      this.clearTile(r, c);
+      this.dockArea[r][c] = null;
+      this.recomputeResourceCountsForActiveDock();
+      return;
+    }
+
+    const current = this.grid[r][c];
+
+    // 3) If the cell already has the SAME thing, do nothing (no popup, no counters)
+    if (this.selectedTileId === 'crane') {
+      if (current === 'QC' || current === 'YC' || current === 3) {
+        return;
+      }
+    } else if (this.selectedTileId === 'container') {
+      if (typeof current === 'string' && current.startsWith('4')) {
+        return;
+      }
+    } else if (this.selectedTileId === 'warehouse') {
+      if (current === 2) {
+        return;
+      }
+    } else if (this.selectedTileId === 'vessel') {
+      if (current === 'v' || current === 'V') {
+        return;
+      }
+    }
+
+    // 4) Resources only allowed inside *active* dock area
+    const isResource =
+      this.selectedTileId === 'crane' ||
+      this.selectedTileId === 'container' ||
+      this.selectedTileId === 'warehouse' ||
+      this.selectedTileId === 'vessel';
+
+    if (isResource && !this.isInsideActiveDock(r, c)) {
+      this.showPopupError('You can only place this item inside the active dock area.');
+      return;
+    }
+
+    // 5) Specific crane constraints (border = STS, inside = yard)
+    if (this.selectedTileId === 'crane') {
+      const isBorder = this.isDockBorderCell(r, c);
+      if (isBorder) {
+        if (this.availableSTSShoreCranes <= 0) {
+          this.showPopupError('No STS (quay) cranes left to place on the dock border.');
+          return;
+        }
+      } else {
+        if (this.availableYardCranes <= 0) {
+          this.showPopupError('No Yard cranes left to place inside the dock area.');
+          return;
+        }
+      }
+    }
+
     if (this.selectedTileId === 'container' && this.availableContainers <= 0) {
-      console.log('No containers available to place!');
+      this.showPopupError('No containers available to place!');
       return;
     }
     if (this.selectedTileId === 'warehouse' && this.availableWarehouses <= 0) {
-      console.log('No warehouses available to place!');
+      this.showPopupError('No warehouses available to place!');
       return;
     }
 
-    this.clearTile(r,c);
+    // 6) Clear old item (dockArea remains!)
+    this.clearTile(r, c);
 
+    // 7) Place new item
     if (this.selectedTileId === 'warehouse') {
-      const size = this.selectedWarehouseSize === '3x5' ? { rows: 3, cols: 5 } : { rows: 2, cols: 2 };
+      const size = this.selectedWarehouseSize === '3x5'
+        ? { rows: 3, cols: 5 }
+        : { rows: 2, cols: 2 };
 
       for (let rOffset = 0; rOffset < size.rows; rOffset++) {
         for (let cOffset = 0; cOffset < size.cols; cOffset++) {
@@ -365,76 +617,104 @@ export class Dock3dSelectComponent {
           const col = c + cOffset;
 
           if (row < this.rows && col < this.cols) {
-            this.grid[row][col] = 2; // Assign warehouse ID (2)
+            this.grid[row][col] = 2;
           }
         }
       }
+
+      this.availableWarehouses--;
+      console.log('One warehouse placed. Remaining warehouses (before recompute):', this.availableWarehouses);
+    } else if (this.selectedTileId === 'crane') {
+      const isBorder = this.isDockBorderCell(r, c);
+      const value: LayoutCell = isBorder ? 'QC' : 'YC'; // Quay Crane vs Yard Crane
+      this.grid[r][c] = value;
+
+      if (isBorder) {
+        this.availableSTSShoreCranes--;
+        console.log('Placed STS (quay) crane. Remaining STS (before recompute):', this.availableSTSShoreCranes);
+      } else {
+        this.availableYardCranes--;
+        console.log('Placed Yard crane. Remaining yard (before recompute):', this.availableYardCranes);
+      }
+      this.availableCranes--;
     } else {
       const v = this.selectedTileValue;
       this.grid[r][c] = v;
+
+      if (this.selectedTileId === 'container') {
+        this.availableContainers--;
+        console.log('One container placed. Remaining containers (before recompute):', this.availableContainers);
+      }
+      // vessel uses visit info (no counter here)
     }
 
-    // If a crane, container, or warehouse is placed, reduce the available resource count
-    if (this.selectedTileId === 'crane' && this.availableCranes > 0) {
-      this.availableCranes--;
-      console.log('One crane placed. Remaining cranes: ', this.availableCranes);
-    }
-    if (this.selectedTileId === 'container' && this.availableContainers > 0) {
-      this.availableContainers--;
-      console.log('One container placed. Remaining containers: ', this.availableContainers);
-    }
-    if (this.selectedTileId === 'warehouse' && this.availableWarehouses > 0) {
-      this.availableWarehouses--;
-      console.log('One warehouse placed. Remaining warehouses: ', this.availableWarehouses);
-    }
+    // 8) After changing the grid, recompute counts from grid + backend
+    this.recomputeResourceCountsForActiveDock();
   }
 
-  // Handle clearing of tiles (for cranes, containers, or warehouses)
   clearTile(r: number, c: number) {
     const tile = this.grid[r][c];
 
-    if (tile === 3) {
+    if (tile === 3 || tile === 'YC') {
+      // legacy 3 or Yard crane
+      this.availableYardCranes++;
       this.availableCranes++;
-      console.log('One crane cleared. Remaining cranes: ', this.availableCranes);
+    } else if (tile === 'QC') {
+      this.availableSTSShoreCranes++;
+      this.availableCranes++;
     } else if (tile === '4D' || tile === '4R') {
       this.availableContainers++;
-      console.log('One container cleared. Remaining containers: ', this.availableContainers);
     } else if (tile === 2) {
       this.availableWarehouses++;
-      console.log('One warehouse cleared. Remaining warehouses: ', this.availableWarehouses);
     }
 
-    this.grid[r][c] = 0; // Clear the cell and reset to 0
+    this.grid[r][c] = 0;
   }
 
   cellClass(cell: LayoutCell): string {
     if (cell === 0) {
-      return 'grid-cell--empty'; // Empty cell
+      return 'grid-cell--empty';
     }
 
     if (typeof cell === 'string') {
-      // Define the classes based on the value of the cell
-      if (cell === 'S') return 'grid-cell--ground'; // Ground
-      if (cell === 'TUL') return 'grid-cell--ground-TUL'; // Ground type TUL
-      if (cell === 'TUR') return 'grid-cell--ground-TUR'; // Ground type TUR
-      if (cell === 'TDL') return 'grid-cell--ground-TDL'; // Ground type TDL
-      if (cell === 'TDR') return 'grid-cell--ground-TDR'; // Ground type TDR
-      if (cell.startsWith('4')) return 'grid-cell--container'; // Container (4R or 4D)
-
-      // Vessel (if the value is 'v' or 'V')
+      if (cell === 'S') return 'grid-cell--ground';
+      if (cell === 'TUL') return 'grid-cell--ground-TUL';
+      if (cell === 'TUR') return 'grid-cell--ground-TUR';
+      if (cell === 'TDL') return 'grid-cell--ground-TDL';
+      if (cell === 'TDR') return 'grid-cell--ground-TDR';
+      if (cell.startsWith('4')) return 'grid-cell--container';
       if (cell === 'v' || cell === 'V') return 'grid-cell--vessel';
+      if (cell === 'QC') return 'grid-cell--crane-quay';
+      if (cell === 'YC') return 'grid-cell--crane-yard';
     }
 
-    // Cranes (if the cell value is 3)
     if (cell === 3) return 'grid-cell--crane';
-
-    // Warehouses (if the cell value is 2)
     if (cell === 2) return 'grid-cell--warehouse';
 
-    return 'grid-cell--empty'; // Default class for other values
+    return 'grid-cell--empty';
   }
 
-  // Pan
+  /**
+   * Style for dock area cells (colored outline per dock).
+   */
+  dockAreaStyle(r: number, c: number) {
+    const dockId = this.dockArea[r]?.[c];
+    if (!dockId) return {};
+
+    const color = this.dockColors[dockId] || '#e5e7eb';
+    return {
+      boxShadow: `inset 0 0 0 2px ${color}aa`
+    };
+  }
+
+  /**
+   * Style for dock chips in legend.
+   */
+  dockChipColor(dockId: string) {
+    const color = this.dockColors[dockId] || '#4b5563';
+    return { backgroundColor: color };
+  }
+
   startPan(event: MouseEvent) {
     this.isPanning = true;
     this.lastPanX = event.clientX;
@@ -455,11 +735,9 @@ export class Dock3dSelectComponent {
     this.lastPanY = event.clientY;
   }
 
-  // Zoom
   zoomIn() { this.gridScale = Math.min(2, this.gridScale + 0.1); }
   zoomOut() { this.gridScale = Math.max(0.4, this.gridScale - 0.1); }
 
-  // Grow/Shrink Grid
   growGrid() { this.resizeGrid(2, 2); }
   shrinkGrid() { this.resizeGrid(-2, -2); }
 
@@ -475,12 +753,17 @@ export class Dock3dSelectComponent {
       Array.from({ length: newC }, () => 0 as LayoutCell)
     );
 
+    const newDockArea: (string | null)[][] = Array.from({ length: newR }, () =>
+      Array.from({ length: newC }, () => null as string | null)
+    );
+
     for (let r = 0; r < oldR; r++) {
       for (let c = 0; c < oldC; c++) {
         const nr = r + rOff;
         const nc = c + cOff;
         if (nr >= 0 && nr < newR && nc >= 0 && nc < newC) {
           newGrid[nr][nc] = this.grid[r][c];
+          newDockArea[nr][nc] = this.dockArea[r][c];
         }
       }
     }
@@ -488,17 +771,52 @@ export class Dock3dSelectComponent {
     this.rows = newR;
     this.cols = newC;
     this.grid = newGrid;
+    this.dockArea = newDockArea;
   }
 
-  // Reset Grid
   resetGrid() { this.buildInitialGrid(); }
 
-  // Print Layout
   printLayout() {
-    console.log('const layout = ', JSON.stringify(this.grid, null, 2));
+    console.log('──────────── GRID LAYOUT ────────────');
+    console.log(`rows=${this.rows}, cols=${this.cols}`);
+
+    this.grid.forEach((row, rIdx) => {
+      const line = row
+        .map(cell => {
+          if (typeof cell === 'string') {
+            if (cell === 'S') return '.';
+            if (cell === 'TUL') return '╔';
+            if (cell === 'TUR') return '╗';
+            if (cell === 'TDL') return '╚';
+            if (cell === 'TDR') return '╝';
+            if (cell.startsWith('4')) return '4'; // containers
+            if (cell.toLowerCase() === 'v') return 'v'; // vessel
+            if (cell === 'QC') return 'Q'; // quay crane
+            if (cell === 'YC') return 'Y'; // yard crane
+            return cell[0]; // fallback: first char
+          }
+
+          if (cell === 0) return '.';
+          if (cell === 2) return 'W';
+          if (cell === 3) return 'C';
+          return String(cell);
+        })
+        .join(' ');
+
+      console.log(rIdx.toString().padStart(2, '0') + ' | ' + line);
+    });
+
+    console.log('──────────── DOCK AREAS ────────────');
+    this.dockArea.forEach((row, rIdx) => {
+      const line = row
+        .map(v => (v ? '#': '.'))
+        .join(' ');
+      console.log(rIdx.toString().padStart(2, '0') + ' | ' + line);
+    });
+
+    console.log('─────────────────────────────────────');
   }
 
-  // Send to 3D Viewer
   sendLayoutTo3D() {
     const iframe = this.port3dIframe?.nativeElement;
     if (!iframe) {
@@ -508,7 +826,8 @@ export class Dock3dSelectComponent {
 
     const texturesConfig = this.buildTexturesConfig();
     const colorTint = this.useColorTint ? this.hexToNumber(this.colorHex) : null;
-    // Reload iframe
+
+    // reload iframe to reset scene
     iframe.src = iframe.src;
 
     iframe.onload = () => {
@@ -518,15 +837,14 @@ export class Dock3dSelectComponent {
         return;
       }
 
-      // Send layout + texturesConfig + colorTint
       win.initPortFromLayout(this.grid, {
         textures: texturesConfig,
         colorTint
+        // you can later also pass dockArea & crane types if needed
       });
     };
   }
 
-  // Build Textures Config
   private buildTexturesConfig() {
     if (this.selectedTexture === 'StoneBricks') {
       return {
@@ -539,8 +857,6 @@ export class Dock3dSelectComponent {
       };
     }
 
-    // Default: Asphalt
-
     return {
       dock: {
         colorMap: 'textures/color/Asphalt.png',
@@ -551,9 +867,7 @@ export class Dock3dSelectComponent {
     };
   }
 
-  // Convert Hex to Number
   private hexToNumber(hex: string): number {
-    // "#cccccc" -> 0xcccccc -> number
     return parseInt(hex.replace('#', '0x'), 16);
   }
 }

@@ -1,18 +1,22 @@
-﻿<section class="dock3d-create">
+﻿<section class="dock3d-select">
   <!-- Header -->
   <header class="hero">
     <span class="eyebrow">Dock Management</span>
-    <h1 class="hero__title">View Dock Details</h1>
-    <p class="hero__sub">Select a dock to see all its information and layout.</p>
+    <h1 class="hero__title">Design Dock Layouts</h1>
+    <p class="hero__sub">
+      Pick a dock, paint its area in the grid, and place cranes, warehouses, and containers.
+    </p>
   </header>
 
   <!-- SELECT CARD -->
   <section class="card">
     <header class="card__header">
-      <h2 class="card__title">Select Dock</h2>
-      <p class="card__sub">
-        Choose a dock from the dropdown to view its details and layout.
-      </p>
+      <div>
+        <h2 class="card__title">Active Dock</h2>
+        <p class="card__sub">
+          Choose which dock you are editing. The dock tile will paint its area in a unique color.
+        </p>
+      </div>
     </header>
 
     <div class="card__body">
@@ -31,9 +35,9 @@
         No docks available.
       </div>
 
-      <!-- Selector -->
+      <!-- Selector + color legend -->
       <div *ngIf="!loading && !error && docks.length" class="selector">
-        <label for="dockSelect" class="label">Dock *</label>
+        <label for="dockSelect" class="label">Active Dock *</label>
         <select
           id="dockSelect"
           name="dockSelect"
@@ -46,6 +50,21 @@
             {{ d.id }} - {{ d.name.firstName }} {{ d.name.lastName }}
           </option>
         </select>
+
+        <!-- Color legend: one chip per dock -->
+        <div class="dock-legend" *ngIf="docks.length">
+          <div
+            class="dock-chip"
+            *ngFor="let d of docks"
+            [class.dock-chip--active]="d.id === selectedDockId"
+            (click)="onSelectDock(d.id)"
+          >
+            <span class="dock-chip__color" [ngStyle]="dockChipColor(d.id)"></span>
+            <span class="dock-chip__label">
+              {{ d.name.firstName }} {{ d.name.lastName }}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -54,10 +73,10 @@
   <section *ngIf="selectedDock" class="card dock-details">
     <header class="card__header">
       <h2 class="card__title">
-        Dock Details – {{ selectedDock.id }}
+        Dock Details – {{ selectedDock?.id }}
       </h2>
       <p class="card__sub">
-        Full information for the selected dock.
+        Full information for the active dock. Its area in the grid uses its color.
       </p>
     </header>
 
@@ -65,35 +84,40 @@
       <div class="row">
         <span class="label">Name</span>
         <span class="value">
-          {{ selectedDock.name.firstName }} {{ selectedDock.name.lastName }}
+          {{ selectedDock?.name?.firstName }} {{ selectedDock?.name?.lastName }}
         </span>
       </div>
 
       <div class="row">
         <span class="label">Location</span>
         <span class="value">
-          Terminal: {{ selectedDock.location.terminalName }} /
-          Berth: {{ selectedDock.location.berthCode }}
+          Terminal: {{ selectedDock?.location?.terminalName }} /
+          Berth: {{ selectedDock?.location?.berthCode }}
         </span>
       </div>
 
       <div class="row">
         <span class="label">Dimensions</span>
         <span class="value">
-          Length: {{ selectedDock.lengthM }} m ·
-          Depth: {{ selectedDock.depthM }} m ·
-          Max draft: {{ selectedDock.maxDraftM }} m
+          Length: {{ selectedDock?.lengthM }} m ·
+          Depth: {{ selectedDock?.depthM }} m ·
+          Max draft: {{ selectedDock?.maxDraftM }} m
         </span>
       </div>
 
       <div class="row">
         <span class="label">Availability</span>
         <span class="value">
-          {{ selectedDock.availability }}
+          {{ selectedDock?.availability }}
         </span>
       </div>
     </div>
   </section>
+
+  <!-- Debug button -->
+  <button class="btn btn-secondary" (click)="printLayout()">
+    Debug: Print Layout
+  </button>
 
   <!-- 3D Layout Grid + Viewer -->
   <section *ngIf="selectedDock" class="card dock-3d-view">
@@ -148,9 +172,9 @@
             </div>
           </div>
 
-          <!-- OTHER TILES (normal tiles) -->
+          <!-- OTHER TILES (normal tiles, including 'dock', 'crane', 'container', 'vessel') -->
           <ng-template #normalTile>
-            <div *ngIf="t.id !== 'ground'">
+            <div *ngIf="t.id !== 'ground' && t.id !== 'warehouse'">
               <button
                 type="button"
                 class="tile-palette__item"
@@ -182,15 +206,22 @@
             <button class="zoom-btn" (click)="growGrid()">+ grid</button>
           </div>
 
-          <div class="grid-editor" [style.transform]="'scale(' + gridScale + ')'">
-            <div class="grid-editor__row" *ngFor="let row of grid; let r = index">
-              <button
-                class="grid-editor__cell"
-                *ngFor="let cell of row; let c = index"
-                [ngClass]="cellClass(cell)"
-                (mousedown)="onCellMouseDown($event, r, c)"
-                [title]="cell"
-              ></button>
+          <div
+            #gridWrapper
+            class="grid-wrapper"
+          >
+            <div class="grid-editor" [style.transform]="'scale(' + gridScale + ')'">
+              <div class="grid-editor__row" *ngFor="let row of grid; let r = index">
+                <button
+                  class="grid-editor__cell"
+                  *ngFor="let cell of row; let c = index"
+                  [ngClass]="cellClass(cell)"
+                  [ngStyle]="dockAreaStyle(r, c)"
+                  (mousedown)="onCellMouseDown($event, r, c)"
+                  (mouseenter)="onCellMouseEnter(r, c)"
+                  [title]="cell"
+                ></button>
+              </div>
             </div>
           </div>
         </div>
@@ -198,10 +229,11 @@
 
       <small class="hint">
         Left click + drag = paint<br>
-        Tile "clear" = erase<br>
+        Tile "clear" = erase (also removes dock area)<br>
         Right click + drag = pan<br>
         Grow/Shrink = adjust cells<br>
-        Ground: S = full square · TUL/TUR/TDL/TDR = triangles
+        <strong>Dock</strong> = paint dock area for the active dock (color-coded)<br>
+        Crane on dock border = STS crane · Crane inside = Yard crane
       </small>
 
       <div class="actions">
@@ -217,4 +249,17 @@
       ></iframe>
     </div>
   </section>
+
+  <!-- 🔹 Popup dialog for interaction errors -->
+  <div class="dialog-backdrop" *ngIf="uiErrorVisible">
+    <div class="dialog">
+      <h3 class="dialog__title">Notice</h3>
+      <p class="dialog__body">
+        {{ uiErrorMessage }}
+      </p>
+      <div class="dialog__actions">
+        <button class="btn btn-primary" (click)="closePopupError()">OK</button>
+      </div>
+    </div>
+  </div>
 </section>
