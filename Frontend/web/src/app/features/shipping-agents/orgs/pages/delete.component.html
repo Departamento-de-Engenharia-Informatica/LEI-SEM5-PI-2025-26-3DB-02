@@ -1,0 +1,56 @@
+<section class="shipping-agent-org-delete">
+
+  <header class="hero">
+    <span class="eyebrow">Shipping Agent Management</span>
+    <h1 class="hero__title">Delete Shipping Agent Organization</h1>
+    <p class="hero__sub">
+      Enter the Tax Number of the organization you want to delete.
+    </p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">Delete Organization</h2>
+      <p class="card__sub">This action is permanent.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="deleteOrg()" class="form">
+
+        <!-- SUCCESS MESSAGE -->
+        <div *ngIf="success" class="alert alert--success">{{ success }}</div>
+
+        <!-- ERROR MESSAGE -->
+        <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+        <!-- TAX NUMBER -->
+        <div class="field">
+          <label class="label" for="taxNumber">Tax Number</label>
+          <input
+            id="taxNumber"
+            class="input"
+            formControlName="taxNumber"
+            placeholder="e.g. 123456789"
+          />
+          <small
+            *ngIf="form.controls['taxNumber'].invalid && form.controls['taxNumber'].touched"
+            class="hint error"
+          >
+            Please provide a valid 9-digit tax number.
+          </small>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
+            Delete
+          </button>
+          <button class="btn btn-ghost" type="button" (click)="cancel()">
+            Cancel
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </section>
+</section>

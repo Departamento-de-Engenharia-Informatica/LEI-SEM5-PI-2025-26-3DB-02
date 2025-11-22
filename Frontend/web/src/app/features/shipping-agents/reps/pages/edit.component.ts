@@ -2,13 +2,9 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import {
-  ShippingAgentRepDto,
-  wrapName,
-  wrapScalingRequest
-} from '../models/shipping-agent-rep.dto';
 import { ShippingAgentRepService } from '../services/shipping-agent-rep.service';
-import { of, switchMap, take } from 'rxjs';
+import { NameDto, ShippingAgentRepDto, wrapName, wrapScalingRequest } from '../models/shipping-agent-rep.dto';
+import { switchMap, take, of } from 'rxjs';
 
 @Component({
   selector: 'app-rep-edit',
@@ -36,15 +32,12 @@ export class RepEditComponent {
   });
 
   loading = false;
-  success: string | null = null;
   error: string | null = null;
+  success: string | null = null;
 
-  // -----------------------------
-  //          UPDATE REP
-  // -----------------------------
   updateRep() {
     if (this.form.invalid) {
-      this.error = "Please fill the Citizen ID.";
+      this.error = 'Please fill the Citizen ID.';
       return;
     }
 
@@ -55,7 +48,6 @@ export class RepEditComponent {
     this.error = null;
     this.success = null;
 
-    // Fetch existing rep
     this.svc.getByCitizenId(citizenId).pipe(
       take(1),
       switchMap(existing => {
@@ -96,23 +88,20 @@ export class RepEditComponent {
     ).subscribe({
       next: () => {
         this.loading = false;
-        this.success = "Representative updated successfully!";
-        this.autoDismissSuccess();
+        this.success = 'Representative updated successfully!';
+
+        setTimeout(() => {
+          this.success = null;
+          this.router.navigate(['/app/shipping-agents/reps']);
+        }, 1200);
       },
       error: err => {
         this.loading = false;
-        this.error = err?.error?.message || "Failed to update representative.";
-        this.autoDismissError();
+        this.error = err?.error?.message || 'Failed to update representative.';
+
+        setTimeout(() => this.error = null, 3000);
       }
     });
-  }
-
-  autoDismissSuccess() {
-    setTimeout(() => (this.success = null), 3000);
-  }
-
-  autoDismissError() {
-    setTimeout(() => (this.error = null), 5000);
   }
 
   cancelEdit() {

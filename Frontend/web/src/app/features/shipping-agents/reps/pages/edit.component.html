@@ -15,22 +15,15 @@
     </header>
 
     <div class="card__body">
-
-      <!-- SUCCESS -->
-      <div class="alert alert--success" *ngIf="success">
-        <span>{{ success }}</span>
-        <button class="alert__close" (click)="success = null">×</button>
-      </div>
-
-      <!-- ERROR -->
-      <div class="alert alert--error" *ngIf="error">
-        <span>{{ error }}</span>
-        <button class="alert__close" (click)="error = null">×</button>
-      </div>
-
       <form [formGroup]="form" (ngSubmit)="updateRep()" class="form">
 
-        <!-- Citizen ID -->
+        <!-- SUCCESS MESSAGE -->
+        <div *ngIf="success" class="alert alert--success">{{ success }}</div>
+
+        <!-- ERROR MESSAGE -->
+        <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+        <!-- ID -->
         <div class="field">
           <label class="label" for="citizenId">Citizen ID</label>
           <input
@@ -39,9 +32,8 @@
             formControlName="citizenId"
             placeholder="e.g. 900000001"
           />
-          <small
-            *ngIf="form.controls['citizenId'].invalid && form.controls['citizenId'].touched"
-            class="hint error">
+          <small *ngIf="form.controls['citizenId'].invalid && form.controls['citizenId'].touched"
+                 class="hint error">
             Please provide a valid Citizen ID.
           </small>
         </div>
@@ -102,7 +94,6 @@
           </div>
         </div>
 
-        <!-- Scaling request description -->
         <div class="field">
           <label class="label" for="srDesc">Scaling Request Description</label>
           <input
@@ -125,7 +116,6 @@
         </div>
 
       </form>
-
     </div>
   </section>
 </section>
