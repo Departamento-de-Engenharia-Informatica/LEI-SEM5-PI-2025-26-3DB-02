@@ -21,6 +21,11 @@ export const orgRoutes: Routes = [
         loadComponent: () =>
           import('./pages/delete.component').then(o => o.OrgDeleteComponent),
       },
+      {
+        path: 'edit',
+        loadComponent: () =>
+          import('./pages/edit.component').then(o => o.OrgEditComponent),
+      },
       /*  {
          path: '',
          loadComponent: () =>

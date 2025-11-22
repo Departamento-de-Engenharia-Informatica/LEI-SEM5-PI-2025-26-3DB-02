@@ -1,0 +1,75 @@
+<section class="shipping-agent-org-edit">
+
+  <header class="hero">
+    <span class="eyebrow">Shipping Agent Management</span>
+    <h1 class="hero__title">Edit Shipping Agent Organization</h1>
+    <p class="hero__sub">Enter the Tax Number and update only the fields you want to change.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h2 class="card__title">Organization Data</h2>
+      <p class="card__sub">You may update name and/or address.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="updateOrg()" class="form">
+
+        <!-- SUCCESS -->
+        <div *ngIf="success" class="alert alert--success">{{ success }}</div>
+
+        <!-- ERROR -->
+        <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+        <!-- TAX NUMBER -->
+        <div class="field">
+          <label class="label" for="taxNumber">Tax Number</label>
+          <input id="taxNumber" class="input" formControlName="taxNumber" placeholder="e.g. 123456789" />
+          <small *ngIf="form.controls['taxNumber'].invalid && form.controls['taxNumber'].touched" class="hint error">
+            Please provide a valid 9-digit tax number.
+          </small>
+        </div>
+
+        <!-- NAME -->
+        <div class="field">
+          <label class="label" for="name">Full Name</label>
+          <input id="name" class="input" formControlName="name" placeholder="e.g. Oceanic Shipping Co" />
+        </div>
+
+        <!-- ADDRESS -->
+        <div class="grid">
+          <div class="field">
+            <label class="label" for="street">Street</label>
+            <input id="street" class="input" formControlName="street" placeholder="e.g. Main Avenue 12" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="city">City</label>
+            <input id="city" class="input" formControlName="city" placeholder="e.g. Lisbon" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="postalCode">Postal Code</label>
+            <input id="postalCode" class="input" formControlName="postalCode" placeholder="e.g. 1234-567" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="country">Country</label>
+            <input id="country" class="input" formControlName="country" placeholder="e.g. Portugal" />
+          </div>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
+            Update
+          </button>
+          <button class="btn btn-ghost" type="button" (click)="cancelEdit()">
+            Cancel
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </section>
+</section>
