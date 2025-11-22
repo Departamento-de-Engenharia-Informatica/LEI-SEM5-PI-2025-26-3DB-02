@@ -8,9 +8,11 @@ import { VesselManager } from './vesselManager.js';
 
 // world/portScene.js
 export class PortScene {
-    constructor(app, layout) {
+    constructor(app, layout, texturesConfig, color) {
         this.app = app;
         this.layout = layout;
+        this.texturesConfig = texturesConfig;
+        this.color = color;
         const scene = app.scene;
 
         // Managers
@@ -20,14 +22,24 @@ export class PortScene {
         this.containerManager = new ContainerManager(scene);
         this.warehouseManager = new WarehouseManager(scene);
 
-        this.init(layout);
+        this.init(layout, texturesConfig, color);
     }
 
-    async init(layout) {
-        // ---- Warehouses from layout ----
+    async init(layout, texturesConfig, color) {
+      /*
+      const texturesConfig = {
+        dock: {
+          colorMap: 'textures/color/StoneBricks.jpg',
+          roughnessMap: 'textures/roughness/StoneBricks.jpg',
+          normalMap: 'textures/normal/StoneBricks.png',
+          material: { roughness: 0.9, metalness: 0.1 }
+        }
+      };*/
+
+      // ---- Warehouses from layout ----
         // Full test layout for ground, triangles, containers, warehouses, cranes, vessels
       /*
-        const layout = [
+        const positions = [
             [ 'v','v',  0,   0,   0,   0,   0,   0,   'v', 'v',  0,   0 ],
             [ 'v','v',  0,   0,   0,   0,   0,   0,   'v', 'v',  0,   0 ],
             [ 'v','v','TDR','S', 'S',  3,  'S', 'S','TDL',   0, 'v', 'v' ],
@@ -84,26 +96,30 @@ export class PortScene {
             ['S','S']
         ];*/
 
-        // Load dock ground
-        await this.dockManager.loadFromLayout(layout, {
-            cellSize: 80,
-            height: 5,
-            // You can narrow placement if needed, e.g. only place tiles where value === 1:
-            // predicate: (v) => v === 1
-            // default (v > 0) will place under both containers (1) and warehouses (2)
-        });
 
-        // Load crane
-        await this.craneManager.loadFromLayout(layout, {
-            cellSize: 80,
-            yOffset: 0,
-            baseFacing: 0,
-            rotationY: 1.56,
-            scale: 1.0,
-            // predicate: v => v === 3, // default
-        });
+      console.log("Color Tint before loadFromLayout:", color);  // Check if colorTint is being passed correctly
 
-        // Load warehouse
+      // Load dock ground
+      await this.dockManager.loadFromLayout(layout, {
+        cellSize: 80,
+        height: 5,
+        textures: texturesConfig,  // Pass the texture config for docks correctly
+        colorTint: color,
+      });
+
+      console.log(layout)
+      // Load crane
+      await this.craneManager.loadFromLayout(layout, {
+        cellSize: 80,
+        yOffset: 0,
+        scale: 1,     // base scale
+        qcScale: 1, // bigger quay cranes
+        ycScale: 0.003, // slightly smaller yard cranes
+        qcOffset: 0 // push QCs half a cell towards the water
+      });
+
+
+      // Load warehouse
         await this.warehouseManager.loadFromLayout(layout, {
             cellSize: 80,
             rotatedCenterOffset: 0,

@@ -1,189 +1,231 @@
-﻿// world/craneManager.js 
+﻿// world/craneManager.js
 import * as THREE from 'three';
 import { Loader } from '../core/loader.js';
 
 export class CraneManager {
-    constructor(scene, path = './assets/crane/crane.glb') {
-        this.scene = scene;
-        this.loader = new Loader();
-        this.path = path;
-        this.template = null;
-        this.placed = [];
+  constructor(
+    scene,
+    qcPath = './assets/crane/crane.glb',
+    ycPath = './assets/crane/yardcrane.glb'
+  ) {
+    this.scene = scene;
+    this.loader = new Loader();
+    this.qcPath = qcPath;     // Quay crane model path
+    this.ycPath = ycPath;     // Yard crane model path
+
+    this.qcTemplate = null;
+    this.ycTemplate = null;
+
+    this.placed = [];
+  }
+
+  /**
+   * Layout rules:
+   *  - "QC" = Quay Crane
+   *      • Can be anywhere.
+   *      • We choose a side where the 6-cell front band (3+3) is all water/empty/vessel.
+   *  - "YC" = Yard Crane
+   *      • Must NOT be on the outer border of the grid (so it's “inside” the dock/yard).
+   *
+   * Config options:
+   *  - cellSize   (default 80)
+   *  - yOffset    (default 0)
+   *  - scale      (default 1, base scale for both types)
+   *  - qcScale    (default = scale)
+   *  - ycScale    (default = scale)
+   *  - qcOffset   (default 0, measured in *cells*, pushes QC outward from dock edge)
+   */
+  async loadFromLayout(layout, options = {}) {
+    const {
+      cellSize = 80,
+      yOffset = 0,
+      scale = 1,
+      qcScale = scale,
+      ycScale = scale,
+      qcOffset = 0  // in cells: 0 = center of QC cell, >0 = pushed "over the water"
+    } = options;
+
+    const rows = layout.length;
+    const cols = layout[0]?.length ?? 0;
+    if (!rows || !cols) {
+      console.warn('⚠️ CraneManager: empty layout.');
+      return;
     }
 
-    async loadFromLayout(layout, options = {}) {
-        const cellSize   = options.cellSize ?? 80;
-        const yOffset    = options.yOffset ?? 0;
-        const baseFacing = options.baseFacing ?? 0;   // model assumed facing -Z
-        const rotOffset  = options.rotationY ?? 0;
-        const scale      = options.scale ?? 1;
+    // WATER / FREE AREA / VESSEL → valid in QC front zone
+    const isWaterOrVessel = v =>
+      v === 0 || v === null || v === 'v' || v === 'V';
 
-        // cranes on 3 or "3"
-        const predicate = options.predicate ?? (v =>
-                v === 3 || v === "3"
-        );
+    // Simple grid-border check (for YC rule)
+    const isBorder = (r, c) =>
+      r === 0 || r === rows - 1 || c === 0 || c === cols - 1;
 
-        const rows = layout.length;
-        const cols = layout[0]?.length ?? 0;
-        if (!rows || !cols) {
-            console.warn('⚠️ CraneManager: empty layout.');
-            return;
+    /**
+     * Check 6-cell band in front of (r, c) for a given side.
+     * All 6 must be water/vessel/empty (or out-of-bounds).
+     */
+    const checkQCFront = (r, c, side) => {
+      let coords = [];
+
+      if (side === 'top') {
+        coords = [
+          [r - 1, c - 1], [r - 1, c], [r - 1, c + 1],
+          [r - 2, c - 1], [r - 2, c], [r - 2, c + 1]
+        ];
+      } else if (side === 'bottom') {
+        coords = [
+          [r + 1, c - 1], [r + 1, c], [r + 1, c + 1],
+          [r + 2, c - 1], [r + 2, c], [r + 2, c + 1]
+        ];
+      } else if (side === 'left') {
+        coords = [
+          [r - 1, c - 1], [r, c - 1], [r + 1, c - 1],
+          [r - 1, c - 2], [r, c - 2], [r + 1, c - 2]
+        ];
+      } else if (side === 'right') {
+        coords = [
+          [r - 1, c + 1], [r, c + 1], [r + 1, c + 1],
+          [r - 1, c + 2], [r, c + 2], [r + 1, c + 2]
+        ];
+      }
+
+      for (const [rr, cc] of coords) {
+        if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) {
+          // Out of bounds = treated as water
+          continue;
         }
-
-        // water/empty definition
-        const isEmptyOrWater = (v) =>
-            v === 0 || v === null || v === 'v' || v === 'V';
-
-        // count how many water/empty cells are in the 3-cell band
-        // around (r, c) for a given side
-        const countBand = (r, c, side) => {
-            let coords = [];
-
-            if (side === 'top') {
-                // (r-1, c-1..c+1)
-                coords = [
-                    [r - 1, c - 1],
-                    [r - 1, c    ],
-                    [r - 1, c + 1]
-                ];
-            } else if (side === 'bottom') {
-                // (r+1, c-1..c+1)
-                coords = [
-                    [r + 1, c - 1],
-                    [r + 1, c    ],
-                    [r + 1, c + 1]
-                ];
-            } else if (side === 'left') {
-                // (r-1..r+1, c-1)
-                coords = [
-                    [r - 1, c - 1],
-                    [r,     c - 1],
-                    [r + 1, c - 1]
-                ];
-            } else if (side === 'right') {
-                // (r-1..r+1, c+1)
-                coords = [
-                    [r - 1, c + 1],
-                    [r,     c + 1],
-                    [r + 1, c + 1]
-                ];
-            }
-
-            let count = 0;
-            for (const [rr, cc] of coords) {
-                if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) {
-                    // out of bounds = water
-                    count++;
-                } else if (isEmptyOrWater(layout[rr][cc])) {
-                    count++;
-                }
-            }
-            return count;
-        };
-
-        /**
-         * Returns the best side to face for a crane at (r, c), or null if
-         * no side has at least 3 water/empty cells in its band.
-         */
-        const getBestSide = (r, c) => {
-            const sides = ['top', 'bottom', 'left', 'right'];
-            let bestSide = null;
-            let bestScore = 0;
-
-            for (const side of sides) {
-                const score = countBand(r, c, side);
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestSide = side;
-                }
-            }
-
-            // require at least 3 blocks of water/empty
-            if (bestScore >= 3) return bestSide;
-            return null;
-        };
-
-        // Count cranes that pass the new rule
-        let count = 0;
-        for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                const v = layout[r][c];
-                if (!predicate(v)) continue;
-                const side = getBestSide(r, c);
-                if (side) count++;
-            }
+        if (!isWaterOrVessel(layout[rr][cc])) {
+          return false;
         }
+      }
+      return true;
+    };
 
-        if (count === 0) {
-            console.warn("⚠️ CraneManager: no valid crane positions (need ≥3 water/empty cells in a band).");
-            return;
+    /**
+     * Try all 4 sides and return the first side that has
+     * a valid 6-cell water/vessel front band.
+     */
+    const findQCOrientation = (r, c) => {
+      const sides = ['top', 'bottom', 'left', 'right'];
+      for (const side of sides) {
+        if (checkQCFront(r, c, side)) {
+          return side;
         }
+      }
+      return null;
+    };
 
-        // Load crane model once
-        if (!this.template) {
-            try {
-                const glb = await this.loader.loadGLB(this.path);
-                glb.traverse(o => {
-                    if (o.isMesh) {
-                        o.castShadow = true;
-                        o.receiveShadow = true;
-                    }
-                });
-                this.template = glb;
-            } catch (err) {
-                console.error("❌ Failed to load crane GLB:", this.path, err);
-                return;
-            }
-        }
-
-        // Center grid around origin (same convention as DockManager)
-        const halfCols = (cols - 1) / 2;
-        const halfRows = (rows - 1) / 2;
-
-        let placedCount = 0;
-
-        for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                const cell = layout[r][c];
-                if (!predicate(cell)) continue;
-
-                const side = getBestSide(r, c);
-                if (!side) continue; // doesn't have ≥3 empty/water cells in any band
-
-                const x = (c - halfCols) * cellSize;
-                const z = (r - halfRows) * cellSize;
-
-                // Choose rotation based on best side
-                let yaw = baseFacing;
-
-                // model assumed facing -Z when baseFacing=0
-                if (side === 'top') {
-                    // outside above → face up (negative Z)
-                    yaw = baseFacing + Math.PI;
-                } else if (side === 'bottom') {
-                    // outside below → face down (positive Z)
-                    yaw = baseFacing;
-                } else if (side === 'left') {
-                    // outside left → face left (negative X)
-                    yaw = baseFacing - Math.PI / 2;
-                } else if (side === 'right') {
-                    // outside right → face right (positive X)
-                    yaw = baseFacing + Math.PI / 2;
-                }
-
-                yaw += rotOffset;
-
-                const crane = this.template.clone(true);
-                crane.position.set(x, yOffset, z);
-                crane.rotation.y = yaw;
-                crane.scale.set(scale, scale, scale);
-
-                this.scene.add(crane);
-                this.placed.push(crane);
-                placedCount++;
-            }
-        }
-
-        console.log(`✅ Cranes placed with band rule (≥3 water/empty on one side): ${placedCount}`);
+    // ---------------------------------------
+    // Load models (once per manager)
+    // ---------------------------------------
+    if (!this.qcTemplate) {
+      try {
+        const glb = await this.loader.loadGLB(this.qcPath);
+        glb.traverse(o => o.isMesh && (o.castShadow = o.receiveShadow = true));
+        this.qcTemplate = glb;
+      } catch (e) {
+        console.error('❌ Failed to load QC model:', this.qcPath, e);
+      }
     }
+
+    if (!this.ycTemplate) {
+      try {
+        const glb = await this.loader.loadGLB(this.ycPath);
+        glb.traverse(o => o.isMesh && (o.castShadow = o.receiveShadow = true));
+        this.ycTemplate = glb;
+      } catch (e) {
+        console.error('❌ Failed to load YC model:', this.ycPath, e);
+      }
+    }
+
+    const halfCols = (cols - 1) / 2;
+    const halfRows = (rows - 1) / 2;
+
+    let qcCount = 0;
+    let ycCount = 0;
+
+    // ---------------------------------------------------
+    // MAIN LOOP
+    // ---------------------------------------------------
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const v = layout[r][c];
+        if (v !== 'QC' && v !== 'YC') continue;
+
+        // Base position at the center of the cell
+        let x = (c - halfCols) * cellSize;
+        let z = (r - halfRows) * cellSize;
+
+        // ===========================
+        // QUAY CRANE (QC)
+        // ===========================
+        if (v === 'QC') {
+          if (!this.qcTemplate) continue;
+
+          const side = findQCOrientation(r, c);
+          if (!side) {
+            console.log(
+              `⚠️ QC at (row=${r}, col=${c}) skipped: no side has 6 water/vessel cells in front.`
+            );
+            continue;
+          }
+
+          // Yaw depending on chosen side
+          let yaw = 0;
+          if (side === 'top')    yaw = Math.PI;
+          if (side === 'bottom') yaw = 0;
+          if (side === 'left')   yaw = -Math.PI / 2;
+          if (side === 'right')  yaw =  Math.PI / 2;
+
+          // Optional OUTWARD offset in front of the dock (in cells)
+          if (qcOffset !== 0) {
+            const delta = qcOffset * cellSize;
+            if (side === 'top')    z -= delta; // move further "up" (more negative Z)
+            if (side === 'bottom') z += delta; // move further "down"
+            if (side === 'left')   x -= delta; // move further "left"
+            if (side === 'right')  x += delta; // move further "right"
+          }
+
+          const crane = this.qcTemplate.clone(true);
+          crane.position.set(x, yOffset, z);
+          crane.rotation.y = yaw;
+          crane.scale.set(qcScale, qcScale, qcScale);
+          this.scene.add(crane);
+
+          this.placed.push(crane);
+          qcCount++;
+          continue;
+        }
+
+        // ===========================
+        // YARD CRANE (YC)
+        // ===========================
+        if (v === 'YC') {
+          if (!this.ycTemplate) continue;
+
+          // Must NOT be on the outer border
+          if (isBorder(r, c)) {
+            console.log(
+              `⚠️ YC at (row=${r}, col=${c}) skipped: on border (only inside cells allowed).`
+            );
+            continue;
+          }
+
+          const crane = this.ycTemplate.clone(true);
+          crane.position.set(x, yOffset, z);
+          crane.rotation.y = 0;
+          crane.scale.set(ycScale, ycScale, ycScale);
+
+          this.scene.add(crane);
+          this.placed.push(crane);
+          ycCount++;
+        }
+      }
+    }
+
+    console.log(
+      `✅ QC placed: ${qcCount} (qcScale=${qcScale}, qcOffset=${qcOffset} cells)`
+    );
+    console.log(`✅ YC placed: ${ycCount} (ycScale=${ycScale})`);
+  }
 }
