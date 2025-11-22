@@ -21,7 +21,7 @@ export class App {
 
     // Camera
     this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 8000);
-    this.camera.position.set(200, 120, 300);  // Camera starting position
+    this.camera.position.set(100, 60, 150);  // Camera starting position
 
     // Controls
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -60,7 +60,7 @@ export class App {
     sun.shadow.mapSize.width = 2048;  // Higher resolution shadows
     sun.shadow.mapSize.height = 2048;
     sun.shadow.camera.near = 0.5;
-    sun.shadow.camera.far = 5000; // Increase far distance for large scenes
+    sun.shadow.camera.far = 1000; // Increase far distance for large scenes
 
     // Add to the scene
     this.scene.add(sun);
@@ -71,13 +71,13 @@ export class App {
     const cameraHelper = new THREE.CameraHelper(sun.shadow.camera);
     this.scene.add(cameraHelper);
 
-    sun.shadow.camera.left = -1000;    // Increase the shadow camera range
-    sun.shadow.camera.right = 1000;
-    sun.shadow.camera.top = 1000;
-    sun.shadow.camera.bottom = -1000;
+    sun.shadow.camera.left = -200;    // Increase the shadow camera range
+    sun.shadow.camera.right = 200;
+    sun.shadow.camera.top = 200;
+    sun.shadow.camera.bottom = -200;
 
     sun.shadow.bias = -0.001;  // Adjust this to fix shadow artifacts
-    sun.shadow.radius = 10;     // Soften shadow edges
+    sun.shadow.radius = 100;     // Soften shadow edges
 
 
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.7); // white ambient light, intensity 0.7
