@@ -12,6 +12,11 @@ export const repRoutes: Routes = [
           import('./pages/create.component').then(o => o.CreateRepComponent),
       },
       {
+        path: 'edit',
+        loadComponent: () =>
+          import('./pages/edit.component').then(m => m.RepEditComponent)
+      },
+      {
         path: '',
         loadComponent: () =>
           import('./pages/list.component').then(o => o.RepListComponent)
