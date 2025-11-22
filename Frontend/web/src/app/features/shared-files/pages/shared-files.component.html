@@ -1,0 +1,51 @@
+<section class="shared-files-page">
+
+  <header class="hero">
+    <span class="eyebrow">Shared File Management</span>
+    <h1 class="hero__title">Shared Files</h1>
+    <p class="hero__sub">Download and manage shared system files.</p>
+  </header>
+
+  <section class="card">
+
+    <header class="card__header">
+      <h2 class="card__title">Files</h2>
+      <p class="card__sub">List of available shared files.</p>
+    </header>
+
+    <div class="card__body">
+
+      <!-- Alerts -->
+      <div *ngIf="success" class="alert alert--success">{{ success }}</div>
+      <div *ngIf="error" class="alert alert--error">{{ error }}</div>
+
+      <!-- Upload (Admins only) -->
+      <div class="upload-section" *ngIf="isAdmin">
+        <a class="btn btn-primary" [routerLink]="['upload']">Upload File</a>
+      </div>
+
+      <!-- File List -->
+      <div *ngIf="loading" class="loading">Loading...</div>
+
+      <ul class="file-list" *ngIf="!loading">
+        <li *ngFor="let file of files" class="file-item">
+
+          <span class="file-name">{{ file }}</span>
+
+          <div class="actions">
+            <button class="btn btn-ghost" (click)="download(file)">Download</button>
+
+            <!-- Admin delete -->
+            <button
+              *ngIf="isAdmin"
+              class="btn btn-danger"
+              (click)="delete(file)">
+              Delete
+            </button>
+          </div>
+        </li>
+      </ul>
+
+    </div>
+  </section>
+</section>

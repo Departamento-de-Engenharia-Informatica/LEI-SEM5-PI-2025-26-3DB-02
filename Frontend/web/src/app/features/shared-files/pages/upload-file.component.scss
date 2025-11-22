@@ -1,0 +1,139 @@
+.shared-files-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+  animation: fadeInUp .5s ease both;
+}
+
+/* Header */
+.shared-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: 4px 10px;
+  background: rgba(59,130,246,.2);
+  border-radius: 999px;
+  color: #d9e6ff;
+  font-weight: 700;
+  font-size: .8rem;
+}
+
+.title {
+  margin: .5rem 0;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #eaf2ff;
+}
+
+.subtitle {
+  color: #c7d2fe;
+  margin-top: 0;
+}
+
+/* Card */
+.card {
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  padding: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,.05);
+  box-shadow: 0 10px 30px rgba(0,0,0,.2);
+  overflow: hidden;
+}
+
+.card__header {
+  padding: 16px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+
+  h3 {
+    color: #fff;
+    margin: 0;
+  }
+
+  .card__sub {
+    font-size: .9rem;
+    color: #9fb3d9;
+    margin-top: 4px;
+  }
+}
+
+.card__body {
+  padding: 16px;
+}
+
+/* Form Row */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.label {
+  color: #e0eaff;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+/* Input File */
+.input-file {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.08);
+  color: #fff;
+  cursor: pointer;
+
+  &:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,.25);
+  }
+}
+
+/* Buttons */
+.btn {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.1);
+  border: 1px solid rgba(255,255,255,.15);
+  color: #fff;
+  cursor: pointer;
+  transition: opacity .15s ease;
+
+  &.btn-primary {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+
+  &:hover {
+    opacity: .9;
+  }
+}
+
+.btn-wide {
+  min-width: 130px;
+}
+
+/* State messages */
+.state {
+  margin-top: 12px;
+  color: #bcd2ff;
+}
+
+.state--error {
+  color: #ffb4b4;
+}
+
+/* Animation */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

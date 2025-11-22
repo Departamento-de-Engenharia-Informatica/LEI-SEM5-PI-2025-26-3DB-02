@@ -1,0 +1,130 @@
+.shared-files-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem;
+  animation: fadeInUp .6s ease both;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hero {
+  text-align: center;
+  margin-bottom: 1.4rem;
+}
+
+.hero__title {
+  font-size: clamp(1.6rem, 2.5vw, 2.2rem);
+  font-weight: 800;
+  color: #e5e7eb;
+}
+
+.hero__sub {
+  font-size: .95rem;
+  color: #9ca3af;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  background: rgba(59,130,246,.18);
+  color: #bfdbfe;
+  font-weight: 700;
+}
+
+.card {
+  background: rgba(17,24,39,.6);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.25);
+}
+
+.card__header {
+  padding: 1rem 1.2rem .5rem;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+
+.card__title {
+  color: #f3f4f6;
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.card__sub {
+  color: #9ca3af;
+  font-size: .95rem;
+}
+
+.card__body {
+  padding: 1rem 1.2rem 1.2rem;
+}
+
+.alert {
+  padding: .6rem .8rem;
+  border-radius: 10px;
+  margin-bottom: .8rem;
+  font-size: .92rem;
+}
+
+.alert--success {
+  background: rgba(16,185,129,.12);
+  border: 1px solid rgba(16,185,129,.35);
+  color: #a7f3d0;
+}
+
+.alert--error {
+  background: rgba(239,68,68,.12);
+  border: 1px solid rgba(239,68,68,.35);
+  color: #fecaca;
+}
+
+.file-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.file-item {
+  padding: .6rem .3rem;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.file-name {
+  color: #e5e7eb;
+  font-size: .95rem;
+}
+
+.actions {
+  display: flex;
+  gap: .6rem;
+}
+
+.btn {
+  padding: .55rem 1rem;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: linear-gradient(90deg, #2563eb, #3b82f6);
+  color: white;
+}
+
+.btn-ghost {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.14);
+  color: #e5e7eb;
+}
+
+.btn-danger {
+  background: linear-gradient(90deg, #dc2626, #ef4444);
+  color: white;
+}

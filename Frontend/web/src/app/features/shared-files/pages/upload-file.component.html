@@ -1,0 +1,36 @@
+<section class="shared-files-section">
+
+  <div class="shared-header">
+    <span class="eyebrow">Shared Files</span>
+    <h1 class="title">Upload File</h1>
+    <p class="subtitle">Upload a new shared system file.</p>
+  </div>
+
+  <section class="card">
+
+    <div class="card__header">
+      <h3>Upload</h3>
+      <p class="card__sub">Choose a file to upload.</p>
+    </div>
+
+    <div class="card__body">
+
+      <!-- State Messages -->
+      <p class="state state--success" *ngIf="success">{{ success }}</p>
+      <p class="state state--error" *ngIf="error">{{ error }}</p>
+
+      <div class="row">
+        <label class="label">Select File</label>
+        <input type="file" class="input-file" (change)="selectFile($event)" />
+      </div>
+
+      <div class="row">
+        <button class="btn btn-primary btn-wide" (click)="upload()">Upload</button>
+        <button class="btn btn-wide" (click)="cancel()">Cancel</button>
+      </div>
+
+    </div>
+
+  </section>
+
+</section>

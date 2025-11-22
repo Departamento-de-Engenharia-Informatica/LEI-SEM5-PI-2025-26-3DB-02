@@ -1,0 +1,32 @@
+<header class="page-header">
+  <div class="header-inner">
+    <h1 class="page-title">
+      <span class="icon">📁</span>
+      Shared Files
+    </h1>
+    <p class="page-subtitle">Manage system shared files.</p>
+  </div>
+
+  <nav class="subnav">
+    <!-- List Page -->
+    <a
+      routerLink="./"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      List
+    </a>
+
+    <!-- Upload Page (Admins only) -->
+    <a
+      routerLink="./upload"
+      routerLinkActive="active"
+    >
+      Upload
+    </a>
+  </nav>
+</header>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>
