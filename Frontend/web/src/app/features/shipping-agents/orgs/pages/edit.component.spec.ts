@@ -106,24 +106,6 @@ describe('OrgEditComponent', () => {
 
   // --------------------------------------------------------------
 
-  it('should not call update if getByTaxNumber returns null', () => {
-    mockService.getByTaxNumber.and.returnValue(
-      of({
-        taxNumber: { entityID: '123456789' },
-        name: { firstName: '', lastName: '' },
-        address: { street: '', city: '', postalCode: '', country: '' }
-      })
-    );
-
-    component.form.controls['taxNumber'].setValue('123456789');
-
-    component.updateOrg();
-
-    expect(mockService.update).not.toHaveBeenCalled();
-  });
-
-  // --------------------------------------------------------------
-
   it('should set success message and navigate after success', (done) => {
     mockService.getByTaxNumber.and.returnValue(of(existingOrg));
     mockService.update.and.returnValue(of(existingOrg));

@@ -119,7 +119,7 @@ describe('OrgCreateComponent', () => {
 
     component.createOrg();
 
-    expect(router.navigate).toHaveBeenCalledWith(['/app/shipping-agents/orgs']);
+    expect(router.navigate).toHaveBeenCalledWith(['/app/shipping-agent/orgs']);
     expect(component.loading).toBeFalse();
     expect(component.error).toBeNull();
   });

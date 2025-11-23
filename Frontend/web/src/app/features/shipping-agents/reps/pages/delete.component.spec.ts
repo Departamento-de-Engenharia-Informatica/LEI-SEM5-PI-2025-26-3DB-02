@@ -67,6 +67,7 @@ describe('RepDeleteComponent', () => {
 
   it('should delete representative when confirmed and show success', (done) => {
     spyOn(window, 'confirm').and.returnValue(true);
+    // @ts-ignore
     mockService.delete.and.returnValue(of(null));
 
     component.form.controls['citizenId'].setValue('900000001');
