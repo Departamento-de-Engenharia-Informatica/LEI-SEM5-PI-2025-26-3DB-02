@@ -61,9 +61,9 @@ export const routes: Routes = [
         loadChildren: () => import('./features/shipping-agents/orgs/org.routes').then(m => m.orgRoutes) },
 
 
-      { path: 'shipping-agents/orgs',
+      { path: 'shipping-agents/reps',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
-        loadChildren: () => import('./features/shipping-agents/orgs/org.routes').then(m => m.orgRoutes) },
+        loadChildren: () => import('./features/shipping-agents/reps/reps.routes').then(m => m.repRoutes) },
 
       { path: 'sharedFiles',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
