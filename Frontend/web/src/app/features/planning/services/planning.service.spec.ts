@@ -1,18 +1,30 @@
 import { TestBed } from '@angular/core/testing';
 import { PlanningService } from './planning.service';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import {
+  HttpClientTestingModule,
+  HttpTestingController
+} from '@angular/common/http/testing';
 import { environment } from '../../../../environments/environment';
 import { of } from 'rxjs';
 import { DailyPlanDto, ScheduleDailyRequestDto } from '../models/planning.dto';
+import { AuthService } from '@auth0/auth0-angular';
 
 describe('PlanningService', () => {
   let service: PlanningService;
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
+    // Mock AuthService – we only need idTokenClaims$
+    const authServiceMock = {
+      idTokenClaims$: of({ sub: 'test-user' } as any)
+    } as unknown as AuthService;
+
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
-      providers: [PlanningService]
+      providers: [
+        PlanningService,
+        { provide: AuthService, useValue: authServiceMock }
+      ]
     });
 
     service = TestBed.inject(PlanningService);
@@ -42,23 +54,29 @@ describe('PlanningService', () => {
       expect(data).toEqual(mockResponse);
     });
 
-    const req = httpMock.expectOne(`${environment.planningApiBaseUrl}/api/planning/schedule/daily`);
+    const req = httpMock.expectOne(
+      `${environment.planningApiBaseUrl}/api/planning/schedule/daily`
+    );
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(requestBody);
-    expect(req.request.headers.has('Authorization')).toBe(true);
+    expect(req.request.headers.has('Authorization')).toBeTrue();
     req.flush(mockResponse);
   });
 
   it('should handle errors for computeDailySchedule', () => {
     const errorMessage = 'Error calculating daily schedule.';
+
     service.computeDailySchedule('2025-11-21').subscribe({
       next: () => fail('should have failed with the error'),
       error: (error) => {
-        expect(error).toBe(errorMessage);
+        expect(error.error).toBe(errorMessage);
+        expect(error.status).toBe(500);
       }
     });
 
-    const req = httpMock.expectOne(`${environment.planningApiBaseUrl}/api/planning/schedule/daily`);
+    const req = httpMock.expectOne(
+      `${environment.planningApiBaseUrl}/api/planning/schedule/daily`
+    );
     req.flush(errorMessage, { status: 500, statusText: 'Server Error' });
   });
 
@@ -77,23 +95,29 @@ describe('PlanningService', () => {
       expect(data).toEqual(mockResponse);
     });
 
-    const req = httpMock.expectOne(`${environment.planningApiBaseUrl}/api/planning/schedule/dailyHeuristics`);
+    const req = httpMock.expectOne(
+      `${environment.planningApiBaseUrl}/api/planning/schedule/dailyHeuristics`
+    );
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(requestBody);
-    expect(req.request.headers.has('Authorization')).toBe(true);
+    expect(req.request.headers.has('Authorization')).toBeTrue();
     req.flush(mockResponse);
   });
 
   it('should handle errors for computeDailyHeuristics', () => {
     const errorMessage = 'Error calculating heuristic daily schedule.';
+
     service.computeDailyScheduleHeuristics('2025-11-21').subscribe({
       next: () => fail('should have failed with the error'),
       error: (error) => {
-        expect(error).toBe(errorMessage);
+        expect(error.error).toBe(errorMessage);
+        expect(error.status).toBe(500);
       }
     });
 
-    const req = httpMock.expectOne(`${environment.planningApiBaseUrl}/api/planning/schedule/dailyHeuristics`);
+    const req = httpMock.expectOne(
+      `${environment.planningApiBaseUrl}/api/planning/schedule/dailyHeuristics`
+    );
     req.flush(errorMessage, { status: 500, statusText: 'Server Error' });
   });
 });

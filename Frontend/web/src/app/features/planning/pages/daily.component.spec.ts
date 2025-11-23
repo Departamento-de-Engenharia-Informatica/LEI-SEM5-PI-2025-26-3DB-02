@@ -15,8 +15,7 @@ describe('DailyScheduleComponent', () => {
     const planningServiceSpy = jasmine.createSpyObj('PlanningService', ['computeDailySchedule']);
 
     await TestBed.configureTestingModule({
-      declarations: [DailyScheduleComponent],
-      imports: [HttpClientTestingModule],
+      imports: [DailyScheduleComponent, HttpClientTestingModule],
       providers: [
         { provide: PlanningService, useValue: planningServiceSpy },
         FormBuilder
@@ -44,23 +43,31 @@ describe('DailyScheduleComponent', () => {
 
     planningService.computeDailySchedule.and.returnValue(of(mockResponse));
     component.form.controls['date'].setValue('2025-11-21');
+
     component.submit();
     fixture.detectChanges();
 
     expect(planningService.computeDailySchedule).toHaveBeenCalledWith('2025-11-21');
     expect(component.dailyPlan).toEqual(mockResponse);
     expect(component.success).toBe('Daily schedule computed successfully.');
+    expect(component.error).toBeNull();
   });
 
   it('should handle error when computeDailySchedule fails', () => {
-    const errorMessage = 'Error calculating daily schedule.';
-    planningService.computeDailySchedule.and.returnValue(throwError(errorMessage));
+    const errorMessage = 'Error calculating daily schedule.'; // this is what component sets
+
+    // use RxJS 7+ factory form
+    planningService.computeDailySchedule.and.returnValue(
+      throwError(() => new Error('backend boom'))
+    );
+
     component.form.controls['date'].setValue('2025-11-21');
     component.submit();
     fixture.detectChanges();
 
+    // component ignores the actual error object and sets a fixed message
     expect(component.error).toBe(errorMessage);
+    expect(component.loading).toBeFalse();
+    expect(component.success).toBeNull();
   });
 });
-
-
