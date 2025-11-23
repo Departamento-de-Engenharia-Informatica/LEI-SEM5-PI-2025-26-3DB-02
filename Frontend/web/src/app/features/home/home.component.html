@@ -128,9 +128,19 @@
 
 <section class="three-wrap" aria-label="3D Port visualisation">
   <div class="frame" appInView="up" [delay]="240">
-    <iframe class="three-iframe" src="/assets/three-port/index.html" title="3D Port" loading="lazy"></iframe>
+    <!-- NOTE: use the same viewer used in Dock3dSelect -->
+    <iframe
+      #homePort3dIframe
+      class="three-iframe"
+      src="3DVisualization/index.html"
+      title="3D Port"
+      loading="lazy"
+      style="border: 0;"
+    ></iframe>
+
   </div>
 </section>
+
 
 <header class="section-header on-dark" appInView="up">
   <h2>The Team Behind It</h2>
