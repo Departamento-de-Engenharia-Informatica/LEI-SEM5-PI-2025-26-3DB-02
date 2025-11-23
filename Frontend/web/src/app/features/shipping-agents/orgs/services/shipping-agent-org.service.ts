@@ -38,8 +38,10 @@ export class ShippingAgentOrgService {
     );
   }
 
+
   // DELETE
-  delete(tax: string): Observable<ShippingAgentOrgDto> {
-    return this.http.delete<ShippingAgentOrgDto>(`${this.base}/${encodeURIComponent(tax)}`);
+  delete(tax: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${encodeURIComponent(tax)}`);
   }
+
 }

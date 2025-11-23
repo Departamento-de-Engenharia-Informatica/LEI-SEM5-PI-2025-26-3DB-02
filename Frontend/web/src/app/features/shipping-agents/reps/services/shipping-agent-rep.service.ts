@@ -12,9 +12,10 @@ export class ShippingAgentRepService {
     return this.http.get<ShippingAgentRepDto[]>(this.base);
   }
 
-  getByCitizenId(id: string): Observable<ShippingAgentRepDto> {
-    return this.http.get<ShippingAgentRepDto>(`${this.base}/${encodeURIComponent(id)}`);
+  getByCitizenId(id: string): Observable<ShippingAgentRepDto | null> {
+    return this.http.get<ShippingAgentRepDto | null>(`${this.base}/${id}`);
   }
+
 
   getByOrg(orgId: string): Observable<ShippingAgentRepDto[]> {
     return this.http.get<ShippingAgentRepDto[]>(`${this.base}/by-org/${encodeURIComponent(orgId)}`);
@@ -32,7 +33,8 @@ export class ShippingAgentRepService {
     return this.http.put<ShippingAgentRepDto>(`${this.base}/${encodeURIComponent(id)}`, dto);
   }
 
-  delete(id: string): Observable<ShippingAgentRepDto> {
-    return this.http.delete<ShippingAgentRepDto>(`${this.base}/${encodeURIComponent(id)}`);
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${encodeURIComponent(id)}`);
   }
+
 }
