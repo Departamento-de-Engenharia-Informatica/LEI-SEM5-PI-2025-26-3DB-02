@@ -115,6 +115,7 @@ export class PortScene {
         scale: 1,     // base scale
         qcScale: 1, // bigger quay cranes
         ycScale: 0.003, // slightly smaller yard cranes
+        qcRotationY: Math.PI / 2,
         qcOffset: 0 // push QCs half a cell towards the water
       });
 

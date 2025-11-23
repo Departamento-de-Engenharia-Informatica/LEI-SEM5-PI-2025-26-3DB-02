@@ -236,6 +236,45 @@
         Crane on dock border = STS crane · Crane inside = Yard crane
       </small>
 
+      <!-- 🔹 NEW: Texture & color selector -->
+      <div class="texture-controls">
+        <!-- Texture selection section -->
+        <div class="texture-select">
+          <label class="texture-select-label">
+            Dock Texture:
+          </label>
+          <button
+            class="tile-palette__item"
+            [class.tile-palette__item--active]="selectedTexture === 'Asphalt'"
+            (click)="selectedTexture = 'Asphalt'"
+          >
+            Asphalt
+          </button>
+          <button
+            class="tile-palette__item"
+            [class.tile-palette__item--active]="selectedTexture === 'StoneBricks'"
+            (click)="selectedTexture = 'StoneBricks'"
+          >
+            StoneBricks
+          </button>
+        </div>
+
+        <!-- Color tint section -->
+        <div class="color-tint">
+          <label class="color-tint-label">
+            <input type="checkbox" [(ngModel)]="useColorTint" />
+            Apply Color Tint
+          </label>
+
+          <input
+            *ngIf="useColorTint"
+            type="color"
+            [(ngModel)]="colorHex"
+            class="color-picker"
+          />
+        </div>
+      </div>
+
       <div class="actions">
         <button class="btn btn-primary" (click)="sendLayoutTo3D()">Send Layout to 3D</button>
       </div>

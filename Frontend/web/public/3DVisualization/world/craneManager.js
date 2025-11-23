@@ -28,12 +28,15 @@ export class CraneManager {
    *      • Must NOT be on the outer border of the grid (so it's “inside” the dock/yard).
    *
    * Config options:
-   *  - cellSize   (default 80)
-   *  - yOffset    (default 0)
-   *  - scale      (default 1, base scale for both types)
-   *  - qcScale    (default = scale)
-   *  - ycScale    (default = scale)
-   *  - qcOffset   (default 0, measured in *cells*, pushes QC outward from dock edge)
+   *  - cellSize      (default 80)
+   *  - yOffset       (default 0)
+   *  - scale         (default 1, base scale for both types)
+   *  - qcScale       (default = scale)
+   *  - ycScale       (default = scale)
+   *  - qcOffset      (default 0, measured in *cells*, pushes QC outward from dock edge)
+   *  - rotationY     (default 0, global rotation offset in radians)
+   *  - qcRotationY   (default = rotationY, extra offset for QC)
+   *  - ycRotationY   (default = rotationY, extra offset for YC)
    */
   async loadFromLayout(layout, options = {}) {
     const {
@@ -42,7 +45,10 @@ export class CraneManager {
       scale = 1,
       qcScale = scale,
       ycScale = scale,
-      qcOffset = 0  // in cells: 0 = center of QC cell, >0 = pushed "over the water"
+      qcOffset = 0,       // in cells: 0 = center of QC cell, >0 = pushed "over the water"
+      rotationY = 0,      // global rotation offset
+      qcRotationY = rotationY, // extra rotation for quay cranes
+      ycRotationY = rotationY  // extra rotation for yard cranes
     } = options;
 
     const rows = layout.length;
@@ -177,6 +183,9 @@ export class CraneManager {
           if (side === 'left')   yaw = -Math.PI / 2;
           if (side === 'right')  yaw =  Math.PI / 2;
 
+          // Apply configuration-based rotation offset
+          yaw += qcRotationY;
+
           // Optional OUTWARD offset in front of the dock (in cells)
           if (qcOffset !== 0) {
             const delta = qcOffset * cellSize;
@@ -213,7 +222,10 @@ export class CraneManager {
 
           const crane = this.ycTemplate.clone(true);
           crane.position.set(x, yOffset, z);
-          crane.rotation.y = 0;
+
+          // Apply YC rotation from config
+          crane.rotation.y = ycRotationY;
+
           crane.scale.set(ycScale, ycScale, ycScale);
 
           this.scene.add(crane);
@@ -224,8 +236,10 @@ export class CraneManager {
     }
 
     console.log(
-      `✅ QC placed: ${qcCount} (qcScale=${qcScale}, qcOffset=${qcOffset} cells)`
+      `✅ QC placed: ${qcCount} (qcScale=${qcScale}, qcOffset=${qcOffset} cells, qcRotationY=${qcRotationY})`
     );
-    console.log(`✅ YC placed: ${ycCount} (ycScale=${ycScale})`);
+    console.log(
+      `✅ YC placed: ${ycCount} (ycScale=${ycScale}, ycRotationY=${ycRotationY})`
+    );
   }
 }
