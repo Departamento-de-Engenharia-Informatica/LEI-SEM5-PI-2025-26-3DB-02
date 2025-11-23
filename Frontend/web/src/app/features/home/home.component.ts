@@ -276,6 +276,6 @@ export class HomeComponent implements AfterViewInit {
     {name: 'Daniel Novo', role: 'Integration • UX', avatar: 'assets/team/daniel.png', linkedin: '', github: ''},
     {name: 'Rui Cordeiro', role: 'Frontend • DevOps', avatar: 'assets/team/rui.png', linkedin: '', github: ''},
     {name: 'Paulo Mendes', role: '3D Visualization • Data', avatar: 'assets/team/paulo.png', linkedin: '', github: ''},
-    {name: 'Tomás Coutinho', role: 'QA • Systems Management', avatar: 'assets/team/tomas.jpg', linkedin: '', github: ''},
+    {name: 'Tomás Coutinho', role: 'QA • Systems Management', avatar: 'assets/team/tomas.png', linkedin: '', github: ''},
   ];
 }
