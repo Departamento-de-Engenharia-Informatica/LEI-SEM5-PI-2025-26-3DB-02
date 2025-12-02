@@ -78,7 +78,11 @@ export class WarehouseManager {
 
             clone.position.set(x, 0, z);
             clone.rotation.y = rotY || 0;
-
+            
+            clone.userData.selectable = true;
+            clone.userData.type = 'Warehouse';
+            clone.name = `Warehouse ${w}x${h} @ (${r}, ${c})`;
+            
             this.scene.add(clone);
             this.warehouses.push(clone);
             placed.push(new THREE.Vector3(x, 0, z));
