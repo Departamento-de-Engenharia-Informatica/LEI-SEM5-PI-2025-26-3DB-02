@@ -162,10 +162,17 @@ export class App {
   }
 
   setSelectedObject(newObject) {
+    const defaultHighlightColor = 0x228B22;
     if (this.SELECTED) {
       this.SELECTED.traverse(child => {
-        if (child.isMesh && child.material) {
-          child.material.emissive.setHex(0x000000);
+        if (child.isMesh) {
+          if (child.userData.originalMaterial) {
+            child.material = child.userData.originalMaterial;
+            delete child.userData.originalMaterial;
+          }
+          else if (child.material) {
+            child.material.emissive.setHex(0x000000);
+          }
         }
       });
     }
@@ -177,11 +184,33 @@ export class App {
     }
 
     if (this.SELECTED) {
-      this.SELECTED.traverse(child => {
-        if (child.isMesh && child.material) {
-          child.material.emissive.setHex(0x228B22);
-        }
-      });
+      if (this.SELECTED.userData.type === 'Vessel') {
+        const highlightMaterial = new THREE.MeshStandardMaterial({
+          emissive: new THREE.Color(defaultHighlightColor),
+          emissiveIntensity: 2,
+          roughness: 0.4,
+          metalness: 0.55,
+          transparent: true,
+          opacity: 0.9
+        });
+
+        this.SELECTED.traverse(child => {
+          if (child.isMesh && child.material) {
+            if (!child.userData.originalMaterial) {
+              child.userData.originalMaterial = child.material;
+            }
+            child.material = highlightMaterial;
+          }
+        });
+
+      } else {
+        this.SELECTED.traverse(child => {
+          if (child.isMesh && child.material) {
+            child.material.emissive.setHex(defaultHighlightColor);
+          }
+        });
+      }
+
       this.focusCameraOn(this.SELECTED);
     } else {
       this.resetCamera();
