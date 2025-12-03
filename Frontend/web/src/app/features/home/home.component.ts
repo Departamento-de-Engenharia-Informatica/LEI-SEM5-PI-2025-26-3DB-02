@@ -4,9 +4,9 @@ import {
   ElementRef,
   ViewChild
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { NgClass, NgFor, NgIf, NgStyle } from '@angular/common';
-import { InViewDirective } from '../../shared/in-view.directive';
+import {RouterLink} from '@angular/router';
+import {NgClass, NgFor, NgIf, NgStyle} from '@angular/common';
+import {InViewDirective} from '../../shared/in-view.directive';
 
 type Member = { name: string; role: string; avatar?: string; linkedin?: string; github?: string };
 
@@ -43,68 +43,24 @@ export class HomeComponent implements AfterViewInit {
   /** Example: simple ground with a small dock strip + cranes + vessel */
     // At the top of the component (or near the method)
   private readonly presetGrid: LayoutCell[][] = [
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'QC'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','QC'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','QC'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','QC'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','QC'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S', 2, 2, 2, '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','QC'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','QC'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','QC'],
-    ['S','S','S','S', '4D','S','4D','S','4D','S','4D','S','4D','S','S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'QC'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 2, 2, 2, 'S', 'S', 'S', 'S', 's', 'S', 'S','TUL'],
-    ['S', 'S', 'S', 'S', 2, 2, 2, 'S', 'S', 'S', 'S','TUL',   0,   0,   0],
-    ['S', 'S', 'S', 'S', 2, 2, 2, 'S', 'S', 'S','TUL',   0,   0,   0,   0],
-    ['S', 'S', 'S', 'S', 2, 2, 2, 'S', 'S', 'TUL',   0,   0,   0,   0,   0],
-    ['S',   2,   2, 'S', 2, 2, 2, 'S','TUL',   0,   0,   0,   0,   0,   0],
-    ['S',   2,   2, 'S', 'S', 'S', 'S','TUL',   0,   0,   0,   0,   0,   0,   0],
-    ['S',   2,   2, 'S', 'S', 'S', 'S',  0,   0,   0,   0,   0,   0,   0,   0],
-    ['S',   2,   2, 'S', 'S', 'S', 'S','TDL',   0,   0,   0,   0,   0,   0,   0],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S','S', 'TDL',   0,   0,   0,   0,   0,   0],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S','S', 'S', 'TDL',   0,   0,   0,   0,   0],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S','S', 'S', 'S','TDL',    0,   0,   0,   0],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S','S', 'S', 'S', 'S','TDL',    0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S','S', 'S', 'S', 'S',  'S','TDL',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S','S', 'S', 'S', 'S', 'S', 'S','TDL',    0,   0,   0,   0,   0,   0,   0,   0,   0,  0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'QC'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S','S', 'S', 'S', 'S', 'S', 'S', 'S', 'TDL',   0,   0,   0,   0,   0,   0,   0,   0,  0,   0,   0,   0, 'S', 'S', 'S','4R','4R','4R','4R','4R','4R','4R','4R','4R', 'S', 'S', 'S', 'QC'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',   'S',   0,   0,   0,   0,   0,   0,   0,   0, 0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'QC'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S','TUL',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', '4R','4R','4R','4R','4R','4R','4R','4R','4R', 'S', 'S', 'S','S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S','TUL',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S','TUL',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,  0,   0,   0,   0, 'S', 'S', 'S', '4R','4R','4R','4R','4R','4R','4R','4R','4R', 'S', 'S', 'S','QC'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S','TUL',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S','TUL',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,  0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'QC'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S','TUL',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', '4R','4R','4R','4R','4R','4R','4R','4R','4R', 'S', 'S', 'S','S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S','TUL',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S','TUL',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', '4R','4R','4R','4R','4R','4R','4R','4R','4R', 'S', 'S', 'S','S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,  0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'QC'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S',   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', '4R','4R','4R','4R','4R','4R','4R','4R','4R', 'S', 'S', 'S','S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S',   0,   0,   0,   0,   0,   0,   0,  0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'QC'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',  'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'QC'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',  'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',  'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',  'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',  'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',  'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',  'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',  'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-    ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S',  'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TDR', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'S', 'TDL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', '4R', '4R', 'YC', '4R', '4R', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', '4R', '4R', '4R', '4R', '4R', '4R', 'YC', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TUR', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'TUL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', '4R', 'YC', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', '4R', '4R', '4R', 'YC', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', 'YC', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   ];
 
   // And replace your old function with:
@@ -125,8 +81,6 @@ export class HomeComponent implements AfterViewInit {
     });
   }
 
-
-
   /** Same texture structure you use in Dock3dSelectComponent */
   private buildTexturesConfig() {
     // Pick whichever you want as default
@@ -138,7 +92,7 @@ export class HomeComponent implements AfterViewInit {
           colorMap: 'textures/color/StoneBricks.jpg',
           roughnessMap: 'textures/roughness/StoneBricks.jpg',
           normalMap: 'textures/normal/StoneBricks.png',
-          material: { roughness: 0.9, metalness: 0.1 }
+          material: {roughness: 0.9, metalness: 0.1}
         }
       };
     }
@@ -148,7 +102,7 @@ export class HomeComponent implements AfterViewInit {
         colorMap: 'textures/color/Asphalt.png',
         roughnessMap: 'textures/roughness/Asphalt.png',
         normalMap: 'textures/normal/AsphaltGL.png',
-        material: { roughness: 0.9, metalness: 0.1 }
+        material: {roughness: 0.9, metalness: 0.1}
       }
     };
   }
@@ -169,8 +123,8 @@ export class HomeComponent implements AfterViewInit {
     this.sendPresetLayoutTo3D();
   }
 
-
   /** Send your manual grid + textures + color to the three.js viewer */
+
   /*private sendPresetLayoutTo3D(): void {
     const iframe = this.homePort3dIframe?.nativeElement;
     if (!iframe) return;
@@ -233,9 +187,6 @@ export class HomeComponent implements AfterViewInit {
     }
   }
 
-
-
-
   /** ---- existing Home data ---- */
 
   announcements: Announcement[] = [
@@ -272,10 +223,22 @@ export class HomeComponent implements AfterViewInit {
   ];
 
   members: Member[] = [
-    {name: 'Diogo Gonçalves', role: 'Project Leader • Backend', avatar: 'assets/team/diogo.jpg', linkedin: '', github: ''},
+    {
+      name: 'Diogo Gonçalves',
+      role: 'Project Leader • Backend',
+      avatar: 'assets/team/diogo.jpg',
+      linkedin: '',
+      github: ''
+    },
     {name: 'Daniel Novo', role: 'Integration • UX', avatar: 'assets/team/daniel.png', linkedin: '', github: ''},
     {name: 'Rui Cordeiro', role: 'Frontend • DevOps', avatar: 'assets/team/rui.png', linkedin: '', github: ''},
     {name: 'Paulo Mendes', role: '3D Visualization • Data', avatar: 'assets/team/paulo.png', linkedin: '', github: ''},
-    {name: 'Tomás Coutinho', role: 'QA • Systems Management', avatar: 'assets/team/tomas.png', linkedin: '', github: ''},
+    {
+      name: 'Tomás Coutinho',
+      role: 'QA • Systems Management',
+      avatar: 'assets/team/tomas.png',
+      linkedin: '',
+      github: ''
+    },
   ];
 }

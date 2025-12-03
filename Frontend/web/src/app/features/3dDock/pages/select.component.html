@@ -12,9 +12,9 @@
   <section class="card">
     <header class="card__header">
       <div>
-        <h2 class="card__title">Active Dock</h2>
+        <h2 class="card__title">Select a Dock</h2>
         <p class="card__sub">
-          Choose which dock you are editing. The dock tile will paint its area in a unique color.
+          Choose which dock you want to edit. The dock tile will paint its area in a unique color.
         </p>
       </div>
     </header>
@@ -37,7 +37,7 @@
 
       <!-- Selector + color legend -->
       <div *ngIf="!loading && !error && docks.length" class="selector">
-        <label for="dockSelect" class="label">Active Dock *</label>
+        <label for="dockSelect" class="label">Docks</label>
 
         <!-- Color legend: one chip per dock -->
         <div class="dock-legend" *ngIf="docks.length">
@@ -64,7 +64,7 @@
         Dock Details – {{ selectedDock.id }}
       </h2>
       <p class="card__sub">
-        Full information for the active dock. Its area in the grid uses its color.
+        Full information for the selected dock. Note: Its area uses its specify colour.
       </p>
     </header>
 

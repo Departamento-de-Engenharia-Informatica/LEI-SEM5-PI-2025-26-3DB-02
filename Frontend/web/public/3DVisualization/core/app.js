@@ -57,12 +57,12 @@ export class App {
     // Object Picking
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
-    this.INTERSECTED = null;
     this.SELECTED = null;
 
     // --- Resize handling
     window.addEventListener('resize', () => this.onResize());
     window.addEventListener('click', (event) => this.onPointerClick(event));
+    window.addEventListener('mousemove', (event) => this.onPointerMove(event));
 
     // Basic error logging
     window.addEventListener('error', (e) =>
@@ -156,6 +156,11 @@ export class App {
     }
   }
 
+  onPointerMove(event) {
+    this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
+    this.pointer.y = - (event.clientY / window.innerHeight) * 2 + 1;
+  }
+
   setSelectedObject(newObject) {
     if (this.SELECTED) {
       this.SELECTED.traverse(child => {
@@ -181,8 +186,6 @@ export class App {
     } else {
       this.resetCamera();
     }
-
-    this.INTERSECTED = null;
   }
 
   focusCameraOn(targetObject) {
@@ -257,15 +260,76 @@ export class App {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
   }
 
+  checkHover() {
+    if (this.SELECTED) return;
+
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const intersects = this.raycaster.intersectObjects(this.scene.children, true);
+
+    if (intersects.length > 0) {
+      let foundHoverable = null;
+      for (const intersect of intersects) {
+        let currentObject = intersect.object;
+        while (currentObject) {
+          if (currentObject.userData.selectable) {
+            foundHoverable = currentObject;
+            break;
+          }
+          currentObject = currentObject.parent;
+        }
+        if (foundHoverable) break;
+      }
+
+      if (foundHoverable && this.INTERSECTED !== foundHoverable) {
+        if (this.INTERSECTED) {
+          this.INTERSECTED.traverse(child => {
+            if (child.isMesh && child.material) {
+              child.material.emissive.setHex(0x000000);
+            }
+          });
+        }
+
+        const hoverColor = 0x181818;
+
+        foundHoverable.traverse(child => {
+          if (child.isMesh && child.material) {
+            if (foundHoverable.userData.type === 'Vessel' || foundHoverable.userData.type === 'Container Block') {
+              child.material.emissive.setHex(hoverColor);
+            } else {
+              child.material.emissive.setHex(hoverColor);
+            }
+          }
+        });
+
+        this.INTERSECTED = foundHoverable;
+
+      } else if (!foundHoverable && this.INTERSECTED) {
+        this.INTERSECTED.traverse(child => {
+          if (child.isMesh && child.material) {
+            child.material.emissive.setHex(0x000000);
+          }
+        });
+        this.INTERSECTED = null;
+      }
+
+    } else if (this.INTERSECTED) {
+      this.INTERSECTED.traverse(child => {
+        if (child.isMesh && child.material) {
+          child.material.emissive.setHex(0x000000);
+        }
+      });
+      this.INTERSECTED = null;
+    }
+  }
+
   start() {
     const loop = (time) => {
       TWEEN.update(time);
       this.controls.update();
-
+      this.checkHover();
       if (this.camera.position.y < 2) {
         this.camera.position.y = 5;
       }
-
       this.renderer.render(this.scene, this.camera);
       requestAnimationFrame(loop);
     };

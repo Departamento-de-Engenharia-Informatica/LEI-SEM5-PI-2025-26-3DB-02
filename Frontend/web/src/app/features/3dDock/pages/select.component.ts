@@ -105,6 +105,164 @@ export class Dock3dSelectComponent {
   uiErrorMessage: string | null = null;
   uiErrorVisible = false;
 
+  private readonly PRESET_LAYOUTS: Record<string, { grid: LayoutCell[][], dockArea: (string | null)[][] }> = {
+    'Dock-FDR-1': {
+      grid: [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TDR', 'S', 'S', 'QC', 'S', 'S', 'S', 'QC', 'S', 'S', 'QC', 'S', 'S', 'TDL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 'S', 'S', '4R', 'YC', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 'S', 'S', '4R', '4R', '4R', 'YC', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', '4R', '4R', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', 'YC', '4R', 'YC', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', '4R', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TUR', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'TUL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ],
+      dockArea: [
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', 'Dock-FDR-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+      ]
+    },
+    'Dock-PMX-1': {
+      grid: [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TDR', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'TDL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', 'S', '4R', '4R', '4R', '4R', '4R', 'YC', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', 'S', '4R', '4R', '4R', '4R', 'YC', '4R', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', '4R', 'YC', '4R', '4R', '4R', '4R', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', 'S', '4R', '4R', '4R', '4R', 'YC', '4R', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', 'YC', '4R', '4R', '4R', '4R', '4R', '4R', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TUR', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'TUL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ],
+      dockArea: [
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', 'Dock-PMX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+      ]
+    },
+    'Dock-PPX-1': {
+      grid: [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TDR', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'S', 'TDL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', '4R', '4R', 'YC', '4R', '4R', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', '4R', '4R', '4R', '4R', '4R', '4R', 'YC', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TUR', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'TUL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', '4R', 'YC', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', '4R', '4R', '4R', 'YC', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', 'YC', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ],
+      dockArea: [
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', 'Dock-PPX-1', null, null, null, null, null, null, null, null, null]
+      ]
+    },
+    'Dock-ULC-1': {
+      grid: [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TDR', 'S', 'QC', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'TDL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', 'S', '4R', 'S', '4R', '4R', '4R', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', '4R', '4R', 'S', '4R', '4R', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', 'YC', '4R', 'YC', 'S', '4R', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', '4R', '4R', '4R', '4R', '4R', '4R', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', 2, 2, 'S', 'S', '4R', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 'S', 2, 2, 'S', '4R', '4R', 'YC', '4R', 'YC', '4R', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'YC', '4R', '4R', '4R', 'S', '4R', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TUR', 'S', 'QC', 'S', 'QC', 'S', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'TUL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ],
+      dockArea: [
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', 'Dock-ULC-1', null, null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+      ]
+    }
+  };
+
   constructor(
     private dockSvc: DockService,
     private storageAreaSvc: StorageAreaService,
@@ -315,15 +473,29 @@ export class Dock3dSelectComponent {
   }
 
   onSelectDock(dockId: string | null): void {
+    this.buildInitialGrid();
+
     this.selectedDockId = dockId;
     this.selectedDock = this.docks.find(d => d.id === dockId) ?? null;
 
     if (this.selectedDock) {
-      // optional initial reset, then recompute will correct using grid
+
+      const preset = this.PRESET_LAYOUTS[this.selectedDock.id];
+
+      if (preset) {
+        this.grid = preset.grid.map(row => [...row]);
+        this.dockArea = preset.dockArea.map(row => [...row]);
+        console.log(`✅ Layout predefinido carregado para a doca: ${this.selectedDock.id}`);
+      } else {
+        console.log(`ℹ️ Nenhum layout predefinido encontrado para a doca: ${this.selectedDock.id}. Usando grid vazio.`);
+      }
+
       this.updateAvailableResourcesFromDock(this.selectedDock);
       this.loadStorageAreas();
       this.loadVesselVisits();
       this.recomputeResourceCountsForActiveDock();
+    } else {
+      this.selectedDock = null;
     }
   }
 
