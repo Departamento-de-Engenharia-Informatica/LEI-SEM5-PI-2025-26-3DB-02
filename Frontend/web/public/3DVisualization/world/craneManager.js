@@ -196,9 +196,23 @@ export class CraneManager {
           }
 
           const crane = this.qcTemplate.clone(true);
+          crane.traverse(child => {
+            if (child.isMesh) {
+              if (Array.isArray(child.material)) {
+                child.material = child.material.map(m => m.clone());
+              } else if (child.material) {
+                child.material = child.material.clone();
+              }
+            }
+          });
           crane.position.set(x, yOffset, z);
           crane.rotation.y = yaw;
           crane.scale.set(qcScale, qcScale, qcScale);
+
+          crane.userData.selectable = true;
+          crane.userData.type = 'Quay Crane';
+          crane.name = `QC @ (${r}, ${c}) - ${side}`;
+
           this.scene.add(crane);
 
           this.placed.push(crane);
@@ -221,12 +235,25 @@ export class CraneManager {
           }
 
           const crane = this.ycTemplate.clone(true);
+          crane.traverse(child => {
+            if (child.isMesh) {
+              if (Array.isArray(child.material)) {
+                child.material = child.material.map(m => m.clone());
+              } else if (child.material) {
+                child.material = child.material.clone();
+              }
+            }
+          });
           crane.position.set(x, yOffset, z);
 
           // Apply YC rotation from config
           crane.rotation.y = ycRotationY;
 
           crane.scale.set(ycScale, ycScale, ycScale);
+
+          crane.userData.selectable = true;
+          crane.userData.type = 'Yard Crane';
+          crane.name = `YC @ (${r}, ${c})`;
 
           this.scene.add(crane);
           this.placed.push(crane);

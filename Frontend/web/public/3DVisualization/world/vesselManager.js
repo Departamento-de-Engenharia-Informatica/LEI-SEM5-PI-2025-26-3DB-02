@@ -147,7 +147,7 @@ export class VesselManager {
       let centerRow = r0 + bh / 2 - 0.5;
       let centerCol = c0 + bw / 2 - 0.5;
 
-      const pull = 1.5; // how many cells "out" towards the water
+      const pull = 0; // how many cells "out" towards the water
 
       if (side === 'top')    centerRow -= pull;
       if (side === 'bottom') centerRow += pull;
@@ -163,9 +163,23 @@ export class VesselManager {
       const yaw = yawBase + rotOffset;
 
       const ship = this.template.clone(true);
+      ship.traverse(child => {
+        if (child.isMesh) {
+          if (Array.isArray(child.material)) {
+            child.material = child.material.map(m => m.clone());
+          }
+          else if (child.material) {
+            child.material = child.material.clone();
+          }
+        }
+      });
       ship.position.set(x, y, z);
       ship.rotation.y = yaw;
       ship.scale.set(scale, scale, scale);
+
+      ship.userData.selectable = true;
+      ship.userData.type = 'Vessel';
+      ship.name = `Vessel (${side}) @ (${r0}, ${c0})`;
 
       this.scene.add(ship);
       this.placed.push(ship);

@@ -1,5 +1,5 @@
 ﻿import * as THREE from 'three';
-import { Loader } from '../core/loader.js';
+import {Loader} from '../core/loader.js';
 
 export class DockManager {
   constructor(scene, path = './assets/dock.glb') {
@@ -16,7 +16,7 @@ export class DockManager {
    */
   async loadFromLayout(layout, options = {}) {
     const cellSize = options.cellSize ?? 80;
-    const height   = 80;
+    const height = 80;
 
     const rows = layout.length;
     const cols = layout[0]?.length ?? 0;
@@ -186,40 +186,89 @@ export class DockManager {
     // Center the grid
     const halfCols = (cols - 1) / 2;
     const halfRows = (rows - 1) / 2;
+    const visited = Array.from({length: rows}, () => Array(cols).fill(false));
+    let dockAreaCount = 0;
 
-    // ----- Build tiles -----
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
+    const findConnectedGroup = (startR, startC) => {
+      if (visited[startR][startC]) return null;
+      if (layout[startR][startC] === 0 || layout[startR][startC] === null || layout[startR][startC] === 'v') return null;
+
+      dockAreaCount++;
+      const groupKey = `Area_${dockAreaCount}`;
+      const dockGroup = new THREE.Group();
+
+      dockGroup.userData.selectable = true;
+      dockGroup.userData.type = 'Dock Area';
+      dockGroup.name = `Dock Area ${groupKey}`;
+      this.scene.add(dockGroup);
+
+      const queue = [{r: startR, c: startC}];
+      visited[startR][startC] = true;
+
+      while (queue.length > 0) {
+        const {r, c} = queue.shift();
         const cell = layout[r][c];
-
-        if (cell === 0 || cell === null || cell === 'v') continue;
 
         const x = (c - halfCols) * cellSize;
         const z = (r - halfRows) * cellSize;
         let y = 0;
 
         let geom;
-        let mesh;
+        let material;
 
         if (typeof cell === 'string' && cell.startsWith('T')) {
           const dir = cell.substring(1).toUpperCase();
           y = -height / 2;
           geom = getTriGeom(dir);
-          mesh = new THREE.Mesh(geom, matTriangle);
+          material = matTriangle.clone();
         } else {
           geom = this.squareGeom;
-          mesh = new THREE.Mesh(geom, matSquare);
+          material = matSquare.clone();
         }
 
+        const mesh = new THREE.Mesh(geom, material);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-
+        mesh.userData.type = 'Dock Tile Child';
         mesh.position.set(x, y, z);
-        this.scene.add(mesh);
+
+        dockGroup.add(mesh);
+
+
+        const neighbors = [
+          {dr: -1, dc: 0},
+          {dr: 1, dc: 0},
+          {dr: 0, dc: -1},
+          {dr: 0, dc: 1}
+        ];
+
+        for (const {dr, dc} of neighbors) {
+          const nr = r + dr;
+          const nc = c + dc;
+
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+            const neighborCell = layout[nr][nc];
+
+            if (!visited[nr][nc] && neighborCell !== 0 && neighborCell !== null && neighborCell !== 'v') {
+              visited[nr][nc] = true;
+              queue.push({r: nr, c: nc});
+            }
+          }
+        }
+      }
+
+      return dockGroup;
+    };
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (!visited[r][c] && layout[r][c] !== 0 && layout[r][c] !== null && layout[r][c] !== 'v') {
+          findConnectedGroup(r, c);
+        }
       }
     }
 
-    console.log('✅ Ground tiles placed with dock textures.');
+    console.log(`✅ Ground tiles placed and grouped into ${dockAreaCount} dynamic areas.`);
   }
 
   async load() {

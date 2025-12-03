@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
 import { OrbitControls } from 'controls';
+import * as TWEEN from 'TWEEN';
 
 export class App {
   constructor() {
@@ -31,6 +32,7 @@ export class App {
       8000
     );
     this.camera.position.set(100, 60, 150);  // Camera starting position
+    this.INITIAL_CAMERA_POSITION = this.camera.position.clone();
 
     // Controls
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -44,6 +46,7 @@ export class App {
     const center = new THREE.Vector3(0, 0, 0);
     this.controls.target.copy(center);
     this.camera.lookAt(center);
+    this.INITIAL_CONTROLS_TARGET = center.clone();
 
     // 💡 Lighting
     this.addLighting();
@@ -51,8 +54,15 @@ export class App {
     // 🌊 Water plane
     this.addWater();
 
+    // Object Picking
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2();
+    this.INTERSECTED = null;
+    this.SELECTED = null;
+
     // --- Resize handling
     window.addEventListener('resize', () => this.onResize());
+    window.addEventListener('click', (event) => this.onPointerClick(event));
 
     // Basic error logging
     window.addEventListener('error', (e) =>
@@ -103,25 +113,142 @@ export class App {
 
   // 🌊 Simple water surface: a big plane with a shiny blue material
   addWater() {
-    // Large plane to simulate sea/ocean around the port
     const geometry = new THREE.PlaneGeometry(80000, 80000);
 
     const material = new THREE.MeshPhongMaterial({
-      color: 0x1e90ff,      // Dodger blue
+      color: 0x1e90ff,
       shininess: 80,
       transparent: true,
       opacity: 0.9,
     });
 
     const water = new THREE.Mesh(geometry, material);
-    water.rotation.x = -Math.PI / 2; // Make it horizontal
-    water.position.y = -50;            // Sea level
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = -50;
     water.receiveShadow = true;
 
     this.scene.add(water);
-    this.water = water; // store if you want to animate later
+    this.water = water;
 
     console.log('Water plane added');
+  }
+
+  onPointerClick(event) {
+    this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
+    this.pointer.y = - (event.clientY / window.innerHeight) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+
+    const intersects = this.raycaster.intersectObjects(this.scene.children, true);
+
+    if (intersects.length > 0) {
+      const hitObject = intersects[0].object;
+
+      let selectableObject = hitObject;
+      while (selectableObject && !selectableObject.userData.selectable) {
+        selectableObject = selectableObject.parent;
+      }
+
+      if (selectableObject && selectableObject.userData.selectable) {
+        this.setSelectedObject(selectableObject);
+      }
+    } else {
+      this.setSelectedObject(null);
+    }
+  }
+
+  setSelectedObject(newObject) {
+    if (this.SELECTED) {
+      this.SELECTED.traverse(child => {
+        if (child.isMesh && child.material) {
+          child.material.emissive.setHex(0x000000);
+        }
+      });
+    }
+
+    if (this.SELECTED === newObject) {
+      this.SELECTED = null;
+    } else {
+      this.SELECTED = newObject;
+    }
+
+    if (this.SELECTED) {
+      this.SELECTED.traverse(child => {
+        if (child.isMesh && child.material) {
+          child.material.emissive.setHex(0x228B22);
+        }
+      });
+      this.focusCameraOn(this.SELECTED);
+    } else {
+      this.resetCamera();
+    }
+
+    this.INTERSECTED = null;
+  }
+
+  focusCameraOn(targetObject) {
+    const box = new THREE.Box3().setFromObject(targetObject);
+    const center = box.getCenter(new THREE.Vector3());
+    const newTarget = new THREE.Vector3(center.x, this.controls.target.y, center.z);
+    const currentCameraPos = this.camera.position.clone();
+    const currentTarget = this.controls.target.clone();
+    const currentDistance = this.controls.getDistance();
+    const MIN_DISTANCE = 100;
+    const targetDistance = Math.max(MIN_DISTANCE, currentDistance * 0.5);
+    const offset = currentCameraPos.clone().sub(currentTarget);
+
+    offset.setLength(targetDistance);
+
+    const finalCameraPos = newTarget.clone().add(offset);
+
+    if (finalCameraPos.y < 50) {
+      finalCameraPos.y = 50;
+    }
+
+    new TWEEN.Tween(currentTarget)
+      .to(newTarget, 800)
+      .easing(TWEEN.Easing.Quadratic.InOut)
+      .onUpdate(() => {
+        this.controls.target.copy(currentTarget);
+      })
+      .start();
+
+    new TWEEN.Tween(currentCameraPos)
+      .to(finalCameraPos, 800)
+      .easing(TWEEN.Easing.Quadratic.InOut)
+      .onUpdate(() => {
+        this.camera.position.copy(currentCameraPos);
+      })
+      .onComplete(() => {
+        this.controls.update();
+      })
+      .start();
+  }
+
+  resetCamera() {
+    const currentCameraPos = this.camera.position.clone();
+    const currentTarget = this.controls.target.clone();
+
+    const targetPos = this.INITIAL_CONTROLS_TARGET;
+    const cameraPos = this.INITIAL_CAMERA_POSITION;
+
+    new TWEEN.Tween(currentTarget)
+      .to(targetPos, 1000)
+      .easing(TWEEN.Easing.Quadratic.InOut)
+      .onUpdate(() => {
+        this.controls.target.copy(currentTarget);
+      })
+      .start();
+
+    new TWEEN.Tween(currentCameraPos)
+      .to(cameraPos, 1000)
+      .easing(TWEEN.Easing.Quadratic.InOut)
+      .onUpdate(() => {
+        this.camera.position.copy(currentCameraPos);
+      })
+      .onComplete(() => {
+        this.controls.update();
+      })
+      .start();
   }
 
   onResize() {
@@ -131,10 +258,10 @@ export class App {
   }
 
   start() {
-    const loop = () => {
+    const loop = (time) => {
+      TWEEN.update(time);
       this.controls.update();
 
-      // Ensure the camera doesn't go below the water/ground level
       if (this.camera.position.y < 2) {
         this.camera.position.y = 5;
       }
