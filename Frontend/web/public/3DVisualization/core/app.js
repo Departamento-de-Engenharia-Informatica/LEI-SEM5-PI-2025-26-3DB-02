@@ -1,6 +1,7 @@
 ﻿import * as THREE from 'three';
 import { OrbitControls } from 'controls';
 import * as TWEEN from 'TWEEN';
+import { DayNightCycle } from '../world/dayNightCycle.js';
 
 export class App {
   constructor() {
@@ -8,20 +9,20 @@ export class App {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(window.devicePixelRatio);
-    this.renderer.shadowMap.enabled = true;  // Enable shadows
+    this.renderer.shadowMap.enabled = true;            // Enable shadows
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; // Softer shadows
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.setClearColor(0x87ceeb);  // Sky / fog color
+    this.renderer.setClearColor(0x87ceeb);             // Initial sky / fog color
     document.body.appendChild(this.renderer.domElement);
 
     // Scene
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x87ceeb);
 
-    // 🌫️ Fog (same color as the sky for a smooth horizon)
+    // Fog (same color as the sky for a smooth horizon)
     this.scene.fog = new THREE.FogExp2(0x87ceeb, 0.002);
 
-    // Global scale (as you already had)
+    // Global scale
     this.scene.scale.set(0.1, 0.1, 0.1);
 
     // Camera
@@ -31,14 +32,12 @@ export class App {
       5,
       8000
     );
-    this.camera.position.set(100, 60, 150);  // Camera starting position
+    this.camera.position.set(100, 60, 150);            // Camera starting position
     this.INITIAL_CAMERA_POSITION = this.camera.position.clone();
 
     // Controls
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-
-    // Allow full vertical range
     this.controls.minPolarAngle = 0;
     this.controls.maxPolarAngle = Math.PI;
     this.controls.enableZoom = true;
@@ -48,18 +47,25 @@ export class App {
     this.camera.lookAt(center);
     this.INITIAL_CONTROLS_TARGET = center.clone();
 
-    // 💡 Lighting
+    // Clock for animations and day/night cycle
+    this.clock = new THREE.Clock();
+
+    // Day/night system (created in addLighting)
+    this.dayNight = null;
+
+    // Lighting (sun + ambient, now handled by DayNightCycle)
     this.addLighting();
 
-    // 🌊 Water plane
+    // Water plane
     this.addWater();
 
-    // Object Picking
+    // Object picking
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.SELECTED = null;
+    this.INTERSECTED = null;
 
-    // --- Resize handling
+    // Events
     window.addEventListener('resize', () => this.onResize());
     window.addEventListener('click', (event) => this.onPointerClick(event));
     window.addEventListener('mousemove', (event) => this.onPointerMove(event));
@@ -73,45 +79,15 @@ export class App {
     );
   }
 
-  // Function to add lighting (sun and ambient light)
+  // Create lighting using the day/night cycle controller
   addLighting() {
-    // Sunlight (DirectionalLight)
-    const sun = new THREE.DirectionalLight(0xffffff, 3);
-    sun.position.set(200, 400, -200);
-    sun.castShadow = true;
-
-    // Configure shadow properties for softer, better shadows
-    sun.shadow.mapSize.width = 2048;
-    sun.shadow.mapSize.height = 2048;
-    sun.shadow.camera.near = 10;
-    sun.shadow.camera.far = 1000;
-
-    sun.shadow.camera.left = -200;
-    sun.shadow.camera.right = 200;
-    sun.shadow.camera.top = 200;
-    sun.shadow.camera.bottom = -200;
-
-    sun.shadow.normalBias = 0.02;
-    sun.shadow.bias = -0.001;   // Reduce shadow acne
-    sun.shadow.radius = 4;      // Slight softness
-
-    this.scene.add(sun);
-
-    // Helpers (you can comment these out later)
-    const helper = new THREE.DirectionalLightHelper(sun);
-    //this.scene.add(helper);
-
-    const cameraHelper = new THREE.CameraHelper(sun.shadow.camera);
-    //this.scene.add(cameraHelper);
-
-    // Ambient light
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-    this.scene.add(ambientLight);
-
-    console.log('New lighting added');
+    this.dayNight = new DayNightCycle(this.scene);
+    this.dayNight.setTime(12);        // Noon
+    this.dayNight.setSpeed(1);        // 1 hour per second
+    this.dayNight.setPlaying(false);  // Start paused
   }
 
-  // 🌊 Simple water surface: a big plane with a shiny blue material
+  // Simple water surface: large plane with a shiny blue material
   addWater() {
     const geometry = new THREE.PlaneGeometry(80000, 80000);
 
@@ -163,14 +139,15 @@ export class App {
 
   setSelectedObject(newObject) {
     const defaultHighlightColor = 0x228B22;
+
+    // Reset previous selection
     if (this.SELECTED) {
       this.SELECTED.traverse(child => {
         if (child.isMesh) {
           if (child.userData.originalMaterial) {
             child.material = child.userData.originalMaterial;
             delete child.userData.originalMaterial;
-          }
-          else if (child.material) {
+          } else if (child.material) {
             child.material.emissive.setHex(0x000000);
           }
         }
@@ -221,6 +198,7 @@ export class App {
     const box = new THREE.Box3().setFromObject(targetObject);
     const center = box.getCenter(new THREE.Vector3());
     const newTarget = new THREE.Vector3(center.x, this.controls.target.y, center.z);
+
     const currentCameraPos = this.camera.position.clone();
     const currentTarget = this.controls.target.clone();
     const currentDistance = this.controls.getDistance();
@@ -322,11 +300,7 @@ export class App {
 
         foundHoverable.traverse(child => {
           if (child.isMesh && child.material) {
-            if (foundHoverable.userData.type === 'Vessel' || foundHoverable.userData.type === 'Container Block') {
-              child.material.emissive.setHex(hoverColor);
-            } else {
-              child.material.emissive.setHex(hoverColor);
-            }
+            child.material.emissive.setHex(hoverColor);
           }
         });
 
@@ -351,14 +325,47 @@ export class App {
     }
   }
 
+  // Day/night helpers used by the UI
+  setTimeOfDay(hours) {
+    this.dayNight?.setTime(hours);
+  }
+
+  setDayNightSpeed(speed) {
+    this.dayNight?.setSpeed(speed);
+  }
+
+  playDayNight() {
+    this.dayNight?.setPlaying(true);
+  }
+
+  pauseDayNight() {
+    this.dayNight?.setPlaying(false);
+  }
+
+  toggleDayNightPlay() {
+    this.dayNight?.togglePlay();
+  }
+
+  getTimeOfDay() {
+    return this.dayNight?.timeOfDay ?? 0;
+  }
+
   start() {
     const loop = (time) => {
+      const delta = this.clock.getDelta();
+
       TWEEN.update(time);
       this.controls.update();
       this.checkHover();
+
+      if (this.dayNight) {
+        this.dayNight.update(delta);
+      }
+
       if (this.camera.position.y < 2) {
         this.camera.position.y = 5;
       }
+
       this.renderer.render(this.scene, this.camera);
       requestAnimationFrame(loop);
     };

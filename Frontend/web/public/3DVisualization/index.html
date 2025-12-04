@@ -1,24 +1,118 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Three.js Import Map Example</title>
+  <meta charset="UTF-8" />
+  <title>3D Dock Viewer</title>
+
+  <style>
+    /* Overlay with day/night controls */
+    #time-controls {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.75rem;
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    #time-controls input[type="range"] {
+      width: 160px;
+    }
+
+    #time-controls button,
+    #time-controls select {
+      border-radius: 999px;
+      border: none;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    #time-controls button {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    #time-controls button:hover {
+      background: #1d4ed8;
+    }
+
+    #time-controls select {
+      background: #111827;
+      color: #e5e7eb;
+    }
+
+    /* date input */
+    #sim-date {
+      background: #111827;
+      color: #e5e7eb;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden; /* full-screen canvas */
+    }
+  </style>
+
+  <!-- Import map for Three.js and helpers -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
+        "three/": "https://unpkg.com/three@0.168.0/",
+        "controls": "https://unpkg.com/three@0.168.0/examples/jsm/controls/OrbitControls.js",
+        "GLTFLoader": "https://unpkg.com/three@0.168.0/examples/jsm/loaders/GLTFLoader.js",
+        "Water": "https://unpkg.com/three@0.160.0/examples/jsm/objects/Water.js",
+        "TWEEN": "https://unpkg.com/@tweenjs/tween.js@23.1.2/dist/tween.esm.js"
+      }
+    }
+  </script>
 </head>
 <body>
-  <!-- Import maps para Three.js e exemplos (controls) -->
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
-      "three/": "https://unpkg.com/three@0.168.0/",
-      "controls": "https://unpkg.com/three@0.168.0/examples/jsm/controls/OrbitControls.js",
-      "GLTFLoader": "https://unpkg.com/three@0.168.0/examples/jsm/loaders/GLTFLoader.js",
-      "Water": "https://unpkg.com/three@0.160.0/examples/jsm/objects/Water.js",
-      "TWEEN": "https://unpkg.com/@tweenjs/tween.js@23.1.2/dist/tween.esm.js"
-    }
-  }
-  </script>
+<!-- Day & Night controls -->
+<div id="time-controls">
+  <!-- Date picker -->
+  <label>
+    Date:
+    <input id="sim-date" type="date" />
+  </label>
 
-  <script type="module" src="main.js"></script>
+  <!-- Time label + slider -->
+  <span>Time: <span id="time-label">12:00</span></span>
+
+  <input
+    id="time-of-day"
+    type="range"
+    min="0"
+    max="24"
+    step="0.25"
+    value="12"
+  />
+
+  <button id="play-toggle" type="button">Play</button>
+
+  <select id="speed-select">
+    <option value="0.5">0.5x</option>
+    <option value="1" selected>1x</option>
+    <option value="2">2x</option>
+    <option value="5">5x</option>
+    <option value="20">20x</option>
+  </select>
+</div>
+
+<!-- Three.js main script (creates canvas and uses the controls above) -->
+<script type="module" src="main.js"></script>
 </body>
 </html>
