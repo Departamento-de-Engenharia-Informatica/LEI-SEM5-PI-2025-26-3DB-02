@@ -13,9 +13,9 @@ export default async function loaders({ expressApp }: LoaderArgs): Promise<void>
     await mongooseLoader();
     Logger.info('OEM DB connected');
 
-    expressLoader({ app: expressApp });
-    Logger.info('Express loaded');
-
     swaggerLoader({ app: expressApp });
     Logger.info('Swagger docs loaded');
+    
+    expressLoader({ app: expressApp });
+    Logger.info('Express loaded');
 }
