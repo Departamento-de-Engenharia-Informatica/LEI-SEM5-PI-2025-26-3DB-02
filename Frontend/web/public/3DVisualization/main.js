@@ -2,152 +2,114 @@
 import { App } from './core/app.js';
 import { PortScene } from './world/portScene.js';
 
-window.initPortFromLayout = function (layout, options) {
-  // options is expected to be { textures, colorTint } from Angular
-  const texturesConfig = options?.textures ?? null;
-  const colorTint = options?.colorTint ?? null;
-
-  // Create Three.js app (renderer, scene, camera, controls)
+/**
+ * Called from Angular (iframe) when we have a layout to render.
+ */
+window.initPortFromLayout = function (layout, texturesConfig, color) {
   const app = new App();
+  const port = new PortScene(app, layout, texturesConfig, color);
 
-  // Build the port scene (dock, vessels, containers, warehouses)
-  const port = new PortScene(app, layout, texturesConfig, colorTint);
-
-  // Expose for console debugging
+  // Expose for debugging
   window.app = app;
   window.port = port;
 
-  // Hook UI controls for the day/night cycle
+  // Connect HTML controls with the App
   setupDayNightControls(app);
 
-  // Start the render loop
+  // Start render loop
   app.start();
 };
 
+/**
+ * Wire HTML controls -> App
+ */
 function setupDayNightControls(app) {
-  const timeSlider = document.getElementById('time-of-day');
-  const timeLabel = document.getElementById('time-label');
-  const playBtn = document.getElementById('play-toggle');
+  const controlsBar = document.getElementById('time-controls');
+  const timeSlider  = document.getElementById('time-of-day');
+  const timeLabel   = document.getElementById('time-label');
+  const playBtn     = document.getElementById('play-toggle');
   const speedSelect = document.getElementById('speed-select');
-  const datePicker = document.getElementById('date-picker');
+  const datePicker  = document.getElementById('sim-date');
 
-  if (!timeSlider || !timeLabel || !playBtn || !speedSelect || !datePicker) {
+  if (!controlsBar || !timeSlider || !timeLabel || !playBtn || !speedSelect || !datePicker) {
     console.warn('Day/night controls not found in HTML');
     return;
   }
 
-  // Simulated date (used by UI)
-  let currentSimDate = new Date();
-  let lastTimeOfDay = 0;
+  // 🔵 show bar only now (when 3D is really active)
+  controlsBar.style.display = 'flex';
 
-  function formatDateForInput(date) {
-    return date.toISOString().slice(0, 10); // YYYY-MM-DD
-  }
-
-  function updateDatePickerFromDate() {
-    datePicker.value = formatDateForInput(currentSimDate);
-  }
-
-  // Helper to format and update the time label
+  // Update "HH:MM" text
   function updateTimeLabel(hours) {
     const h = Math.floor(hours);
     const m = Math.round((hours - h) * 60);
-    const hh = h.toString().padStart(2, '0');
-    const mm = m.toString().padStart(2, '0');
-    timeLabel.textContent = `${hh}:${mm}`;
+    timeLabel.textContent =
+      `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
   }
 
-  // Initialize date picker with today's date
-  function initDatePicker() {
-    updateDatePickerFromDate();
-  }
+  // Initial time = current system time
+  const now = new Date();
+  const initialTime = now.getHours() + now.getMinutes() / 60;
 
-  // Initialize time with current real time
-  function initTimeFromNow() {
-    const now = new Date();
-    currentSimDate = now;
-    const initialTime = now.getHours() + now.getMinutes() / 60;
+  app.setTimeOfDay(initialTime);
+  updateTimeLabel(initialTime);
+  timeSlider.value = initialTime.toString();
 
-    app.setTimeOfDay(initialTime);
-    updateTimeLabel(initialTime);
-    timeSlider.value = initialTime.toString();
-    lastTimeOfDay = initialTime;
-  }
+  // Set today in date input
+  const todayIso = now.toISOString().substring(0, 10);
+  datePicker.value = todayIso;
+  app.simulationDate = todayIso;
 
-  initDatePicker();
-  initTimeFromNow();
-  app.setDayNightSpeed(1);
-
-  // When user changes the calendar date
-  datePicker.addEventListener('change', () => {
-    const value = datePicker.value; // "YYYY-MM-DD"
-    if (!value) return;
-
-    const [year, month, day] = value.split('-').map(Number);
-    const hours = app.getTimeOfDay();
-    const h = Math.floor(hours);
-    const m = Math.round((hours - h) * 60);
-
-    // Keep time-of-day, change only the date part
-    currentSimDate = new Date(year, month - 1, day, h, m, 0, 0);
-  });
-
-  // Slider: manual time change (also pauses the cycle)
+  // Slider: manual time change (also pauses)
   timeSlider.addEventListener('input', () => {
     const value = Number(timeSlider.value);
     app.setTimeOfDay(value);
     updateTimeLabel(value);
-
-    // Update simulated time-of-day, keeping date
-    const h = Math.floor(value);
-    const m = Math.round((value - h) * 60);
-    currentSimDate.setHours(h, m, 0, 0);
-
-    lastTimeOfDay = value;
     app.pauseDayNight();
     playBtn.textContent = 'Play';
   });
 
-  // Play / Pause button
+  // Play / Pause
   playBtn.addEventListener('click', () => {
     app.toggleDayNightPlay();
     playBtn.textContent = app.dayNight?.isPlaying ? 'Pause' : 'Play';
   });
 
-  // Speed selector
+  // Speed options: 0.5, 1, 2, 5, 20
   speedSelect.addEventListener('change', () => {
     app.setDayNightSpeed(Number(speedSelect.value));
   });
 
-  // Sync UI with simulation while playing:
-  //  - slider follows automatically
-  //  - time label updates
-  //  - when time-of-day wraps (23h -> 0h), date++ and calendar updates
-  function syncUI() {
+  // Date change (stored in app, not used for lighting)
+  datePicker.addEventListener('change', () => {
+    app.simulationDate = datePicker.value;
+  });
+
+  // Keep slider and label in sync while playing
+  let lastTime = initialTime;
+
+  function syncSliderLoop() {
     if (app.dayNight?.isPlaying) {
       const t = app.getTimeOfDay();
-      if (!Number.isNaN(t)) {
-        // Detect wrap-around: went from near 24 back to near 0
-        // (we use a small margin to avoid noise)
-        if (t < lastTimeOfDay - 0.5) {
-          // New day
-          currentSimDate.setDate(currentSimDate.getDate() + 1);
-          updateDatePickerFromDate();
+
+      // If we passed midnight (e.g., 23 → 1)
+      const delta = t - lastTime;
+      if (delta < -12) {
+        const d = new Date(datePicker.value);
+        if (!Number.isNaN(d.getTime())) {
+          d.setDate(d.getDate() + 1);
+          const iso = d.toISOString().substring(0, 10);
+          datePicker.value = iso;
+          app.simulationDate = iso;
         }
-
-        lastTimeOfDay = t;
-
-        timeSlider.value = t.toString();
-        updateTimeLabel(t);
-
-        const h = Math.floor(t);
-        const m = Math.round((t - h) * 60);
-        currentSimDate.setHours(h, m, 0, 0);
       }
-    }
 
-    requestAnimationFrame(syncUI);
+      lastTime = t;
+      timeSlider.value = t.toString();
+      updateTimeLabel(t);
+    }
+    requestAnimationFrame(syncSliderLoop);
   }
 
-  syncUI();
+  syncSliderLoop();
 }
