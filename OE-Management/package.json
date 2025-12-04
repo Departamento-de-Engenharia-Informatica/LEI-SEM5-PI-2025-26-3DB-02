@@ -1,5 +1,5 @@
 {
-  "name": "ops-exec-mgmt-service",
+  "name": "OE-Management",
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
