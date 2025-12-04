@@ -1,4 +1,5 @@
-﻿import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+﻿
+import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DockService } from '../../docks/services/dock.service';
@@ -6,9 +7,33 @@ import { StorageAreaService } from '../../storage-areas/services/storage-area.se
 import { DockDto } from '../../docks/models/dock.dto';
 import { StorageAreaDto } from '../../storage-areas/models/storage-area.dto';
 import { VesselVisitService } from '../../vessel-visits/services/vessel-visit.service';
+import { CreatingResourceDTO } from '../../resources/models/resource.dto';
+import {ResourceService} from '../../resources/services/resource.service';
 import { VesselVisitDto, CargoManifestDto } from '../../vessel-visits/models/vessel-visit.dto';
 
 type LayoutCell = number | string;
+
+export interface DockPayload {
+  layout: LayoutCell[][];
+  metadata: SceneMetadata;
+  storageAreas: StorageAreaDto[];
+  vesselVisits: VesselVisitDto[];
+  resources: CreatingResourceDTO[];
+  config: {
+    textures: any;
+    colorTint?: number | null;
+  };
+}
+
+export interface SceneMetadata {
+  [key: string]: {
+    type: string;
+    name: string;
+    id: string;
+    description: string;
+    data: any;
+  };
+}
 
 @Component({
   standalone: true,
@@ -17,10 +42,14 @@ type LayoutCell = number | string;
   templateUrl: './select.component.html',
   styleUrls: ['./select.component.scss']
 })
+
+
 export class Dock3dSelectComponent {
   rows = 16;
   cols = 33;
   grid: LayoutCell[][] = [];
+
+
 
   /**
    * dockArea[r][c] = dockId (string) or null if it doesn't belong to any dock.
@@ -100,6 +129,9 @@ export class Dock3dSelectComponent {
 
   storageAreas: StorageAreaDto[] = [];
   vesselVisits: VesselVisitDto[] = [];
+  resources: CreatingResourceDTO[] = [];
+  sceneMetadata: SceneMetadata = {};
+
 
   // 🔹 UI popup error (for interactions: no cranes, outside dock, etc.)
   uiErrorMessage: string | null = null;
@@ -266,7 +298,8 @@ export class Dock3dSelectComponent {
   constructor(
     private dockSvc: DockService,
     private storageAreaSvc: StorageAreaService,
-    private vesselVisitSvc: VesselVisitService
+    private vesselVisitSvc: VesselVisitService,
+    private resourcesSvc: ResourceService
   ) {
     this.buildInitialGrid();
   }
@@ -352,6 +385,64 @@ export class Dock3dSelectComponent {
     this.docks.forEach((d, i) => {
       this.dockColors[d.id] = palette[i % palette.length];
     });
+  }
+
+
+  private generateMetadata() {
+    this.sceneMetadata = {};
+
+    let metaIndex = 0;
+
+    for (const visit of this.vesselVisits) {
+      this.sceneMetadata[`vessel_${metaIndex++}`] = {
+        type: 'vessel',
+        id: visit.id,
+        name: visit.id,
+        description: `Vessel visiting dock ${visit.dockId?.entityID}`,
+        data: {
+          manifestCount: visit.manifests?.length ?? 0,
+          containers: visit.manifests?.flatMap(m => m.containers).length ?? 0,
+          eta: visit.eta
+        }
+      };
+    }
+
+    // 2️⃣ Add resources (cranes, trucks, tractors)
+    for (const resource of this.resources) {
+      const type = this.mapResourceType(resource.resourceType);
+      this.sceneMetadata[`resource_${metaIndex++}`] = {
+        type,
+        id: resource.name,
+        name: resource.name ?? resource.resourceType,
+        description: `${resource.resourceType} assigned to dock`,
+        data: {
+          status: resource.active ?? null,
+          speed: resource.setupMinutes?? null
+        }
+      };
+    }
+
+    // 3️⃣ Add storage areas
+    for (const storage of this.storageAreas) {
+      this.sceneMetadata[`storage_${metaIndex++}`] = {
+        type: storage.type,
+        id: storage.id,
+        name: storage.id,
+        description: `Storage area: ${storage.type}`,
+        data: {
+          capacityTEU: storage.maximumCapacity ?? null,
+          dockLinks: storage.docks.map(d => d.id)
+        }
+      };
+    }
+
+    console.log("Generated Metadata:", this.sceneMetadata);
+  }
+
+  private mapResourceType(type: string): 'vessel' | 'crane' | 'container' | 'warehouse' {
+    if (type.includes("Crane")) return "crane";
+    if (type.includes("Truck") || type.includes("Tractor")) return "warehouse"; // non-visual support resource
+    return "container"; // fallback
   }
 
   /**
@@ -494,6 +585,8 @@ export class Dock3dSelectComponent {
       this.loadStorageAreas();
       this.loadVesselVisits();
       this.recomputeResourceCountsForActiveDock();
+      this.loadResources();
+
     } else {
       this.selectedDock = null;
     }
@@ -517,6 +610,12 @@ export class Dock3dSelectComponent {
       });
     }
   }
+  private loadResources(): void {
+    if (!this.selectedDock || !this.selectedDock.resources) return;
+    this.resources = this.selectedDock.resources;
+    this.recomputeResourceCountsForActiveDock();
+  }
+
 
   private loadVesselVisits(): void {
     if (!this.selectedDock) return;
@@ -1008,8 +1107,20 @@ export class Dock3dSelectComponent {
         console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
         return;
       }
+      const payload: DockPayload = {
+        layout: this.grid,
+        metadata: this.sceneMetadata,
+        storageAreas: this.storageAreas,
+        vesselVisits: this.vesselVisits,
+        resources: this.resources,
+        config: {
+          textures: texturesConfig,
+          colorTint: colorTint,
+        }
+      };
 
-      win.initPortFromLayout(this.grid, {
+
+      win.initPortFromLayout(this.grid, this.storageAreas,this.vesselVisits, this.resources, {
         textures: texturesConfig,
         colorTint
         // you can later also pass dockArea & crane types if needed
@@ -1043,3 +1154,4 @@ export class Dock3dSelectComponent {
     return parseInt(hex.replace('#', '0x'), 16);
   }
 }
+

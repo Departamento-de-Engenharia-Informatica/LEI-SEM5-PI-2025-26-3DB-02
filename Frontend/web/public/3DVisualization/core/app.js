@@ -69,6 +69,7 @@ export class App {
     window.addEventListener('resize', () => this.onResize());
     window.addEventListener('click', (event) => this.onPointerClick(event));
     window.addEventListener('mousemove', (event) => this.onPointerMove(event));
+    window.addEventListener('keydown', (e) => this.onKeyPress(e));
 
     // Basic error logging
     window.addEventListener('error', (e) =>
@@ -193,7 +194,38 @@ export class App {
       this.resetCamera();
     }
   }
+  onKeyPress(event) {
+    if (event.key.toLowerCase() === 'i') {
+      if (this.SELECTED) {
+        this.showObjectInfo(this.SELECTED);
+      } else {
+        console.log("No object selected.");
+      }
+    }
+  }
+  showObjectInfo(object) {
+    const info = object.userData.info || "(No additional data)";
 
+    console.log("---- OBJECT INFO ----");
+    console.log("Name: JESUS IS KING ");
+    console.log("Type: Unknown");
+    console.log("Info: siuuuuuu" );
+    console.log("----------------------");
+
+    // Example: Display in an HTML panel
+    const panel = document.getElementById("info-panel");
+    if (panel) {
+      panel.innerHTML = `
+  <strong>${object.name || "Unnamed Object"}</strong><br><br>
+  <b>Type:</b> ${object.type || "Unknown"}<br>
+  <b>Info:</b> ${object.userData?.info || "(No info)"}
+`;
+      panel.style.display = "block";
+
+      panel.innerHTML += `<br><button style="margin-top:10px" onclick="document.getElementById('info-panel').style.display='none'">Close</button>`;
+
+    }
+  }
   focusCameraOn(targetObject) {
     const box = new THREE.Box3().setFromObject(targetObject);
     const center = box.getCenter(new THREE.Vector3());
