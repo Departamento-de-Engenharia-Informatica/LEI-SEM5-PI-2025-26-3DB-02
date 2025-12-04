@@ -5,7 +5,7 @@
   <title>3D Dock Viewer</title>
 
   <style>
-    /* Simple overlay for time-of-day controls */
+    /* Overlay with day/night controls */
     #time-controls {
       position: fixed;
       top: 10px;
@@ -50,9 +50,18 @@
       color: #e5e7eb;
     }
 
+    #date-picker {
+      background: #111827;
+      color: #e5e7eb;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.8rem;
+    }
+
     body {
       margin: 0;
-      overflow: hidden; /* canvas full-screen */
+      overflow: hidden; /* full-screen canvas */
     }
   </style>
 
@@ -71,8 +80,15 @@
   </script>
 </head>
 <body>
-<!-- Day/Night UI inside the iframe -->
+<!-- Day & Night controls -->
 <div id="time-controls">
+  <!-- Date picker -->
+  <label>
+    Date:
+    <input id="date-picker" type="date" />
+  </label>
+
+  <!-- Time label + slider -->
   <span>Time: <span id="time-label">12:00</span></span>
 
   <input
