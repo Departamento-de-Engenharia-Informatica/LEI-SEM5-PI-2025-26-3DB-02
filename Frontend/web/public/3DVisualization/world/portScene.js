@@ -8,8 +8,9 @@ import { VesselManager } from './vesselManager.js';
 
 // world/portScene.js
 export class PortScene {
-    constructor(app, layout, user, storageAreas, vesselVisits, resources, texturesConfig, color) {
+  constructor(app, layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color) {
         this.app = app;
+
         this.layout = layout;
         this.user = user;
         this.texturesConfig = texturesConfig;
@@ -17,6 +18,7 @@ export class PortScene {
         this.storageAreas = storageAreas;
         this.vesselVisits = vesselVisits;
         this.resources = resources;
+        this.dock = dock;
         const scene = app.scene;
 
         // Managers
@@ -26,10 +28,10 @@ export class PortScene {
         this.containerManager = new ContainerManager(scene);
         this.warehouseManager = new WarehouseManager(scene);
 
-        this.init(layout, texturesConfig, color, storageAreas, resources, vesselVisits);
+        this.init(layout, texturesConfig, color, storageAreas, resources, vesselVisits, dock);
     }
 
-    async init(layout, texturesConfig, color, storageAreas, resources, vesselVisits) {
+    async init(layout, texturesConfig, color, storageAreas, resources, vesselVisits, dock) {
       /*
       const texturesConfig = {
         dock: {
@@ -109,7 +111,7 @@ export class PortScene {
         height: 5,
         textures: texturesConfig,  // Pass the texture config for docks correctly
         colorTint: color,
-      });
+      }, dock);
 
       console.log(layout)
       // Load crane
@@ -148,7 +150,7 @@ export class PortScene {
             rotationOffset: Math.PI,
             scale: 10,
             vesselVisits: this.vesselVisits
-        });
+        }, vesselVisits);
 
     }
 }

@@ -14,7 +14,7 @@ export class DockManager {
   /**
    * Build ground from layout.
    */
-  async loadFromLayout(layout, options = {}) {
+  async loadFromLayout(layout, options = {}, dock) {
     const cellSize = options.cellSize ?? 80;
     const height = 80;
 
@@ -54,7 +54,7 @@ export class DockManager {
     // ---- Load maps from config (or default) ----
     const colorMapSquare = loadTex(
       'dock colorMap (square)',
-      dockTexCfg?.colorMap || './textures/color/Asphalt.png'
+      dockTexCfg?.colorMap || './textures/color/asphalt-texture-close-up.jpg'
     );
     const roughnessMapSquare = loadTex(
       'dock roughnessMap (square)',
@@ -84,7 +84,7 @@ export class DockManager {
     // For now triangles reuse same maps/material (you can change tiling if you want)
     const colorMapTri = loadTex(
       'dock colorMap (triangle)',
-      dockTexCfg?.colorMap || './textures/color/Asphalt.png'
+      dockTexCfg?.colorMap || './textures/color/asphalt-texture-close-up.jpg'
     );
     const roughnessMapTri = loadTex(
       'dock roughnessMap (triangle)',
@@ -263,7 +263,16 @@ export class DockManager {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (!visited[r][c] && layout[r][c] !== 0 && layout[r][c] !== null && layout[r][c] !== 'v') {
-          findConnectedGroup(r, c);
+          const dockGroup = findConnectedGroup(r, c);
+          if (dockGroup) {
+            if (dock && typeof dock === 'object') {
+              dockGroup.userData.info = dock;
+              dockGroup.userData.id = dock.id;
+              dockGroup.name = dock.complementaryInformation ?? dockGroup.name;
+            } else {
+              dockGroup.userData.info = {};
+            }
+          }
         }
       }
     }

@@ -5,9 +5,9 @@ import { PortScene } from './world/portScene.js';
 /**
  * Called from Angular (iframe) when we have a layout to render.
  */
-window.initPortFromLayout = function (layout, user, storageAreas, vesselVisits, resources, texturesConfig, color) {
+window.initPortFromLayout = function (layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color) {
   const app = new App(user, storageAreas, vesselVisits, resources);
-  const port = new PortScene(app, layout, user, storageAreas, vesselVisits, resources, texturesConfig, color);
+  const port = new PortScene(app, layout, user, storageAreas, vesselVisits, resources, dock,  texturesConfig, color);
 
   // 🔗 let App know about the PortScene (and vesselManager)
   app.port = port;
