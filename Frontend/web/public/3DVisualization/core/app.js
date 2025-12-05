@@ -182,20 +182,23 @@ export class App {
     const panel = document.getElementById("info-panel");
     if (!panel) return;
 
-    // Detect types based on the DTO fields
-    const isWarehouse = info.resourceType?.toLowerCase() === "warehouse";
-    const isCrane = info.resourceType?.toLowerCase().includes("crane");
+    // Type detection (string safe)
+    const type = info.resourceType?.toLowerCase() ?? "";
+    const isWarehouse = type === "warehouse";
+    const isCrane = type.includes("crane");
+    const isVessel = object.userData.type === "Vessel" || info?.eta || info?.crewInfo;
 
     let html = `
     <strong>${object.name || "Resource"}</strong><br><br>
-    <b>Type:</b> ${info.resourceType || "Unknown"}<br>
-    <b>Info:</b>
+    <b>Type:</b> ${info.resourceType || object.userData.type || "Unknown"}<br>
+    <b>ID:</b> ${info.id ?? info.vesselId ?? "N/A"}<br>
+    <b>Status:</b> ${info.status ?? "N/A"}<br>
     <ul>
-      <li>ID: ${info.id ?? "N/A"}</li>
-      <li>Status: ${info.availabilityType ?? "N/A"}</li>
   `;
 
-    // 🏭 Warehouse display (capacity-based)
+    // ---------------------------
+    // 🏭 Warehouse Section
+    // ---------------------------
     if (isWarehouse) {
       html += `
       ${canViewCapacity ? `
@@ -203,11 +206,13 @@ export class App {
         <li>Containers/trip: ${info.capacity?.containersPerTrip ?? "N/A"}</li>
         <li>Current occupancy: ${info.currentOccupancy?.capacity ?? "N/A"}</li>
       ` : ''}
-      <li>Complementary info: ${info.setupDescription ?? "N/A"}</li>
+      <li>Details: ${info.setupDescription ?? "N/A"}</li>
     `;
     }
 
-    // 🏗 Crane display (crane-specific)
+      // ---------------------------
+      // 🏗 Crane Section
+    // ---------------------------
     else if (isCrane) {
       html += `
       <li>Setup time: ${info.setupTime ?? "N/A"} min</li>
@@ -217,9 +222,54 @@ export class App {
     `;
     }
 
-    // 🧩 Fallback for unknown type
+      // ---------------------------
+      // 🚢 Vessel Section
+    // ---------------------------
+    else if (isVessel) {
+
+      const manifests = info.manifests ?? [];
+      const crew = info.crewInfo ?? null;
+
+      // Format ETA/ETD
+      const formatDate = (d) => d ? new Date(d).toLocaleString() : "N/A";
+
+      html += `
+      <li><b>Vessel IMO:</b> ${info.vesselId ?? "N/A"}</li>
+      <li><b>ETA:</b> ${formatDate(info.eta)}</li>
+      <li><b>ETD:</b> ${formatDate(info.etd)}</li>
+      <li><b>Representative ID:</b> ${info.representativeId ?? "N/A"}</li>
+      <li><b>Dock:</b> ${info.dockId?.entityID ?? "N/A"}</li>
+      <hr>
+      <li><b>Crew Info:</b></li>
+      <ul>
+        <li>Captain: ${crew?.captainName ?? "N/A"}</li>
+        <li>Total Crew: ${crew?.crewMembersNumber ?? "N/A"}</li>
+        <li>Security Officers: ${crew?.securityOfficers?.length ?? 0}</li>
+      </ul>
+      <hr>
+      <li><b>Manifests:</b> ${manifests.length}</li>
+    `;
+
+      // Expand cargo manifest details
+      manifests.forEach((m, i) => {
+        const hasHazard = m.cargoType === "Hazmat" || m.cargoType === "Dangerous";
+        html += `
+        <ul style="margin-left:12px;">
+          <li><b>Manifest #${i + 1}:</b> ${m.description ?? "No description"}</li>
+          <li>Type: <span style="color:${hasHazard ? "red" : "inherit"};">
+            ${m.cargoType}
+          </span></li>
+          <li>Containers: ${m.containers?.length ?? 0}</li>
+        </ul>
+      `;
+      });
+    }
+
+      // ---------------------------
+      // 🧩 Unknown type fallback
+    // ---------------------------
     else {
-      html += `<li>No additional specs available</li>`;
+      html += `<li>No specific details available</li>`;
     }
 
     html += `

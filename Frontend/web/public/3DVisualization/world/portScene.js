@@ -26,10 +26,10 @@ export class PortScene {
         this.containerManager = new ContainerManager(scene);
         this.warehouseManager = new WarehouseManager(scene);
 
-        this.init(layout, texturesConfig, color, storageAreas, resources);
+        this.init(layout, texturesConfig, color, storageAreas, resources, vesselVisits);
     }
 
-    async init(layout, texturesConfig, color, storageAreas, resources) {
+    async init(layout, texturesConfig, color, storageAreas, resources, vesselVisits) {
       /*
       const texturesConfig = {
         dock: {
@@ -147,7 +147,7 @@ export class PortScene {
             yOffset: -80,
             rotationOffset: Math.PI,
             scale: 10
-        });
+        }, vesselVisits);
 
     }
 }

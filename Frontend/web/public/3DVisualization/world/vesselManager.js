@@ -38,7 +38,7 @@ export class VesselManager {
    * @param {number}  [options.rotationOffset=0] - extra rotation applied to all vessels
    * @param {number}  [options.scale=1]
    */
-  async loadFromLayout(layout, options = {}) {
+  async loadFromLayout(layout, options = {}, vesselVisits) {
     const cellSize    = options.cellSize ?? 80;
     const yOffset     = options.yOffset ?? 0;
     const rotOffset   = options.rotationOffset ?? 0;
@@ -154,6 +154,9 @@ export class VesselManager {
       if (side === 'left')   centerCol -= pull;
       if (side === 'right')  centerCol += pull;
 
+
+      const placed = [];
+
       // world position
       const x = (centerCol - halfCols) * cellSize;
       const z = (centerRow - halfRows) * cellSize;
@@ -180,6 +183,14 @@ export class VesselManager {
       ship.userData.selectable = true;
       ship.userData.type = 'Vessel';
       ship.name = `Vessel (${side}) @ (${r0}, ${c0})`;
+      const whData = vesselVisits[placed.length];
+
+        ship.userData.id = whData.vesselId;
+        ship.userData.info = whData;
+        ship.name = whData.complementaryInformation ?? ship.name;
+
+
+
 
       this.scene.add(ship);
       this.placed.push(ship);
