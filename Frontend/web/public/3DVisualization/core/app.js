@@ -203,29 +203,41 @@ export class App {
       }
     }
   }
+
   showObjectInfo(object) {
     const info = object.userData.info || "(No additional data)";
-
-    console.log("---- OBJECT INFO ----");
-    console.log("Name: JESUS IS KING ");
-    console.log("Type: Unknown");
-    console.log("Info: siuuuuuu" );
-    console.log("----------------------");
-
-    // Example: Display in an HTML panel
     const panel = document.getElementById("info-panel");
-    if (panel) {
-      panel.innerHTML = `
-  <strong>${object.name || "Unnamed Object"}</strong><br><br>
-  <b>Type:</b> ${object.type || "Unknown"}<br>
-  <b>Info:</b> ${object.userData?.info || "(No info)"}
-`;
-      panel.style.display = "block";
 
-      panel.innerHTML += `<br><button style="margin-top:10px" onclick="document.getElementById('info-panel').style.display='none'">Close</button>`;
+    if (!panel) return;
 
-    }
+    // Insert text + close button
+    panel.innerHTML = `
+    <strong>${object.name || "Object"}</strong><br><br>
+    <b>Type:</b> ${object.userData.type || "Unknown"}<br>
+    <b>Info:</b> ${info}<br><br>
+
+    <button id="close-info-btn"
+      style="
+        width:100%;
+        padding:6px 8px;
+        border:none;
+        background:#444;
+        color:white;
+        border-radius:6px;
+        cursor:pointer;">
+      Close
+    </button>
+  `;
+
+    panel.style.display = "block";
+
+    // Attach click handler AFTER innerHTML update
+    document.getElementById("close-info-btn").onclick = () => {
+      panel.style.display = "none";
+    };
   }
+
+
   focusCameraOn(targetObject) {
     const box = new THREE.Box3().setFromObject(targetObject);
     const center = box.getCenter(new THREE.Vector3());

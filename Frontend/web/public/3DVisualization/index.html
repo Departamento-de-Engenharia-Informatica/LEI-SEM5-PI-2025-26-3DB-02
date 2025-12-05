@@ -5,7 +5,39 @@
   <title>3D Dock Viewer</title>
 
   <style>
-    /* Overlay with day/night controls */
+    /* ------- Object Info Panel ------- */
+    #info-panel {
+      position: fixed;
+      top: 60px;
+      left: 20px;
+      width: 260px;
+      padding: 14px;
+      background: rgba(0, 0, 0, 0.85);
+      color: white;
+      font-family: Arial, sans-serif;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+      z-index: 9999;
+      backdrop-filter: blur(6px);
+    }
+
+    #info-close-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 6px 8px;
+      background: #444;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: 0.2s;
+    }
+    #info-close-btn:hover {
+      background: #666;
+    }
+
+    /* ------- Time Controls ------- */
     #time-controls {
       position: fixed;
       top: 10px;
@@ -27,8 +59,7 @@
       width: 160px;
     }
 
-    #time-controls button,
-    #time-controls select {
+    #time-controls button, #time-controls select {
       border-radius: 999px;
       border: none;
       padding: 0.25rem 0.75rem;
@@ -50,7 +81,6 @@
       color: #e5e7eb;
     }
 
-    /* date input */
     #sim-date {
       background: #111827;
       color: #e5e7eb;
@@ -62,11 +92,11 @@
 
     body {
       margin: 0;
-      overflow: hidden; /* full-screen canvas */
+      overflow: hidden; /* full screen 3D canvas */
     }
   </style>
 
-  <!-- Import map for Three.js and helpers -->
+  <!-- Import map for Three.js -->
   <script type="importmap">
     {
       "imports": {
@@ -80,16 +110,25 @@
     }
   </script>
 </head>
+
 <body>
-<!-- Day & Night controls -->
+
+<!-- 🔹 Object Information Panel -->
+<div id="info-panel">
+  <div id="info-content">
+    <strong>Object Info</strong>
+    <p>Select an object and press <b>I</b> to view details.</p>
+  </div>
+  <button id="info-close-btn">Close</button>
+</div>
+
+<!-- 🔹 Day / Night UI Controls -->
 <div id="time-controls">
-  <!-- Date picker -->
   <label>
     Date:
     <input id="sim-date" type="date" />
   </label>
 
-  <!-- Time label + slider -->
   <span>Time: <span id="time-label">12:00</span></span>
 
   <input
@@ -112,7 +151,15 @@
   </select>
 </div>
 
-<!-- Three.js main script (creates canvas and uses the controls above) -->
+<!-- Main THREE.js Script -->
 <script type="module" src="main.js"></script>
+
+<!-- Close button script -->
+<script>
+  document.getElementById("info-close-btn").addEventListener("click", () => {
+    document.getElementById("info-panel").style.display = "none";
+  });
+</script>
+
 </body>
 </html>
