@@ -292,6 +292,7 @@ export class VesselManager {
     ship.userData.approachPosition = approachPos;
     ship.userData.departPosition = departPos;
 
+    // Bind logical visit data to the ship using the same index
     this._bindVisitToShip(ship, index);
 
     this.scene.add(ship);
@@ -321,6 +322,7 @@ export class VesselManager {
     const eta = visit.eta ? new Date(visit.eta) : null;
     const etd = visit.etd ? new Date(visit.etd) : null;
 
+    // Core visit data
     ship.userData.vesselVisit = visit;
     ship.userData.eta = eta;
     ship.userData.etd = etd;
@@ -329,6 +331,11 @@ export class VesselManager {
       typeof visit.unloadingMinutes === 'number' ? visit.unloadingMinutes : null;
     ship.userData.loadingMinutes =
       typeof visit.loadingMinutes === 'number' ? visit.loadingMinutes : null;
+
+    // Extra fields expected by App.showObjectInfo
+    ship.userData.id = visit.vesselId;
+    ship.userData.info = visit;
+    ship.name = visit.complementaryInformation ?? ship.name;
 
     ship.userData.status = null;
     ship.userData.tooltip = '';

@@ -1048,6 +1048,8 @@ export class Dock3dSelectComponent {
     const texturesConfig = this.buildTexturesConfig();
     const colorTint = this.useColorTint ? this.hexToNumber(this.colorHex) : null;
 
+    const user = (this.me as any).currentUser ?? null;
+
     // reload iframe to reset scene
     iframe.src = iframe.src;
 
@@ -1073,7 +1075,9 @@ export class Dock3dSelectComponent {
       };
 
       // Versão atual, compatível com main.js que recebe (layout, texturesConfig, colorTint)
-      win.initPortFromLayout(this.grid, texturesConfig, colorTint);
+      win.initPortFromLayout(this.grid, user, this.storageAreas,
+        this.vesselVisits,
+        this.resources, texturesConfig, colorTint);
 
       // Se mudares o main.js para aceitar o payload, ficas com algo do género:
       // win.initPortFromLayout(payload);
