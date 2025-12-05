@@ -334,6 +334,17 @@ export class App {
     document.getElementById("close-info-btn").onclick = () => panel.style.display = "none";
   }
 
+  // ---------------- Simulation helpers for vessels ----------------
+  getSimulationDateTime() {
+    const dateStr = this.simulationDate || new Date().toISOString().substring(0, 10);
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const hours = this.getTimeOfDay();
+    const h = Math.floor(hours);
+    const m = Math.round((hours - h) * 60);
+    return new Date(year, month - 1, day, h, m);
+  }
+
+
   // ---------------- Camera helpers ----------------
   focusCameraOn(targetObject) {
     const box = new THREE.Box3().setFromObject(targetObject);
@@ -429,6 +440,12 @@ export class App {
       this.controls.update();
       this.checkHover();
       if (this.dayNight) this.dayNight.update(delta);
+
+      if (this.port && this.port.vesselManager) {
+        const simDateTime = this.getSimulationDateTime();
+        this.port.vesselManager.updateStatuses(simDateTime);
+      }
+
       if (this.camera.position.y < 2) this.camera.position.y = 5;
       this.renderer.render(this.scene, this.camera);
       requestAnimationFrame(loop);
