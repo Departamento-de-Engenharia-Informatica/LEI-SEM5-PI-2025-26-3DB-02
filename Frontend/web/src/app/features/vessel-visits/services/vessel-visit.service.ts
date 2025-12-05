@@ -2,20 +2,23 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import {
-  CargoManifestDto, CrewInformationDto, ContainerDto, Status,
+  CargoManifestDto,
+  CrewInformationDto,
+  ContainerDto,
+  Status,
   CreatingVesselVisitDto,
   SearchingVesselVisitDto,
   UpdatingVesselVisitDto,
-  VesselVisitDto
+  VesselVisitDto,
+  VesselVisit3dDto
 } from '../models/vessel-visit.dto';
-
 
 @Injectable({ providedIn: 'root' })
 export class VesselVisitService {
   private http = inject(HttpClient);
   private base = '/api/VesselVisit';
 
-  // ---------- NORMALIZAÇÃO (para ler sempre o mesmo shape na UI) ----------
+  // ---------- Normalization, always same shape in UI ----------
 
   private normId(id: any): string {
     if (id == null) return '';
@@ -31,9 +34,9 @@ export class VesselVisitService {
 
   private normName(name: any): { firstName: string; lastName: string; entityID: string } {
     return {
-      firstName: name.firstName ?? '',
-      lastName: name.lastName ?? '',
-      entityID: name.entityID ?? ''
+      firstName: name?.firstName ?? '',
+      lastName: name?.lastName ?? '',
+      entityID: name?.entityID ?? ''
     };
   }
 
@@ -65,7 +68,7 @@ export class VesselVisitService {
     return (manifests ?? []).map((manifest: any) => ({
       id: manifest.id ?? '',
       description: manifest.description ?? '',
-      cargoType: manifest.cargoType ?? 'General', // Assume 'General' como fallback
+      cargoType: manifest.cargoType ?? 'General',
       containers: (manifest.containers ?? []).map((container: any) => {
         const space = container.spaceStruct ?? container.space ?? {};
         return {
@@ -80,7 +83,6 @@ export class VesselVisitService {
       })
     }));
   }
-
 
   private normVesselVisit(v: any): VesselVisitDto {
     const rawDock = v.dockId ?? v.assignedDockId ?? null;
@@ -103,11 +105,12 @@ export class VesselVisitService {
       justification: v.justification ?? null,
       crewInfo: this.normCrewInfo(v.crewInfo),
       manifests: this.normManifests(v.manifests),
+      unloadingMinutes: v.unloadingMinutes ?? null,
+      loadingMinutes: v.loadingMinutes ?? null
     };
   }
 
   // ---------------------------- READS ----------------------------
-
 
   // GET: /api/VesselVisit
   getAll(): Observable<VesselVisitDto[]> {
@@ -123,7 +126,7 @@ export class VesselVisitService {
     );
   }
 
-  // 🔹 NOVO: listar todos os manifests existentes (templates) a partir dos vessel visits
+  // List all manifests that appear in any vessel visit
   listManifestTemplates(): Observable<CargoManifestDto[]> {
     return this.http.get<any[]>(this.base).pipe(
       map(arr => {
@@ -144,7 +147,7 @@ export class VesselVisitService {
     );
   }
 
-  // 🔹 NOVO: listar todos os containers existentes (templates) a partir de todos os manifests
+  // List all containers that appear in any manifest
   listContainerTemplates(): Observable<ContainerDto[]> {
     return this.http.get<any[]>(this.base).pipe(
       map(arr => {
@@ -180,9 +183,32 @@ export class VesselVisitService {
 
     return this.http.get<any[]>(`${this.base}/search`, { params }).pipe(
       map(arr => arr.map(x => this.normVesselVisit(x))),
-      catchError(err => {
-        return throwError(() => err);  // Retorna erro se não for possível buscar as visitas
-      })
+      catchError(err => throwError(() => err))
+    );
+  }
+
+  // GET: /api/VesselVisit mapped for 3D use
+  getAllFor3d(): Observable<VesselVisit3dDto[]> {
+    return this.getAll().pipe(
+      map(visits =>
+        visits.map(v => {
+          const mapped: VesselVisit3dDto = {
+            id: v.id,
+            eta: v.eta,
+            etd: v.etd,
+            status: v.status,
+            dockId: v.dockId,
+            representativeId: v.representativeId,
+            justification: v.justification,
+            vesselId: String(v.vesselId ?? ''),
+            crewInfo: v.crewInfo,
+            manifests: v.manifests ?? [],
+            unloadingMinutes: v.unloadingMinutes ?? null,
+            loadingMinutes: v.loadingMinutes ?? null
+          };
+          return mapped;
+        })
+      )
     );
   }
 
@@ -195,13 +221,12 @@ export class VesselVisitService {
     );
   }
 
-  // PUT: api/VesselVisit/{id}  (partial while IN_PROGRESS)
+  // PUT: api/VesselVisit/{id} partial while InProgress
   editInProgress(id: string, patch: UpdatingVesselVisitDto): Observable<VesselVisitDto> {
     return this.http.put<VesselVisitDto>(`${this.base}/${encodeURIComponent(id)}`, patch).pipe(
       map(x => this.normVesselVisit(x))
     );
   }
-
 
   // PUT: api/VesselVisit/{id}/submit
   submit(id: string): Observable<VesselVisitDto> {
@@ -212,10 +237,9 @@ export class VesselVisitService {
 
   // PUT: api/VesselVisit/{id}/approve/{dockId}
   approve(id: string, dockId: string, officerId: string): Observable<VesselVisitDto> {
-    // OfficerId tem de ir na query string (obrigatório no backend)
     let params = new HttpParams();
     if (officerId) {
-      params = params.set('OfficerId', officerId);   // <- nome esperado pelo backend
+      params = params.set('OfficerId', officerId);
     }
 
     return this.http
@@ -227,13 +251,11 @@ export class VesselVisitService {
       .pipe(map(x => this.normVesselVisit(x)));
   }
 
-
   // PUT: api/VesselVisit/{id}/reject
   reject(id: string, justification: string, officerId: string): Observable<VesselVisitDto> {
-
     let params = new HttpParams();
     if (officerId) {
-      params = params.set('OfficerId', officerId); // backend exige este nome
+      params = params.set('OfficerId', officerId);
     }
 
     return this.http.put<VesselVisitDto>(
@@ -263,10 +285,8 @@ export class VesselVisitService {
   // DELETE: api/VesselVisit/{id}
   delete(id: string): Observable<any> {
     return this.http.delete<any>(`${this.base}/${encodeURIComponent(id)}`).pipe(
-      map(response => response), // Aqui podemos transformar ou manipular o retorno, se necessário
-      catchError(err => {
-        return throwError(() => err);  // Em caso de erro, a função lança o erro para ser tratado no componente
-      })
+      map(response => response),
+      catchError(err => throwError(() => err))
     );
   }
 }
