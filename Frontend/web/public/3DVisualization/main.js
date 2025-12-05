@@ -9,6 +9,9 @@ window.initPortFromLayout = function (layout, storageAreas, vesselVisits, resour
   const app = new App(storageAreas, vesselVisits, resources);
   const port = new PortScene(app, layout, storageAreas, vesselVisits, resources, texturesConfig, color);
 
+  // 🔗 let App know about the PortScene (and vesselManager)
+  app.port = port;
+
   // Expose for debugging
   window.app = app;
   window.port = port;

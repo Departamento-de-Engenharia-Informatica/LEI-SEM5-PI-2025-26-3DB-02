@@ -243,6 +243,19 @@ export class App {
     };
   }
 
+  getSimulationDateTime() {
+    // simulationDate is set from the HTML date picker in main.js
+    const dateStr = this.simulationDate || new Date().toISOString().substring(0, 10);
+    const [year, month, day] = dateStr.split('-').map(Number);
+
+    const hours = this.getTimeOfDay();   // 0–24 from DayNightCycle
+    const h = Math.floor(hours);
+    const m = Math.round((hours - h) * 60);
+
+    return new Date(year, month - 1, day, h, m);
+  }
+
+
 
   focusCameraOn(targetObject) {
     const box = new THREE.Box3().setFromObject(targetObject);
@@ -412,9 +425,16 @@ export class App {
         this.dayNight.update(delta);
       }
 
+      // 🔴 NEW: update vessels’ operational status based on sim time
+      if (this.port && this.port.vesselManager) {
+        const simDateTime = this.getSimulationDateTime();
+        this.port.vesselManager.updateStatuses(simDateTime);
+      }
+
       if (this.camera.position.y < 2) {
         this.camera.position.y = 5;
       }
+
 
       this.renderer.render(this.scene, this.camera);
       requestAnimationFrame(loop);

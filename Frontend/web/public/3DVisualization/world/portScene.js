@@ -145,7 +145,8 @@ export class PortScene {
             cellSize: 80,
             yOffset: -80,
             rotationOffset: Math.PI,
-            scale: 10
+            scale: 10,
+            vesselVisits: this.vesselVisits
         });
 
     }
