@@ -38,7 +38,7 @@ export class CraneManager {
    *  - qcRotationY   (default = rotationY, extra offset for QC)
    *  - ycRotationY   (default = rotationY, extra offset for YC)
    */
-  async loadFromLayout(layout, options = {}) {
+  async loadFromLayout(layout, options = {}, resources) {
     const {
       cellSize = 80,
       yOffset = 0,
@@ -194,6 +194,7 @@ export class CraneManager {
             if (side === 'left')   x -= delta; // move further "left"
             if (side === 'right')  x += delta; // move further "right"
           }
+          const placed = [];
 
           const crane = this.qcTemplate.clone(true);
           crane.traverse(child => {
@@ -212,6 +213,16 @@ export class CraneManager {
           crane.userData.selectable = true;
           crane.userData.type = 'Quay Crane';
           crane.name = `QC @ (${r}, ${c}) - ${side}`;
+          const whData = resources[placed.length];
+
+          if (whData && whData.resourceType?.toLowerCase().includes("crane")) {
+            crane.userData.id = whData.id;
+            crane.userData.info = whData;
+            crane.name = whData.complementaryInformation ?? crane.name;
+          } else {
+            crane.userData.info = {};
+          }
+
 
           this.scene.add(crane);
 
@@ -233,6 +244,7 @@ export class CraneManager {
             );
             continue;
           }
+          const placed = [];
 
           const crane = this.ycTemplate.clone(true);
           crane.traverse(child => {
@@ -254,6 +266,17 @@ export class CraneManager {
           crane.userData.selectable = true;
           crane.userData.type = 'Yard Crane';
           crane.name = `YC @ (${r}, ${c})`;
+          const whData = resources[placed.length];
+
+          if (whData && whData.resourceType?.toLowerCase().includes("crane")) {
+            crane.userData.id = whData.id;
+            crane.userData.info = whData;
+            crane.name = whData.complementaryInformation ?? crane.name;
+          } else {
+            crane.userData.info = {};
+          }
+
+
 
           this.scene.add(crane);
           this.placed.push(crane);

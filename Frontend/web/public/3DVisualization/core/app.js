@@ -174,40 +174,66 @@ export class App {
 
   // ---------------- Info panel with role-based capacity ----------------
   showObjectInfo(object) {
-    const roles = this.user?.roles ?? []; // lowercase 'roles'
+    const roles = this.user?.roles ?? [];
     const roleToCheck = "PortAuthorityOfficer";
     const canViewCapacity = roles.includes(roleToCheck);
-
-    console.log("🔐 Role check:", roles, "Allowed?", canViewCapacity);
-
-
-
-
 
     const info = object.userData.info || {};
     const panel = document.getElementById("info-panel");
     if (!panel) return;
 
+    // Detect types based on the DTO fields
+    const isWarehouse = info.resourceType?.toLowerCase() === "warehouse";
+    const isCrane = info.resourceType?.toLowerCase().includes("crane");
 
-    panel.innerHTML = `
-      <strong>${object.name || "Object"}</strong><br><br>
-      <b>Type:</b> ${object.userData.type || "Unknown"}<br>
-      <b>Info:</b>
-      <ul>
-        <li>ID: ${info.id ?? "N/A"}</li>
-        <li>Type: ${info.type ?? "N/A"}</li>
-        ${canViewCapacity ? `<li>Capacity: ${info.maximumCapacity?.capacity ?? "N/A"}</li>
-        <li>Current occupancy: ${info.currentOccupancy?.capacity ?? "N/A"}</li>` : ''}
-        <li>Complementary info: ${info.complementaryInformation ?? "N/A"}</li>
-      </ul>
-      <button id="close-info-btn"
-        style="width:100%;padding:6px 8px;border:none;background:#444;color:white;border-radius:6px;cursor:pointer;">
-        Close
-      </button>
+    let html = `
+    <strong>${object.name || "Resource"}</strong><br><br>
+    <b>Type:</b> ${info.resourceType || "Unknown"}<br>
+    <b>Info:</b>
+    <ul>
+      <li>ID: ${info.id ?? "N/A"}</li>
+      <li>Status: ${info.availabilityType ?? "N/A"}</li>
+  `;
+
+    // 🏭 Warehouse display (capacity-based)
+    if (isWarehouse) {
+      html += `
+      ${canViewCapacity ? `
+        <li>Containers/hour: ${info.capacity?.containersPerHour ?? "N/A"}</li>
+        <li>Containers/trip: ${info.capacity?.containersPerTrip ?? "N/A"}</li>
+        <li>Current occupancy: ${info.currentOccupancy?.capacity ?? "N/A"}</li>
+      ` : ''}
+      <li>Complementary info: ${info.setupDescription ?? "N/A"}</li>
     `;
+    }
 
+    // 🏗 Crane display (crane-specific)
+    else if (isCrane) {
+      html += `
+      <li>Setup time: ${info.setupTime ?? "N/A"} min</li>
+      <li>Description: ${info.setupDescription ?? "N/A"}</li>
+      <li>Speed: ${info.capacity?.avgSpeedKmPerHour ?? "N/A"} km/h</li>
+      <li>Qualified Operators: ${info.qualifications?.length ?? 0}</li>
+    `;
+    }
+
+    // 🧩 Fallback for unknown type
+    else {
+      html += `<li>No additional specs available</li>`;
+    }
+
+    html += `
+    </ul>
+    <button id="close-info-btn"
+      style="width:100%;padding:6px 8px;border:none;background:#444;color:white;border-radius:6px;cursor:pointer;">
+      Close
+    </button>
+  `;
+
+    panel.innerHTML = html;
     panel.style.display = "block";
-    document.getElementById("close-info-btn").onclick = () => { panel.style.display = "none"; };
+
+    document.getElementById("close-info-btn").onclick = () => panel.style.display = "none";
   }
 
   // ---------------- Camera helpers ----------------

@@ -39,12 +39,7 @@ async function initAuth0() {
   const user = isAuthenticated ? await auth0.getUser() : null;
 
   // Map roles to permissions
-  const ROLE_PERMISSIONS = {
-    PortAuthorityOfficer: ['viewCapacity', 'viewDocks', 'viewComplementaryInfo'],
-    PortManager: ['viewCapacity', 'viewDocks', 'viewComplementaryInfo'],
-    CraneOperator: ['viewDocks'],
-    Visitor: [],
-  };
+
 
   const role = user?.['https://yourapp.com/role'] ?? 'Visitor';
   window.currentUser = {
