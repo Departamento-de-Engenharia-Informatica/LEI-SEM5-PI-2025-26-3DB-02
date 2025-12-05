@@ -1048,41 +1048,53 @@ export class Dock3dSelectComponent {
     const texturesConfig = this.buildTexturesConfig();
     const colorTint = this.useColorTint ? this.hexToNumber(this.colorHex) : null;
 
-    const user = (this.me as any).currentUser ?? null;
-
     // reload iframe to reset scene
     iframe.src = iframe.src;
 
     iframe.onload = () => {
-      const win = iframe.contentWindow as any;
-      if (!win || typeof win.initPortFromLayout !== 'function') {
-        console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
-        return;
-      }
+      this.me.getMe().subscribe(user => {
+        console.log('Logged user:', user);
 
-      // Se no futuro quiseres passar o payload inteiro,
-      // adapta também a função initPortFromLayout no main.js
-      const payload: DockPayload = {
-        layout: this.grid,
-        metadata: this.sceneMetadata,
-        storageAreas: this.storageAreas,
-        vesselVisits: this.vesselVisits,
-        resources: this.resources,
-        config: {
-          textures: texturesConfig,
-          colorTint: colorTint
+        const win = iframe.contentWindow as any;
+        if (!win || typeof win.initPortFromLayout !== 'function') {
+          console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
+          return;
         }
-      };
 
-      // Versão atual, compatível com main.js que recebe (layout, texturesConfig, colorTint)
-      win.initPortFromLayout(this.grid, user, this.storageAreas,
-        this.vesselVisits,
-        this.resources, texturesConfig, colorTint);
+        const payload: DockPayload = {
+          layout: this.grid,
+          metadata: this.sceneMetadata,
+          storageAreas: this.storageAreas,
+          vesselVisits: this.vesselVisits,
+          resources: this.resources,
+          config: {
+            textures: texturesConfig,
+            colorTint: colorTint
+          }
+        };
 
-      // Se mudares o main.js para aceitar o payload, ficas com algo do género:
-      // win.initPortFromLayout(payload);
+        // opcional, mas estava no commit
+        win.currentUser = user;
+
+        // assinatura que bate certo com o commit
+        win.initPortFromLayout(
+          this.grid,
+          user,
+          this.storageAreas,
+          this.vesselVisits,
+          this.resources,
+          {
+            textures: texturesConfig,
+            colorTint
+          }
+        );
+
+        // se no futuro quiseres usar o payload:
+        // win.initPortFromLayout(payload);
+      });
     };
   }
+
 
   private buildTexturesConfig() {
     if (this.selectedTexture === 'StoneBricks') {
