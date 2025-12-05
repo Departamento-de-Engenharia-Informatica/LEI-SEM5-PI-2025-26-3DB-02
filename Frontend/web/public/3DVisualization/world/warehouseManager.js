@@ -10,7 +10,7 @@ export class WarehouseManager {
     this.models = {}; // cache
   }
 
-  async loadFromLayout(layout, options = {}) {
+  async loadFromLayout(layout, options = {}, storageAreas) {
     const cellSize = options.cellSize ?? 40;
     const baseFacing = options.baseFacing ?? 0;      // yaw for the 5x3 orientation
     // Default TRUE so row 0 maps toward -Z (in front of a camera at +Z looking at origin)
@@ -93,6 +93,14 @@ export class WarehouseManager {
       clone.userData.selectable = true;
       clone.userData.type = 'Warehouse';
       clone.name = `Warehouse ${w}x${h} @ (${r}, ${c})`;
+      const whData = storageAreas[placed.length];
+      if (whData && whData.type?.toLowerCase() === 'warehouse') {
+        clone.userData.id = whData.id;
+        clone.userData.info = whData;
+        clone.name = whData.complementaryInformation ?? clone.name;
+      } else {
+        clone.userData.info = {};
+      }
 
       this.scene.add(clone);
       this.warehouses.push(clone);

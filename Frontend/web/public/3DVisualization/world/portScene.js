@@ -25,10 +25,10 @@ export class PortScene {
         this.containerManager = new ContainerManager(scene);
         this.warehouseManager = new WarehouseManager(scene);
 
-        this.init(layout, texturesConfig, color);
+        this.init(layout, texturesConfig, color, storageAreas);
     }
 
-    async init(layout, texturesConfig, color) {
+    async init(layout, texturesConfig, color, storageAreas) {
       /*
       const texturesConfig = {
         dock: {
@@ -131,7 +131,7 @@ export class PortScene {
                 wh5x3: './assets/warehouse/5x3Warehouse.glb',
                 wh4x4: './assets/warehouse/4x4Warehouse.glb',
             },
-        });
+        }, storageAreas);
 
         await this.containerManager.loadFromLayout(layout, {
             cellSize: 80,

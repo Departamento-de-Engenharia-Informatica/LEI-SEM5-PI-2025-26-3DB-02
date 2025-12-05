@@ -4,7 +4,7 @@ import * as TWEEN from 'TWEEN';
 import { DayNightCycle } from '../world/dayNightCycle.js';
 
 export class App {
-  constructor() {
+  constructor(storageAreas, vesselVisits, resources) {
     // Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -214,8 +214,14 @@ export class App {
     panel.innerHTML = `
     <strong>${object.name || "Object"}</strong><br><br>
     <b>Type:</b> ${object.userData.type || "Unknown"}<br>
-    <b>Info:</b> ${info}<br><br>
-
+<b>Info:</b>
+<ul>
+  <li>ID: ${info.id}</li>
+  <li>Type: ${info.type}</li>
+  <li>Capacity: ${info.maximumCapacity?.capacity ?? "N/A"}</li>
+  <li>Current occupancy: ${info.currentOccupancy?.capacity ?? "N/A"}</li>
+  <li>Complementary info: ${info.complementaryInformation ?? "N/A"}</li>
+</ul>
     <button id="close-info-btn"
       style="
         width:100%;
