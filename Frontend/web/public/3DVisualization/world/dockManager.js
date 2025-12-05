@@ -54,7 +54,7 @@ export class DockManager {
     // ---- Load maps from config (or default) ----
     const colorMapSquare = loadTex(
       'dock colorMap (square)',
-      dockTexCfg?.colorMap || './textures/color/asphalt-texture-close-up.jpg'
+      dockTexCfg?.colorMap || './textures/color/Asphalt.png'
     );
     const roughnessMapSquare = loadTex(
       'dock roughnessMap (square)',
@@ -84,7 +84,7 @@ export class DockManager {
     // For now triangles reuse same maps/material (you can change tiling if you want)
     const colorMapTri = loadTex(
       'dock colorMap (triangle)',
-      dockTexCfg?.colorMap || './textures/color/asphalt-texture-close-up.jpg'
+      dockTexCfg?.colorMap || './textures/color/Asphalt.png'
     );
     const roughnessMapTri = loadTex(
       'dock roughnessMap (triangle)',

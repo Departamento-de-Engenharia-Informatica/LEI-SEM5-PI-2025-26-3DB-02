@@ -8,9 +8,10 @@ import { VesselManager } from './vesselManager.js';
 
 // world/portScene.js
 export class PortScene {
-    constructor(app, layout,storageAreas, vesselVisits, resources, texturesConfig, color) {
+    constructor(app, layout, user, storageAreas, vesselVisits, resources, texturesConfig, color) {
         this.app = app;
         this.layout = layout;
+        this.user = user;
         this.texturesConfig = texturesConfig;
         this.color = color;
         this.storageAreas = storageAreas;
@@ -25,10 +26,10 @@ export class PortScene {
         this.containerManager = new ContainerManager(scene);
         this.warehouseManager = new WarehouseManager(scene);
 
-        this.init(layout, texturesConfig, color, storageAreas);
+        this.init(layout, texturesConfig, color, storageAreas, resources, vesselVisits);
     }
 
-    async init(layout, texturesConfig, color, storageAreas) {
+    async init(layout, texturesConfig, color, storageAreas, resources, vesselVisits) {
       /*
       const texturesConfig = {
         dock: {
@@ -120,7 +121,7 @@ export class PortScene {
         ycScale: 0.003, // slightly smaller yard cranes
         qcRotationY: Math.PI / 2,
         qcOffset: 0 // push QCs half a cell towards the water
-      });
+      }, resources);
 
 
       // Load warehouse
@@ -138,7 +139,7 @@ export class PortScene {
             innerXGap: 22,
             innerZGap: 12,
             baseFacing: Math.PI/2
-        });
+        }, resources);
 
         // Load vessel
         await this.vesselManager.loadFromLayout(layout, {

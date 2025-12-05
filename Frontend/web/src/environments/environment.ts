@@ -7,6 +7,6 @@ export const environment = {
     domain: 'dev-vsqhvvmk7orgormc.us.auth0.com',
     clientId: '4SArxZsZdYTbBrgSAFFPBx4ykgBmtILx',
     audience: 'https://apba.api',
-    redirectUri: 'http://localhost:4200'
+    redirectUri: 'http://localhost:4200/callback'
   }
 };

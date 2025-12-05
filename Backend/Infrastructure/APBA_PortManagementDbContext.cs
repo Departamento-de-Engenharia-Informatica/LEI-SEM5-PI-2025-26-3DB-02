@@ -1,9 +1,9 @@
 using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
 using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
 using APBA_PortManagementAPI.Backend.Domain.Authentication;
-using APBA_PortManagementAPI.Backend.Domain.Authentication.Auth0;
 using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Logging;
 using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Backend.Domain.Qualifications;
 using APBA_PortManagementAPI.Backend.Domain.Resources;
@@ -70,6 +70,9 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure
         /// <summary>Application activationTokens for the User Activation account.</summary>
         public DbSet<ActivationToken> ActivationTokens => Set<ActivationToken>();
 
+        /// <summary>Application Access Logs.</summary>
+        public DbSet<AccessLog> AccessLogs { get; set; } = null!;
+        
         /// <summary>
         /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class.
         /// </summary>
@@ -99,7 +102,6 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure
                     }
                 }
             }
-
         }
     }
 }
