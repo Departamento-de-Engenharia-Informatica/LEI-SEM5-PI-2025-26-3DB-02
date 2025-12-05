@@ -1,6 +1,8 @@
 ﻿import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { MeService } from '../../../core/me.service' ;
+
 
 type LayoutCell = number | string;
 
@@ -60,7 +62,7 @@ export class Dock3dCreateComponent {
   useColorTint = false;
   colorHex = '#cccccc';
 
-  constructor() {
+  constructor( private me: MeService ) {
     this.buildInitialGrid();
   }
 
@@ -280,18 +282,22 @@ export class Dock3dCreateComponent {
     iframe.src = iframe.src;
 
     iframe.onload = () => {
-      const win = iframe.contentWindow as any;
-      if (!win || typeof win.initPortFromLayout !== 'function') {
-        console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
-        return;
-      }
+      this.me.getMe().subscribe(user => {
+        console.log("Logged user:", user);
 
-      // Send layout + texturesConfig + colorTint
-      win.initPortFromLayout(this.grid, {
-        textures: texturesConfig,
-        colorTint
+        const win = iframe.contentWindow as any;
+        if (!win || typeof win.initPortFromLayout !== 'function') {
+          console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
+          return;
+        }
+win.currentUser = user;
+        // Send layout + texturesConfig + colorTint
+        win.initPortFromLayout(this.grid, {
+          textures: texturesConfig,
+          colorTint, user
+        });
       });
-    };
+    }
   }
 
 }

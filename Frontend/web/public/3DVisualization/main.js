@@ -5,9 +5,9 @@ import { PortScene } from './world/portScene.js';
 /**
  * Called from Angular (iframe) when we have a layout to render.
  */
-window.initPortFromLayout = function (layout, storageAreas, vesselVisits, resources, texturesConfig, color) {
-  const app = new App(storageAreas, vesselVisits, resources);
-  const port = new PortScene(app, layout, storageAreas, vesselVisits, resources, texturesConfig, color);
+window.initPortFromLayout = function (layout, user, storageAreas, vesselVisits, resources, texturesConfig, color) {
+  const app = new App(user, storageAreas, vesselVisits, resources);
+  const port = new PortScene(app, layout, user, storageAreas, vesselVisits, resources, texturesConfig, color);
 
   // Expose for debugging
   window.app = app;
@@ -18,7 +18,43 @@ window.initPortFromLayout = function (layout, storageAreas, vesselVisits, resour
 
   // Start render loop
   app.start();
+  // Initialize Auth0 asynchronously
+  initAuth0().catch(err => console.error('Auth0 failed:', err));
 };
+
+async function initAuth0() {
+  const auth0 = await createAuth0Client({
+    domain: 'YOUR_DOMAIN',
+    client_id: 'YOUR_CLIENT_ID',
+    redirect_uri: window.location.origin
+  });
+
+  // Handle redirect callback after login
+  if (window.location.search.includes('code=') && window.location.search.includes('state=')) {
+    await auth0.handleRedirectCallback();
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
+  const isAuthenticated = await auth0.isAuthenticated();
+  const user = isAuthenticated ? await auth0.getUser() : null;
+
+  // Map roles to permissions
+  const ROLE_PERMISSIONS = {
+    PortAuthorityOfficer: ['viewCapacity', 'viewDocks', 'viewComplementaryInfo'],
+    PortManager: ['viewCapacity', 'viewDocks', 'viewComplementaryInfo'],
+    CraneOperator: ['viewDocks'],
+    Visitor: [],
+  };
+
+  const role = user?.['https://yourapp.com/role'] ?? 'Visitor';
+  window.currentUser = {
+    role,
+    permissions: ROLE_PERMISSIONS[role] ?? []
+  };
+
+  console.log('Auth0 ready, currentUser:', window.currentUser);
+}
+
 
 /**
  * Wire HTML controls -> App

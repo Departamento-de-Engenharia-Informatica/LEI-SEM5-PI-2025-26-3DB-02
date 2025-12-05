@@ -8,9 +8,10 @@ import { VesselManager } from './vesselManager.js';
 
 // world/portScene.js
 export class PortScene {
-    constructor(app, layout,storageAreas, vesselVisits, resources, texturesConfig, color) {
+    constructor(app, layout, user, storageAreas, vesselVisits, resources, texturesConfig, color) {
         this.app = app;
         this.layout = layout;
+        this.user = user;
         this.texturesConfig = texturesConfig;
         this.color = color;
         this.storageAreas = storageAreas;

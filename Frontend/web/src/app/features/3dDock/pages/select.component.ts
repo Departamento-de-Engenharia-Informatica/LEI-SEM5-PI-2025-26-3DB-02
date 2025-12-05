@@ -10,6 +10,8 @@ import { VesselVisitService } from '../../vessel-visits/services/vessel-visit.se
 import { CreatingResourceDTO } from '../../resources/models/resource.dto';
 import {ResourceService} from '../../resources/services/resource.service';
 import { VesselVisitDto, CargoManifestDto } from '../../vessel-visits/models/vessel-visit.dto';
+import { MeService } from '../../../core/me.service' ;
+
 
 type LayoutCell = number | string;
 
@@ -299,7 +301,8 @@ export class Dock3dSelectComponent {
     private dockSvc: DockService,
     private storageAreaSvc: StorageAreaService,
     private vesselVisitSvc: VesselVisitService,
-    private resourcesSvc: ResourceService
+    private resourcesSvc: ResourceService,
+    private me: MeService
   ) {
     this.buildInitialGrid();
   }
@@ -1102,31 +1105,29 @@ export class Dock3dSelectComponent {
     iframe.src = iframe.src;
 
     iframe.onload = () => {
+
+      this.me.getMe().subscribe(user => {
+        console.log("Logged user:", user);
+
       const win = iframe.contentWindow as any;
       if (!win || typeof win.initPortFromLayout !== 'function') {
         console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
         return;
       }
-      const payload: DockPayload = {
-        layout: this.grid,
-        metadata: this.sceneMetadata,
-        storageAreas: this.storageAreas,
-        vesselVisits: this.vesselVisits,
-        resources: this.resources,
-        config: {
-          textures: texturesConfig,
-          colorTint: colorTint,
-        }
-      };
+        win.currentUser = user;
 
 
-      win.initPortFromLayout(this.grid, this.storageAreas,this.vesselVisits, this.resources, {
+
+
+      win.initPortFromLayout(this.grid,  user, this.storageAreas,this.vesselVisits, this.resources, {
         textures: texturesConfig,
         colorTint
         // you can later also pass dockArea & crane types if needed
       });
+      });
     };
   }
+
 
   private buildTexturesConfig() {
     if (this.selectedTexture === 'StoneBricks') {
@@ -1154,4 +1155,5 @@ export class Dock3dSelectComponent {
     return parseInt(hex.replace('#', '0x'), 16);
   }
 }
+
 
