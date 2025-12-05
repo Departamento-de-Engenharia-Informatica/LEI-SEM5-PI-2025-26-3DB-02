@@ -5,6 +5,7 @@ import {AuthService} from '@auth0/auth0-angular';
 import {HasAnyRoleDirective} from '../shared/has-any-role.directive';
 import {AccountStatusService} from '../core/account-status.service';
 import {environment} from '../../environments/environment';
+import {LogService} from '../core/log.service';
 
 @Component({
   standalone: true,
@@ -20,7 +21,8 @@ export class ShellComponent {
 
   constructor(
     private auth: AuthService,
-    public account: AccountStatusService
+    public account: AccountStatusService,
+    private logService: LogService
   ) {
   }
 
@@ -52,13 +54,20 @@ export class ShellComponent {
   }
 
   logout() {
-    this.account.reset();
-    this.auth.logout({
-      logoutParams: {
-        clientId: environment.auth0.clientId,
-        returnTo: window.location.origin
-      },
-      openUrl: (url: string) => window.location.assign(url)
+    this.logService.logAccessAttempt('/app/logout', 'Logout', 'User initiated logout of his account').subscribe({
+      next: () => console.log('Logout log sent successfully.'),
+      error: err => console.error('Failed to log logout:', err)
     });
+
+    setTimeout(() => {
+      this.account.reset();
+      this.auth.logout({
+        logoutParams: {
+          clientId: environment.auth0.clientId,
+          returnTo: window.location.origin
+        },
+        openUrl: (url: string) => window.location.assign(url)
+      });
+    }, 100);
   }
 }

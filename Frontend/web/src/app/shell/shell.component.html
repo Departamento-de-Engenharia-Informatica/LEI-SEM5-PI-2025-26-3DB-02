@@ -38,11 +38,11 @@
         <a routerLink="/app/sharedFiles" *appHasAnyRole="['LogisticsOperator', 'PortAuthorityOfficer', 'Administrator']" routerLinkActive="active"
            (mouseenter)="moveIndicator($event)">Shared Files</a>
 
-        <a routerLink="/app/operational-staff" *appHasAnyRole="['LogisticsOperator','Administrator']"
+        <a routerLink="/app/operational-staff" *appHasAnyRole="['LogisticsOperator']"
            routerLinkActive="active"
            (mouseenter)="moveIndicator($event)">Staffs</a>
 
-        <a routerLink="/app/qualifications" *appHasAnyRole="['LogisticsOperator','Administrator']"
+        <a routerLink="/app/qualifications" *appHasAnyRole="['LogisticsOperator']"
            routerLinkActive="active"
            (mouseenter)="moveIndicator($event)">Qualifications</a>
 

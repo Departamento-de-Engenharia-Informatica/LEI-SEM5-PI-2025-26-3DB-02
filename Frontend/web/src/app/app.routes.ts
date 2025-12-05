@@ -9,8 +9,8 @@ import { ActivateComponent } from './guards/activate.component';
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 
-  { path: 'login', canActivate: [LoggedInRedirectGuard],
-    loadComponent: () => import('./login/login.component').then(m => m.LoginComponent) },
+  { path: 'login', loadComponent: () => import('./login/login.component').then(m => m.LoginComponent),
+    canActivate: [LoggedInRedirectGuard] },
 
   { path: 'access-denied', component: AccessDeniedComponent },
 
@@ -26,7 +26,7 @@ export const routes: Routes = [
     canActivateChild: [AuthGuard, InactiveBlockGuard],
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { path: 'home', data: { allowInactive: true }, loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
+      { path: 'home', canActivate: [RoleGuard], data: { allowInactive: true }, loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
 
       { path: 'vessels',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
@@ -45,28 +45,27 @@ export const routes: Routes = [
         loadChildren: () => import('./features/storage-areas/storage-areas.routes').then(m => m.StorageAreasRoutes) },
 
       { path: 'resources',
-        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
         loadChildren: () => import('./features/resources/resource.routes').then(m => m.resourceRoutes) },
 
       { path: 'operational-staff',
-        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
         loadChildren: () => import('./features/operational-staff/operational-staff.routes').then(m => m.operationalStaffRoutes) },
 
       { path: 'qualifications',
-        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator','Administrator'] },
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
         loadChildren: () => import('./features/qualifications/qualifications.routes').then(m => m.qualificationsRoutes) },
 
       { path: 'shipping-agents/orgs',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
         loadChildren: () => import('./features/shipping-agents/orgs/org.routes').then(m => m.orgRoutes) },
 
-
       { path: 'shipping-agents/reps',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
         loadChildren: () => import('./features/shipping-agents/reps/reps.routes').then(m => m.repRoutes) },
 
       { path: 'sharedFiles',
-        canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
+        canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer', 'LogisticsOperator', 'Administrator'] },
         loadChildren: () => import('./features/shared-files/shared-files.routes').then(m => m.sharedFilesRoutes) },
 
       { path: 'vessel-visits',

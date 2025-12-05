@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Net;
 using System.Text.Json.Serialization;
 using APBA_PortManagementAPI.Backend.Bootstrap;
 using APBA_PortManagementAPI.Backend.Bootstrap.Shared;
@@ -7,6 +8,7 @@ using APBA_PortManagementAPI.Backend.Domain.Authentication;
 using APBA_PortManagementAPI.Backend.Domain.Authentication.Auth0;
 using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Logging;
 using APBA_PortManagementAPI.Backend.Domain.Notifications;
 using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Backend.Domain.Qualifications;
@@ -37,9 +39,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using AuthHandler = APBA_PortManagementAPI.Backend.Domain.Authentication.AuthHandler;
+using IPNetwork = Microsoft.AspNetCore.HttpOverrides.IPNetwork;
 
 namespace APBA_PortManagementAPI
 {
@@ -139,7 +143,14 @@ namespace APBA_PortManagementAPI
 
             // Http Context Accessor
             services.AddHttpContextAccessor();
-
+            services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = 
+                    ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.KnownProxies.Add(IPAddress.Loopback);
+                options.KnownNetworks.Add(new IPNetwork(IPAddress.IPv6Loopback, 128));
+            });
+            
             // Vessel services
             services.AddTransient<IVesselRepository, VesselRepository>();
             services.AddTransient<VesselService>();
@@ -187,6 +198,9 @@ namespace APBA_PortManagementAPI
             services.AddTransient<IAuditLogRepository, AuditLogRepository>();
             services.AddTransient<AuditLoggerService>();
 
+            // Log Service
+            services.AddTransient<LogService>();
+            
             // User Services
             services.Configure<Auth0Options>(configuration.GetSection("OIDC"));
             services.AddHttpClient<IAuth0Provisioner, Auth0SignupProvisioner>();
@@ -604,6 +618,7 @@ namespace APBA_PortManagementAPI
         private static void ConfigureCoreMiddleware(IApplicationBuilder app)
         {
             // Core middleware configuration
+            app.UseForwardedHeaders(); 
             app.UseHttpsRedirection();
             app.UseRouting();
 
