@@ -40,6 +40,7 @@ namespace APBA_PortManagementAPI.Backend.Domain.Logging
         public async Task LogAccessAttemptAsync(string? userEmail, string targetUrl, string result, string reason)
         {
             var ipAddress = _http.HttpContext?.Connection.RemoteIpAddress?.ToString();
+            var timestampUtc = DateTimeOffset.UtcNow; 
             
             string? username = null; 
             if (!string.IsNullOrWhiteSpace(userEmail))
@@ -57,8 +58,10 @@ namespace APBA_PortManagementAPI.Backend.Domain.Logging
             // 1. Log to STDOUT/Console (Captured by journalctl in Linux)
             // Using LogInformation ensures this log appears clearly in system logs.
             _logger.LogInformation(
-                "ACCESS LOG: Result={Result},  Username={Username}, User Email={UserEmail}, URL={TargetUrl}, Reason={Reason}, IP={IpAddress}",
-                result, username, userEmail, targetUrl, reason, ipAddress);
+                "ACCESS LOG: At {Timestamp} UTC. User '{Username}' (logged with the email:{UserEmail}) accessed {TargetUrl}. Result: {Result} | Reason: {Reason} | IP: {IpAddress}",
+                timestampUtc.ToString("yyyy-MM-dd HH:mm:ss"),
+                username, userEmail, targetUrl, result, reason, ipAddress);
+
 
             // 2. Log to Database (for Persistence and Reporting)
             var log = new AccessLog
@@ -68,7 +71,8 @@ namespace APBA_PortManagementAPI.Backend.Domain.Logging
                 TargetUrl = targetUrl,
                 Result = result,
                 Reason = reason,
-                IpAddress = ipAddress
+                IpAddress = ipAddress,
+                Timestamp = timestampUtc
             };
             
             _db.AccessLogs.Add(log);
