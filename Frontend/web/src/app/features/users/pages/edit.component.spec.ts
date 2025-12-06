@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { EditComponent } from './edit.component';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { By } from '@angular/platform-browser';
 
 describe('EditComponent', () => {
   beforeEach(async () => {
@@ -18,12 +17,16 @@ describe('EditComponent', () => {
   it('should render and fetch user by id', () => {
     const f = TestBed.createComponent(EditComponent);
     const http = TestBed.inject(HttpTestingController);
+    const comp = f.componentInstance;
 
     f.detectChanges();
-
-    const comp = f.componentInstance;
+    const reqList = http.expectOne('/api/User');
+    expect(reqList.request.method).toBe('GET');
+    reqList.flush([
+      { id: '11111111-1111-1111-1111-111111111111', username: 'alice', email: 'a@b.c' }
+    ]);
     comp.findForm.patchValue({ id: '11111111-1111-1111-1111-111111111111' });
-    f.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', {});
+    comp.fetchById();
 
     const req = http.expectOne('/api/User/11111111-1111-1111-1111-111111111111');
     expect(req.request.method).toBe('GET');
@@ -36,7 +39,7 @@ describe('EditComponent', () => {
     });
 
     f.detectChanges();
-    expect(f.componentInstance.user()).toBeTruthy();
+    expect(comp.user()).toBeTruthy();
     http.verify();
   });
 
@@ -46,6 +49,8 @@ describe('EditComponent', () => {
     const http = TestBed.inject(HttpTestingController);
 
     f.detectChanges();
+    const reqList = http.expectOne('/api/User');
+    reqList.flush([]);
 
     comp.findForm.patchValue({ id: 'guid-1' });
 
@@ -70,6 +75,8 @@ describe('EditComponent', () => {
     const http = TestBed.inject(HttpTestingController);
 
     f.detectChanges();
+    const reqList = http.expectOne('/api/User');
+    reqList.flush([]);
 
     comp.findForm.patchValue({ id: 'guid-2' });
     comp.replaceRolesForm.patchValue({ roles: ['Administrator', 'LogisticsOperator'] });
@@ -90,6 +97,8 @@ describe('EditComponent', () => {
     const http = TestBed.inject(HttpTestingController);
 
     f.detectChanges();
+    const reqList = http.expectOne('/api/User');
+    reqList.flush([]);
 
     comp.findForm.patchValue({ id: 'guid-3' });
 

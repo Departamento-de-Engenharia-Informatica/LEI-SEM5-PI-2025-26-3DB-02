@@ -17,26 +17,48 @@ describe('User List (cards)', () => {
 
   it('should create', () => {
     const fixture = TestBed.createComponent(ListComponent);
+    const httpMock = TestBed.inject(HttpTestingController);
+
+    fixture.detectChanges();
+    const req = httpMock.expectOne('/api/User');
+    req.flush([]);
+
     expect(fixture.componentInstance).toBeTruthy();
+    httpMock.verify();
   });
 
-  it('should fetch all and render items', () => {
+  it('should fetch all and render items when "Show List" is clicked', () => {
     const fixture = TestBed.createComponent(ListComponent);
     const httpMock = TestBed.inject(HttpTestingController);
 
     fixture.detectChanges();
-    fixture.debugElement.query(By.css('.btn.btn-primary'))?.nativeElement.click();
+    const initReq = httpMock.expectOne('/api/User');
+    initReq.flush([
+      { id: '1', username: 'alice', email: 'a@x.com', roles: [], isActive: true }
+    ]);
 
-    const req = httpMock.expectOne('/api/User');
-    expect(req.request.method).toBe('GET');
-    req.flush([
+    let items = fixture.debugElement.queryAll(By.css('.list__item'));
+    expect(items.length).toBe(0);
+
+    const showListBtn = fixture.debugElement.query(By.css('.toolbar .btn-primary'));
+    showListBtn.nativeElement.click();
+
+    const refreshReq = httpMock.expectOne('/api/User');
+    expect(refreshReq.request.method).toBe('GET');
+
+    refreshReq.flush([
       { id: '1', username: 'alice', email: 'a@x.com', roles: ['Administrator'], isActive: true },
       { id: '2', username: null,    email: 'b@x.com', roles: [],                isActive: false },
     ]);
+
     fixture.detectChanges();
 
-    const items = fixture.debugElement.queryAll(By.css('.list__item'));
+    items = fixture.debugElement.queryAll(By.css('.list__item'));
     expect(items.length).toBe(2);
+
+    const firstId = items[0].query(By.css('.id')).nativeElement.textContent;
+    expect(firstId).toContain('1');
+
     httpMock.verify();
   });
 
@@ -45,37 +67,45 @@ describe('User List (cards)', () => {
     const httpMock = TestBed.inject(HttpTestingController);
 
     fixture.detectChanges();
+    const initReq = httpMock.expectOne('/api/User');
+    initReq.flush([]);
 
-    // Introduz ID e carrega "Fetch"
-    const input = fixture.debugElement.query(By.css('.row .input'))?.nativeElement as HTMLInputElement;
+    const input = fixture.debugElement.query(By.css('section.card:nth-of-type(2) .input'))?.nativeElement as HTMLInputElement;
     input.value = '11111111-1111-1111-1111-111111111111';
     input.dispatchEvent(new Event('input'));
-    fixture.debugElement.queryAll(By.css('.btn.btn-primary.btn-wide'))[0]?.nativeElement.click();
+
+    const fetchBtn = fixture.debugElement.query(By.css('section.card:nth-of-type(2) button'));
+    fetchBtn.nativeElement.click();
 
     const req = httpMock.expectOne('/api/User/11111111-1111-1111-1111-111111111111');
     expect(req.request.method).toBe('GET');
-    req.flush({ id: '111...', username: 'eva', email: 'e@x.com', roles: ['Viewer'], isActive: true });
+    req.flush({ id: '11111111-1111-1111-1111-111111111111', username: 'eva', email: 'e@x.com', roles: ['Viewer'], isActive: true });
+
     fixture.detectChanges();
 
     const result = fixture.debugElement.query(By.css('.result'));
     expect(result).toBeTruthy();
+    expect(result.nativeElement.textContent).toContain('eva');
 
     httpMock.verify();
   });
 
-  it('should show error state', () => {
+  it('should show error state when list is visible', () => {
     const fixture = TestBed.createComponent(ListComponent);
     const httpMock = TestBed.inject(HttpTestingController);
 
     fixture.detectChanges();
-    fixture.debugElement.query(By.css('.btn.btn-primary'))?.nativeElement.click();
+    httpMock.expectOne('/api/User').flush([]);
+    const showListBtn = fixture.debugElement.query(By.css('.toolbar .btn-primary'));
 
+    showListBtn.nativeElement.click();
     const req = httpMock.expectOne('/api/User');
-    req.flush({ detail: 'No users found.' }, { status: 404, statusText: 'Not Found' });
-    fixture.detectChanges();
+    req.flush({ detail: 'Critical failure' }, { status: 500, statusText: 'Server Error' });
 
+    fixture.detectChanges();
     const err = fixture.debugElement.query(By.css('.state--error'));
     expect(err).toBeTruthy();
+    expect(err.nativeElement.textContent).toContain('Critical failure');
 
     httpMock.verify();
   });

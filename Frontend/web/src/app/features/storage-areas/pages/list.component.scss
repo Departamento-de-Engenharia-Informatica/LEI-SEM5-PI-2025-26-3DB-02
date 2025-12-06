@@ -1,5 +1,5 @@
 /* page scaffold */
-.storage-area-delete {
+.storage-area-list {
   max-width: 900px;
   margin: 0 auto;
   padding: 24px 16px 40px;
@@ -19,7 +19,7 @@
 }
 
 /* SECTION HEADER */
-.storage-area-delete__head {
+.storage-area-list__head {
   text-align: center;
   margin-bottom: 1.5rem;
 }
@@ -36,7 +36,7 @@
   backdrop-filter: blur(6px);
 }
 
-.storage-area-edit__title {
+.storage-area-list__title {
   margin: 0.4rem 0 0.2rem;
   font-weight: 900;
   font-size: clamp(1.6rem, 3.2vw, 2.2rem);
@@ -44,7 +44,7 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
-.storage-area-edit__sub {
+.storage-area-list__sub {
   color: #c7d2fe;
   margin: 0;
 }

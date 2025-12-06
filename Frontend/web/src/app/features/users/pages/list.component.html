@@ -15,17 +15,26 @@
       </header>
       <div class="card__body">
         <div class="toolbar">
-          <button class="btn btn-primary" (click)="loadAll()">Fetch all</button>
-          <span class="hint">Loads every registered user.</span>
+          <button *ngIf="!listVisible()" class="btn btn-primary" (click)="onShowList()">
+            Fetch all Users
+          </button>
+
+          <button *ngIf="listVisible()" class="btn btn-secondary" (click)="onShowList()">
+            Refresh list of all Users
+          </button>
+
+          <span class="hint">
+        Loads every registered user. Click to view full list.
+      </span>
         </div>
 
-        <div *ngIf="loadingAll()" class="state">Loading…</div>
-        <div *ngIf="errorAll()" class="state state--error">{{ errorAll() }}</div>
+        <div *ngIf="listVisible() && loadingAll()" class="state">Loading…</div>
+        <div *ngIf="listVisible() && errorAll()" class="state state--error">{{ errorAll() }}</div>
 
-        <ul *ngIf="!loadingAll() && !errorAll() && items().length" class="list">
-          <li *ngFor="let u of items()" class="list__item">
+        <ul *ngIf="listVisible() && !loadingAll() && !errorAll() && items().length" class="list">
+          <li *ngFor="let u of items(); let i = index" class="list__item">
             <div class="item__top">
-              <span class="mono id">{{ u.id }}</span>
+              <span class="mono id" style="opacity: 0.5; margin-right: 8px;"> ID: {{ i + 1 }}</span>
               <strong class="name">{{ u.username || '—' }}</strong>
               <span class="muted contact">· {{ u.email }}</span>
             </div>
@@ -62,8 +71,8 @@
           </li>
         </ul>
 
-        <div *ngIf="!loadingAll() && !errorAll() && !items().length" class="state">
-          Click <b>Fetch all</b> to load users.
+        <div *ngIf="listVisible() && !loadingAll() && !items().length" class="state">
+          No users found.
         </div>
       </div>
     </section>
@@ -76,13 +85,12 @@
       </header>
       <div class="card__body">
         <div class="row">
-          <label class="label">User ID</label>
-          <input
-            class="input"
-            placeholder="e.g. 7e1a2c3d-4b5f-6789-aaaa-bbccddeeff00"
-            (input)="onIdInput($any($event.target).value)"
-            [value]="idInput()"
-          />
+          <label class="label">User ID</label> <input
+          class="input"
+          placeholder="e.g. 1, 2 or ..."
+          (input)="onIdInput($any($event.target).value)"
+          [value]="idInput()"
+        />
           <button class="btn btn-primary btn-wide" (click)="fetchById()">Fetch</button>
         </div>
 
@@ -92,7 +100,6 @@
         <div *ngIf="!loadingById() && !errorById() && resultById()" class="result">
           <p class="title">
             <b>{{ resultById()!.username || '—' }}</b>
-            <small class="muted"> ({{ resultById()!.id }})</small>
           </p>
           <p class="muted">{{ resultById()!.email }}</p>
 

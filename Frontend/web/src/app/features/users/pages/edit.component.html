@@ -13,12 +13,13 @@
 
     <div class="card__body">
       <!-- FIND -->
-      <form [formGroup]="findForm" class="row" (ngSubmit)="fetchById()">
-        <label class="label" for="uid">User ID</label>
-        <input id="uid" class="input" placeholder="e.g. 7e1a2c3d-4b5f-6789-aaaa-bbccddeeff00" formControlName="id"/>
-        <div class="actions">
-          <button class="btn" type="submit" [disabled]="findForm.invalid || loading()">Fetch</button>
-        </div>
+      <form [formGroup]="findForm" class="row"> <label class="label" for="uid">Select User</label>
+        <select id="uid" class="input" formControlName="id" (change)="fetchById()">
+          <option value="" disabled selected>Choose a user to edit</option>
+          <option *ngFor="let u of allUsers()" [value]="u.id">
+            {{ u.username }} ({{ u.email }})
+          </option>
+        </select>
       </form>
 
       <!-- STATE (activate/deactivate) -->

@@ -1,5 +1,5 @@
 // src/app/features/users/pages/edit.component.ts
-import { Component, inject, signal, computed } from '@angular/core';
+import {Component, inject, signal, computed, OnInit} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -14,9 +14,11 @@ import { UserService } from '../services/user.service';
   templateUrl: './edit.component.html',
   styleUrls: ['./edit.component.scss'],
 })
-export class EditComponent {
+export class EditComponent implements OnInit {
   private fb = inject(FormBuilder);
   private users = inject(UserService);
+
+  allUsers = signal<UserDto[]>([]);
 
   possibleRoles: string[] = [
     'PortAuthorityOfficer',
@@ -52,6 +54,12 @@ export class EditComponent {
   hasUser = computed(() => !!this.user());
 
   clearAlerts() { this.error.set(null); this.success.set(null); }
+
+  ngOnInit() {
+    this.users.listAll().subscribe({
+      next: (list) => this.allUsers.set(list || [])
+    });
+  }
 
   // --- Fetch ---
   fetchById() {
