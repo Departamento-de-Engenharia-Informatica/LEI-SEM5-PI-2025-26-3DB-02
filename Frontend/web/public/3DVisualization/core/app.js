@@ -41,6 +41,9 @@ export class App {
     this.camera.lookAt(center);
     this.INITIAL_CONTROLS_TARGET = center.clone();
 
+    console.log("Initial camera position:", this.camera.position.toArray());
+
+
     // Clock
     this.clock = new THREE.Clock();
 
@@ -56,6 +59,11 @@ export class App {
     this.pointer = new THREE.Vector2();
     this.SELECTED = null;
     this.INTERSECTED = null;
+
+    // Spotlight state (for the user story)
+    this.focusLight = null;
+    this.focusLightTarget = null;
+    this.focusLightHelper = null;
 
     // Events
     window.addEventListener('resize', () => this.onResize());
@@ -99,21 +107,37 @@ export class App {
 
   // ---------------- Pointer & selection ----------------
   onPointerClick(event) {
+    // Normalizar coordenadas do rato
     this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
     this.pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const intersects = this.raycaster.intersectObjects(this.scene.children, true);
+
+    // Construir lista de objetos realmente selecionáveis
+    const pickables = [];
+    this.scene.traverse(obj => {
+      if (obj.userData && obj.userData.selectable) {
+        pickables.push(obj);
+      }
+    });
+
+    // Fazer raycast apenas contra os objetos selecionáveis
+    const intersects = this.raycaster.intersectObjects(pickables, true);
 
     if (intersects.length > 0) {
+      // Ainda assim, subir na hierarquia até encontrar um nó marcado como selectable
       let selectableObject = intersects[0].object;
       while (selectableObject && !selectableObject.userData.selectable) {
         selectableObject = selectableObject.parent;
       }
-      this.setSelectedObject(selectableObject && selectableObject.userData.selectable ? selectableObject : null);
+      this.setSelectedObject(
+        selectableObject && selectableObject.userData.selectable ? selectableObject : null
+      );
     } else {
+      // Clique no vazio limpa a seleção
       this.setSelectedObject(null);
     }
   }
+
 
   onPointerMove(event) {
     this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
@@ -160,7 +184,9 @@ export class App {
         });
       }
       this.focusCameraOn(this.SELECTED);
+      this.focusLightOn(this.SELECTED);
     } else {
+      this.focusLightOn(null);
       this.resetCamera();
     }
   }
@@ -344,6 +370,93 @@ export class App {
     return new Date(year, month - 1, day, h, m);
   }
 
+  // ---------------- Light Focus helpers ----------------
+  focusLightOn(targetObject) {
+    // If nothing selected, hide light
+    if (!targetObject) {
+      if (this.focusLight) this.focusLight.visible = false;
+      return;
+    }
+
+    // Only apply spotlight for groups with four or more mesh children
+    const groupMeshes = [];
+    targetObject.traverse(child => {
+      if (child.isMesh) groupMeshes.push(child);
+    });
+
+    if (groupMeshes.length < 4) {
+      if (this.focusLight) this.focusLight.visible = false;
+      return;
+    }
+
+    // Compute center of the selected object
+    const box = new THREE.Box3().setFromObject(targetObject);
+    const center = box.getCenter(new THREE.Vector3());
+
+    // Smoothly move orbit controls target to the object
+    const newTarget = new THREE.Vector3(center.x, this.controls.target.y, center.z);
+    const currentTarget = this.controls.target.clone();
+
+    new TWEEN.Tween(currentTarget)
+      .to(newTarget, 800)
+      .easing(TWEEN.Easing.Quadratic.InOut)
+      .onUpdate(() => this.controls.target.copy(currentTarget))
+      .start();
+
+    // Lazily create a spotlight and its target
+    if (!this.focusLight) {
+      const light = new THREE.SpotLight(0xffffff, 100, 30000, Math.PI / 6, 0.6, 1.0);
+      light.castShadow = true;
+      light.shadow.mapSize.width = 2048;
+      light.shadow.mapSize.height = 2048;
+      light.shadow.camera.near = 5;
+      light.shadow.camera.far = 4000;
+
+      // Penumbra already set via constructor, but keep explicit for clarity
+      light.penumbra = 0.6;
+
+      const target = new THREE.Object3D();
+      this.scene.add(target);
+      light.target = target;
+
+      // Light is independent in the scene; its position is synced with the camera each frame
+      this.scene.add(light);
+
+      this.focusLight = light;
+      this.focusLightTarget = target;
+
+      // Debug helper
+      this.focusLightHelper = new THREE.SpotLightHelper(this.focusLight);
+      this.scene.add(this.focusLightHelper);
+    }
+
+    // Light follows camera position, target aims at object center
+    const invScale = 1 / this.scene.scale.x; // 1 / 0.1 = 10
+    this.focusLight.position.set(
+      this.camera.position.x * invScale,
+      this.camera.position.y * invScale,
+      this.camera.position.z * invScale
+    );
+    //this.focusLightTarget.position.copy(center);
+    this.focusLightTarget.position.set(
+      center.x * invScale,
+      center.y * invScale,
+      center.z * invScale
+    );
+
+    this.focusLightHelper.position.set(
+      this.camera.position.x * invScale,
+      this.camera.position.y * invScale,
+      this.camera.position.z * invScale
+    );
+
+
+    this.focusLight.visible = true;
+
+    if (this.focusLightHelper) {
+      this.focusLightHelper.update();
+    }
+  }
 
   // ---------------- Camera helpers ----------------
   focusCameraOn(targetObject) {
@@ -444,6 +557,31 @@ export class App {
       if (this.port && this.port.vesselManager) {
         const simDateTime = this.getSimulationDateTime();
         this.port.vesselManager.updateStatuses(simDateTime);
+      }
+
+      if (this.focusLight && this.focusLight.visible) {
+        // Keep light exactly at camera position every frame
+        const invScale = 1 / this.scene.scale.x;
+        this.focusLight.position.set(
+          this.camera.position.x * invScale,
+          this.camera.position.y * invScale,
+          this.camera.position.z * invScale
+        );
+
+        this.focusLightHelper.position.set(
+          this.camera.position.x * invScale,
+          this.camera.position.y * invScale,
+          this.camera.position.z * invScale
+        );
+
+        if (this.focusLightHelper) {
+          this.focusLightHelper.update();
+        }
+
+        // Debug logs
+        console.log("Light position:", this.focusLight.position.toArray());
+        console.log("Light Helper position:", this.focusLightHelper.position.toArray());
+        console.log("Camera position:", this.camera.position.toArray());
       }
 
       if (this.camera.position.y < 2) this.camera.position.y = 5;
