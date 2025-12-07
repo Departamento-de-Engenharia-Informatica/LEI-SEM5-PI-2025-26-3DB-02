@@ -513,7 +513,7 @@ export class App {
   }
 
   checkHover() {
-    if (this.SELECTED) return;
+    // Mantemos o hover mesmo com um objeto selecionado
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const intersects = this.raycaster.intersectObjects(this.scene.children, true);
     let foundHoverable = null;
@@ -521,8 +521,13 @@ export class App {
     for (const intersect of intersects) {
       let currentObject = intersect.object;
       while (currentObject) {
-        if (currentObject.userData.selectable) {
-          foundHoverable = currentObject;
+        if (currentObject.userData && currentObject.userData.selectable) {
+
+          // Ignorar o objeto que está atualmente selecionado
+          if (currentObject !== this.SELECTED) {
+            foundHoverable = currentObject;
+          }
+
           break;
         }
         currentObject = currentObject.parent;
@@ -531,11 +536,28 @@ export class App {
     }
 
     if (foundHoverable !== this.INTERSECTED) {
-      if (this.INTERSECTED) this.INTERSECTED.traverse(c => { if (c.isMesh && c.material) c.material.emissive.setHex(0x000000); });
-      if (foundHoverable) foundHoverable.traverse(c => { if (c.isMesh && c.material) c.material.emissive.setHex(0x181818); });
+      // Limpar o hover anterior, mas não mexer no selecionado
+      if (this.INTERSECTED && this.INTERSECTED !== this.SELECTED) {
+        this.INTERSECTED.traverse(c => {
+          if (c.isMesh && c.material) {
+            c.material.emissive.setHex(0x000000);
+          }
+        });
+      }
+
+      // Aplicar hover ao novo, se não for o selecionado
+      if (foundHoverable && foundHoverable !== this.SELECTED) {
+        foundHoverable.traverse(c => {
+          if (c.isMesh && c.material) {
+            c.material.emissive.setHex(0x181818);
+          }
+        });
+      }
+
       this.INTERSECTED = foundHoverable;
     }
   }
+
 
   // ---------------- Day/night helpers ----------------
   setTimeOfDay(hours) { this.dayNight?.setTime(hours); }
@@ -577,11 +599,6 @@ export class App {
         if (this.focusLightHelper) {
           this.focusLightHelper.update();
         }
-
-        // Debug logs
-        console.log("Light position:", this.focusLight.position.toArray());
-        console.log("Light Helper position:", this.focusLightHelper.position.toArray());
-        console.log("Camera position:", this.camera.position.toArray());
       }
 
       if (this.camera.position.y < 2) this.camera.position.y = 5;
