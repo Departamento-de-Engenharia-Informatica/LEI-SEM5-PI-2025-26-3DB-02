@@ -81,12 +81,14 @@ export class App {
   }
 
   // ---------------- Scene helpers ----------------
+
   addLighting() {
     this.dayNight = new DayNightCycle(this.scene);
     this.dayNight.setTime(12);
     this.dayNight.setSpeed(1);
     this.dayNight.setPlaying(false);
   }
+
 
   addWater() {
     const geometry = new THREE.PlaneGeometry(80000, 80000);
