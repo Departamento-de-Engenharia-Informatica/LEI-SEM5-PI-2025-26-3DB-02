@@ -27,12 +27,12 @@ namespace APBA_PlanningAPI.Adapters
         /// which serves as an adapter to execute SWI-Prolog scripts for scheduling purposes.
         /// </summary>
         /// <param name="swiplPath">
-        /// The full path to the SWI-Prolog executable. 
+        /// The full path to the SWI-Prolog executable.
         /// Cannot be null, empty, or whitespace.
         /// </param>
         /// <param name="workingDir">
         /// The working directory where the Prolog script is located.
-        /// Must exist; otherwise, a <see cref="DirectoryNotFoundException"/> is thrown.
+        /// Must exist, otherwise a <see cref="DirectoryNotFoundException"/> is thrown.
         /// </param>
         /// <param name="entryFile">
         /// The Prolog script file to execute (default is "run.pl").
@@ -57,7 +57,7 @@ namespace APBA_PlanningAPI.Adapters
         }
 
         /// <summary>
-        /// Executes Prolog and maps the JSON into a sequence of items and total delay (in HOURS).
+        /// Executes Prolog and maps the JSON into a sequence of items and total delay in hours.
         /// </summary>
         public async Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunAsync(DateOnly date)
         {
@@ -84,7 +84,6 @@ namespace APBA_PlanningAPI.Adapters
             if (proc.ExitCode != 0)
                 throw new InvalidOperationException($"Prolog exited with code {proc.ExitCode}. stderr: {stderr}");
 
-            // run.pl prints "JSON Result:" then the JSON object
             var json = ExtractJson(stdout);
             if (string.IsNullOrWhiteSpace(json))
                 throw new InvalidOperationException("Could not find a valid JSON block in Prolog output.");
@@ -92,14 +91,13 @@ namespace APBA_PlanningAPI.Adapters
             var result = JsonSerializer.Deserialize<PrologResult>(json, JsonOptions)
                          ?? throw new InvalidOperationException("Invalid JSON returned by Prolog.");
 
-            // Map to strongly-typed items (object initializer — not positional)
             var list = new List<PrologSequenceItem>(result.sequence?.Count ?? 0);
             if (result.sequence == null) return (list, result.totalDelay);
+
             list.AddRange(result.sequence.Select(it => new PrologSequenceItem
             {
-                Name = it.name ??
-                       string.Empty,
-                StartUnload = it.startUnload, 
+                Name = it.name ?? string.Empty,
+                StartUnload = it.startUnload,
                 EndLoad = it.endLoad,
                 ArrivalHour = it.arrivalHour,
                 DesiredDeparture = it.desiredDeparture
@@ -114,18 +112,11 @@ namespace APBA_PlanningAPI.Adapters
         /// </summary>
         /// <remarks>
         /// This method launches SWI-Prolog as an external process, executing the goal
-        /// <c>schedule_atc_on(Date)</c> in the configured working directory.  
+        /// schedule_atc_on(Date) in the configured working directory.
         /// The Prolog script prints a JSON result, which is parsed into
-        /// a <see cref="PrologResult"/> and mapped to a strongly-typed
+        /// a <see cref="PrologResult"/> and mapped to a strongly typed
         /// list of <see cref="PrologSequenceItem"/> objects.
-        /// 
-        /// If Prolog exits with a non-zero code, or if no valid JSON is found,
-        /// an <see cref="InvalidOperationException"/> is thrown.
         /// </remarks>
-        /// <param name="date">
-        /// The date for which the heuristic schedule should be generated.
-        /// Vessel visits with ETA on or after this date are considered.
-        /// </param>
         public async Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunHeuristicsAsync(
             DateOnly date)
         {
@@ -153,7 +144,6 @@ namespace APBA_PlanningAPI.Adapters
             if (proc.ExitCode != 0)
                 throw new InvalidOperationException($"Prolog exited with code {proc.ExitCode}. stderr: {stderr}");
 
-            // run.pl prints "JSON Result:" then the JSON object
             var json = ExtractJson(stdout);
             if (string.IsNullOrWhiteSpace(json))
                 throw new InvalidOperationException("Could not find a valid JSON block in Prolog output.");
@@ -161,14 +151,71 @@ namespace APBA_PlanningAPI.Adapters
             var result = JsonSerializer.Deserialize<PrologResult>(json, JsonOptions)
                          ?? throw new InvalidOperationException("Invalid JSON returned by Prolog.");
 
-            // Map to strongly-typed items (object initializer — not positional)
             var list = new List<PrologSequenceItem>(result.sequence?.Count ?? 0);
             if (result.sequence == null) return (list, result.totalDelay);
+
             list.AddRange(result.sequence.Select(it => new PrologSequenceItem
             {
-                Name = it.name ??
-                       string.Empty,
-                StartUnload = it.startUnload, 
+                Name = it.name ?? string.Empty,
+                StartUnload = it.startUnload,
+                EndLoad = it.endLoad,
+                ArrivalHour = it.arrivalHour,
+                DesiredDeparture = it.desiredDeparture
+            }));
+
+            return (list, result.totalDelay);
+        }
+
+        /// <summary>
+        /// Executes the Prolog genetic algorithm scheduler for the given date
+        /// and returns the computed vessel sequence and total delay in hours.
+        /// </summary>
+        /// <remarks>
+        /// This method calls the Prolog entry point schedule_ga_on(DateAtom),
+        /// which produces a JSON object with fields count, sequence, and totalDelay.
+        /// The sequence items match PrologSequenceItem.
+        /// </remarks>
+        public async Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(
+            DateOnly date)
+        {
+            const string algorithm = "schedule_ga_on";
+            var dateStr = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var goalWithDate = $"{algorithm}('{dateStr}')";
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = _swiplPath,
+                Arguments = $"-q -s \"{_entryFile}\" -g \"{goalWithDate}\" -t halt",
+                WorkingDirectory = _workingDir,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+
+            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start SWI-Prolog.");
+            var stdout = await proc.StandardOutput.ReadToEndAsync();
+            var stderr = await proc.StandardError.ReadToEndAsync();
+            await proc.WaitForExitAsync();
+
+            if (proc.ExitCode != 0)
+                throw new InvalidOperationException($"Prolog exited with code {proc.ExitCode}. stderr: {stderr}");
+
+            var json = ExtractJson(stdout);
+            if (string.IsNullOrWhiteSpace(json))
+                throw new InvalidOperationException("Could not find a valid JSON block in Prolog output.");
+
+            var result = JsonSerializer.Deserialize<PrologResult>(json, JsonOptions)
+                         ?? throw new InvalidOperationException("Invalid JSON returned by Prolog.");
+
+            var list = new List<PrologSequenceItem>(result.sequence?.Count ?? 0);
+            if (result.sequence == null) return (list, result.totalDelay);
+
+            list.AddRange(result.sequence.Select(it => new PrologSequenceItem
+            {
+                Name = it.name ?? string.Empty,
+                StartUnload = it.startUnload,
                 EndLoad = it.endLoad,
                 ArrivalHour = it.arrivalHour,
                 DesiredDeparture = it.desiredDeparture
@@ -182,16 +229,6 @@ namespace APBA_PlanningAPI.Adapters
         /// The method starts a process to execute the Prolog program, extracts the results, and returns
         /// the sequence of scheduled vessel activities along with the total delay in hours.
         /// </summary>
-        /// <param name="date">The date for which the scheduling algorithm will be executed, formatted as yyyy-MM-dd.</param>
-        /// <returns>
-        /// A tuple containing:
-        ///  - <see cref="IReadOnlyList{PrologSequenceItemMultipleResources}">sequence</see>: A list of scheduled vessel activities,
-        ///    including details such as unload start time, load end time, ETA, desired departure, delays, and resource assignments.
-        ///  - <see cref="int">totalDelayHours</see>: The total delay in hours for all vessels in the sequence.
-        /// </returns>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown if the Prolog process fails to start, returns a non-zero exit code, or if the Prolog output is invalid or incomplete.
-        /// </exception>
         public async Task<(IReadOnlyList<PrologSequenceItemMultipleResources> sequence, int totalDelayHours)>
             RunAlgorithmMultipleResourcesAsync(DateOnly date)
         {
@@ -219,7 +256,6 @@ namespace APBA_PlanningAPI.Adapters
             if (proc.ExitCode != 0)
                 throw new InvalidOperationException($"Prolog exited with code {proc.ExitCode}. stderr: {stderr}");
 
-            // Extract the JSON from the Prolog output
             var json = ExtractJson(stdout);
             if (string.IsNullOrWhiteSpace(json))
                 throw new InvalidOperationException("Could not find a valid JSON block in Prolog output.");
@@ -247,7 +283,7 @@ namespace APBA_PlanningAPI.Adapters
             return (list, result.TotalDelayMinutes);
         }
 
-        /// <summary>Extract the first JSON object from stdout (start at first '{').</summary>
+        /// <summary>Extract the first JSON object from stdout starting at the first '{'.</summary>
         private static string ExtractJson(string stdout)
         {
             var i = stdout.IndexOf('{');
@@ -262,24 +298,12 @@ namespace APBA_PlanningAPI.Adapters
         };
 
         /// <summary>
-        /// Represents the result returned by the Prolog script (run.pl) in JSON format.
+        /// Represents the result returned by the Prolog script in JSON format.
         /// </summary>
         private sealed class PrologResult
         {
-            /// <summary>
-            /// The total number of vessels in the schedule.
-            /// </summary>
             public int count { get; set; }
-
-            /// <summary>
-            /// The sequence of scheduled items, in order.
-            /// Can be null if no items were returned.
-            /// </summary>
             public List<Item>? sequence { get; set; }
-
-            /// <summary>
-            /// Total delay of the schedule in hours.
-            /// </summary>
             public int totalDelay { get; set; }
         }
 
@@ -288,29 +312,10 @@ namespace APBA_PlanningAPI.Adapters
         /// </summary>
         private sealed class Item
         {
-            /// <summary>
-            /// Name of the vessel.
-            /// </summary>
             public string? name { get; set; }
-
-            /// <summary>
-            /// Start hour for unloading the vessel.
-            /// </summary>
             public int startUnload { get; set; }
-
-            /// <summary>
-            /// End hour for loading the vessel.
-            /// </summary>
             public int endLoad { get; set; }
-
-            /// <summary>
-            /// The ETA (Estimated Time of Arrival) hour of the vessel.
-            /// </summary>
             public int arrivalHour { get; set; }
-            
-            /// <summary>
-            /// Desired departure hour of the vessel, if specified.
-            /// </summary>
             public int? desiredDeparture { get; set; }
         }
 
@@ -319,29 +324,10 @@ namespace APBA_PlanningAPI.Adapters
         /// </summary>
         public class PrologResultMultipleResources
         {
-            /// <summary>
-            /// The date for which the schedule was computed.
-            /// </summary>
             public string Date { get; set; }
-
-            /// <summary>
-            /// The total number of scheduled vessels.
-            /// </summary>
             public int ScheduledVessels { get; set; }
-
-            /// <summary>
-            /// The total delay in minutes for all vessels.
-            /// </summary>
             public int TotalDelayMinutes { get; set; }
-
-            /// <summary>
-            /// A list of assignments representing the details of the vessels scheduled.
-            /// </summary>
             public List<Assignment> Assignments { get; set; }
-
-            /// <summary>
-            /// A list of warnings related to the scheduling process.
-            /// </summary>
             public List<string> Warnings { get; set; }
         }
 
@@ -350,54 +336,15 @@ namespace APBA_PlanningAPI.Adapters
         /// </summary>
         public class Assignment
         {
-            /// <summary>
-            /// The ID of the crane assigned to the vessel.
-            /// </summary>
             public string CraneId { get; set; }
-
-            /// <summary>
-            /// The delay in minutes for this assignment.
-            /// </summary>
             public int DelayMinutes { get; set; }
-
-            /// <summary>
-            /// The desired departure hour of the vessel.
-            /// </summary>
             public int DesiredDepartureHour { get; set; }
-
-            /// <summary>
-            /// The ID of the dock where the vessel is assigned.
-            /// </summary>
             public string DockId { get; set; }
-
-            /// <summary>
-            /// The end hour for the loading operation of the vessel.
-            /// </summary>
             public int EndHour { get; set; }
-
-            /// <summary>
-            /// The ETA (Estimated Time of Arrival) hour of the vessel.
-            /// </summary>
             public int EtaHour { get; set; }
-
-            /// <summary>
-            /// A list of staff IDs assigned to the vessel.
-            /// </summary>
             public List<string> StaffIds { get; set; }
-
-            /// <summary>
-            /// The start hour for the unloading operation of the vessel.
-            /// </summary>
             public int StartHour { get; set; }
-
-            /// <summary>
-            /// The ID of the storage area where the vessel is assigned.
-            /// </summary>
             public string StorageId { get; set; }
-
-            /// <summary>
-            /// The ID of the vessel being assigned.
-            /// </summary>
             public string VesselId { get; set; }
         }
     }
