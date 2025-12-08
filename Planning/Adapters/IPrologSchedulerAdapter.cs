@@ -46,6 +46,8 @@ namespace APBA_PlanningAPI.Adapters
         /// - An integer representing the total delay in hours.
         /// </returns>
         Task<(IReadOnlyList<PrologSequenceItemMultipleResources> sequence, int totalDelayHours)> RunAlgorithmMultipleResourcesAsync(DateOnly date);
+        
+        Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(DateOnly date);
     }
 
     /// <summary>

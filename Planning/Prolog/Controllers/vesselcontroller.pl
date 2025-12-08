@@ -7,24 +7,36 @@
 :- use_module(library(http/http_open)).
 :- use_module(library(http/json)).
 :- use_module(library(apply)).
+:- use_module(config).
 
 /*
  * Performs GET /api/Vessel and returns the raw list as dicts.
- * We use json_read_dict/2 (not json_object(term)) because downstream uses get_dict/3.
- * HTTPS is enabled by passing config:tls_options/1 to http_open/3.
+ * HTTPS é configurado pelas opções vindas de config:tls_options/1.
  */
 get_all_vessels(BaseApi, AuthToken, Vessels) :-
     format(string(UrlStr), "~w/api/Vessel", [BaseApi]),
     atom_string(Url, UrlStr),
-    BaseHeaders = [request_header('Accept'='application/json'), timeout(30)],
+
+    % opções TLS de desenvolvimento
+    config:tls_options(TLS),
+
+    % cabeçalhos base
+    Base0 = [
+        request_header('Accept'='application/json'),
+        timeout(30)
+    ],
+
+    % juntar TLS + cabeçalhos
+    append(TLS, Base0, Base),
+
+    % adicionar Authorization se existir
     ( AuthToken \== "" ->
-        Headers = [request_header('Authorization'=AuthToken) | BaseHeaders]
-    ;   Headers = BaseHeaders
+        Options = [request_header('Authorization'=AuthToken) | Base]
+    ;   Options = Base
     ),
+
     setup_call_cleanup(
-        ( config:tls_options(TLSOpts),
-          http_open(Url, In, [tls_options(TLSOpts) | Headers])
-        ),
+        http_open(Url, In, Options),
         json_read_dict(In, Raw),
         close(In)
     ),

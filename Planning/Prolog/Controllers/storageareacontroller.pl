@@ -9,6 +9,7 @@
 :- use_module(library(http/http_open)).
 :- use_module(library(http/json)).
 :- use_module(library(apply)).
+:- use_module(config).
 
 /*
  * Performs GET /api/StorageArea and returns the raw list as dicts.
@@ -18,19 +19,24 @@
 get_all_storage_areas(BaseApi, AuthToken, Areas) :-
     format(string(UrlStr), "~w/api/StorageArea", [BaseApi]),
     atom_string(Url, UrlStr),
-    BaseHeaders = [request_header('Accept'='application/json'), timeout(30)],
+
+    config:tls_options(TlsOpts),
+    Common0 = [
+        request_header('Accept'='application/json'),
+        timeout(30)
+    ],
+    append(TlsOpts, Common0, BaseOptions),
     ( AuthToken \== "" ->
-        Headers = [request_header('Authorization'=AuthToken) | BaseHeaders]
-    ;   Headers = BaseHeaders
+        Options = [request_header('Authorization'=AuthToken) | BaseOptions]
+    ;   Options = BaseOptions
     ),
+
     setup_call_cleanup(
-        ( config:tls_options(TLSOpts),
-          http_open(Url, In, [tls_options(TLSOpts) | Headers])
-        ),
-        json_read_dict(In, Areas),
+        http_open(Url, In, Options),
+        json_read_dict(In, Raw),
         close(In)
     ),
-    ( is_list(Areas) -> true ; Areas = [] ).
+    ( is_list(Raw) -> Areas = Raw ; Areas = [] ).
 
 /*
  * Projects storage areas into a simplified form: [{id, name}, ...].
@@ -98,7 +104,6 @@ find_storage_area_by_dock_id(RawAreas, DockId, Area) :-
     get_dict(docks, Area, Docks),
     member(D, Docks),
     get_dict(id, D, DockId), !.
-
 
 /*
  * find_storage_area_id_by_dock_id(+RawAreas, +DockId, -StorageId)

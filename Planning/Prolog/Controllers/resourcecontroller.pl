@@ -8,24 +8,19 @@
 :- use_module(library(http/http_open)).
 :- use_module(library(http/json)).
 :- use_module(library(apply)).
+:- use_module(config).
 
 /*
  * Performs GET /api/Resource and returns the raw list as json([...]) terms.
  * We keep [json_object(term)] to preserve field order for printing.
- * HTTPS is handled by passing config:tls_options/1 to http_open/3.
+ * HTTPS is handled via ssl(SslOpts) built by base_headers/2.
  */
 get_all_resources(BaseApi, AuthToken, Resources) :-
     format(string(UrlStr), "~w/api/Resource", [BaseApi]),
     atom_string(Url, UrlStr),
-    BaseHeaders = [request_header('Accept'='application/json'), timeout(30)],
-    ( AuthToken \== "" ->
-        Headers = [request_header('Authorization'=AuthToken) | BaseHeaders]
-    ;   Headers = BaseHeaders
-    ),
+    base_headers(AuthToken, Options),
     setup_call_cleanup(
-        ( config:tls_options(TLSOpts),
-          http_open(Url, In, [tls_options(TLSOpts) | Headers])
-        ),
+        http_open(Url, In, Options),
         json_read(In, Resources, [json_object(term)]),
         close(In)
     ),
@@ -103,13 +98,18 @@ safe_res_type(D, Type) :-
 
 /* ---- HTTP helpers ---- */
 
-base_headers(AuthToken, Headers) :-
-    Common = [request_header('Accept'='application/json'), timeout(30)],
+base_headers(AuthToken, Options) :-
+    config:tls_options(TlsOpts),
+    Common0 = [
+        request_header('Accept'='application/json'),
+        timeout(30)
+    ],
+    append(TlsOpts, Common0, Common),
     ( AuthToken \== "" ->
-        Headers = [request_header('Authorization'=AuthToken) | Common]
-    ;   Headers = Common
+        Options = [request_header('Authorization'=AuthToken) | Common]
+    ;   Options = Common
     ).
-    
+
 /*
  * HTTP GET /api/Resource/{resourceId}
  * Returns the qualifications for a given resource.
@@ -117,16 +117,14 @@ base_headers(AuthToken, Headers) :-
 get_qualifications_for_resource(BaseApi, AuthToken, ResourceId, Qualifications) :-
     format(string(UrlStr), "~w/api/Resource/~w", [BaseApi, ResourceId]),
     atom_string(Url, UrlStr),
-    base_headers(AuthToken, Headers),
+    base_headers(AuthToken, Options),
     setup_call_cleanup(
-        ( config:tls_options(TLSOpts),
-          http_open(Url, In, [tls_options(TLSOpts) | Headers])
-        ),
+        http_open(Url, In, Options),
         json_read_dict(In, Raw),
         close(In)
     ),
-    ( get_dict(qualifications, Raw, Qualifications) -> 
+    ( get_dict(qualifications, Raw, Qualifications) ->
         true
-    ; 
-        Qualifications = []  % Return empty list if no qualifications found
+    ;
+        Qualifications = []
     ).

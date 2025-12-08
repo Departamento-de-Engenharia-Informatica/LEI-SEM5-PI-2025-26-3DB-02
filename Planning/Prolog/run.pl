@@ -1,10 +1,12 @@
 :- set_prolog_flag(encoding, utf8).
 :- encoding(utf8).
 
+:- use_module(library(http/http_ssl_plugin)).
 :- use_module(library(http/json)).
 :- use_module(config).
 :- use_module(algorithms).
 :- use_module(algorithms_heuristics).
+:- use_module(algorithms_ga).
 :- use_module('Controllers/vesselcontroller.pl').
 :- use_module('Controllers/vesselvisitcontroller.pl').
 :- use_module('Controllers/storageareacontroller.pl').
@@ -119,7 +121,8 @@ print_pretty_json(Data) :-
         forall(member(E, Data), is_vis_dict(E))
     ->  maplist(vis_dict_to_json, Data, Pretty),
         json_write(current_output, Pretty, [width(100)])
-    ;   json_write_dict(current_output, Data, [width(100)])
+    ;   % aqui estava json_write_dict, trocado por json_write
+        json_write(current_output, Data, [width(100)])
     ),
     nl.
 
@@ -168,13 +171,6 @@ seq_item_pretty(D, json([
    
 /*
  * schedule_algorithm(+DateAtom)
- * ---------------------------------------------------------------------
- * Generic schedule execution for a given date.
- * - Fetches all vessel visits from API.
- * - Filters visits that occur on or after the provided DateAtom.
- * - Normalizes visits (merging vessel info).
- * - Computes and prints the best schedule using algorithms:compute_best_schedule/3.
- * - Ensures valid JSON output even when no visits exist.
  */
 schedule_algorithm(DateAtom) :-
     config:base_url(Base),
@@ -203,11 +199,6 @@ schedule_algorithm(DateAtom) :-
 
 /*
  * schedule_eat_on(+DateAtom)
- * ---------------------------------------------------------------------
- * Early Arrival Time (EAT) heuristic:
- * - Fetches and filters vessel visits on or after DateAtom.
- * - Normalizes vessel data.
- * - Uses compute_schedule_eat/3 to prioritize earliest arrivals first.
  */
 schedule_eat_on(DateAtom) :-
     config:base_url(Base), config:default_auth(Auth),
@@ -223,11 +214,6 @@ schedule_eat_on(DateAtom) :-
 
 /*
  * schedule_etd_on(+DateAtom)
- * ---------------------------------------------------------------------
- * Early Departure Time (EDT) heuristic:
- * - Fetches and filters vessel visits on or after DateAtom.
- * - Normalizes vessel data.
- * - Uses compute_schedule_edt/3 to prioritize earliest departure times.
  */
 schedule_etd_on(DateAtom) :-
     config:base_url(Base), config:default_auth(Auth),
@@ -243,12 +229,6 @@ schedule_etd_on(DateAtom) :-
 
 /*
  * schedule_spt_on(+DateAtom)
- * ---------------------------------------------------------------------
- * Shortest Processing Time (SPT) heuristic:
- * - Fetches and filters vessel visits on or after DateAtom.
- * - Normalizes vessel data.
- * - Uses compute_schedule_spt/3 to prioritize vessels with the shortest
- *   total processing time (unload + load).
  */
 schedule_spt_on(DateAtom) :-
     config:base_url(Base), config:default_auth(Auth),
@@ -264,12 +244,6 @@ schedule_spt_on(DateAtom) :-
 
 /*
  * schedule_mst_on(+DateAtom)
- * ---------------------------------------------------------------------
- * Minimum Slack Time (MST) heuristic:
- * - Fetches and filters vessel visits on or after DateAtom.
- * - Normalizes vessel data.
- * - Uses compute_schedule_mst/3 to prioritize vessels with the smallest
- *   slack time (TDep - (ETA + unload + load)).
  */
 schedule_mst_on(DateAtom) :-
     config:base_url(Base), config:default_auth(Auth),
@@ -285,12 +259,6 @@ schedule_mst_on(DateAtom) :-
 
 /*
  * schedule_combo_on(+DateAtom)
- * ---------------------------------------------------------------------
- * Combination Heuristic (COMBO):
- * - Fetches and filters vessel visits on or after DateAtom.
- * - Normalizes vessel data.
- * - Uses compute_schedule_combo_default/3 to combine previous heuristics
- *   (EAT, EDT, SPT, MST) with equal weights (1,1,1,1).
  */
 schedule_combo_on(DateAtom) :-
     config:base_url(Base), config:default_auth(Auth),
@@ -306,32 +274,6 @@ schedule_combo_on(DateAtom) :-
 
 /* ------------------------------------------------------------------
  * schedule_atc_on(+DateAtom)
- * ------------------------------------------------------------------
- * Purpose
- *   Compute a quay schedule for the given day using the ATC heuristic
- *   (Apparent Tardiness Cost). ATC balances urgency (how close the
- *   desired departure is) with processing time (unload+load).
- *
- * Arguments
- *   +DateAtom : Date as 'YYYY-MM-DD' (UTC). Only vessel visits whose
- *               ETA is on/after this date are considered.
- *
- * Data Flow
- *   1) Fetch raw visits from the backend.
- *   2) Filter visits by date (ETA ≥ DateAtom midnight UTC).
- *   3) Fetch vessels to resolve IMO -> human-readable name.
- *   4) Normalize visits into algorithm-friendly dicts:
- *        _{name, eta, tdep, tload, tunload}
- *      where eta/tdep are relative hours (origin = earliest ETA).
- *   5) Run the ATC heuristic via algorithms_heuristics:compute_schedule_atc/3.
- *      This produces a sequence with concrete start/end times and the
- *      total delay.
- *   6) Print results using the generic printer (same format used by
- *      the brute-force solver):
- *        - "Better Sequence: [(Name,Start,End), ...]"
- *        - "Shortest Delay: <TotalDelay>"
- *        - "Time to generate the shortest delay solution: <Seconds>"
- *        - JSON object with fields {count, sequence, totalDelay}
  * ------------------------------------------------------------------ */
 schedule_atc_on(DateAtom) :-
     % fetch + filter by date
@@ -347,21 +289,11 @@ schedule_atc_on(DateAtom) :-
     % ATC
     algorithms_heuristics:print_schedule(algorithms_heuristics:compute_schedule_atc, Norm).
 
+
 /* ------------------------------------------------------------------
    Build resource_state list while printing docks/resources/staff
    ------------------------------------------------------------------ */
 
-/*
- * print_docks_and_collect_resource_states(
- *   +Base, +Auth, +AllStaff, +DockIds,
- *   -ResourceStates
- *
- * For each Dock:
- *   - prints resources;
- *   - prints qualifications of each resource;
- *   - prints qualified staff;
- *   - builds resource_state(ResourceId, StaffIds, 0).
- */
 print_docks_and_collect_resource_states(Base, Auth, AllStaff, DockIds, ResourceStates) :-
     findall(
         resource_state(ResId, StaffIdsSorted, 0),
@@ -435,16 +367,6 @@ print_docks_and_collect_resource_states(Base, Auth, AllStaff, DockIds, ResourceS
    Index helpers for final JSON
    ------------------------------------------------------------------ */
 
-/*
- * build_name_to_dock_pairs(+FilteredVisits, +NormVisits, -NameDockPairs)
- *
- * FilteredVisits : raw visits from backend (have assignedDockId & vesselId)
- * NormVisits     : normalized visits from normalize_visits_for_algo/3
- *                  (have name, eta, tdep, tload, tunload)
- *
- * Result:
- *   NameDockPairs = [NameStr-DockId, ...]
- */
 build_name_to_dock_pairs(FilteredVisits, NormVisits, NameDockPairs) :-
     maplist(visit_name_dock_pair, NormVisits, FilteredVisits, NameDockPairs).
 
@@ -452,11 +374,6 @@ visit_name_dock_pair(NormVisit, RawVisit, Name-DockId) :-
     get_dict(name, NormVisit, Name),
     get_dict(assignedDockId, RawVisit, DockId).
 
-/*
- * build_staffid_to_name_index(+AllStaff, -StaffNameDict)
- *
- * Builds a dict StaffIdAtom -> "First Last"
- */
 build_staffid_to_name_index(AllStaff, StaffNameDict) :-
     findall(
         StaffIdAtom-FullName,
@@ -605,5 +522,27 @@ schedule_on(DateAtom) :-
 
     nl,
     format("Final JSON schedule:~n", []),
-    json_write_dict(current_output, Result, [width(100)]),
+    json_write(current_output, Result, [width(100)]),
     nl.
+
+/* ------------------------------------------------------------------
+   Genetic Algorithm entry point - schedule_ga_on/1
+   ------------------------------------------------------------------ */
+
+schedule_ga_on(DateAtom) :-
+    config:base_url(Base),
+    config:default_auth(Auth),
+
+    % fetch and filter visits by date
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V),
+            RawVisits,
+            Filtered),
+
+    % normalize with vessel names
+    vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
+    vesselcontroller:project_vessels_index(RawVessels, NameIdx),
+    vesselvisitcontroller:normalize_visits_for_algo(Filtered, NameIdx, Norm),
+
+    % run GA using the generic printer
+    algorithms_heuristics:print_schedule(algorithms_ga:compute_schedule_ga, Norm).

@@ -11,41 +11,32 @@
 :- use_module(library(http/http_open)).
 :- use_module(library(http/json)).
 :- use_module(library(apply)).
+:- use_module(config).
 
 /*
  * Performs GET /api/Dock and returns the raw list as json([...]) terms.
- * We use [json_object(term)] to preserve original field order for pretty printing.
- * HTTPS is enabled by passing config:tls_options/1 into http_open/3.
  */
 get_all_docks(BaseApi, AuthToken, Docks) :-
     format(string(UrlStr), "~w/api/Dock", [BaseApi]),
     atom_string(Url, UrlStr),
-    base_headers(AuthToken, Headers),
+    base_headers(AuthToken, Options),
     setup_call_cleanup(
-        % Setup: prepare TLS and open HTTPS stream
-        ( config:tls_options(TLSOpts),
-          http_open(Url, In, [tls_options(TLSOpts) | Headers])
-        ),
-        % Goal: read JSON preserving terms
+        http_open(Url, In, Options),
         json_read(In, Docks, [json_object(term)]),
-        % Cleanup: close stream
         close(In)
     ),
     ( is_list(Docks) -> true ; Docks = [] ).
 
 /*
  * GET /api/Dock/by-name/{name}
- * Name is URL-encoded in a simplified way (spaces -> %20).
  */
 get_docks_by_name(BaseApi, AuthToken, Name, Docks) :-
     url_encode_(Name, NameEnc),
     format(string(UrlStr), "~w/api/Dock/by-name/~w", [BaseApi, NameEnc]),
     atom_string(Url, UrlStr),
-    base_headers(AuthToken, Headers),
+    base_headers(AuthToken, Options),
     setup_call_cleanup(
-        ( config:tls_options(TLSOpts),
-          http_open(Url, In, [tls_options(TLSOpts) | Headers])
-        ),
+        http_open(Url, In, Options),
         json_read(In, Docks, [json_object(term)]),
         close(In)
     ),
@@ -58,11 +49,9 @@ get_docks_by_vessel_type(BaseApi, AuthToken, VesselTypeName, Docks) :-
     url_encode_(VesselTypeName, TypeEnc),
     format(string(UrlStr), "~w/api/Dock/by-vesseltype/~w", [BaseApi, TypeEnc]),
     atom_string(Url, UrlStr),
-    base_headers(AuthToken, Headers),
+    base_headers(AuthToken, Options),
     setup_call_cleanup(
-        ( config:tls_options(TLSOpts),
-          http_open(Url, In, [tls_options(TLSOpts) | Headers])
-        ),
+        http_open(Url, In, Options),
         json_read(In, Docks, [json_object(term)]),
         close(In)
     ),
@@ -70,7 +59,6 @@ get_docks_by_vessel_type(BaseApi, AuthToken, VesselTypeName, Docks) :-
 
 /*
  * GET /api/Dock/by-location?terminal=...&berth=...
- * If berth is "", we still send it (backend handles it).
  */
 get_docks_by_location(BaseApi, AuthToken, Terminal, Berth, Docks) :-
     url_encode_(Terminal, TEnc),
@@ -78,11 +66,9 @@ get_docks_by_location(BaseApi, AuthToken, Terminal, Berth, Docks) :-
     format(string(UrlStr), "~w/api/Dock/by-location?terminal=~w&berth=~w",
            [BaseApi, TEnc, BEnc]),
     atom_string(Url, UrlStr),
-    base_headers(AuthToken, Headers),
+    base_headers(AuthToken, Options),
     setup_call_cleanup(
-        ( config:tls_options(TLSOpts),
-          http_open(Url, In, [tls_options(TLSOpts) | Headers])
-        ),
+        http_open(Url, In, Options),
         json_read(In, Docks, [json_object(term)]),
         close(In)
     ),
@@ -90,7 +76,6 @@ get_docks_by_location(BaseApi, AuthToken, Terminal, Berth, Docks) :-
 
 /*
  * Projects docks into a simplified form: [{id, name}, ...].
- * Works whether Raw is json([...]) terms or dicts (we convert).
  */
 project_docks_min(Raw, Out) :-
     json_term_to_dict(Raw, Dicts),
@@ -120,16 +105,22 @@ project_docks_index(Raw, IndexDict) :-
 
 /* ---- HTTP helpers ---- */
 
-base_headers(AuthToken, Headers) :-
-    Common = [request_header('Accept'='application/json'), timeout(30)],
+base_headers(AuthToken, Options) :-
+    config:tls_options(TlsOpts),
+    Common0 = [
+        request_header('Accept'='application/json'),
+        timeout(30)
+    ],
+    append(TlsOpts, Common0, Common),
     ( AuthToken \== "" ->
-        Headers = [request_header('Authorization'=AuthToken) | Common]
-    ;   Headers = Common
+        Options = [request_header('Authorization'=AuthToken) | Common]
+    ;   Options = Common
     ).
 
-% Simple URL encoding: spaces -> %20 (sufficient for common names).
+
+% Simple URL encoding: spaces -> %20
 url_encode_(S0, S) :-
-    ( string(S0) -> true ; term_string(S0, S1), !, S0 = S1 ),
+    ( string(S0) -> true ; term_string(S0, S1), S0 = S1 ),
     split_string(S0, " ", "", Parts),
     atomics_to_string(Parts, "%20", S).
 
@@ -162,9 +153,12 @@ safe_dock_name(D, Name) :-
       ; is_dict(N) ->
             ( (get_dict(firstName, N, F) -> true ; F = ""),
               (get_dict(lastName,  N, L) -> true ; L = ""),
-              ( (F \== "", L \== "") -> format(string(Name), "~w ~w", [F, L])
-              ; get_dict(entityID, N, EID) -> to_string_(EID, Name)
-              ; to_string_(F, Name0), Name = Name0)
+              ( (F \== "", L \== "") ->
+                    format(string(Name), "~w ~w", [F, L])
+              ; get_dict(entityID, N, EID) ->
+                    to_string_(EID, Name)
+              ; to_string_(F, Name)
+              )
             )
       ; to_string_(N, Name)
       )
@@ -177,22 +171,20 @@ to_string_(N, S) :- number(N), !, number_string(N, S).
 to_string_(_, "").
 
 /*
- * HTTP GET /api/Dock/{dockId}/resources
+ * HTTP GET /api/Dock/{dockId}
  * Returns the list of resources for a given dock ID.
  */
 get_resources_for_dock(BaseApi, AuthToken, DockId, Resources) :-
     format(string(UrlStr), "~w/api/Dock/~w", [BaseApi, DockId]),
     atom_string(Url, UrlStr),
-    base_headers(AuthToken, Headers),
+    base_headers(AuthToken, Options),
     setup_call_cleanup(
-        ( config:tls_options(TLSOpts),
-          http_open(Url, In, [tls_options(TLSOpts) | Headers])
-        ),
+        http_open(Url, In, Options),
         json_read_dict(In, Raw),
         close(In)
     ),
-    ( get_dict(resources, Raw, Resources) -> 
+    ( get_dict(resources, Raw, Resources) ->
         true
-    ; 
-        Resources = []  % Return empty list if no resources found
+    ;
+        Resources = []
     ).

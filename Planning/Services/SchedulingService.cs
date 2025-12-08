@@ -249,6 +249,78 @@ namespace APBA_PlanningAPI.Services
                 Warnings = warnings.ToArray()
             };
         }
+        
+        /// <summary>
+        /// Computes the daily vessel scheduling plan for a specific date using
+        /// a genetic algorithm executed via the Prolog backend.
+        /// </summary>
+        /// <remarks>
+        /// Delegates the computation to Prolog (<c>_prolog.RunGeneticAsync(date)</c>),
+        /// which uses a GA over permutations of vessel visits, with the same data
+        /// model and delay metric as the brute force and heuristic algorithms.
+        /// </remarks>
+        public async Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date)
+        {
+            // 1, correr GA no Prolog
+            var (seq, _) = await _prolog.RunGeneticAsync(date).ConfigureAwait(false);
+
+            var assignments = new List<ScheduledAssignmentDto>();
+            var warnings = new List<string>();
+
+            if (seq.Count == 0)
+            {
+                warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
+            }
+
+            // 2, indicar claramente o algoritmo usado
+            warnings.Add("Algorithm used: Genetic Algorithm based scheduler");
+
+            // 3, mapear cada elemento da sequência GA para ScheduledAssignmentDto
+            foreach (var s in seq)
+            {
+                var desiredDeparture = s.DesiredDeparture ?? 0;
+                var possibleDeparture = s.EndLoad + 1;
+                var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
+                var delayMinutes = checked(delayHours * 60);
+
+                // por agora podes reutilizar o mesmo dock/crane/storage/staff fixos
+                // ou evoluir para algo mais completo, como fizeste no multiple resources
+                var dock = await _dockRepo.GetDockIdAsync(new StringId<Dock>("Dock-FDR-1"));
+                var crane = await _resourceRepo.GetByIdAsync(new StringId<Resource>("RES-FDR-STS-01"));
+                var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
+                var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
+
+                if (crane == null || storage == null || staff == null) continue;
+
+                ValidateAssignment(dock, crane, storage, staff, date);
+
+                assignments.Add(new ScheduledAssignmentDto
+                {
+                    VesselId = s.Name,
+                    StartHour = s.StartUnload,
+                    EndHour = s.EndLoad,
+                    ArrivalHour = s.ArrivalHour,
+                    DesiredDepartureHour = desiredDeparture,
+                    DelayMinutes = delayMinutes,
+                    DockId = dock.Id.ToString(),
+                    CraneId = crane.Id.ToString(),
+                    StorageId = storage.Id.ToString(),
+                    StaffIds = new List<string> { staff.Name.ToString() }
+                });
+            }
+
+            var totalDelayMinutes = assignments.Sum(a => a.DelayMinutes);
+
+            return new DailyPlanDto
+            {
+                Date = date,
+                TotalDelayMinutes = totalDelayMinutes,
+                ScheduledVessels = assignments.Count,
+                Assignments = assignments,
+                Warnings = warnings.ToArray()
+            };
+        }
+
 
         /// <summary>
         /// Ensures that the dock contains the required resource.

@@ -40,5 +40,8 @@ namespace APBA_PlanningAPI.Services
         /// A <see cref="DailyPlanDto"/> representing the computed daily schedule.
         /// </returns>
         Task<DailyPlanDto> ComputeDailyAnotherAlgorithmAsync(DateOnly date);
+        
+        
+        Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date);
     }
 }
