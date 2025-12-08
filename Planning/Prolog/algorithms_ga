@@ -8,7 +8,6 @@
 %  Public API:
 %    compute_schedule_ga/3
 %      +InputNorm, -SeqJson, -TotalDelay
-%      Uses default GA parameters.
 %
 %    compute_schedule_ga/4
 %      +InputNorm, +ParamsDict, -SeqJson, -TotalDelay
@@ -17,12 +16,6 @@
 %        generations     (150)
 %        mutation_rate   (0.05)
 %        max_time        (10.0)   seconds
-%        num_cranes      (1)      number of parallel cranes at the dock
-%
-%  The algorithm searches over permutations of vessel names and
-%  evaluates each candidate using the same delay logic as in
-%  the brute force and heuristic approaches, extended to support
-%  multiple cranes by simulating K parallel timelines.
 % ================================================================
 
 :- module(algorithms_ga, [
@@ -46,12 +39,11 @@
 %
 %  Use default GA parameters.
 compute_schedule_ga(InputNorm, SeqJson, TotalDelay) :-
-    DefaultUserParams = _{},  % empty dict, will be merged with defaults
+    DefaultUserParams = _{},                 % empty dict, will be merged with defaults
     compute_schedule_ga(InputNorm, DefaultUserParams, SeqJson, TotalDelay).
 
 %% compute_schedule_ga(+InputNorm, +Params, -SeqJson, -TotalDelay)
 %
-%  Main entry with user tunable parameters.
 %  InputNorm is a list of dicts:
 %    _{ name, eta, tdep, tload, tunload }
 compute_schedule_ga([], _UserParams, [], 0) :- !.
@@ -68,14 +60,7 @@ compute_schedule_ga(InputNorm, UserParams, SeqJson, TotalDelay) :-
         ( cleanup_vessels,
           maplist(assert_vessel, InputNorm)
         ),
-        (
-            ga_run(Names, Params, BestOrder, BestDelay),
-            % turn best order into final JSON sequence and delay
-            order_to_json(BestOrder, Params, SeqJson, DelayFromOrder),
-            % the delay used for fitness is the same metric, keep BestDelay
-            TotalDelay = BestDelay,
-            _ = DelayFromOrder  % keep for consistency, even if not used further
-        ),
+        ga_run(Names, Params, SeqJson, TotalDelay),
         cleanup_vessels
     ).
 
@@ -87,8 +72,7 @@ default_params(_{
     population_size: 40,
     generations: 150,
     mutation_rate: 0.05,
-    max_time: 10.0,       % seconds
-    num_cranes: 1         % single crane by default, can be >1 for multi crane
+    max_time: 10.0          % seconds
 }).
 
 build_effective_params(Default, User, Params) :-
@@ -96,13 +80,11 @@ build_effective_params(Default, User, Params) :-
     default_get(generations,     Default, User, Gens),
     default_get(mutation_rate,   Default, User, MutRate),
     default_get(max_time,        Default, User, MaxTime),
-    default_get(num_cranes,      Default, User, NumCranes),
     Params = _{
         population_size: PopSize,
         generations: Gens,
         mutation_rate: MutRate,
-        max_time: MaxTime,
-        num_cranes: NumCranes
+        max_time: MaxTime
     }.
 
 default_get(Key, Default, User, Value) :-
@@ -138,7 +120,7 @@ extract_names(InputNorm, Names) :-
 % Core GA runner
 % ------------------------------------------------
 
-ga_run(Names, Params, BestOrder, BestDelay) :-
+ga_run(Names, Params, SeqJson, TotalDelay) :-
     get_dict(population_size, Params, PopSize),
     get_dict(generations,     Params, MaxGen),
     get_dict(max_time,        Params, MaxTime),
@@ -154,7 +136,10 @@ ga_run(Names, Params, BestOrder, BestDelay) :-
         Population, Params,
         [], InitialBestDelay,
         BestOrder, BestDelay
-    ).
+    ),
+
+    order_to_json(BestOrder, SeqJson, TotalDelay),
+    TotalDelay = BestDelay.
 
 % ------------------------------------------------
 % Population initialization
@@ -178,84 +163,79 @@ init_random_population(N, Names, [P | Rest]) :-
 % ------------------------------------------------
 
 ga_generations(Gen, MaxGen, StartTime, MaxTime,
-               Population, Params,
+               Population, _Params,
                BestSoFarOrder, BestSoFarDelay,
                FinalOrder, FinalDelay) :-
 
-    evaluate_population(Population, Params, Scored,
-                        GenBestOrder, GenBestDelay),
+    % avaliar população atual
+    evaluate_population(Population, _Scored, GenBestOrder, GenBestDelay),
 
-    ( BestSoFarOrder == []
-    ; GenBestDelay < BestSoFarDelay
+    % escolher melhor global desta geração
+    ( BestSoFarOrder == [] ->
+        CurrBestOrder = GenBestOrder,
+        CurrBestDelay = GenBestDelay
+    ; number(GenBestDelay),
+      number(BestSoFarDelay),
+      GenBestDelay < BestSoFarDelay ->
+        CurrBestOrder = GenBestOrder,
+        CurrBestDelay = GenBestDelay
+    ;   CurrBestOrder = BestSoFarOrder,
+        CurrBestDelay = BestSoFarDelay
     ),
-    NewBestOrder = GenBestOrder,
-    NewBestDelay = GenBestDelay,
 
+    % verificar paragem
     get_time(Now),
     Elapsed is Now - StartTime,
     (   Gen >= MaxGen
     ;   Elapsed >= MaxTime
     ),
     !,
-    FinalOrder = NewBestOrder,
-    FinalDelay = NewBestDelay.
-
+    FinalOrder = CurrBestOrder,
+    FinalDelay = CurrBestDelay.
 
 ga_generations(Gen, MaxGen, StartTime, MaxTime,
                Population, Params,
                BestSoFarOrder, BestSoFarDelay,
                FinalOrder, FinalDelay) :-
 
-    evaluate_population(Population, Params, Scored,
-                        GenBestOrder, GenBestDelay),
+    % avaliar população atual
+    evaluate_population(Population, Scored, GenBestOrder, GenBestDelay),
 
-    ( BestSoFarOrder == []
-    ; GenBestDelay < BestSoFarDelay
+    % escolher melhor global desta geração
+    ( BestSoFarOrder == [] ->
+        CurrBestOrder = GenBestOrder,
+        CurrBestDelay = GenBestDelay
+    ; number(GenBestDelay),
+      number(BestSoFarDelay),
+      GenBestDelay < BestSoFarDelay ->
+        CurrBestOrder = GenBestOrder,
+        CurrBestDelay = GenBestDelay
+    ;   CurrBestOrder = BestSoFarOrder,
+        CurrBestDelay = BestSoFarDelay
     ),
-    !,
-    NewBestOrder = GenBestOrder,
-    NewBestDelay = GenBestDelay,
-    new_population(Scored, Params, NewBestOrder, NextPopulation),
+
+    % gerar próxima população e continuar
+    new_population(Scored, Params, CurrBestOrder, NextPopulation),
     NextGen is Gen + 1,
     ga_generations(NextGen, MaxGen, StartTime, MaxTime,
                    NextPopulation, Params,
-                   NewBestOrder, NewBestDelay,
-                   FinalOrder, FinalDelay).
-
-ga_generations(Gen, MaxGen, StartTime, MaxTime,
-               Population, Params,
-               BestSoFarOrder, BestSoFarDelay,
-               FinalOrder, FinalDelay) :-
-
-    % here the current global best is still BestSoFar*
-    evaluate_population(Population, Params, Scored,
-                        _GenBestOrder, _GenBestDelay),
-    NewBestOrder = BestSoFarOrder,
-    NewBestDelay = BestSoFarDelay,
-    new_population(Scored, Params, NewBestOrder, NextPopulation),
-    NextGen is Gen + 1,
-    ga_generations(NextGen, MaxGen, StartTime, MaxTime,
-                   NextPopulation, Params,
-                   NewBestOrder, NewBestDelay,
+                   CurrBestOrder, CurrBestDelay,
                    FinalOrder, FinalDelay).
 
 % ------------------------------------------------
 % Population evaluation
 % ------------------------------------------------
 
-evaluate_population(Population, Params, Scored, BestOrder, BestDelay) :-
+evaluate_population(Population, Scored, BestOrder, BestDelay) :-
     InitialBestDelay is 1000000000,
-    evaluate_population(Population, Params,
-                        [], [], InitialBestDelay,
+    evaluate_population(Population, [], [], InitialBestDelay,
                         Scored, BestOrder, BestDelay).
 
-evaluate_population([], _Params,
-                    ScAcc, BestAcc, BestDelayAcc,
+evaluate_population([], ScAcc, BestAcc, BestDelayAcc,
                     ScAcc, BestAcc, BestDelayAcc).
-evaluate_population([Chrom | Rest], Params,
-                    ScAcc, BestAcc, BestDelayAcc,
+evaluate_population([Chrom | Rest], ScAcc, BestAcc, BestDelayAcc,
                     Scored, BestOrder, BestDelay) :-
-    ga_eval_chromosome(Chrom, Params, Delay),
+    ga_eval_chromosome(Chrom, Delay),
     Fitness is 1.0 / (1.0 + Delay),
     ScAcc1 = [Fitness-Chrom | ScAcc],
     ( Delay < BestDelayAcc ->
@@ -264,13 +244,11 @@ evaluate_population([Chrom | Rest], Params,
     ;   NewBest = BestAcc,
         NewBestDelay = BestDelayAcc
     ),
-    evaluate_population(Rest, Params,
-                        ScAcc1, NewBest, NewBestDelay,
+    evaluate_population(Rest, ScAcc1, NewBest, NewBestDelay,
                         Scored, BestOrder, BestDelay).
 
-ga_eval_chromosome(Order, Params, Delay) :-
-    get_dict(num_cranes, Params, NumCranes),
-    sequence_temporization(Order, NumCranes, Triplets),
+ga_eval_chromosome(Order, Delay) :-
+    sequence_temporization(Order, Triplets),
     sum_delays(Triplets, Delay).
 
 % ------------------------------------------------
@@ -359,7 +337,7 @@ copy_segment([], _Low, _High, _Index, []).
 copy_segment([H | TP1], Low, High, Index, [HC | TC]) :-
     ( Index >= Low, Index =< High ->
         HC = H
-    ;   true      % leave HC as a free variable
+    ;   true
     ),
     I1 is Index + 1,
     copy_segment(TP1, Low, High, I1, TC).
@@ -379,61 +357,27 @@ place_gene(G, [_ | Rest]) :-
     place_gene(G, Rest).
 
 % ------------------------------------------------
-% Scheduling core with multi crane support
+% Scheduling core (same logic as brute force and heuristics)
 % ------------------------------------------------
 
-% sequence_temporization(+Vessels, +NumCranes, -Triplets)
-% Triplets is list of (Name, StartUnload, EndLoad).
-% For NumCranes > 1 we simulate K parallel cranes at the dock,
-% always assigning the next vessel to the crane that becomes
-% available earlier, respecting ETA.
-sequence_temporization(Vs, NumCranes, Triplets) :-
-    NumCranes >= 1,
-    length(CraneTimes0, NumCranes),
-    maplist(=(0), CraneTimes0),
-    sequence_temporization_cranes(Vs, CraneTimes0, Triplets).
+% sequence_temporization(+Vessels, -Triplets)
+% Triplets is list of (Name, StartUnload, EndLoad)
+sequence_temporization(Vs, Triplets) :-
+    sequence_temporization1(0, Vs, Triplets).
 
-sequence_temporization_cranes([], _CraneTimes, []).
-sequence_temporization_cranes([V | LV], CraneTimes0,
-                              [(V, StartU, EndL) | Out]) :-
+sequence_temporization1(EndPrev, [V | LV], [(V, StartU, EndL) | Out]) :-
     vessel(V, ETA, _TDep, TUnload, TLoad),
-    find_earliest_crane(CraneTimes0, CraneIndex, AvailTime),
-    ( ETA > AvailTime ->
+    ( ETA > EndPrev ->
         StartU is ETA
-    ;   StartU is AvailTime + 1
+    ;   StartU is EndPrev + 1
     ),
     EndL is StartU + TUnload + TLoad - 1,
-    update_nth1(CraneTimes0, CraneIndex, EndL, CraneTimes1),
-    sequence_temporization_cranes(LV, CraneTimes1, Out).
-
-% find_earliest_crane(+Times, -Index, -Time)
-find_earliest_crane([T | Ts], Index, Time) :-
-    find_earliest_crane(Ts, 2, 1, T, T, Index, Time).
-
-find_earliest_crane([], _CurrentIdx, BestIdx, BestTime, _CurTime,
-                    BestIdx, BestTime).
-find_earliest_crane([T | Ts], CurIdx, BestIdx, BestTime, _CurTime,
-                    FinalIdx, FinalTime) :-
-    ( T < BestTime ->
-        NewBestIdx = CurIdx,
-        NewBestTime = T
-    ;   NewBestIdx = BestIdx,
-        NewBestTime = BestTime
-    ),
-    NextIdx is CurIdx + 1,
-    find_earliest_crane(Ts, NextIdx, NewBestIdx, NewBestTime, T,
-                        FinalIdx, FinalTime).
-
-% update_nth1(+List, +Index, +Value, -NewList)
-update_nth1([_ | T], 1, Val, [Val | T]) :- !.
-update_nth1([H | T], Index, Val, [H | R]) :-
-    Index > 1,
-    I1 is Index - 1,
-    update_nth1(T, I1, Val, R).
+    sequence_temporization1(EndL, LV, Out).
+sequence_temporization1(_, [], []).
 
 % sum_delays(+TemporizedSequence, -TotalDelay)
 sum_delays([], 0).
-sum_delays([(V, _StartUnload, EndLoad) | LV], S) :-
+sum_delays([(V, _, EndLoad) | LV], S) :-
     vessel(V, _ETA, TDep, _U, _L),
     TPossibleDep is EndLoad + 1,
     ( TPossibleDep > TDep ->
@@ -457,8 +401,7 @@ seq_to_json([(Name, StartUnload, EndLoad) | Rest],
     },
     seq_to_json(Rest, JsonRest).
 
-order_to_json(Order, Params, SeqJson, Delay) :-
-    get_dict(num_cranes, Params, NumCranes),
-    sequence_temporization(Order, NumCranes, Triplets),
+order_to_json(Order, SeqJson, Delay) :-
+    sequence_temporization(Order, Triplets),
     sum_delays(Triplets, Delay),
     seq_to_json(Triplets, SeqJson).
