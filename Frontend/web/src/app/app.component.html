@@ -5,7 +5,16 @@
 <footer class="footer">
   <small>
     © 2025 APBA SmartPort — Group 2 · 3DB. All rights reserved.
-    &nbsp;|&nbsp; 🔒 <a href="#">Privacy</a> &nbsp;|&nbsp; 🍪 <a href="#">Cookies</a> &nbsp;|&nbsp; 📜 <a href="#">Terms</a>
+
+    &nbsp;|&nbsp; 🔒
+    <a [href]="getDocumentUrl('privacy')" target="_blank">
+      Privacy Policy
+    </a>
+
+    &nbsp;|&nbsp; 📝
+    <a [href]="getDocumentUrl('consent')" target="_blank">
+      Consent Form
+    </a>
   </small>
 </footer>
 

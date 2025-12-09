@@ -3,6 +3,7 @@ using APBA_PortManagementAPI.Backend.Domain.AuditLogg;
 using APBA_PortManagementAPI.Backend.Domain.Authentication;
 using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Documents;
 using APBA_PortManagementAPI.Backend.Domain.Logging;
 using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Backend.Domain.Qualifications;
@@ -72,6 +73,9 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure
 
         /// <summary>Application Access Logs.</summary>
         public DbSet<AccessLog> AccessLogs { get; set; } = null!;
+        
+        /// <summary>Application Legal Documents.</summary>
+        public DbSet<LegalDocument> LegalDocuments { get; set; } = null!;
         
         /// <summary>
         /// Initializes a new instance of the <see cref="APBA_PortManagementDbContext"/> class.

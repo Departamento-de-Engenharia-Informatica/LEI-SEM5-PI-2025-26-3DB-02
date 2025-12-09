@@ -8,6 +8,7 @@ using APBA_PortManagementAPI.Backend.Domain.Authentication;
 using APBA_PortManagementAPI.Backend.Domain.Authentication.Auth0;
 using APBA_PortManagementAPI.Backend.Domain.CargoManifests;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Documents;
 using APBA_PortManagementAPI.Backend.Domain.Logging;
 using APBA_PortManagementAPI.Backend.Domain.Notifications;
 using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
@@ -200,6 +201,9 @@ namespace APBA_PortManagementAPI
 
             // Log Service
             services.AddTransient<LogService>();
+            
+            // Document Service
+            services.AddTransient<DocumentService>();
             
             // User Services
             services.Configure<Auth0Options>(configuration.GetSection("OIDC"));
