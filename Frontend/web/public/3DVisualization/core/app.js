@@ -65,10 +65,15 @@ export class App {
     this.focusLightTarget = null;
     this.focusLightHelper = null;
 
+    // Guardar posição onde o botão foi carregado
+    this.pointerDownPos = new THREE.Vector2();
+    this.dragThresholdPx = 4; // tolerância em píxeis para considerar como "clique"
+
     // Events
     window.addEventListener('resize', () => this.onResize());
-    window.addEventListener('click', (event) => this.onPointerClick(event));
-    window.addEventListener('mousemove', (event) => this.onPointerMove(event));
+    window.addEventListener('pointerdown', (event) => this.onPointerDown(event));
+    window.addEventListener('pointerup',   (event) => this.onPointerUp(event));
+    window.addEventListener('pointermove', (event) => this.onPointerMove(event));
     window.addEventListener('keydown', (e) => this.onKeyPress(e));
 
     // Error logging
@@ -108,6 +113,24 @@ export class App {
   }
 
   // ---------------- Pointer & selection ----------------
+  onPointerDown(event) {
+    this.pointerDownPos.set(event.clientX, event.clientY);
+  }
+
+  onPointerUp(event) {
+    // Ver se o rato se mexeu pouco entre down e up
+    const dx = event.clientX - this.pointerDownPos.x;
+    const dy = event.clientY - this.pointerDownPos.y;
+    const distSq = dx * dx + dy * dy;
+
+    if (distSq < this.dragThresholdPx * this.dragThresholdPx) {
+      // Consideramos isto um clique, fazemos picking
+      this.onPointerClick(event);
+    }
+
+    // Se for drag, não fazemos picking nem mexemos na seleção
+  }
+
   onPointerClick(event) {
     // Normalizar coordenadas do rato
     this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
@@ -197,6 +220,10 @@ export class App {
     if (event.key.toLowerCase() === 'i') {
       if (this.SELECTED) this.showObjectInfo(this.SELECTED);
       else console.log("No object selected.");
+    }
+
+    if (event.key.toLowerCase() === 'r') {
+      this.resetCameraToOverview(true);
     }
   }
 
@@ -490,22 +517,36 @@ export class App {
       .start();
   }
 
-  resetCamera() {
+  resetCameraToOverview(animated = true, duration = 1000) {
+    const targetCameraPos = this.INITIAL_CAMERA_POSITION.clone();
+    const targetControlsTarget = this.INITIAL_CONTROLS_TARGET.clone();
+
+    if (!animated) {
+      this.camera.position.copy(targetCameraPos);
+      this.controls.target.copy(targetControlsTarget);
+      this.controls.update();
+      return;
+    }
+
     const currentCameraPos = this.camera.position.clone();
     const currentTarget = this.controls.target.clone();
 
     new TWEEN.Tween(currentTarget)
-      .to(this.INITIAL_CONTROLS_TARGET, 1000)
+      .to(targetControlsTarget, duration)
       .easing(TWEEN.Easing.Quadratic.InOut)
       .onUpdate(() => this.controls.target.copy(currentTarget))
       .start();
 
     new TWEEN.Tween(currentCameraPos)
-      .to(this.INITIAL_CAMERA_POSITION, 1000)
+      .to(targetCameraPos, duration)
       .easing(TWEEN.Easing.Quadratic.InOut)
       .onUpdate(() => this.camera.position.copy(currentCameraPos))
       .onComplete(() => this.controls.update())
       .start();
+  }
+
+  resetCamera() {
+    this.resetCameraToOverview(true);
   }
 
   onResize() {
