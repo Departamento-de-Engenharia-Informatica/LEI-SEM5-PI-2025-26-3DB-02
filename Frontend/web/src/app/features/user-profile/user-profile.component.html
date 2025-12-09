@@ -1,0 +1,214 @@
+<div class="profile-container" *ngIf="!loading; else loader">
+
+  <header class="profile-welcome">
+    <div class="avatar-circle">
+      {{ fullUserProfile?.username?.charAt(0)?.toUpperCase() || 'U' }}
+    </div>
+    <div class="welcome-text">
+      <h1>Hello, {{ fullUserProfile?.username || 'User' }}! 👋</h1>
+      <p class="email">{{ fullUserProfile?.email }}</p>
+
+      <div class="badges-container">
+        <span class="badge" [ngClass]="{'active': fullUserProfile?.isActive, 'inactive': !fullUserProfile?.isActive}">
+          {{ fullUserProfile?.isActive ? 'Active' : 'Inactive' }}
+        </span>
+
+        <span class="badge role-badge admin" *ngIf="hasRole('Administrator')">
+          🛡️ Administrator
+        </span>
+
+        <span class="badge role-badge authority" *ngIf="hasRole('PortAuthorityOfficer')">
+          ⚓ Port Authority Officer
+        </span>
+
+        <span class="badge role-badge rep" *ngIf="hasRole('ShippingAgentRepresentative')">
+          🚢 Shipping Agent Representative
+        </span>
+
+        <span class="badge role-badge logistics" *ngIf="hasRole('LogisticsOperator')">
+          📦 Logistics Operator
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs-nav">
+    <button class="tab-btn" [class.active]="activeTab === 'personal'" (click)="setActiveTab('personal')">
+      👤 Personal Data
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'gdpr'" (click)="setActiveTab('gdpr')">
+      🔒 GDPR & Privacy
+    </button>
+  </div>
+
+  <div class="tab-content">
+
+    <div *ngIf="activeTab === 'personal'" class="fade-in">
+
+      <div class="card info-section">
+        <div class="card-header-flex">
+          <h2>🔐 Account Details (Login)</h2>
+        </div>
+
+        <div class="info-grid">
+
+          <div class="info-group full-width warning-box"
+               *ngIf="!fullUserProfile?.isActive && fullUserProfile?.deactivationReason">
+            <label>⚠️ Account Inactive - Deactivation Reason:</label>
+            <span>{{ fullUserProfile?.deactivationReason }}</span>
+          </div>
+
+          <div class="info-group full-width">
+            <label>🆔 User ID (GUID)</label>
+            <span class="uuid-text">{{ fullUserProfile?.id }}</span>
+          </div>
+
+          <div class="info-group">
+            <label>👤 Username</label>
+            <span>{{ fullUserProfile?.username }}</span>
+          </div>
+
+          <div class="info-group">
+            <label>
+              {{ fullUserProfile?.isActive ? '🟢 Active Since' : '🔴 Inactive Since' }}
+            </label>
+            <span>
+        {{ (fullUserProfile?.isActive ? fullUserProfile?.activatedAtUtc : fullUserProfile?.deactivatedAtUtc) | date:'dd/MM/yyyy HH:mm' }}
+      </span>
+          </div>
+
+          <div class="info-group full-width">
+            <label>📧 Email</label>
+            <span>{{ fullUserProfile?.email }}</span>
+          </div>
+
+          <div class="info-group full-width">
+            <label>🛡️ Roles</label>
+            <div class="roles-list">
+              <span class="role-tag" *ngFor="let role of fullUserProfile?.roles">{{ role }}</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card rep-section" *ngIf="isRep && repProfile">
+
+        <div class="card-header-flex">
+          <h2>📦 Representative Profile</h2>
+          <span class="verified-badge">✅ Verified</span>
+        </div>
+
+        <div class="info-grid">
+
+          <div class="info-group full-width">
+            <label>Official Name (Registration)</label>
+            <span class="highlight-text">
+        {{ repProfile.name.firstName }} {{ repProfile.name.lastName }}
+      </span>
+          </div>
+
+          <div class="info-group">
+            <label>🪪 Citizen Card (Citizen ID)</label>
+            <span>{{ repProfile.citizenId }}</span>
+          </div>
+
+          <div class="info-group">
+            <label>📱 Phone Number</label>
+            <span>{{ repPhoneNumber }}</span>
+          </div>
+
+          <div class="info-group">
+            <label>🌍 Nationality</label>
+            <div class="nationality-row">
+              <span>{{ repProfile.nationality }}</span>
+              <img
+                *ngIf="getFlagUrl(repProfile.nationality)"
+                [src]="getFlagUrl(repProfile.nationality)"
+                alt="Flag"
+                class="real-flag"
+              >
+            </div>
+          </div>
+
+          <div class="info-group full-width">
+            <label>🏢 Organization Tax ID</label>
+            <span>{{ repProfile.org.entityID }}</span>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card warning-section" *ngIf="isRep && !repProfile && !repLoading">
+        <div class="warning-content">
+          <h3>⚠️ Incomplete Profile</h3>
+          <p>
+            Your account has <strong>Representative</strong> permissions, but we could not find your professional data
+            associated with the name "<em>{{ fullUserProfile?.username }}</em>".
+          </p>
+          <p class="small-text">Please contact the administrator to regularize your Shipping Agent registration.</p>
+        </div>
+      </div>
+
+      <div class="info-message" *ngIf="!isRep">
+        <small>ℹ️ This account is not configured as a Shipping Agent Representative.</small>
+      </div>
+
+    </div>
+
+    <div *ngIf="activeTab === 'gdpr'" class="fade-in">
+      <div class="card gdpr-section">
+        <h2>🔒 Data Rights (GDPR)</h2>
+        <p class="gdpr-intro">
+          Manage your personal data in accordance with the General Data Protection Regulation.
+        </p>
+
+        <div class="gdpr-actions">
+
+          <div class="action-item">
+            <div class="action-text">
+              <strong>📂 Right of Access (Portability)</strong>
+              <small>Download a JSON copy of all your stored data.</small>
+            </div>
+            <button class="btn btn-primary" (click)="downloadData()">
+              📥 Download JSON
+            </button>
+          </div>
+
+          <hr>
+
+          <div class="action-item">
+            <div class="action-text">
+              <strong>🔧 Right to Rectification</strong>
+              <small>Request correction of inaccurate information.</small>
+            </div>
+            <button class="btn btn-outline" (click)="requestRectification()">
+              ✏️ Request Correction
+            </button>
+          </div>
+
+          <hr>
+
+          <div class="action-item">
+            <div class="action-text">
+              <strong>🚫 Right to be Forgotten</strong>
+              <small>Request permanent deletion of your account and data.</small>
+            </div>
+            <button class="btn btn-danger" (click)="requestDeletion()">
+              🗑️ Delete Account
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<ng-template #loader>
+  <div class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading profile...</p>
+  </div>
+</ng-template>

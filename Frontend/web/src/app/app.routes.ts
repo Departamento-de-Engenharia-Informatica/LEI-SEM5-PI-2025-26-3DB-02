@@ -26,7 +26,7 @@ export const routes: Routes = [
     canActivateChild: [AuthGuard, InactiveBlockGuard],
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { path: 'home', canActivate: [RoleGuard], data: { allowInactive: true }, loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
+      { path: 'home', data: { allowInactive: true }, loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
 
       { path: 'vessels',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer'] },
@@ -83,6 +83,8 @@ export const routes: Routes = [
       { path: 'users',
         canActivate: [RoleGuard], data: { roles: ['Administrator'] },
         loadChildren: () => import('./features/users/users.routes').then(m => m.usersRoutes) },
+
+      { path: 'user-profile', data: { allowInactive: true }, loadComponent: () => import('./features/user-profile/user-profile.component').then(m => m.UserProfileComponent) }
     ]
   },
 

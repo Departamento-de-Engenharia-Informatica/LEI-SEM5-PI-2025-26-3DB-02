@@ -17,11 +17,15 @@ export class MeService {
   getMe(): Observable<MeDto> {
     if (!this.cache$) {
       this.cache$ = this.http.get<MeDto>('/api/auth/me').pipe(
-        tap(user => this.userSubject.next(user)),  // <-- STORE USER
+        tap(user => this.userSubject.next(user)),
         shareReplay(1)
       );
     }
     return this.cache$;
+  }
+
+  getMeProfile(): Observable<any> {
+    return this.http.get<any>('/api/auth/me-profile');
   }
 
   invalidate() {
