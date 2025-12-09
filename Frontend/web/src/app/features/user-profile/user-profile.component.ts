@@ -6,6 +6,8 @@ import {UserDto} from '../users/models/user.dto';
 import Swal from 'sweetalert2';
 import {ShippingAgentRepDto} from '../shipping-agents/reps/models/shipping-agent-rep.dto';
 import {ShippingAgentRepService} from '../shipping-agents/reps/services/shipping-agent-rep.service';
+import autoTable from 'jspdf-autotable';
+import jsPDF from 'jspdf';
 
 @Component({
   selector: 'app-user-profile',
@@ -148,9 +150,36 @@ export class UserProfileComponent implements OnInit {
     return null;
   }
 
-  downloadData() {
+  async downloadData() {
     if (!this.fullUserProfile) return;
 
+    const result = await Swal.fire({
+      title: 'Select Export Format',
+      text: 'How would you like to download your personal data?',
+      icon: 'question',
+      showCancelButton: true,
+      showDenyButton: true,
+      confirmButtonText: '📄 Download JSON',
+      confirmButtonColor: '#2563eb',
+      denyButtonText: '📕 Download PDF',
+      denyButtonColor: '#dc2626',
+      cancelButtonText: 'Cancel'
+    });
+
+    if (result.isDismissed) return;
+
+    const dataToExport = this.prepareDataForExport();
+    const safeUsername = (this.fullUserProfile.username || 'user').replace(/\s+/g, '_');
+    const filename = `${safeUsername}_PersonalData_APBA_SmartPort`;
+
+    if (result.isConfirmed) {
+      this.generateJSON(dataToExport, filename);
+    } else if (result.isDenied) {
+      this.generatePDF(dataToExport, filename);
+    }
+  }
+
+  private prepareDataForExport(): any {
     const dataExport: any = {
       ...this.fullUserProfile
     };
@@ -167,26 +196,104 @@ export class UserProfileComponent implements OnInit {
 
     dataExport.exportedAt = new Date().toISOString();
     dataExport.source = 'APBA SmartPort System';
-    dataExport.gdprStatement = 'This file contains all personal data stored related to this account.';
+    return dataExport;
+  }
 
-    const jsonString = JSON.stringify(dataExport, null, 2);
-    const blob = new Blob([jsonString], {type: 'application/json'});
+  private generateJSON(data: any, filename: string) {
+    const jsonString = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonString], { type: 'application/json' });
     const url = window.URL.createObjectURL(blob);
 
     const a = document.createElement('a');
     a.href = url;
-
-    const safeUsername = (this.fullUserProfile.username || 'user').replace(/\s+/g, '_');
-    a.download = `${safeUsername}_PersonalData_APBA_SmartPort.json`;
-
+    a.download = `${filename}.json`;
     a.click();
     window.URL.revokeObjectURL(url);
 
+    this.showSuccessToast();
+  }
+
+  private generatePDF(data: any, filename: string) {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.width;
+
+    doc.setFontSize(18);
+    doc.setTextColor(30, 58, 138);
+    doc.text('Personal Data Report (GDPR)', 14, 20);
+
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text(`Source: ${data.source}`, 14, 26);
+    doc.text(`Export Date: ${new Date(data.exportedAt).toLocaleString()}`, 14, 31);
+
+    doc.setDrawColor(200);
+    doc.line(14, 35, pageWidth - 14, 35);
+
+    let currentY = 45;
+
+    doc.setFontSize(14);
+    doc.setTextColor(0);
+    doc.text('1. Account Details', 14, currentY);
+
+    const accountRows = [
+      ['User ID (GUID)', data.id],
+      ['Username', data.username],
+      ['Email', data.email],
+      ['Status', data.isActive ? 'Active' : 'Inactive'],
+      ['Roles', data.roles ? data.roles.join(', ') : 'None']
+    ];
+
+    autoTable(doc, {
+      startY: currentY + 5,
+      head: [['Field', 'Value']],
+      body: accountRows,
+      theme: 'striped',
+      headStyles: { fillColor: [37, 99, 235] },
+      styles: { fontSize: 10, cellPadding: 3 }
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 15;
+
+    if (data.representativeProfile) {
+      doc.setFontSize(14);
+      doc.text('2. Representative Profile', 14, currentY);
+
+      const repRows = [
+        ['Official Name', data.representativeProfile.officialName],
+        ['Citizen ID', data.representativeProfile.citizenId],
+        ['Nationality', data.representativeProfile.nationality],
+        ['Phone Number', data.representativeProfile.phoneNumber],
+        ['Tax Number (NIF)', data.representativeProfile.taxNumber]
+      ];
+
+      autoTable(doc, {
+        startY: currentY + 5,
+        head: [['Field', 'Value']],
+        body: repRows,
+        theme: 'striped',
+        headStyles: { fillColor: [22, 163, 74] },
+        styles: { fontSize: 10, cellPadding: 3 }
+      });
+
+    }
+
+    doc.setFontSize(8);
+    doc.setTextColor(150);
+    const footerText = 'This document contains confidential personal data. Generated automatically by APBA SmartPort.';
+    doc.text(footerText, 14, doc.internal.pageSize.height - 10);
+    doc.save(`${filename}.pdf`);
+    this.showSuccessToast();
+  }
+
+  private showSuccessToast() {
     Swal.fire({
       icon: 'success',
-      title: 'Data Exported',
-      text: 'Your personal data has been downloaded successfully.',
-      timer: 3000
+      title: 'Download Started',
+      text: 'Check your downloads folder.',
+      timer: 3000,
+      showConfirmButton: false,
+      toast: true,
+      position: 'top-end'
     });
   }
 
