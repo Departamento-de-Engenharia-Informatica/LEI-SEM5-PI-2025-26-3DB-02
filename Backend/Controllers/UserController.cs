@@ -189,7 +189,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         /// Submits a formal request for the rectification of personal data under GDPR Article 16.
         /// </summary>
         /// <param name="dto">
-        /// The <see cref="GdprRectificationDto"/> containing the user identifier and the specific fields the user wishes to correct.
+        /// The <see cref="GdprDto"/> containing the user identifier and the specific fields the user wishes to correct.
         /// </param>
         /// <returns>
         /// An <see cref="IActionResult"/> indicating the outcome of the operation:
@@ -207,14 +207,15 @@ namespace APBA_PortManagementAPI.Backend.Controllers
         /// </remarks>
         [HttpPost("request-rectification")]
         [Authorize]
-        public async Task<IActionResult> RequestRectification([FromBody] GdprRectificationDto dto)
+        public async Task<IActionResult> RequestRectification([FromBody] GdprDto dto)
         {
-            // Ensure at least one field has content before processing
-            if (string.IsNullOrWhiteSpace(dto.NewName) &&
-                string.IsNullOrWhiteSpace(dto.NewPhone) &&
-                string.IsNullOrWhiteSpace(dto.NewEmail) &&
-                string.IsNullOrWhiteSpace(dto.NewCitizenId) &&
-                string.IsNullOrWhiteSpace(dto.NewNationality))
+            var hasChanges = dto.OfficialName != null || 
+                             dto.Phone != null || 
+                             dto.Email != null || 
+                             dto.CitizenId != null || 
+                             dto.Nationality != null;
+
+            if (!hasChanges)
             {
                 return BadRequest("No changes requested.");
             }
@@ -226,7 +227,26 @@ namespace APBA_PortManagementAPI.Backend.Controllers
             }
             catch (KeyNotFoundException)
             {
-                return NotFound("User not found in database.");
+                return NotFound("User not found.");
+            }
+        }
+        
+        /// <summary>
+        /// Submits a request for account deletion (Right to be Forgotten).
+        /// </summary>
+        /// <returns>A confirmation message.</returns>
+        [HttpPost("request-deletion")]
+        [Authorize]
+        public async Task<IActionResult> RequestDeletion([FromBody] GdprDeletionDto dto)
+        {
+            try
+            {
+                await _service.RequestAccountDeletionAsync(dto.UserId);
+                return Ok(new { message = "Deletion request logged successfully." });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound("User not found.");
             }
         }
     }

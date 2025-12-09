@@ -1,11 +1,11 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { MeDto, MeService } from '../../core/me.service';
-import { UserService } from '../users/services/user.service';
-import { UserDto } from '../users/models/user.dto';
+import {Component, OnInit} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {MeDto, MeService} from '../../core/me.service';
+import {UserService} from '../users/services/user.service';
+import {UserDto} from '../users/models/user.dto';
 import Swal from 'sweetalert2';
 import {ShippingAgentRepDto} from '../shipping-agents/reps/models/shipping-agent-rep.dto';
-import {ShippingAgentRepService} from '../shipping-agents/reps/services/shipping-agent-rep.service'; // Certifica-te que tens isto instalado
+import {ShippingAgentRepService} from '../shipping-agents/reps/services/shipping-agent-rep.service';
 
 @Component({
   selector: 'app-user-profile',
@@ -170,7 +170,7 @@ export class UserProfileComponent implements OnInit {
     dataExport.gdprStatement = 'This file contains all personal data stored related to this account.';
 
     const jsonString = JSON.stringify(dataExport, null, 2);
-    const blob = new Blob([jsonString], { type: 'application/json' });
+    const blob = new Blob([jsonString], {type: 'application/json'});
     const url = window.URL.createObjectURL(blob);
 
     const a = document.createElement('a');
@@ -191,94 +191,117 @@ export class UserProfileComponent implements OnInit {
   }
 
   async requestRectification() {
-    const { value: formValues } = await Swal.fire({
-      title: 'Request Data Correction',
-      html: `
-        <p style="font-size: 0.9rem; color: #6b7280; margin-bottom: 1rem;">
-          ⚠️ Only fill in the fields you want to change!
-          Leave others empty to remain identical.
-        </p>
 
-        <div style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
-          <div>
-            <label style="font-size: 0.85rem; font-weight: 600;">Official Name: </label>
-            <input id="swal-name" class="swal2-input" style="margin: 0;" placeholder="New Name">
+    const createRow = (id: string, label: string) => `
+      <div style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+          <label style="font-size: 0.85rem; font-weight: 600; color: #374151;">${label}</label>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <input type="checkbox" id="del-${id}" class="del-check" style="cursor:pointer;">
+            <label for="del-${id}" style="font-size:0.75rem; color:#dc2626; cursor:pointer; font-weight:600;">Request Delete</label>
           </div>
-          <div>
-            <label style="font-size: 0.85rem; font-weight: 600;">Phone Number: </label>
-            <input id="swal-phone" class="swal2-input" style="margin: 0;" placeholder="New Phone Number">
-          </div>
-          <div>
-            <label style="font-size: 0.85rem; font-weight: 600;">Contact Email: </label>
-            <input id="swal-email" class="swal2-input" style="margin: 0;" placeholder="New Email Address">
-          </div>
-          <div>
-            <label style="font-size: 0.85rem; font-weight: 600;">Citizen ID: </label>
-            <input id="swal-citizen" class="swal2-input" style="margin: 0;" placeholder="New Citizen ID">
-          </div>
-          <div>
-            <label style="font-size: 0.85rem; font-weight: 600;">Nationality: </label>
-            <input id="swal-nation" class="swal2-input" style="margin: 0;" placeholder="New Nationality">
-          </div>
+        </div>
+        <input id="val-${id}" class="swal2-input" style="margin: 0; height: 35px; font-size: 0.9rem;" placeholder="New value (if modifying)">
+      </div>
+    `;
+
+    const { value: resultDto } = await Swal.fire({
+      title: 'Update or Delete Data',
+      html: `
+<div style="text-align: center; margin-bottom: 1rem;">
+    <span style="font-size: 3rem;">⚠️</span>
+  </div>
+
+  <div style="font-size: 0.9rem; color: #6b7280; margin-bottom: 1.5rem; text-align: left;">
+
+    <p style="text-align: center; margin-bottom: 12px;">
+      To <strong>modify</strong>, enter the new value. Only fill in the fields you want to change! Leave others empty to remain identical.
+    </p>
+
+    <p style="text-align: center; margin: 0;">
+      To <strong>delete</strong> the data from our records, check mark the fild "Request Delete".
+    </p>
+
+  </div>
+        <div style="text-align: left;">
+          ${createRow('name', 'Official Name')}
+          ${createRow('phone', 'Phone Number')}
+          ${createRow('email', 'Contact Email')}
+          ${createRow('citizen', 'Citizen ID')}
+          ${createRow('nation', 'Nationality')}
         </div>
       `,
       focusConfirm: false,
       showCancelButton: true,
-      confirmButtonText: 'Send Request Now',
-      confirmButtonColor: '#2563eb',
-      showLoaderOnConfirm: true,
+      confirmButtonText: 'Submit Request',
+      width: '500px',
       preConfirm: () => {
+        const getFieldData = (id: string) => {
+          const isDelete = (document.getElementById(`del-${id}`) as HTMLInputElement).checked;
+          const value = (document.getElementById(`val-${id}`) as HTMLInputElement).value;
+
+          if (isDelete) return { requestDeletion: true, newValue: null };
+          if (value.trim() !== '') return { requestDeletion: false, newValue: value };
+          return null;
+        };
+
         return {
           userId: this.fullUserProfile?.id,
-          newName: (document.getElementById('swal-name') as HTMLInputElement).value,
-          newPhone: (document.getElementById('swal-phone') as HTMLInputElement).value,
-          newEmail: (document.getElementById('swal-email') as HTMLInputElement).value,
-          newCitizenId: (document.getElementById('swal-citizen') as HTMLInputElement).value,
-          newNationality: (document.getElementById('swal-nation') as HTMLInputElement).value
+          officialName: getFieldData('name'),
+          phone: getFieldData('phone'),
+          email: getFieldData('email'),
+          citizenId: getFieldData('citizen'),
+          nationality: getFieldData('nation')
         };
-      },
-      allowOutsideClick: () => !Swal.isLoading()
+      }
     });
 
-    if (!formValues) return;
+    if (!resultDto) return;
+    const { userId, ...fields } = resultDto;
+    const hasData = Object.values(fields).some(val => val !== null);
 
-
-    const hasData = Object.values(formValues).some(val => (val as string).trim() !== '');
     if (!hasData) {
-      Swal.fire('No changes', 'You didn\'t enter any new data.', 'info');
+      Swal.fire('No changes', 'You didn\'t select any action.', 'info');
       return;
     }
 
-    this.userService.sendRectificationRequest(formValues).subscribe({
-      next: () => {
-        Swal.fire({
-          icon: 'success',
-          title: 'Request Sent!',
-          text: 'Support has received your correction request and will process it shortly.',
-          timer: 4000
-        });
-      },
-      error: (err) => {
-        console.error(err);
-        Swal.fire('Error', 'Could not send the request. Please try again later.', 'error');
-      }
+    this.userService.sendRectificationRequest(resultDto).subscribe({
+      next: () => Swal.fire('Request Sent', 'Support has been notified of your changes/deletions.', 'success'),
+      error: () => Swal.fire('Error', 'Could not send request.', 'error')
     });
   }
 
-  // --- GDPR: DELETION REQUEST ---
   requestDeletion() {
     Swal.fire({
-      title: 'Are you sure?',
-      text: "You are requesting to delete your personal data.",
+      title: 'Are you absolutely sure?',
+      html: `
+        <p>You are requesting the <strong>permanent deletion</strong> of your account and personal data (Right to be Forgotten).</p>
+        <p style="font-size: 0.9rem; color: #dc2626;">This action sends a legal request to our support team.</p>
+      `,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, request deletion'
+      confirmButtonText: 'Yes, DELETE my account',
+      cancelButtonText: 'Cancel',
+      showLoaderOnConfirm: true,
+      preConfirm: () => {
+        const deletionDto = {
+          userId: this.fullUserProfile?.id
+        };
+        return this.userService.sendDeletionRequest(deletionDto).toPromise()
+          .catch(error => {
+            Swal.showValidationMessage(`Request failed: ${error.error?.detail || error.message || 'Unknown error'}`);
+          });
+      },
+      allowOutsideClick: () => !Swal.isLoading()
     }).then((result) => {
       if (result.isConfirmed) {
-        console.log('Deletion Request for User:', this.fullUserProfile?.id);
-        Swal.fire('Request Logged', 'Your request has been logged.', 'success');
+        Swal.fire(
+          'Request Logged',
+          'Your request for erasure has been sent to our Data Protection Officer.',
+          'success'
+        );
       }
     });
   }

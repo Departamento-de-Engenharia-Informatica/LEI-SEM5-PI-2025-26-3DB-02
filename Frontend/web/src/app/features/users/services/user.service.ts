@@ -63,4 +63,9 @@ export class UserService {
   sendRectificationRequest(data: any): Observable<any> {
     return this.http.post(`${this.base}/request-rectification`, data);
   }
+
+  /** POST: api/User/request-deletion */
+  sendDeletionRequest(data: { userId: string | undefined }): Observable<any> {
+    return this.http.post(`${this.base}/request-deletion`, data);
+  }
 }
