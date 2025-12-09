@@ -57,6 +57,8 @@ export class App {
     // Object picking
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
+    this.pointerDownPos = new THREE.Vector2(); // save the position where the button was pressed
+    this.dragThresholdPx = 4; // pixels tolerance to see if it is considered an actual "click"
     this.SELECTED = null;
     this.INTERSECTED = null;
 
@@ -65,9 +67,9 @@ export class App {
     this.focusLightTarget = null;
     this.focusLightHelper = null;
 
-    // Guardar posição onde o botão foi carregado
-    this.pointerDownPos = new THREE.Vector2();
-    this.dragThresholdPx = 4; // tolerância em píxeis para considerar como "clique"
+    // Animation config - Transition duration - For Testing
+    this.cameraFocusDuration = 800;
+    this.spotlightTransitionDuration = 800;
 
     // Events
     window.addEventListener('resize', () => this.onResize());
@@ -427,7 +429,7 @@ export class App {
     const currentTarget = this.controls.target.clone();
 
     new TWEEN.Tween(currentTarget)
-      .to(newTarget, 800)
+      .to(newTarget, this.spotlightTransitionDuration)
       .easing(TWEEN.Easing.Quadratic.InOut)
       .onUpdate(() => this.controls.target.copy(currentTarget))
       .start();
@@ -461,25 +463,29 @@ export class App {
 
     // Light follows camera position, target aims at object center
     const invScale = 1 / this.scene.scale.x; // 1 / 0.1 = 10
-    this.focusLight.position.set(
-      this.camera.position.x * invScale,
-      this.camera.position.y * invScale,
-      this.camera.position.z * invScale
-    );
-    //this.focusLightTarget.position.copy(center);
-    this.focusLightTarget.position.set(
+    const desiredLightTargetPos = new THREE.Vector3(
       center.x * invScale,
       center.y * invScale,
       center.z * invScale
     );
 
-    this.focusLightHelper.position.set(
-      this.camera.position.x * invScale,
-      this.camera.position.y * invScale,
-      this.camera.position.z * invScale
-    );
+    // If it is the first time, puts the target on the right place straight away
+    if (this.focusLightTarget.position.lengthSq() == 0) {
+      this.focusLightTarget.position.copy(desiredLightTargetPos);
+    }
 
+    // From there, animate smoothly  between the current position and the new one
+    const currentLightTargetPos = this.focusLightTarget.position.clone();
 
+    new TWEEN.Tween(currentLightTargetPos)
+      .to(desiredLightTargetPos, this.spotlightTransitionDuration)
+      .easing(TWEEN.Easing.Quadratic.InOut)
+      .onUpdate(() => {
+        this.focusLightTarget.position.copy(currentLightTargetPos);
+      })
+      .start();
+
+    // The focus position always follows the camera on the loop, to follow the view
     this.focusLight.visible = true;
 
     if (this.focusLightHelper) {
