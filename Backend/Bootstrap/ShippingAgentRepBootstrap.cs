@@ -26,8 +26,8 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
         {
             // Orgs usadas noutros bootstraps (VesselBootstrap) — tenta reutilizar, cria se faltar.
             var evergreenTax = new TaxNumber("123456789");
-            var mscTax       = new TaxNumber("234567890");
-            var feederTax    = new TaxNumber("345678901");
+            var mscTax = new TaxNumber("234567890");
+            var feederTax = new TaxNumber("345678901");
 
             var evergreenOrg = await EnsureOrgAsync(evergreenTax, new Name("Evergreen", "Marine"),
                 new Address("Demo Street 1", "Genoa", "16121", "Italy"), ct);
@@ -61,6 +61,48 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
                     Name = new Name("Fiona", "Feed"),
                     Nationality = "French",
                     Org = feederOrg.Id
+                },
+                new
+                {
+                    Id = new CitizenId("314994190"),
+                    Name = new Name("Diogo", "Gonçalves"),
+                    Nationality = "Portuguese",
+                    Org = feederOrg.Id
+                },
+                new 
+                {
+                    Id = new CitizenId("234167890"),
+                    Name = new Name("Rui", "Cordeiro"),
+                    Nationality = "Portuguese",
+                    Org = evergreenOrg.Id
+                },
+                new 
+                {
+                    Id = new CitizenId("316789123"),
+                    Name = new Name("Daniel", "Novo"),
+                    Nationality = "Portuguese",
+                    Org = mscOrg.Id
+                },
+                new 
+                {
+                    Id = new CitizenId("125678126"),
+                    Name = new Name("Paulo", "Mendes"),
+                    Nationality = "Portuguese",
+                    Org = mscOrg.Id
+                },
+                new 
+                {
+                    Id = new CitizenId("186946143"),
+                    Name = new Name("Tomás", "Coutinho"),
+                    Nationality = "Portuguese",
+                    Org = evergreenOrg.Id
+                },
+                new 
+                {
+                    Id = new CitizenId("100000005"),
+                    Name = new Name("Agent", "Rep"),
+                    Nationality = "Portuguese",
+                    Org = mscOrg.Id
                 }
             };
 
@@ -69,9 +111,9 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
                 var exists = await db.ShippingAgentReps
                     .AsNoTracking()
                     .AnyAsync(x => x.Id == r.Id, ct);
-                
+
                 if (exists) continue;
-                
+
                 var scaling = new ScalingRequest(
                     id: new StringId<ScalingRequest>($"SR-{r.Id.AsString()}"),
                     description: $"Auto-approved scaling request for {r.Name.AsString()}",
@@ -92,7 +134,7 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
             if (db.ChangeTracker.HasChanges())
                 await db.SaveChangesAsync(ct);
         }
-        
+
         private async Task<ShippingAgentOrg> EnsureOrgAsync(
             TaxNumber tax, Name name, Address address, CancellationToken ct)
         {
@@ -105,4 +147,4 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
             return org;
         }
     }
-}    
+}

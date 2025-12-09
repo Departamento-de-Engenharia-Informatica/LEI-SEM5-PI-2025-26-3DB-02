@@ -7,12 +7,12 @@
     © 2025 APBA SmartPort — Group 2 · 3DB. All rights reserved.
 
     &nbsp;|&nbsp; 🔒
-    <a [href]="getDocumentUrl('privacy')" target="_blank">
+    <a class="pointer-link" (click)="openDocument('privacy')">
       Privacy Policy
     </a>
 
     &nbsp;|&nbsp; 📝
-    <a [href]="getDocumentUrl('consent')" target="_blank">
+    <a class="pointer-link" (click)="openDocument('consent')">
       Consent Form
     </a>
   </small>
@@ -70,5 +70,12 @@
     .footer a {
       color: #2563eb;
     }
+  }
+  .pointer-link {
+    cursor: pointer;
+  }
+  .pointer-link:hover {
+    text-decoration: underline;
+    color: #bfdbfe;
   }
 </style>

@@ -142,5 +142,54 @@ namespace APBA_PortManagementAPI.Backend.Controllers
 
             return Ok(user);
         }
+        
+        /// <summary>
+        /// Returns user details specifically for the User Profile page, regardless of activation status.
+        /// </summary>
+        /// <remarks>
+        /// Unlike /me, this endpoint does NOT return 403 if the user is inactive.
+        /// It returns the `active` status and `deactivationReason` so the frontend can display it.
+        /// </remarks>
+        [HttpGet("me-profile")]
+        [Authorize]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<IActionResult> MeProfile()
+        {
+            var email =
+                User.FindFirst(ClaimTypes.Email)?.Value ??
+                User.FindFirst("email")?.Value ??
+                User.FindFirst("emails")?.Value ??
+                User.FindFirst("https://apba.api/email")?.Value;
+
+            if (string.IsNullOrEmpty(email))
+            {
+                return BadRequest("Email claim not found in token.");
+            }
+
+            var userDto = await _userService.GetByEmailAsync(email); 
+
+            if (userDto == null)
+            {
+                var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToArray();
+                return Ok(new
+                {
+                    email,
+                    roles,
+                    active = false,
+                    deactivationReason = "User not found in local database."
+                });
+            }
+
+            return Ok(new
+            {
+                email = userDto.Email,
+                username = userDto.Username,
+                active = userDto.IsActive,
+                deactivationReason = userDto.DeactivationReason,
+                activatedAt = userDto.ActivatedAtUtc,
+                deactivatedAt = userDto.DeactivatedAtUtc,
+                roles = userDto.Roles
+            });
+        }
     }
 }

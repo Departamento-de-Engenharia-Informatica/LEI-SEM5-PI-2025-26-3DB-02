@@ -3,6 +3,7 @@ using System.Web;
 using APBA_PortManagementAPI.Backend.Domain.Authentication.Auth0;
 using APBA_PortManagementAPI.Backend.Domain.Authentication.Dtos;
 using APBA_PortManagementAPI.Backend.Domain.Notifications;
+using APBA_PortManagementAPI.Backend.Domain.Users.Dtos;
 using APBA_PortManagementAPI.Backend.Domain.ValueObjects;
 using APBA_PortManagementAPI.Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -85,6 +86,48 @@ namespace APBA_PortManagementAPI.Backend.Domain.Authentication
             var u = await _db.UserRoles
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (u is null) return null;
+
+            return new UserSummaryDto
+            {
+                Id = u.Id,
+                Email = u.Email.Address,
+                Username = u.Username,
+                IsActive = u.IsActive,
+                DeactivationReason = u.DeactivationReason,
+                ActivatedAtUtc = u.ActivatedAtUtc,
+                DeactivatedAtUtc = u.DeactivatedAtUtc,
+                Roles = u.Roles.Select(r => r.ToString()).ToList()
+            };
+        }
+        
+        /// <summary>
+        /// Retrieves a user's summary information based on their email address.
+        /// </summary>
+        /// <param name="emailString">The raw email address string to search for.</param>
+        /// <returns>
+        /// A <see cref="UserSummaryDto"/> containing the user's details (such as ID, username, roles, and activation status) 
+        /// if a matching user is found; otherwise, <c>null</c>.
+        /// </returns>
+        /// <remarks>
+        /// This method performs the following operations:
+        /// <list type="number">
+        ///   <item><description>Converts the input string into an <see cref="Email"/> value object to ensure domain validity.</description></item>
+        ///   <item><description>Queries the database using <c>AsNoTracking()</c> for read-only performance optimization.</description></item>
+        ///   <item><description>Compares the full Value Object to ensure correct SQL translation by Entity Framework Core.</description></item>
+        /// </list>
+        /// </remarks>
+        public async Task<UserSummaryDto?> GetByEmailAsync(string emailString)
+        {
+            // 1. Create the Value Object instance to allow EF Core to use the correct Value Converter
+            var emailVo = Email.Create(emailString);
+
+            // 2. Query the database comparing the full Email object
+            // .AsNoTracking() is used because this is a read-only operation
+            var u = await _db.UserRoles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Email.Equals(emailVo)); 
 
             if (u is null) return null;
 
@@ -531,6 +574,113 @@ namespace APBA_PortManagementAPI.Backend.Domain.Authentication
                 DeactivatedAtUtc = u.DeactivatedAtUtc,
                 Roles = u.Roles.Select(r => r.ToString()).ToList()
             });
+        }
+        
+        /// <summary>
+        /// Processes a GDPR rectification request. 
+        /// Sends a beautifully formatted email to support.
+        /// </summary>
+        public async Task RequestRectificationAsync(GdprRectificationDto dto)
+        {
+            var user = await _db.UserRoles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == dto.UserId);
+
+            if (user == null)
+                throw new KeyNotFoundException("User not found.");
+
+            var userEmail = user.Email.Address;
+            var safeUsername = WebUtility.HtmlEncode(user.Username);
+            var safeId = user.Id.ToString();
+            
+            var changesSb = new System.Text.StringBuilder();
+            changesSb.Append("<ul style='padding-left: 20px; color: #374151;'>");
+
+            if (!string.IsNullOrWhiteSpace(dto.NewName))
+                changesSb.Append($"<li style='margin-bottom: 8px;'><strong>Official Name:</strong> {WebUtility.HtmlEncode(dto.NewName)}</li>");
+
+            if (!string.IsNullOrWhiteSpace(dto.NewPhone))
+                changesSb.Append($"<li style='margin-bottom: 8px;'><strong>Phone Number:</strong> {WebUtility.HtmlEncode(dto.NewPhone)}</li>");
+
+            if (!string.IsNullOrWhiteSpace(dto.NewEmail))
+                changesSb.Append($"<li style='margin-bottom: 8px;'><strong>Contact Email:</strong> {WebUtility.HtmlEncode(dto.NewEmail)}</li>");
+
+            if (!string.IsNullOrWhiteSpace(dto.NewCitizenId))
+                changesSb.Append($"<li style='margin-bottom: 8px;'><strong>Citizen ID:</strong> {WebUtility.HtmlEncode(dto.NewCitizenId)}</li>");
+
+            if (!string.IsNullOrWhiteSpace(dto.NewNationality))
+                changesSb.Append($"<li style='margin-bottom: 8px;'><strong>Nationality:</strong> {WebUtility.HtmlEncode(dto.NewNationality)}</li>");
+
+            changesSb.Append("</ul>");
+            
+            var year = DateTime.UtcNow.Year;
+            var body = $@"<!doctype html>
+<html lang=""en"">
+<head>
+  <meta charset=""utf-8"">
+  <title>GDPR Rectification Request</title>
+</head>
+<body style=""margin:0;padding:0;background:#f3f4f6;font-family:Segoe UI,Roboto,Arial,sans-serif;"">
+  <table role=""presentation"" width=""100%"" style=""background:#f3f4f6;padding:24px 0;"">
+    <tr>
+      <td align=""center"">
+        <table role=""presentation"" width=""100%"" style=""max-width:600px;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.06);"">
+          
+          <tr>
+            <td align=""center"" style=""padding:30px 30px 10px 30px;"">
+              <div style=""font-size:32px;margin-bottom:10px;"">🛡️</div>
+              <h1 style=""margin:0;font-size:20px;color:#111827;font-weight:700;"">GDPR Data Rectification</h1>
+              <p style=""margin:5px 0 0 0;font-size:14px;color:#6b7280;"">APBA Port Management • Legal Dept.</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style=""padding:20px 30px;"">
+              <div style=""background-color:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #2563eb; border-radius:6px; padding:15px;"">
+                <p style=""margin:0 0 8px 0; color:#1e40af; font-size:14px; font-weight:bold; text-transform:uppercase;"">User Information</p>
+                <p style=""margin:0 0 4px 0; color:#1e3a8a; font-size:16px;""><strong>Name:</strong> {safeUsername}</p>
+                <p style=""margin:0 0 4px 0; color:#374151; font-size:13px; font-family:monospace;""><strong>ID:</strong> {safeId}</p>
+                <p style=""margin:0; color:#374151; font-size:14px;""><strong>Email:</strong> <a href=""mailto:{userEmail}"" style=""color:#2563eb;text-decoration:none;"">{userEmail}</a></p>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style=""padding:0 30px 10px 30px;color:#374151;font-size:15px;line-height:1.6;"">
+              <p>Hello Support,</p>
+              <p>The user identified above has requested corrections to their personal data pursuant to <strong>Article 16 of the GDPR</strong> (Right to Rectification).</p>
+              <p>Please review and update the following records in the database:</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style=""padding:0 30px;"">
+               {changesSb}
+            </td>
+          </tr>
+
+          <tr>
+            <td align=""center"" style=""padding:30px;"">
+              <a href=""mailto:{userEmail}?subject=Re: GDPR Rectification Request"" 
+                 style=""display:inline-block;padding:12px 24px;background-color:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;font-size:15px;"">
+                ↩️ Reply to User
+              </a>
+            </td>
+          </tr>
+
+          <tr>
+            <td style=""background-color:#f9fafb;padding:20px;text-align:center;font-size:12px;color:#9ca3af;border-top:1px solid #e5e7eb;"">
+              <p style=""margin:0;"">This is an automated legal compliance message.</p>
+              <p style=""margin:5px 0 0 0;"">© {year} APBA Port Management.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>";
+            await _email.SendAsync("smartportapba@gmail.com", $"Action Required: Rectification Request - {user.Username}", body);
         }
     }
 }

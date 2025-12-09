@@ -58,4 +58,9 @@ export class UserService {
       `${this.base}/${encodeURIComponent(id)}/roles/${encodeURIComponent(role)}`
     );
   }
+
+  /** POST: api/User/request-rectification */
+  sendRectificationRequest(data: any): Observable<any> {
+    return this.http.post(`${this.base}/request-rectification`, data);
+  }
 }

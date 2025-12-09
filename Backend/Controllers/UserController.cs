@@ -1,5 +1,6 @@
 using APBA_PortManagementAPI.Backend.Domain.Authentication;
 using APBA_PortManagementAPI.Backend.Domain.Authentication.Dtos;
+using APBA_PortManagementAPI.Backend.Domain.Users.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -65,13 +66,13 @@ namespace APBA_PortManagementAPI.Backend.Controllers
                 var (ok, error, created) = await _service.AddAsync(dto);
                 if (!ok || created is null)
                     return BadRequest(new { title = "BadRequest", detail = error });
-                
+
                 var (sent, sendErr) = await _service.SendActivationLinkAsync(created.Id);
                 if (!sent)
                 {
                     Response.Headers.Append("X-Warning", $"Activation email not sent: {sendErr}");
                 }
-                
+
                 return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
             }
             catch (Exception ex)
@@ -79,7 +80,7 @@ namespace APBA_PortManagementAPI.Backend.Controllers
                 return BadRequest(new { ex.Message });
             }
         }
-        
+
         /// <summary>
         /// PATCH: api/Users/{id}/deactivate  
         /// Deactivates a user with an optional reason.
@@ -182,6 +183,51 @@ namespace APBA_PortManagementAPI.Backend.Controllers
                 false => BadRequest(new { title = "BadRequest", detail = error }),
                 _ => Ok(user)
             };
+        }
+
+        /// <summary>
+        /// Submits a formal request for the rectification of personal data under GDPR Article 16.
+        /// </summary>
+        /// <param name="dto">
+        /// The <see cref="GdprRectificationDto"/> containing the user identifier and the specific fields the user wishes to correct.
+        /// </param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the outcome of the operation:
+        /// <list type="bullet">
+        ///   <item><description><b>200 OK</b>: The rectification request was successfully generated and emailed to support.</description></item>
+        ///   <item><description><b>400 Bad Request</b>: No changes were specified in the request body (all fields were empty).</description></item>
+        ///   <item><description><b>401 Unauthorized</b>: The user is not authenticated.</description></item>
+        ///   <item><description><b>404 Not Found</b>: The user ID specified in the DTO does not exist in the database.</description></item>
+        /// </list>
+        /// </returns>
+        /// <remarks>
+        /// This endpoint validates that at least one field is provided for update. 
+        /// If valid, it triggers an automated email to the system administrators detailing the requested changes
+        /// for manual review and processing.
+        /// </remarks>
+        [HttpPost("request-rectification")]
+        [Authorize]
+        public async Task<IActionResult> RequestRectification([FromBody] GdprRectificationDto dto)
+        {
+            // Ensure at least one field has content before processing
+            if (string.IsNullOrWhiteSpace(dto.NewName) &&
+                string.IsNullOrWhiteSpace(dto.NewPhone) &&
+                string.IsNullOrWhiteSpace(dto.NewEmail) &&
+                string.IsNullOrWhiteSpace(dto.NewCitizenId) &&
+                string.IsNullOrWhiteSpace(dto.NewNationality))
+            {
+                return BadRequest("No changes requested.");
+            }
+
+            try 
+            {
+                await _service.RequestRectificationAsync(dto);
+                return Ok(new { message = "Request sent successfully" });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound("User not found in database.");
+            }
         }
     }
 }
