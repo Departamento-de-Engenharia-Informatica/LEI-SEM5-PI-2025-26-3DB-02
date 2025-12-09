@@ -46,6 +46,13 @@ export class DayNightCycle {
     scene.add(this.moonTarget);
     this.moonLight.target = this.moonTarget;
 
+    // Visible sun and moon
+    this.sunMesh = this.createSun();
+    scene.add(this.sunMesh);
+
+    this.moonMesh = this.createMoon();
+    scene.add(this.moonMesh);
+
     // Sky colors
     this.dayZenithColor = new THREE.Color(0x87ceeb);
     this.dayHorizonColor = new THREE.Color(0xcbe6ff);
@@ -104,7 +111,7 @@ export class DayNightCycle {
     const radiusSun = 500;
     const radiusMoon = 480;
 
-    // Sun
+    // Sun light position
     this.sunLight.position.set(
       Math.cos(angle) * radiusSun,
       Math.sin(angle) * radiusSun,
@@ -112,7 +119,7 @@ export class DayNightCycle {
     );
     this.sunTarget.position.set(0, 0, 0);
 
-    // Moon, opposite side
+    // Moon light on the opposite side
     const moonAngle = angle + Math.PI;
     this.moonLight.position.set(
       Math.cos(moonAngle) * radiusMoon,
@@ -120,6 +127,14 @@ export class DayNightCycle {
       -60
     );
     this.moonTarget.position.set(0, 0, 0);
+
+    // Move sun and moon meshes to match lights
+    if (this.sunMesh) {
+      this.sunMesh.position.copy(this.sunLight.position);
+    }
+    if (this.moonMesh) {
+      this.moonMesh.position.copy(this.moonLight.position);
+    }
 
     const daylight = Math.max(0, Math.sin(angle));
     this.currentDaylight = daylight;
@@ -149,6 +164,7 @@ export class DayNightCycle {
       );
     }
 
+    // Lights
     this.sunLight.intensity = 2.2 * daylight + 0.9 * warmMix;
 
     const moonAmount = 1 - daylight;
@@ -157,6 +173,30 @@ export class DayNightCycle {
     this.ambientLight.intensity =
       0.12 + 0.55 * daylight + 0.15 * warmMix;
 
+    // Sun visibility and bloom feel
+    if (this.sunMesh) {
+      this.sunMesh.visible = daylight > 0.02;
+      const sunScale = 40 + 30 * daylight;
+      this.sunMesh.scale.setScalar(sunScale);
+      const sunMat = this.sunMesh.material;
+      if (sunMat) {
+        sunMat.opacity = THREE.MathUtils.clamp(0.6 + 0.4 * daylight, 0, 1);
+      }
+    }
+
+    // Moon visibility
+    if (this.moonMesh) {
+      const moonVisible = moonAmount > 0.1;
+      this.moonMesh.visible = moonVisible;
+      const moonScale = 35 + 20 * moonAmount;
+      this.moonMesh.scale.setScalar(moonScale);
+      const moonMat = this.moonMesh.material;
+      if (moonMat) {
+        moonMat.opacity = THREE.MathUtils.clamp(0.4 + 0.5 * moonAmount, 0, 1);
+      }
+    }
+
+    // Stars base opacity
     const baseOpacity = THREE.MathUtils.clamp(
       1 - THREE.MathUtils.smoothstep(daylight, 0.1, 0.35),
       0,
@@ -277,5 +317,89 @@ export class DayNightCycle {
     );
 
     this.stars.material.opacity = finalOpacity;
+  }
+
+  createSun() {
+    const geometry = new THREE.SphereGeometry(1, 32, 32);
+
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    const gradient = ctx.createRadialGradient(
+      size / 2,
+      size / 2,
+      0,
+      size / 2,
+      size / 2,
+      size / 2
+    );
+    gradient.addColorStop(0, 'rgba(255,255,220,1)');
+    gradient.addColorStop(0.4, 'rgba(255,240,180,0.95)');
+    gradient.addColorStop(1, 'rgba(255,200,120,0)');
+
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    const sunTexture = new THREE.CanvasTexture(canvas);
+    sunTexture.needsUpdate = true;
+
+    const material = new THREE.MeshBasicMaterial({
+      map: sunTexture,
+      transparent: true,
+      depthWrite: false
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.scale.setScalar(60);
+    mesh.renderOrder = 2;
+
+    return mesh;
+  }
+
+  createMoon() {
+    const geometry = new THREE.SphereGeometry(1, 32, 32);
+
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    const gradient = ctx.createRadialGradient(
+      size / 2,
+      size / 2,
+      0,
+      size / 2,
+      size / 2,
+      size / 2
+    );
+    gradient.addColorStop(0, 'rgba(230,235,255,1)');
+    gradient.addColorStop(0.5, 'rgba(190,200,230,0.9)');
+    gradient.addColorStop(1, 'rgba(160,170,200,0)');
+
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    const moonTexture = new THREE.CanvasTexture(canvas);
+    moonTexture.needsUpdate = true;
+
+    const material = new THREE.MeshBasicMaterial({
+      map: moonTexture,
+      transparent: true,
+      depthWrite: false
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.scale.setScalar(50);
+    mesh.renderOrder = 2;
+
+    return mesh;
   }
 }
