@@ -55,10 +55,6 @@
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
 
-    #time-controls input[type="range"] {
-      width: 160px;
-    }
-
     #time-controls button,
     #time-controls select {
       border-radius: 999px;
@@ -82,14 +78,86 @@
       color: #e5e7eb;
     }
 
-    #sim-date,
-    #time-input {
+    #sim-date {
       background: #111827;
       color: #e5e7eb;
       border-radius: 999px;
       border: 1px solid #4b5563;
       padding: 0.15rem 0.5rem;
       font-size: 0.8rem;
+    }
+
+    /* Time picker input */
+    #time-picker {
+      background: #111827;
+      color: #e5e7eb;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.8rem;
+      margin-left: 0.25rem;
+    }
+
+    #time-picker::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+    }
+
+    /* Slider wrapper with dynamic sky style */
+    #time-slider-wrapper {
+      position: relative;
+      width: 220px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0f172a, #38bdf8);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      box-shadow:
+        inset 0 0 6px rgba(0, 0, 0, 0.4),
+        0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Filled track behind thumb */
+    #time-slider-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+
+    /* Real range input, invisible but full hitbox */
+    #time-of-day {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    /* Visual thumb that follows the range value */
+    #time-thumb-visual {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #e5e7eb);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+      z-index: 10;
     }
 
     body {
@@ -115,7 +183,7 @@
 
 <body>
 
-<!-- Painel de informação de objeto -->
+<!-- Object Information Panel -->
 <div id="info-panel">
   <div id="info-content">
     <strong>Object Info</strong>
@@ -124,7 +192,7 @@
   <button id="info-close-btn">Close</button>
 </div>
 
-<!-- Controlo de Data, Hora e Velocidade -->
+<!-- Day / Night UI Controls -->
 <div id="time-controls">
   <label>
     Date:
@@ -133,17 +201,21 @@
 
   <label>
     Time:
-    <input id="time-input" type="time" step="900" value="12:00" />
+    <input id="time-picker" type="time" step="900" inputmode="none" />
   </label>
 
-  <input
-    id="time-of-day"
-    type="range"
-    min="0"
-    max="24"
-    step="0.25"
-    value="12"
-  />
+  <div id="time-slider-wrapper">
+    <div id="time-slider-fill"></div>
+    <input
+      id="time-of-day"
+      type="range"
+      min="0"
+      max="24"
+      step="0.25"
+      value="12"
+    />
+    <div id="time-thumb-visual">☀️</div>
+  </div>
 
   <button id="play-toggle" type="button">Play</button>
 

@@ -9,20 +9,15 @@ window.initPortFromLayout = function (layout, user, storageAreas, vesselVisits, 
   const app = new App(user, storageAreas, vesselVisits, resources);
   const port = new PortScene(app, layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color);
 
-  // ligar o App ao PortScene
   app.port = port;
 
-  // debug global
   window.app = app;
   window.port = port;
 
-  // ligar controlos de dia/noite
   setupDayNightControls(app);
 
-  // loop de render
   app.start();
 
-  // Auth0 opcional
   initAuth0().catch(err => console.error('Auth0 failed:', err));
 };
 
@@ -50,112 +45,161 @@ async function initAuth0() {
   console.log('Auth0 ready, currentUser:', window.currentUser);
 }
 
+function clamp01(v) {
+  return Math.min(1, Math.max(0, v));
+}
+
+/** Define tema visual para certa hora */
+function getTimeTheme(hours) {
+  const h = ((hours % 24) + 24) % 24;
+
+  if (h >= 5 && h < 7.5) {
+    return {
+      trackFrom: '#1f2933',
+      trackTo: '#f97316',
+      thumbColor: '#fde68a',
+      icon: '🌅',
+      iconColor: '#7c2d12'
+    };
+  }
+
+  if (h >= 7.5 && h < 17.5) {
+    return {
+      trackFrom: '#38bdf8',
+      trackTo: '#e0f2fe',
+      thumbColor: '#ffffff',
+      icon: '☀️',
+      iconColor: '#f97316'
+    };
+  }
+
+  if (h >= 17.5 && h < 20) {
+    return {
+      trackFrom: '#0f172a',
+      trackTo: '#f97316',
+      thumbColor: '#fed7aa',
+      icon: '🌇',
+      iconColor: '#7c2d12'
+    };
+  }
+
+  return {
+    trackFrom: '#020617',
+    trackTo: '#0f172a',
+    thumbColor: '#e5e7eb',
+    icon: '🌙',
+    iconColor: '#0f172a'
+  };
+}
 
 /**
- * Wire HTML controls -> App
+ * Wire HTML controls to the App.
  */
 function setupDayNightControls(app) {
   const controlsBar = document.getElementById('time-controls');
-  const timeSlider  = document.getElementById('time-of-day');
-  const timeInput   = document.getElementById('time-input');
-  const playBtn     = document.getElementById('play-toggle');
+  const timeSlider = document.getElementById('time-of-day');
+  const timePicker = document.getElementById('time-picker');
+  const playBtn = document.getElementById('play-toggle');
   const speedSelect = document.getElementById('speed-select');
-  const datePicker  = document.getElementById('sim-date');
+  const datePicker = document.getElementById('sim-date');
+  const sliderWrapper = document.getElementById('time-slider-wrapper');
+  const thumbVisual = document.getElementById('time-thumb-visual');
+  const fillBar = document.getElementById('time-slider-fill');
 
-  if (!controlsBar || !timeSlider || !playBtn || !speedSelect || !datePicker || !timeInput) {
+  if (!controlsBar || !timeSlider || !timePicker || !playBtn || !speedSelect || !datePicker || !sliderWrapper || !thumbVisual || !fillBar) {
     console.warn('Day/night controls not found in HTML');
     return;
   }
 
-  // mostrar barra quando o 3D está pronto
+  // impedir escrever manualmente na caixa de hora
+  timePicker.addEventListener('keydown', e => e.preventDefault());
+
   controlsBar.style.display = 'flex';
 
-  // impedir escrita via teclado no input de hora, mas deixar abrir o picker
-  timeInput.addEventListener('keydown', (e) => {
-    e.preventDefault();
-  });
-  timeInput.addEventListener('keypress', (e) => {
-    e.preventDefault();
-  });
-  timeInput.addEventListener('paste', (e) => {
-    e.preventDefault();
-  });
-
-  // atualiza slider e input de hora a partir de um valor em horas
-  function syncTimeControls(hours) {
+  function hoursToTimeString(hours) {
     const h = Math.floor(hours);
     const m = Math.round((hours - h) * 60);
-    const hh = h.toString().padStart(2, '0');
-    const mm = m.toString().padStart(2, '0');
-
-    timeSlider.value = hours.toString();
-    timeInput.value = `${hh}:${mm}`;
+    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
   }
 
-  // Hora inicial igual à do sistema
+  function applyTheme(hours) {
+    const theme = getTimeTheme(hours);
+    sliderWrapper.style.background = `linear-gradient(90deg, ${theme.trackFrom}, ${theme.trackTo})`;
+
+    const fraction = clamp01(hours / 24);
+    fillBar.style.width = `${fraction * 100}%`;
+
+    thumbVisual.textContent = theme.icon;
+    thumbVisual.style.width = '26px';
+    thumbVisual.style.height = '26px';
+    thumbVisual.style.fontSize = '15px';
+    thumbVisual.style.background =
+      `radial-gradient(circle at 30% 30%, ${theme.thumbColor}, #e5e7eb)`;
+    thumbVisual.style.color = theme.iconColor;
+
+    const wrapperRect = sliderWrapper.getBoundingClientRect();
+    const usableWidth = wrapperRect.width;
+    const xPos = fraction * usableWidth;
+    thumbVisual.style.left = `${xPos}px`;
+  }
+
+  function updateAllFromHours(hours, pausePlayback) {
+    const clamped = ((hours % 24) + 24) % 24;
+
+    app.setTimeOfDay(clamped);
+    timeSlider.value = clamped.toString();
+    timePicker.value = hoursToTimeString(clamped);
+    applyTheme(clamped);
+
+    if (pausePlayback) {
+      app.pauseDayNight();
+      playBtn.textContent = 'Play';
+    }
+  }
+
   const now = new Date();
   const initialTime = now.getHours() + now.getMinutes() / 60;
 
-  app.setTimeOfDay(initialTime);
-  syncTimeControls(initialTime);
-
-  // Data inicial
   const todayIso = now.toISOString().substring(0, 10);
   datePicker.value = todayIso;
   app.simulationDate = todayIso;
 
-  // Slider, mudança manual de hora
+  updateAllFromHours(initialTime, false);
+
   timeSlider.addEventListener('input', () => {
     const value = Number(timeSlider.value);
-    app.setTimeOfDay(value);
-    syncTimeControls(value);
-    app.pauseDayNight();
-    playBtn.textContent = 'Play';
+    updateAllFromHours(value, true);
   });
 
-  // Input time com picker, sem teclado
-  timeInput.addEventListener('change', () => {
-    const val = timeInput.value;
-    if (!val) return;
-
-    const parts = val.split(':');
-    if (parts.length < 1) return;
-
-    const h = Number(parts[0]);
-    const m = Number(parts[1] ?? '0');
-    if (Number.isNaN(h) || Number.isNaN(m)) return;
-
+  timePicker.addEventListener('change', () => {
+    if (!timePicker.value) return;
+    const [hStr, mStr] = timePicker.value.split(':');
+    const h = Number(hStr) || 0;
+    const m = Number(mStr) || 0;
     const hours = h + m / 60;
-    app.setTimeOfDay(hours);
-    syncTimeControls(hours);
-    app.pauseDayNight();
-    playBtn.textContent = 'Play';
+    updateAllFromHours(hours, true);
   });
 
-  // Play, Pause
   playBtn.addEventListener('click', () => {
     app.toggleDayNightPlay();
     playBtn.textContent = app.dayNight?.isPlaying ? 'Pause' : 'Play';
   });
 
-  // Velocidade
   speedSelect.addEventListener('change', () => {
     app.setDayNightSpeed(Number(speedSelect.value));
   });
 
-  // Data de simulação
   datePicker.addEventListener('change', () => {
     app.simulationDate = datePicker.value;
   });
 
-  // Sincronizar enquanto anima
   let lastTime = initialTime;
 
   function syncSliderLoop() {
     if (app.dayNight?.isPlaying) {
       const t = app.getTimeOfDay();
-
       const delta = t - lastTime;
+
       if (delta < -12) {
         const d = new Date(datePicker.value);
         if (!Number.isNaN(d.getTime())) {
@@ -167,8 +211,12 @@ function setupDayNightControls(app) {
       }
 
       lastTime = t;
-      syncTimeControls(t);
+
+      timeSlider.value = t.toString();
+      timePicker.value = hoursToTimeString(t);
+      applyTheme(t);
     }
+
     requestAnimationFrame(syncSliderLoop);
   }
 
