@@ -59,7 +59,8 @@
       width: 160px;
     }
 
-    #time-controls button, #time-controls select {
+    #time-controls button,
+    #time-controls select {
       border-radius: 999px;
       border: none;
       padding: 0.25rem 0.75rem;
@@ -81,7 +82,8 @@
       color: #e5e7eb;
     }
 
-    #sim-date {
+    #sim-date,
+    #time-input {
       background: #111827;
       color: #e5e7eb;
       border-radius: 999px;
@@ -92,7 +94,7 @@
 
     body {
       margin: 0;
-      overflow: hidden; /* full screen 3D canvas */
+      overflow: hidden;
     }
   </style>
 
@@ -113,7 +115,7 @@
 
 <body>
 
-<!-- 🔹 Object Information Panel -->
+<!-- Painel de informação de objeto -->
 <div id="info-panel">
   <div id="info-content">
     <strong>Object Info</strong>
@@ -122,14 +124,17 @@
   <button id="info-close-btn">Close</button>
 </div>
 
-<!-- 🔹 Day / Night UI Controls -->
+<!-- Controlo de Data, Hora e Velocidade -->
 <div id="time-controls">
   <label>
     Date:
     <input id="sim-date" type="date" />
   </label>
 
-  <span>Time: <span id="time-label">12:00</span></span>
+  <label>
+    Time:
+    <input id="time-input" type="time" step="900" value="12:00" />
+  </label>
 
   <input
     id="time-of-day"

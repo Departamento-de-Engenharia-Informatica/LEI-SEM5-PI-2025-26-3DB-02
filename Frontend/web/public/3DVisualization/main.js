@@ -7,21 +7,22 @@ import { PortScene } from './world/portScene.js';
  */
 window.initPortFromLayout = function (layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color) {
   const app = new App(user, storageAreas, vesselVisits, resources);
-  const port = new PortScene(app, layout, user, storageAreas, vesselVisits, resources, dock,  texturesConfig, color);
+  const port = new PortScene(app, layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color);
 
-  // 🔗 let App know about the PortScene (and vesselManager)
+  // ligar o App ao PortScene
   app.port = port;
 
-  // Expose for debugging
+  // debug global
   window.app = app;
   window.port = port;
 
-  // Connect HTML controls with the App
+  // ligar controlos de dia/noite
   setupDayNightControls(app);
 
-  // Start render loop
+  // loop de render
   app.start();
-  // Initialize Auth0 asynchronously
+
+  // Auth0 opcional
   initAuth0().catch(err => console.error('Auth0 failed:', err));
 };
 
@@ -32,7 +33,6 @@ async function initAuth0() {
     redirect_uri: window.location.origin
   });
 
-  // Handle redirect callback after login
   if (window.location.search.includes('code=') && window.location.search.includes('state=')) {
     await auth0.handleRedirectCallback();
     window.history.replaceState({}, document.title, window.location.pathname);
@@ -40,9 +40,6 @@ async function initAuth0() {
 
   const isAuthenticated = await auth0.isAuthenticated();
   const user = isAuthenticated ? await auth0.getUser() : null;
-
-  // Map roles to permissions
-
 
   const role = user?.['https://yourapp.com/role'] ?? 'Visitor';
   window.currentUser = {
@@ -60,73 +57,104 @@ async function initAuth0() {
 function setupDayNightControls(app) {
   const controlsBar = document.getElementById('time-controls');
   const timeSlider  = document.getElementById('time-of-day');
-  const timeLabel   = document.getElementById('time-label');
+  const timeInput   = document.getElementById('time-input');
   const playBtn     = document.getElementById('play-toggle');
   const speedSelect = document.getElementById('speed-select');
   const datePicker  = document.getElementById('sim-date');
 
-  if (!controlsBar || !timeSlider || !timeLabel || !playBtn || !speedSelect || !datePicker) {
+  if (!controlsBar || !timeSlider || !playBtn || !speedSelect || !datePicker || !timeInput) {
     console.warn('Day/night controls not found in HTML');
     return;
   }
 
-  // 🔵 show bar only now (when 3D is really active)
+  // mostrar barra quando o 3D está pronto
   controlsBar.style.display = 'flex';
 
-  // Update "HH:MM" text
-  function updateTimeLabel(hours) {
+  // impedir escrita via teclado no input de hora, mas deixar abrir o picker
+  timeInput.addEventListener('keydown', (e) => {
+    e.preventDefault();
+  });
+  timeInput.addEventListener('keypress', (e) => {
+    e.preventDefault();
+  });
+  timeInput.addEventListener('paste', (e) => {
+    e.preventDefault();
+  });
+
+  // atualiza slider e input de hora a partir de um valor em horas
+  function syncTimeControls(hours) {
     const h = Math.floor(hours);
     const m = Math.round((hours - h) * 60);
-    timeLabel.textContent =
-      `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+    const hh = h.toString().padStart(2, '0');
+    const mm = m.toString().padStart(2, '0');
+
+    timeSlider.value = hours.toString();
+    timeInput.value = `${hh}:${mm}`;
   }
 
-  // Initial time = current system time
+  // Hora inicial igual à do sistema
   const now = new Date();
   const initialTime = now.getHours() + now.getMinutes() / 60;
 
   app.setTimeOfDay(initialTime);
-  updateTimeLabel(initialTime);
-  timeSlider.value = initialTime.toString();
+  syncTimeControls(initialTime);
 
-  // Set today in date input
+  // Data inicial
   const todayIso = now.toISOString().substring(0, 10);
   datePicker.value = todayIso;
   app.simulationDate = todayIso;
 
-  // Slider: manual time change (also pauses)
+  // Slider, mudança manual de hora
   timeSlider.addEventListener('input', () => {
     const value = Number(timeSlider.value);
     app.setTimeOfDay(value);
-    updateTimeLabel(value);
+    syncTimeControls(value);
     app.pauseDayNight();
     playBtn.textContent = 'Play';
   });
 
-  // Play / Pause
+  // Input time com picker, sem teclado
+  timeInput.addEventListener('change', () => {
+    const val = timeInput.value;
+    if (!val) return;
+
+    const parts = val.split(':');
+    if (parts.length < 1) return;
+
+    const h = Number(parts[0]);
+    const m = Number(parts[1] ?? '0');
+    if (Number.isNaN(h) || Number.isNaN(m)) return;
+
+    const hours = h + m / 60;
+    app.setTimeOfDay(hours);
+    syncTimeControls(hours);
+    app.pauseDayNight();
+    playBtn.textContent = 'Play';
+  });
+
+  // Play, Pause
   playBtn.addEventListener('click', () => {
     app.toggleDayNightPlay();
     playBtn.textContent = app.dayNight?.isPlaying ? 'Pause' : 'Play';
   });
 
-  // Speed options: 0.5, 1, 2, 5, 20
+  // Velocidade
   speedSelect.addEventListener('change', () => {
     app.setDayNightSpeed(Number(speedSelect.value));
   });
 
-  // Date change (stored in app, not used for lighting)
+  // Data de simulação
   datePicker.addEventListener('change', () => {
     app.simulationDate = datePicker.value;
   });
 
-  // Keep slider and label in sync while playing
+  // Sincronizar enquanto anima
   let lastTime = initialTime;
 
   function syncSliderLoop() {
     if (app.dayNight?.isPlaying) {
       const t = app.getTimeOfDay();
 
-      // If we passed midnight (e.g., 23 → 1)
       const delta = t - lastTime;
       if (delta < -12) {
         const d = new Date(datePicker.value);
@@ -139,8 +167,7 @@ function setupDayNightControls(app) {
       }
 
       lastTime = t;
-      timeSlider.value = t.toString();
-      updateTimeLabel(t);
+      syncTimeControls(t);
     }
     requestAnimationFrame(syncSliderLoop);
   }
