@@ -24,6 +24,6 @@ export interface DailyPlanDto {
     date: string;
     totalDelayMinutes: number;
     scheduledVessels: number;
-    assignments: ScheduledAssignmentDto[]; // vamos normalizar para array sempre
+    assignments: ScheduledAssignmentDto[]; // normalizamos para array sempre (não tem null como no Frontend)
     warnings: string[];
 }

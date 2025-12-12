@@ -18,4 +18,17 @@ export default {
             'https://dev-vsqhvvmk7orgormc.us.auth0.com/',
         audience: process.env.IAM_AUDIENCE || 'https://apba.api',
     },
+    planning: {
+        baseUrl: process.env.PLANNING_API_BASE_URL || 'https://localhost:7124',
+        scheduleRoute: '/api/planning/schedule',
+        // mapeamento de algoritmos para endpoints do Planning
+        endpoints: {
+            optimal: '/daily',
+            heuristic: '/dailyHeuristics',
+            // !!! no futuro é para adicionar genetic e auto (quando USs de IARTI, sprint C, estiverem feitas)
+            // ex:
+            // genetic: '/api/planning/dailyGenetic',
+            // auto: '/api/planning/dailyAutoSelect',
+        }
+    }
 };
