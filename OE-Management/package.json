@@ -4,6 +4,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/app.ts",
+    "test:planning": "ts-node-dev --transpile-only src/dev/testPlanning.ts",
     "build": "tsc",
     "start": "node dist/app.js"
   },
@@ -36,7 +37,7 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/morgan": "^1.9.10",
-    "@types/node": "^24.10.1",
+    "@types/node": "^24.10.3",
     "@types/reflect-metadata": "^0.0.5",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.9.3"
