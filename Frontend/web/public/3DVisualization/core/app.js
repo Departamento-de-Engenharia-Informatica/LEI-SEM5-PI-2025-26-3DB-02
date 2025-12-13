@@ -134,36 +134,46 @@ export class App {
   }
 
   onPointerClick(event) {
-    // Normalizar coordenadas do rato
     this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
     this.pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, this.camera);
 
-    // Construir lista de objetos realmente selecionáveis
+    // Only selectable objects
     const pickables = [];
     this.scene.traverse(obj => {
-      if (obj.userData && obj.userData.selectable) {
-        pickables.push(obj);
-      }
+      if (obj?.userData?.selectable) pickables.push(obj);
     });
 
-    // Fazer raycast apenas contra os objetos selecionáveis
     const intersects = this.raycaster.intersectObjects(pickables, true);
 
     if (intersects.length > 0) {
-      // Ainda assim, subir na hierarquia até encontrar um nó marcado como selectable
       let selectableObject = intersects[0].object;
+
+      // climb until selectable, but stop if it becomes ignored
       while (selectableObject && !selectableObject.userData.selectable) {
         selectableObject = selectableObject.parent;
       }
-      this.setSelectedObject(
-        selectableObject && selectableObject.userData.selectable ? selectableObject : null
-      );
+
+      // if ignored, try next intersections
+      if (selectableObject && this.isIgnoredPickObject(selectableObject)) {
+        let found = null;
+        for (const hit of intersects) {
+          let o = hit.object;
+          while (o && !o.userData.selectable) o = o.parent;
+          if (o && !this.isIgnoredPickObject(o)) {
+            found = o;
+            break;
+          }
+        }
+        selectableObject = found;
+      }
+
+      this.setSelectedObject(selectableObject && selectableObject.userData.selectable ? selectableObject : null);
     } else {
-      // Clique no vazio limpa a seleção
       this.setSelectedObject(null);
     }
   }
+
 
 
   onPointerMove(event) {
@@ -461,6 +471,12 @@ export class App {
       this.scene.add(this.focusLightHelper);
     }
 
+    // Apply spotlight profile based on selected object type
+    const category = this.getSelectableCategory(targetObject);
+    const profile = this.getSpotlightProfile(category);
+    this.applySpotlightProfile(this.focusLight, profile);
+
+
     // Light follows camera position, target aims at object center
     const invScale = 1 / this.scene.scale.x; // 1 / 0.1 = 10
     const desiredLightTargetPos = new THREE.Vector3(
@@ -491,6 +507,75 @@ export class App {
     if (this.focusLightHelper) {
       this.focusLightHelper.update();
     }
+  }
+
+  // ---------------- Spotlight config helpers ----------------
+
+  getSelectableCategory(obj) {
+    if (!obj) return 'Unknown';
+
+    const udType = (obj.userData?.type ?? '').toString().toLowerCase();
+    const infoType = (obj.userData?.info?.resourceType ?? '').toString().toLowerCase();
+
+    // You can adjust these mappings to match your exact project naming
+    if (udType.includes('warehouse')) return 'Warehouse';
+    if (udType.includes('container')) return 'Container';
+    if (udType.includes('vessel')) return 'Vessel';
+    if (infoType.includes('crane') || udType.includes('crane')) return 'Crane';
+
+    // If your objects store type in other fields, add here
+    return 'Unknown';
+  }
+
+  getSpotlightProfile(category) {
+    // These are good starting values, tune as needed
+    // angle is in radians, smaller angle = tighter spot
+    const profiles = {
+      Warehouse: { intensity: 200, distance: 55000, angle: Math.PI / 12, penumbra: 0.55, decay: 1.0 },
+      Container: { intensity: 200, distance: 45000, angle: Math.PI / 24, penumbra: 0.45, decay: 1.0 },
+      Crane:     { intensity: 200, distance: 65000, angle: Math.PI / 24, penumbra: 0.60, decay: 1.0 },
+      Vessel:    { intensity: 200, distance: 90000, angle: Math.PI / 7, penumbra: 0.60, decay: 1.0 },
+      Unknown:   { intensity: 200, distance: 30000, angle: Math.PI / 12, penumbra: 0.60, decay: 1.0 },
+    };
+
+    return profiles[category] ?? profiles.Unknown;
+  }
+
+  applySpotlightProfile(light, profile) {
+    if (!light || !profile) return;
+
+    // Smoothly animate spotlight params if you want
+    light.intensity = profile.intensity;
+    light.distance = profile.distance;
+    light.angle = profile.angle;
+    light.penumbra = profile.penumbra;
+    light.decay = profile.decay;
+
+    // Shadow camera far should be >= distance for better shadows
+    if (light.shadow && light.shadow.camera) {
+      light.shadow.camera.far = Math.max(4000, Math.min(120000, profile.distance));
+      light.shadow.camera.updateProjectionMatrix();
+    }
+
+    if (this.focusLightHelper) this.focusLightHelper.update();
+  }
+
+  isIgnoredPickObject(obj) {
+    // Ignore spotlight helper and its internals
+    if (obj === this.focusLight) return true;
+    if (this.focusLightHelper && (obj === this.focusLightHelper || obj.parent === this.focusLightHelper)) return true;
+
+    // Ignore dock ground tiles (from your DockManager)
+    const t = obj?.userData?.type;
+    if (t === 'Dock Tile Child') return true;
+
+    // Optional: if you also want to prevent selecting the Dock Areas entirely, enable this
+    const IGNORE_DOCK_AREAS = true;
+    if (IGNORE_DOCK_AREAS && (obj?.userData?.type === 'Dock Area' || (obj?.name ?? '').toLowerCase().includes('dock area'))) {
+      return true;
+    }
+
+    return false;
   }
 
   // ---------------- Camera helpers ----------------
