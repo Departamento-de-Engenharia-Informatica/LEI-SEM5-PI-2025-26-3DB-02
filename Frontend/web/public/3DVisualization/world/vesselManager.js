@@ -14,8 +14,8 @@ export class VesselManager {
     this.vesselVisits = [];
 
     // Arrival and departure animation windows in simulated hours
-    this.ARRIVAL_WINDOW_HOURS = 2;
-    this.DEPARTURE_WINDOW_HOURS = 2;
+    this.ARRIVAL_WINDOW_HOURS = 10;
+    this.DEPARTURE_WINDOW_HOURS = 10;
   }
 
   // ============================================================
@@ -107,14 +107,33 @@ export class VesselManager {
 
       if (!eta || !etd) continue;
 
-      const newStatus = this.computeStatus(simDateTime, eta, etd, visit);
+      // Allow real rewinds, but clamp tiny backward jitter
+      const rawNowMs = simDateTime.getTime();
+      const lastMs = ship.userData.lastStableSimMs;
+
+      let stableNowMs = rawNowMs;
+
+      if (typeof lastMs === 'number') {
+        const delta = rawNowMs - lastMs;
+
+        // Only clamp very small jitter, do not block real time jumps
+        const JITTER_MS = 2000;
+        if (delta < 0 && Math.abs(delta) <= JITTER_MS) {
+          stableNowMs = lastMs;
+        }
+      }
+
+      ship.userData.lastStableSimMs = stableNowMs;
+
+      const stableNow = new Date(stableNowMs);
+
+      const newStatus = this.computeStatus(stableNow, eta, etd, visit);
 
       const { remainingUnloading, remainingLoading } =
-        this.computeRemainingTimes(simDateTime, eta, etd, visit);
+        this.computeRemainingTimes(stableNow, eta, etd, visit);
 
       if (newStatus !== ship.userData.status) {
         ship.userData.status = newStatus;
-        // no more color change
         this.applyStatusVisual(ship, newStatus);
         ship.userData.tooltip = this.buildTooltip(visit, newStatus);
 
@@ -123,7 +142,7 @@ export class VesselManager {
           status: newStatus,
           remainingUnloadingMinutes: remainingUnloading,
           remainingLoadingMinutes: remainingLoading,
-          simTime: simDateTime.toISOString()
+          simTime: stableNow.toISOString()
         });
       }
 
@@ -135,7 +154,8 @@ export class VesselManager {
         remainingUnloading
       );
 
-      this._updateMotionForShip(ship, simDateTime);
+      // Motion uses the same stable time
+      this._updateMotionForShip(ship, stableNow);
     }
   }
 
@@ -216,7 +236,6 @@ export class VesselManager {
 
       this.template = glb;
       return true;
-
     } catch (err) {
       console.error('VesselManager, failed to load vessel GLB:', this.path, err);
       return false;
@@ -260,26 +279,27 @@ export class VesselManager {
 
     const dockPos = new THREE.Vector3(x, y, z);
 
-    const offset = cellSize * 4;
+    const offset = cellSize * 200;
 
     let approachPos;
     switch (side) {
       case 'top':
-        approachPos = new THREE.Vector3(x, y, z - offset);
+        approachPos = new THREE.Vector3(x - offset, y, z);
         break;
       case 'bottom':
-        approachPos = new THREE.Vector3(x, y, z + offset);
+        approachPos = new THREE.Vector3(x + offset, y, z);
         break;
       case 'left':
-        approachPos = new THREE.Vector3(x - offset, y, z);
+        approachPos = new THREE.Vector3(x, y, z - offset);
         break;
       case 'right':
       default:
-        approachPos = new THREE.Vector3(x + offset, y, z);
+        approachPos = new THREE.Vector3(x, y, z + offset);
         break;
     }
 
-    const departPos = approachPos.clone();
+    const travelVec = new THREE.Vector3().subVectors(dockPos, approachPos);
+    const departPos = new THREE.Vector3().addVectors(dockPos, travelVec);
 
     ship.position.copy(approachPos);
     ship.rotation.y = yaw;
@@ -293,7 +313,6 @@ export class VesselManager {
     ship.userData.approachPosition = approachPos;
     ship.userData.departPosition = departPos;
 
-    // Bind logical visit data to the ship using the same index
     this._bindVisitToShip(ship, index);
 
     this.scene.add(ship);
@@ -323,7 +342,6 @@ export class VesselManager {
     const eta = visit.eta ? new Date(visit.eta) : null;
     const etd = visit.etd ? new Date(visit.etd) : null;
 
-    // Core visit data
     ship.userData.vesselVisit = visit;
     ship.userData.eta = eta;
     ship.userData.etd = etd;
@@ -333,7 +351,6 @@ export class VesselManager {
     ship.userData.loadingMinutes =
       typeof visit.loadingMinutes === 'number' ? visit.loadingMinutes : null;
 
-    // Extra fields expected by App.showObjectInfo
     ship.userData.id = visit.vesselId;
     ship.userData.info = visit;
     ship.name = visit.complementaryInformation ?? ship.name;
@@ -395,39 +412,25 @@ export class VesselManager {
       const unloadingEndMs = etaMs + unloadingMin * 60 * 1000;
       const safeUnloadEndMs = Math.min(unloadingEndMs, etdMs);
 
-      if (nowMs < safeUnloadEndMs) {
-        return 'Unloading';
-      }
+      if (nowMs < safeUnloadEndMs) return 'Unloading';
 
       if (loadingMin !== null && loadingMin > 0) {
         const loadingEndMs = unloadingEndMs + loadingMin * 60 * 1000;
         const safeLoadEndMs = Math.min(loadingEndMs, etdMs);
 
-        if (nowMs < safeLoadEndMs) {
-          return 'Loading';
-        }
-
-        if (nowMs < etdMs) {
-          return 'Loading';
-        }
+        if (nowMs < safeLoadEndMs) return 'Loading';
+        if (nowMs < etdMs) return 'Loading';
       } else {
-        if (nowMs < etdMs) {
-          return 'Loading';
-        }
+        if (nowMs < etdMs) return 'Loading';
       }
     }
 
     const midMs = etaMs + (etdMs - etaMs) / 2;
-    if (nowMs < midMs) {
-      return 'Loading';
-    }
-    return 'Unloading';
+    return nowMs < midMs ? 'Loading' : 'Unloading';
   }
 
   computeRemainingTimes(now, eta, etd, visit) {
-    if (!eta || !etd) {
-      return { remainingUnloading: null, remainingLoading: null };
-    }
+    if (!eta || !etd) return { remainingUnloading: null, remainingLoading: null };
 
     const nowMs = now.getTime();
     const etaMs = eta.getTime();
@@ -469,75 +472,46 @@ export class VesselManager {
     return { remainingUnloading, remainingLoading };
   }
 
-  _updateContainersSimple(
-    ship,
-    status,
-    remainingLoadingMinutes,
-    remainingUnloadingMinutes
-  ) {
+  _updateContainersSimple(ship, status, remainingLoadingMinutes, remainingUnloadingMinutes) {
     const visit = ship.userData.vesselVisit;
     const containers = ship.userData.containerMeshes;
 
-    if (!visit || !containers || !containers.length) {
-      return;
-    }
+    if (!visit || !containers || !containers.length) return;
 
     const total = containers.length;
     const unloadingTotal = visit.unloadingMinutes ?? 0;
     const loadingTotal = visit.loadingMinutes ?? 0;
 
     const showAll = () => {
-      for (const mesh of containers) {
-        mesh.visible = true;
-      }
+      for (const mesh of containers) mesh.visible = true;
     };
 
-    if (status === 'Waiting') {
-      showAll();
-      return;
-    }
-
-    if (status === 'Completed') {
+    if (status === 'Waiting' || status === 'Completed') {
       showAll();
       return;
     }
 
     if (status === 'Unloading' && unloadingTotal > 0) {
-      const remaining = Math.max(
-        remainingUnloadingMinutes ?? unloadingTotal,
-        0
-      );
-
+      const remaining = Math.max(remainingUnloadingMinutes ?? unloadingTotal, 0);
       const progress = 1 - Math.min(remaining / unloadingTotal, 1);
       const visibleCount = Math.round(total * (1 - progress));
 
-      for (let i = 0; i < total; i++) {
-        containers[i].visible = i < visibleCount;
-      }
-
+      for (let i = 0; i < total; i++) containers[i].visible = i < visibleCount;
       return;
     }
 
     if (status === 'Loading' && loadingTotal > 0) {
-      const remaining = Math.max(
-        remainingLoadingMinutes ?? loadingTotal,
-        0
-      );
-
+      const remaining = Math.max(remainingLoadingMinutes ?? loadingTotal, 0);
       const progress = 1 - Math.min(remaining / loadingTotal, 1);
       const visibleCount = Math.round(total * progress);
 
-      for (let i = 0; i < total; i++) {
-        containers[i].visible = i < visibleCount;
-      }
-
+      for (let i = 0; i < total; i++) containers[i].visible = i < visibleCount;
       return;
     }
 
     showAll();
   }
 
-  // no color change anymore, just keep for future extension
   applyStatusVisual(ship, status) {
     void ship;
     void status;
@@ -565,7 +539,7 @@ export class VesselManager {
   }
 
   // ============================================================
-  // MOTION LOGIC
+  // MOTION LOGIC, PURE TIME BASED, SUPPORTS TIME JUMPS
   // ============================================================
 
   _updateMotionForShip(ship, simDateTime) {
@@ -593,8 +567,10 @@ export class VesselManager {
     }
 
     if (nowMs > arrivalStart && nowMs < etaMs) {
-      const t = (nowMs - arrivalStart) / (etaMs - arrivalStart);
-      ship.position.lerpVectors(approachPos, dockPos, t);
+      const denom = (etaMs - arrivalStart) || 1;
+      const t = (nowMs - arrivalStart) / denom;
+      const tc = Math.min(Math.max(t, 0), 1);
+      ship.position.lerpVectors(approachPos, dockPos, tc);
       return;
     }
 
@@ -604,14 +580,13 @@ export class VesselManager {
     }
 
     if (nowMs > etdMs && nowMs < departureEnd) {
-      const t = (nowMs - etdMs) / (departureEnd - etdMs);
-      ship.position.lerpVectors(dockPos, departPos, t);
+      const denom = (departureEnd - etdMs) || 1;
+      const t = (nowMs - etdMs) / denom;
+      const tc = Math.min(Math.max(t, 0), 1);
+      ship.position.lerpVectors(dockPos, departPos, tc);
       return;
     }
 
-    if (nowMs >= departureEnd) {
-      ship.position.copy(departPos);
-      return;
-    }
+    ship.position.copy(departPos);
   }
 }
