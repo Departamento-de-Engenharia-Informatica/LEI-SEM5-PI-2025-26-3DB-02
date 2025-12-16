@@ -7,6 +7,7 @@ import config from '../config';
 import api from '../api';
 import Logger from './logger';
 import { errorHandler } from '../middleware/errorHandler';
+import { errors as celebrateErrors } from 'celebrate';
 
 export default function expressLoader({ app }: { app: Application }): void {
     app.enable('trust proxy');
@@ -29,6 +30,13 @@ export default function expressLoader({ app }: { app: Application }): void {
         res.status(404).json({ error: 'Not Found' });
     });
 
+    /**
+     * Middleware do Celebrate.
+     * Converte erros de validação (Joi) em respostas HTTP 400 com detalhe.
+     * Deve ficar antes do handler global de erros.
+     */
+    app.use(celebrateErrors());
+    
     // Handler global de erros
     app.use(errorHandler);
 }

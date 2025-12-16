@@ -1,12 +1,6 @@
-// Cliente HTTP para o módulo de Planning.
-// Responsável por invocar a geração de planos diários,
-// permitindo a seleção do algoritmo de escalonamento.
-//
-// Suporta dois modos de autenticação:
-//  - JWT (Bearer token), usado em ambientes reais/produção
-//  - Modo de desenvolvimento (DEV), usando email ou username
-//    no header Authorization, compatível com o AuthHandler
-//    do Sprint B.
+// Cliente HTTP para o serviço Planning, com seleção do algoritmo.
+// Suporta autenticação via JWT (Bearer) e, em ambiente de desenvolvimento,
+// aceita também o valor simples (email ou username) para o AuthHandler do Sprint B.
 
 import axios from 'axios';
 import https from 'https';
@@ -44,14 +38,13 @@ function resolveEndpoint(algorithm: PlanningAlgorithm): string {
 
 /**
  * Constrói o valor do header Authorization.
- *
+ * 
  * Regras:
- *  - Se já começar por "Bearer ", é usado tal como está.
- *  - Se tiver o formato típico de um JWT (3 partes separadas por '.'),
- *    é automaticamente prefixado com "Bearer ".
- *  - Caso contrário, assume-se modo DEV e o valor é tratado como
- *    email ou username, conforme o AuthHandler do Sprint B.
- *
+ *  1) Se já começar por "Bearer ", mantém.
+ *  2) Se tiver o formato típico de JWT (3 partes separadas por '.'), prefixa com "Bearer ".
+ *  3) Caso contrário, assume um valor de autenticação DEV (email ou username),
+ *  para o AuthHandler usado durante o desenvolvimento.
+ *  
  * @param auth Valor bruto de autenticação
  * @returns Valor final do header Authorization
  */
@@ -103,7 +96,7 @@ export async function callPlanningDaily(
 
     const data = response.data;
     
-    // Normalização defensiva dos Arrays Opcionais !!!
+    // Normalização dos Arrays Opcionais, para evitar nulls e simplificar o consumo a jusante !!!
     return {
         ...data,
         assignments: data.assignments ?? [],

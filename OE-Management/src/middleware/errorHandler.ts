@@ -8,12 +8,22 @@ export function errorHandler(
     res: Response,
     _next: NextFunction
 ): void {
-    const status = err.status || 500;
-    const message = err.message || 'Internal Server Error';
+    
+    const status =
+        typeof err?.status === 'number'
+            ? err.status
+            : typeof err?.statusCode === 'number'
+                ? err.statusCode
+                : 500;
 
-    Logger.error(`Error on ${req.method} ${req.path}: ${message}`, {
+    const message =
+        typeof err?.message === 'string' && err.message.trim().length > 0
+            ? err.message
+            : 'Internal Server Error';
+
+    Logger.error(`Erro em ${req.method} ${req.path}: ${message}`, {
         status,
-        stack: err.stack,
+        stack: err?.stack,
     });
 
     res.status(status).json({ error: message });

@@ -3,12 +3,11 @@ import 'reflect-metadata';
 import { callPlanningDaily } from '../services/planningClient';
 
 async function main() {
-    const date = '2025-12-12'; // Verificar
+    const date = process.env.TEST_DATE ?? '2025-12-16'; // Atualizar data para ser alguma data válida!!!
+    const algorithm = (process.env.TEST_ALGO ?? 'heuristic') as 'optimal' | 'heuristic'; // Verificar
+    const devAuth = process.env.TEST_AUTH ?? 'operator@example.com'; // Dev auth, usa email ou username
 
-    // Dev auth, usa email ou username
-    const devAuth = 'operator@example.com';
-
-    const plan = await callPlanningDaily(date, 'heuristic', devAuth); // Verificar
+    const plan = await callPlanningDaily(date, algorithm, devAuth);
     console.log(JSON.stringify(plan, null, 2));
 }
 
