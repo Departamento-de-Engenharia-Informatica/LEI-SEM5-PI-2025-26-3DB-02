@@ -1,0 +1,26 @@
+name: Weekly Old Workflow Cleanup
+
+on:
+  schedule:
+    # Runs every Sunday at 02:00 UTC
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+  # Allows manual execution via the Actions UI
+
+jobs:
+  delete_runs:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write  # 'write' permission is required to delete
+      contents: read
+    
+    steps:
+      - name: Delete Workflows older than 30 days
+        uses: Mattraks/delete-workflow-runs@v2
+        with:
+          # Defines the access token
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # Excludes runs older than 30 days
+          retain_days: 30
+          # Keeps at least the 10 most recent runs of each workflow
+          keep_minimum_runs: 10
