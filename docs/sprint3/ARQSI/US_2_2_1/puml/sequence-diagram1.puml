@@ -1,0 +1,53 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Create Vessel Types (US 2.2.1)
+
+actor "Port Authority Officer" as POO
+participant "Web API\nVesselTypesController" as API
+participant ":VesselTypeService" as APP
+participant "query-service\n:VesselTypeService" as SERVICE
+participant "repositories\n:IVesselTypeRepository" as REPO
+participant "infrastructure\n:IUnitOfWork" as UOW
+participant "domain\n:VesselType" as VT
+
+activate POO
+  POO -> API: POST /api/vessel-types (CreateVesselTypeCommand)
+  activate API
+    API -> APP: CreateAsync(cmd)
+    activate APP
+
+      APP -> SERVICE: ExistsByNameAsync(cmd.Name)
+      SERVICE --> APP: exists? (true/false)
+
+      alt Vessel type já existe
+        APP --> API: DuplicateNameError (ProblemDetails-ready)
+        API --> POO: 409 Conflict (application/problem+json)
+      else Não existe (prosseguir criação)
+      
+        APP -> VT: Create(name, description, Capacity(TEU), Constraints(rows,bays,tiers))
+        activate VT
+          VT --> APP: vesselType (invariants ok)
+        deactivate VT
+
+        APP -> REPO: AddAsync(vesselType)
+        REPO --> APP: added (pending)
+
+        APP -> UOW: CommitAsync()
+        UOW --> APP: committed
+
+        APP --> API: VesselTypeDto { id, name, ... }
+
+        API --> POO: 201 Created\nLocation: /api/vessel-types/{id}\nBody: VesselTypeDto
+      else Falha infra/DB (timeout, deadlock, etc.)
+        APP --> API: Exception (mapped)
+        API --> POO: 503 Service Unavailable (ProblemDetails)\nRetry-After (opcional)
+      end
+
+    deactivate APP
+  deactivate API
+deactivate POO
+@enduml

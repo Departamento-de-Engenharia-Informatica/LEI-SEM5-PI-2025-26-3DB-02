@@ -1,0 +1,58 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+@startuml
+class StorageArea <<Entity>> {
+  - Id: String
+  + MaximumCapacity: TEUCapacity
+  + CurrentOccupancy: TEUCapacity
+  + ComplementaryInformation: String
+  + Type: StorageType
+  + Location: Location
+  + AssociatedDocks: List<Dock>
+  + Update(...)
+  + AssignDock(...)
+  + UpdateOccupancy(...)
+}
+
+enum StorageType <<enum>> {
+  + YARD
+  + WAREHOUSE
+}
+
+class Location <<ValueObject>> {
+  + PortName: String
+  + Zone: String
+  + Description: String
+}
+
+class Dock <<entity>> {
+  - Code: String
+  + Name: Name
+  + LengthM: Float
+  + DepthM: Float
+  + MaxDraftM: Float
+  + AssociatedStorageAreas: List<StorageArea>
+}
+
+class CargoManifest <<entity>> {
+  -id: String
+  +description: String
+}
+
+class TEUcapacity <<value object>> {
+  +capacity: Float
+}
+
+Dock "1..*" <-- StorageArea : serves
+CargoManifest --> "1" StorageArea : can have (in a shipping manifest)
+StorageArea "1" o-- "1" StorageType
+StorageArea "1" o-- "1" Location
+StorageArea --> "1" TEUcapacity : has
+
+@enduml

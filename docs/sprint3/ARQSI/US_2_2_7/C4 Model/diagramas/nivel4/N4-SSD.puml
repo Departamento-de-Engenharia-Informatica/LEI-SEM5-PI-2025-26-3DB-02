@@ -1,0 +1,268 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Port Authority Officer" as Officer
+
+' ===========================
+' FRONTEND (ANGULAR - GENERALIZADO)
+' ===========================
+box "Frontend (Angular)" #E3F2FD
+participant "VesselVisit UI\n(Angular Component)" as NgCmp
+participant "HTML Template\n(*.component.html)" as NgHtml
+participant "SCSS Styles\n(*.component.scss)" as NgScss
+participant "VesselVisitService\n(Angular Service)" as NgSvc
+participant "HttpClient\n(Angular)" as NgHttp
+end box
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+box "Backend (.NET API)" #E3F2FD
+participant "VesselVisitController" as Ctrl
+participant "AuthN/AuthZ" as Auth
+participant "VesselVisitService\n(AppService)" as App
+participant "IVesselVisitRepository\n(interface)" as IVVRepo
+participant "VesselVisitRepository" as VVRepo
+participant "IDockRepository\n(interface)" as IDockRepo
+participant "DockRepository" as DockRepo
+participant "IAuditLogRepository\n(interface)" as IAuditRepo
+participant "AuditLogRepository" as AuditRepo
+participant "UnitOfWork" as UoW
+participant "VesselVisitMapper\n(ToDto extension)" as Map
+end box
+
+activate Officer
+
+' ==========================================================
+' APPROVE (ASSIGN DOCK)
+' ==========================================================
+== Approve (Assign Dock) (Angular) ==
+
+Officer -> NgHtml: abrir página de gestão\nVessel Visits (detalhe)
+NgHtml -> NgScss: aplicar estilos da página
+NgHtml -> NgCmp: carregar dados da visita\n(e mostrar ação Approve/Reject)
+
+Officer -> NgHtml: escolher dock + Approve\n(informar OfficerId)
+NgHtml -> NgCmp: (click) onApprove(dockId, officerId)
+
+NgCmp -> NgSvc: approveVisit(id, dockId, officerId)
+NgSvc -> NgHttp: PUT /api/VesselVisit/{id}/approve/{dockId}\nbody/query: OfficerId
+NgHttp -> Ctrl: PUT /api/VesselVisit/{id}/approve/{dockId}\nbody/query: OfficerId
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil (Role: PortAuthorityOfficer)
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> App: ApproveAsync(id, dockId, officerId)
+deactivate Ctrl
+activate App
+
+App -> IVVRepo: GetByIdAsync(id)
+activate IVVRepo
+IVVRepo -> VVRepo: GetByIdAsync(id)
+activate VVRepo
+VVRepo --> IVVRepo: visit/null
+deactivate VVRepo
+IVVRepo --> App: visit/null
+deactivate IVVRepo
+
+alt Visita não encontrada
+  App --> Ctrl: null
+  deactivate App
+  activate Ctrl
+  Ctrl --> NgHttp: 404 Not Found
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: mostrar erro\n"Vessel Visit não encontrada"
+  NgHtml --> Officer: ver erro 404
+else Visita encontrada
+  ' Resumo de erros de estado
+  alt Estado inválido (já aprovada ou != SUBMITTED)
+    App --> Ctrl: exceção "Estado inválido para aprovação"
+    deactivate App
+    activate Ctrl
+    Ctrl --> NgHttp: 400 {Message}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erro de estado\n(apenas SUBMITTED pode ser aprovada)
+    NgHtml --> Officer: ver erro 400
+  else Estado OK (SUBMITTED)
+    App -> IDockRepo: GetByIdAsync(dockId)
+    activate IDockRepo
+    IDockRepo -> DockRepo: GetByIdAsync(dockId)
+    activate DockRepo
+    DockRepo --> IDockRepo: dock/null
+    deactivate DockRepo
+    IDockRepo --> App: dock/null
+    deactivate IDockRepo
+
+    alt Dock inexistente
+      App --> Ctrl: exceção "Dock '{dockId}' not found."
+      deactivate App
+      activate Ctrl
+      Ctrl --> NgHttp: 400 {Message}
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro\n"Dock não encontrada"
+      NgHtml --> Officer: ver erro 400
+    else Dock existente
+      App -> IVVRepo: FindApprovedByDockAsync(dock.Id)
+      activate IVVRepo
+      IVVRepo -> VVRepo: FindApprovedByDockAsync(dock.Id)
+      activate VVRepo
+      VVRepo --> IVVRepo: approvedOnDock[]
+      deactivate VVRepo
+      IVVRepo --> App: approvedOnDock[]
+      deactivate IVVRepo
+
+      alt Conflito de horário\n(dock ocupado)
+        App --> Ctrl: exceção "Dock ocupado entre …"
+        deactivate App
+        activate Ctrl
+        Ctrl --> NgHttp: 400 {Message}
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp --> NgHtml: mostrar erro de conflito\n(janela sobreposta)
+        NgHtml --> Officer: ver erro 400
+      else Janela livre
+        App -> IAuditRepo: AddAsync(CreateAuditLog(visit.Id, officerId, "Approved"))
+        activate IAuditRepo
+        IAuditRepo -> AuditRepo: AddAsync(log)
+        activate AuditRepo
+        AuditRepo --> IAuditRepo: ok
+        deactivate AuditRepo
+        IAuditRepo --> App: ok
+        deactivate IAuditRepo
+
+        App -> App: visit.Approve(dock.Id)
+
+        App -> UoW: CommitAsync()
+        activate UoW
+        UoW --> App: ok
+        deactivate UoW
+
+        App --> Ctrl: visit
+        deactivate App
+        activate Ctrl
+
+        Ctrl -> Map: visit.ToDto()
+        activate Map
+        Map --> Ctrl: VesselVisitDto
+        deactivate Map
+
+        Ctrl --> NgHttp: 200 {VesselVisitDto}
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp -> NgHtml: mostrar estado "Approved"\n+ dock atribuído
+        NgCmp -> NgScss: aplicar estilos de sucesso
+        NgHtml --> Officer: ver visita aprovada\ncom doca atribuída
+      end
+    end
+  end
+end
+
+' ==========================================================
+' REJECT (WITH JUSTIFICATION)
+' ==========================================================
+== Reject (With Justification) (Angular) ==
+
+Officer -> NgHtml: introduzir justification\n+ clicar Reject
+NgHtml -> NgCmp: (click) onReject(justification, officerId)
+
+NgCmp -> NgSvc: rejectVisit(id, justification, officerId)
+NgSvc -> NgHttp: PUT /api/VesselVisit/{id}/reject\nbody: justification, officerId
+NgHttp -> Ctrl: PUT /api/VesselVisit/{id}/reject\nbody: justification, officerId
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil (Role: PortAuthorityOfficer)
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> App: RejectAsync(id, justification, officerId)
+deactivate Ctrl
+activate App
+
+App -> IVVRepo: GetByIdAsync(id)
+activate IVVRepo
+IVVRepo -> VVRepo: GetByIdAsync(id)
+activate VVRepo
+VVRepo --> IVVRepo: visit/null
+deactivate VVRepo
+IVVRepo --> App: visit/null
+deactivate IVVRepo
+
+alt Visita não encontrada
+  App --> Ctrl: null
+  deactivate App
+  activate Ctrl
+  Ctrl --> NgHttp: 404 Not Found
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: mostrar erro\n"Vessel Visit não encontrada"
+  NgHtml --> Officer: ver erro 404
+else Visita encontrada
+  alt Estado inválido\n(apenas SUBMITTED pode ser rejeitada)
+    App --> Ctrl: exceção "Only SUBMITTED visits can be rejected."
+    deactivate App
+    activate Ctrl
+    Ctrl --> NgHttp: 400 {Message}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erro de estado\n(apenas SUBMITTED pode ser rejeitada)
+    NgHtml --> Officer: ver erro 400
+  else Estado OK (SUBMITTED)
+    App -> IAuditRepo: AddAsync(CreateAuditLog(visit.Id, officerId, "Rejected"))
+    activate IAuditRepo
+    IAuditRepo -> AuditRepo: AddAsync(log)
+    activate AuditRepo
+    AuditRepo --> IAuditRepo: ok
+    deactivate AuditRepo
+    IAuditRepo --> App: ok
+    deactivate IAuditRepo
+
+    App -> App: visit.Reject(justification)
+
+    App -> UoW: CommitAsync()
+    activate UoW
+    UoW --> App: ok
+    deactivate UoW
+
+    App --> Ctrl: visit
+    deactivate App
+    activate Ctrl
+
+    Ctrl -> Map: visit.ToDto()
+    activate Map
+    Map --> Ctrl: VesselVisitDto
+    deactivate Map
+
+    Ctrl --> NgHttp: 200 {VesselVisitDto}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp -> NgHtml: mostrar estado "Rejected"\n+ justification
+    NgCmp -> NgScss: aplicar estilos de rejeição\n(ex: alerta vermelho)
+    NgHtml --> Officer: ver visita rejeitada\ncom justificação
+  end
+end
+
+deactivate Officer
+@enduml

@@ -1,0 +1,24 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Search/Filter Qualifications (US 2.2.13)
+
+actor "Operations/Admin" as OPS
+participant "API\nQualificationController" as API
+participant ":QualificationService" as APP
+participant "repo\n:IQualificationRepository" as REPO
+
+OPS -> API: GET /api/qualifications?code=...&name=...
+activate API
+  API -> APP: GetAllAsync() or SearchAsync(filters)
+  activate APP
+    APP -> REPO: GetAllAsync()
+    REPO --> APP: List<Qualification>
+    APP --> API: List<QualificationDto> (filtered in repo/app)
+  deactivate APP
+API --> OPS: 200 OK (List<QualificationDto>)
+deactivate API
+@enduml

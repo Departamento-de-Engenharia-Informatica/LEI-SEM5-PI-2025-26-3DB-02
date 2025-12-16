@@ -1,0 +1,429 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam participant {
+  BackgroundColor #80C7E5
+  BorderColor black
+  FontColor black
+  FontStyle bold
+}
+
+actor "Logistics Operator" as Operator
+
+' ===========================
+' FRONTEND (ANGULAR - GENERALIZADO)
+' ===========================
+box "Frontend (Angular)" #E3F2FD
+participant "Qualification UI\n(Angular Component)" as NgCmp
+participant "HTML Template\n(*.component.html)" as NgHtml
+participant "SCSS Styles\n(*.component.scss)" as NgScss
+participant "QualificationService\n(Angular Service)" as NgSvc
+participant "HttpClient\n(Angular)" as NgHttp
+end box
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+box "Backend (.NET API)" #E3F2FD
+participant "QualificationController" as Ctrl
+participant "Qualification Management\n(Module)" as Mgmt
+participant "AuthN/AuthZ" as Auth
+participant "DTOs\n(CreatingQualificationDto,\nQualificationDto)" as DTOs
+participant "Mapper" as Map
+participant "QualificationAppService" as App
+participant "IQualificationRepository\n(interface)" as IQualRepo
+participant "QualificationRepository" as QualRepo
+participant "IOperationalStaffRepository\n(interface, read-only)" as IStaffRepo
+participant "OperationalStaffRepository" as StaffRepo
+participant "UnitOfWork" as UoW
+end box
+
+' ==========================================================
+' REGISTAR QUALIFICATION
+' ==========================================================
+== Registar Qualification (Angular) ==
+
+Operator -> NgHtml: abrir página "Create Qualification"
+NgHtml -> NgScss: aplicar estilos
+NgHtml -> NgCmp: inicializar formulário\n(code, description)
+
+Operator -> NgHtml: preencher formulário\n+ submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleCreate()
+
+NgCmp -> NgCmp: validação client-side\n(campos obrigatórios, tamanhos, etc.)
+
+alt inválido (client-side)
+  NgCmp --> NgHtml: mostrar mensagens de erro
+  NgHtml --> Operator: ver erros no formulário
+else válido (client-side)
+  NgCmp -> NgSvc: createQualification(dto)
+  NgSvc -> NgHttp: POST /qualifications {CreatingQualificationDto}
+  NgHttp -> Ctrl: POST /qualifications {CreatingQualificationDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  activate Auth
+  Auth --> Ctrl: ok
+  deactivate Auth
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt inválido (backend)
+    Ctrl --> NgHttp: 400 {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros vindos do backend
+    NgHtml --> Operator: ver erro 400
+  else válido (backend)
+    Ctrl -> Map: DTO -> Command
+    Map --> Ctrl: comando
+    Ctrl -> Mgmt: encaminhar para módulo Qualification
+    activate Mgmt
+    Mgmt -> App: registerQualification(comando)
+    activate App
+
+    App -> IQualRepo: existsById(code) / existsByDescription(description)
+    activate IQualRepo
+    IQualRepo -> QualRepo: checks (code & description)
+    activate QualRepo
+    QualRepo --> IQualRepo: true/false
+    deactivate QualRepo
+    IQualRepo --> App: true/false
+    deactivate IQualRepo
+
+    alt code/description já existem
+      App --> Mgmt: 409 Conflict
+      deactivate App
+      Mgmt --> Ctrl: 409 Conflict
+      deactivate Mgmt
+      Ctrl --> NgHttp: 409 Conflict
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro\n"Qualification já existe"
+      NgHtml --> Operator: ver 409
+    else novo
+      App -> IQualRepo: add(Qualification(code, description))
+      activate IQualRepo
+      IQualRepo -> QualRepo: add(entity)
+      activate QualRepo
+      QualRepo --> IQualRepo: ok
+      deactivate QualRepo
+      IQualRepo --> App: ok
+      deactivate IQualRepo
+
+      App -> UoW: commit()
+      activate UoW
+      UoW --> App: ok
+      deactivate UoW
+
+      App -> IQualRepo: getById(code)
+      activate IQualRepo
+      IQualRepo -> QualRepo: getById(code)
+      activate QualRepo
+      QualRepo --> IQualRepo: qualification
+      deactivate QualRepo
+      IQualRepo --> App: qualification
+      deactivate IQualRepo
+
+      App --> Mgmt: qualification
+      deactivate App
+      Mgmt --> Ctrl: qualification
+      deactivate Mgmt
+
+      Ctrl -> Map: Domain -> QualificationDto
+      activate Map
+      Map --> DTOs: mapear para QualificationDto
+      deactivate Map
+      DTOs --> Ctrl: QualificationDto
+
+      Ctrl --> NgHttp: 201 {QualificationDto}
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp -> NgHtml: mostrar mensagem de sucesso\nou navegar para lista
+      NgCmp -> NgScss: aplicar estilos de sucesso
+      NgHtml --> Operator: ver qualification criada
+    end
+  end
+end
+
+
+' ==========================================================
+' ATUALIZAR QUALIFICATION
+' ==========================================================
+== Atualizar Qualification (Angular) ==
+
+Operator -> NgHtml: abrir página "Edit Qualification"
+NgHtml -> NgScss: aplicar estilos
+NgHtml -> NgCmp: carregar dados atuais\n(GET /qualifications/{code})
+
+Operator -> NgHtml: alterar descrição + submeter
+NgHtml -> NgCmp: (ngSubmit)\nhandleUpdate()
+
+NgCmp -> NgCmp: validação client-side
+
+alt inválido (client-side)
+  NgCmp --> NgHtml: mostrar mensagens de erro
+  NgHtml --> Operator: ver erros
+else válido (client-side)
+  NgCmp -> NgSvc: updateQualification(code, dto)
+  NgSvc -> NgHttp: PUT /qualifications/{code} {QualificationDto}
+  NgHttp -> Ctrl: PUT /qualifications/{code} {QualificationDto}
+
+  activate Ctrl
+  Ctrl -> Auth: validar sessão/perfil
+  activate Auth
+  Auth --> Ctrl: ok
+  deactivate Auth
+
+  Ctrl -> DTOs: validar schema de entrada
+  DTOs --> Ctrl: ok/erros
+
+  alt inválido (backend)
+    Ctrl --> NgHttp: 400 {errors}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar erros vindos do backend
+    NgHtml --> Operator: ver erro 400
+  else válido (backend)
+    Ctrl -> Map: DTO -> Command
+    Map --> Ctrl: comando
+    Ctrl -> Mgmt: encaminhar para módulo Qualification
+    activate Mgmt
+    Mgmt -> App: updateQualification(comando)
+    activate App
+
+    App -> IQualRepo: getById(code)
+    activate IQualRepo
+    IQualRepo -> QualRepo: getById(code)
+    activate QualRepo
+    QualRepo --> IQualRepo: qualification/null
+    deactivate QualRepo
+    IQualRepo --> App: qualification/null
+    deactivate IQualRepo
+
+    alt não encontrada
+      App --> Mgmt: 404 Not Found
+      deactivate App
+      Mgmt --> Ctrl: 404 Not Found
+      deactivate Mgmt
+      Ctrl --> NgHttp: 404 Not Found
+      deactivate Ctrl
+      NgHttp --> NgSvc
+      NgSvc --> NgCmp
+      NgCmp --> NgHtml: mostrar erro\n"Qualification não encontrada"
+      NgHtml --> Operator: ver 404
+    else encontrada
+      App -> App: aplicar updates válidos (description)
+      App -> IQualRepo: existsOtherWithDescription(code, description)
+      activate IQualRepo
+      IQualRepo -> QualRepo: existsOtherWithDescription(code, description)
+      activate QualRepo
+      QualRepo --> IQualRepo: true/false
+      deactivate QualRepo
+      IQualRepo --> App: true/false
+      deactivate IQualRepo
+
+      alt descrição já usada por outra
+        App --> Mgmt: 409 Conflict
+        deactivate App
+        Mgmt --> Ctrl: 409 Conflict
+        deactivate Mgmt
+        Ctrl --> NgHttp: 409 Conflict
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp --> NgHtml: mostrar erro\n"Description já em uso"
+        NgHtml --> Operator: ver 409
+      else ok
+        App -> UoW: commit()
+        activate UoW
+        UoW --> App: ok
+        deactivate UoW
+
+        App -> IQualRepo: getById(code)
+        activate IQualRepo
+        IQualRepo -> QualRepo: getById(code)
+        activate QualRepo
+        QualRepo --> IQualRepo: qualification
+        deactivate QualRepo
+        IQualRepo --> App: qualification
+        deactivate IQualRepo
+
+        App --> Mgmt: qualification
+        deactivate App
+        Mgmt --> Ctrl: qualification
+        deactivate Mgmt
+
+        Ctrl -> Map: Domain -> QualificationDto
+        activate Map
+        Map --> DTOs: mapear para QualificationDto
+        deactivate Map
+        DTOs --> Ctrl: QualificationDto
+
+        Ctrl --> NgHttp: 200 {QualificationDto}
+        deactivate Ctrl
+        NgHttp --> NgSvc
+        NgSvc --> NgCmp
+        NgCmp -> NgHtml: mostrar sucesso\n(descrição atualizada)
+        NgCmp -> NgScss: aplicar estilos de sucesso
+        NgHtml --> Operator: ver qualification atualizada
+      end
+    end
+  end
+end
+
+
+' ==========================================================
+' APAGAR QUALIFICATION (SE NÃO EM USO)
+' ==========================================================
+== Apagar Qualification (Angular) ==
+
+Operator -> NgHtml: clicar "Delete" numa qualification
+NgHtml -> NgCmp: onDelete(code)
+
+NgCmp -> NgSvc: deleteQualification(code)
+NgSvc -> NgHttp: DELETE /qualifications/{code}
+NgHttp -> Ctrl: DELETE /qualifications/{code}
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> Mgmt: encaminhar para módulo Qualification
+activate Mgmt
+Mgmt -> App: deleteQualification(code)
+activate App
+
+App -> IQualRepo: getById(code)
+activate IQualRepo
+IQualRepo -> QualRepo: getById(code)
+activate QualRepo
+QualRepo --> IQualRepo: qualification/null
+deactivate QualRepo
+IQualRepo --> App: qualification/null
+deactivate IQualRepo
+
+alt não encontrada
+  App --> Mgmt: 404 Not Found
+  deactivate App
+  Mgmt --> Ctrl: 404 Not Found
+  deactivate Mgmt
+  Ctrl --> NgHttp: 404 Not Found
+  deactivate Ctrl
+  NgHttp --> NgSvc
+  NgSvc --> NgCmp
+  NgCmp --> NgHtml: mostrar erro\n"Qualification não encontrada"
+  NgHtml --> Operator: ver 404
+else encontrada
+  App -> IStaffRepo: isQualificationInUse(code)
+  activate IStaffRepo
+  IStaffRepo -> StaffRepo: isQualificationInUse(code)
+  activate StaffRepo
+  StaffRepo --> IStaffRepo: true/false
+  deactivate StaffRepo
+  IStaffRepo --> App: true/false
+  deactivate IStaffRepo
+
+  alt em uso por staff
+    App --> Mgmt: 409 Conflict {inUse}
+    deactivate App
+    Mgmt --> Ctrl: 409 Conflict {inUse}
+    deactivate Mgmt
+    Ctrl --> NgHttp: 409 Conflict {inUse}
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: mostrar aviso\n"Qualification em uso por Staff"
+    NgHtml --> Operator: ver 409
+  else não está em uso
+    App -> IQualRepo: delete(code)
+    activate IQualRepo
+    IQualRepo -> QualRepo: delete(code)
+    activate QualRepo
+    QualRepo --> IQualRepo: ok
+    deactivate QualRepo
+    IQualRepo --> App: ok
+    deactivate IQualRepo
+
+    App -> UoW: commit()
+    activate UoW
+    UoW --> App: ok
+    deactivate UoW
+
+    App --> Mgmt: 204 No Content
+    deactivate App
+    Mgmt --> Ctrl: 204 No Content
+    deactivate Mgmt
+    Ctrl --> NgHttp: 204 No Content
+    deactivate Ctrl
+    NgHttp --> NgSvc
+    NgSvc --> NgCmp
+    NgCmp --> NgHtml: remover qualification da lista\nno UI
+    NgHtml --> Operator: ver lista atualizada
+  end
+end
+
+
+' ==========================================================
+' LISTAR / PESQUISAR QUALIFICATIONS
+' ==========================================================
+== Listar / Pesquisar Qualifications (Angular) ==
+
+Operator -> NgHtml: abrir página "List Qualifications"
+NgHtml -> NgScss: aplicar estilos
+NgHtml -> NgCmp: inicializar filtros\n(text, page, size)
+
+Operator -> NgHtml: aplicar filtro/paginação
+NgHtml -> NgCmp: onSearch()
+
+NgCmp -> NgSvc: searchQualifications(text,page,size)
+NgSvc -> NgHttp: GET /qualifications?text=&page=&size=
+NgHttp -> Ctrl: GET /qualifications?text=&page=&size=
+
+activate Ctrl
+Ctrl -> Auth: validar sessão/perfil
+activate Auth
+Auth --> Ctrl: ok
+deactivate Auth
+
+Ctrl -> Mgmt: encaminhar para módulo Qualification
+activate Mgmt
+Mgmt -> App: searchQualifications(text,page,size)
+activate App
+
+App -> IQualRepo: search(text, page, size)
+activate IQualRepo
+IQualRepo -> QualRepo: search(text, page, size)
+activate QualRepo
+QualRepo --> IQualRepo: qualifications[]
+deactivate QualRepo
+IQualRepo --> App: qualifications[]
+deactivate IQualRepo
+
+App --> Mgmt: qualifications[]
+deactivate App
+Mgmt --> Ctrl: qualifications[]
+deactivate Mgmt
+
+Ctrl -> Map: Domain[] -> QualificationDto[]
+activate Map
+Map --> DTOs: mapear lista
+deactivate Map
+DTOs --> Ctrl: QualificationDto[]\n(com page, size, total)
+
+Ctrl --> NgHttp: 200 {items[], page, size, total}
+deactivate Ctrl
+
+NgHttp --> NgSvc
+NgSvc --> NgCmp
+NgCmp -> NgHtml: renderizar tabela/lista\ncom paginação
+NgHtml --> Operator: ver qualifications
+@enduml

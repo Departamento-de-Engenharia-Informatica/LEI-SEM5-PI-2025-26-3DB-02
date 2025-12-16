@@ -1,0 +1,226 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+skinparam package {
+  BackgroundColor #F9F9F9
+  BorderColor black
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #DFF1FB
+  BorderColor black
+}
+
+' ===========================
+' FRONTEND (ANGULAR)
+' ===========================
+package "Frontend (Angular)" #E3F2FD {
+
+  class ShippingAgentRepComponent {
+    - form : FormGroup
+    - loading : boolean
+    - error : string
+    + ngOnInit() : void
+    + handleSubmit() : void
+    + readError(err: any) : string
+  }
+
+  class "HTML Template\n(*.component.html)" as RepHtml <<HTML Template>>
+  class "SCSS Styles\n(*.component.scss)" as RepScss <<Styles>>
+
+  class ShippingAgentRepService_ng {
+    + create(dto: CreateShippingAgentRepDto) : Observable<ShippingAgentRepDto>
+    + update(citizenId: string, dto: ShippingAgentRepDto) : Observable<ShippingAgentRepDto>
+    + getById(citizenId: string) : Observable<ShippingAgentRepDto>
+    + list() : Observable<ShippingAgentRepDto[]>
+  }
+
+  class HttpClient <<Angular>> {
+    + post(url: string, body: any) : Observable<any>
+    + put(url: string, body: any) : Observable<any>
+    + get(url: string) : Observable<any>
+    + delete(url: string) : Observable<any>
+  }
+
+  class CreateShippingAgentRepDto <<DTO>> {
+    + citizenId
+    + name
+    + nationality
+    + email
+    + phone
+    + org     ' Org tax number
+    + scalingRequest
+  }
+
+  class ShippingAgentRepDto <<DTO>> {
+    + citizenId
+    + name
+    + nationality
+    + email
+    + phone
+    + org
+    + scalingRequest
+  }
+}
+
+ShippingAgentRepComponent --> RepHtml
+ShippingAgentRepComponent --> RepScss
+ShippingAgentRepComponent --> ShippingAgentRepService_ng
+ShippingAgentRepService_ng --> HttpClient
+ShippingAgentRepService_ng --> CreateShippingAgentRepDto
+ShippingAgentRepService_ng --> ShippingAgentRepDto
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+package "Backend (.NET API)" #FFFFFF {
+
+  class ShippingAgentRepController {
+    + Post(dto: CreateShippingAgentRepDto_b) : ActionResult<ShippingAgentRepDto_b>
+    + Put(citizenId: string, dto: ShippingAgentRepDto_b) : ActionResult<ShippingAgentRepDto_b>
+    + Get(citizenId: string) : ActionResult<ShippingAgentRepDto_b>
+    + GetAll() : ActionResult<List<ShippingAgentRepDto_b>>
+  }
+
+  class AuthService {
+    + ValidateSession(token: string) : bool
+    + EnsureRole(user: object, role: string) : void
+  }
+
+  class ShippingAgentRepService <<AppService>> {
+    + AddAsync(dto: CreateShippingAgentRepDto_b) : Task<ShippingAgentRepresentative>
+    + UpdateAsync(dto: ShippingAgentRepDto_b) : Task<ShippingAgentRepresentative>
+  }
+
+  class RepMapper {
+    + FromCreatingDto(dto: CreateShippingAgentRepDto_b,\n   org: ShippingAgentOrganization) : ShippingAgentRepresentative
+    + ToDomainAsync(dto: ShippingAgentRepDto_b,\n   repo: IShippingAgentRepRepository,\n   updateFields: bool) : Task<ShippingAgentRepresentative>
+    + ToDto(rep: ShippingAgentRepresentative) : ShippingAgentRepDto_b
+  }
+
+  interface IShippingAgentRepRepository {
+    + GetByIdAsync(id: CitizenId) : Task<ShippingAgentRepresentative>
+    + AddAsync(rep: ShippingAgentRepresentative) : Task
+  }
+
+  class ShippingAgentRepRepository {
+    + GetByIdAsync(id: CitizenId) : Task<ShippingAgentRepresentative>
+    + AddAsync(rep: ShippingAgentRepresentative) : Task
+  }
+
+  interface IShippingAgentOrgRepository {
+    + GetByIdAsync(taxNumber: TaxNumber) : Task<ShippingAgentOrganization>
+  }
+
+  class ShippingAgentOrgRepository {
+    + GetByIdAsync(taxNumber: TaxNumber) : Task<ShippingAgentOrganization>
+  }
+
+  class UnitOfWork {
+    + CommitAsync() : Task
+  }
+
+  ' ===== BACKEND DTOs =====
+  class CreateShippingAgentRepDto_b <<DTO>> {
+    + CitizenId : string
+    + Name : string
+    + Nationality : string
+    + Email : string
+    + Phone : string
+    + Org : string            ' Org tax number
+    + ScalingRequest : ScalingRequestDto_b
+  }
+
+  class ShippingAgentRepDto_b <<DTO>> {
+    + CitizenId : string
+    + Name : string
+    + Nationality : string
+    + Email : string
+    + Phone : string
+    + Org : string
+    + ScalingRequest : ScalingRequestDto_b
+  }
+
+  class ScalingRequestDto_b <<DTO>> {
+    + RequestedSlots : int
+    + Reason : string
+  }
+
+  ' ===== DOMAIN =====
+  class ShippingAgentRepresentative {
+    - citizenId : CitizenId
+    - name : string
+    - nationality : string
+    - email : string
+    - phone : string
+    - organization : ShippingAgentOrganization
+    - scalingRequest : ScalingRequest
+    + UpdateName(name: string) : void
+    + UpdateNationality(nationality: string) : void
+    + UpdateScalingRequest(request: ScalingRequest) : void
+    + UpdateOrganization(org: ShippingAgentOrganization) : void
+  }
+
+  class ShippingAgentOrganization {
+    - taxNumber : TaxNumber
+    - name : string
+    - address : string
+  }
+
+  class ScalingRequest {
+    - requestedSlots : int
+    - reason : string
+  }
+
+  class CitizenId {
+    - value : string
+    + Value() : string
+  }
+
+  class TaxNumber {
+    - value : string
+    + Value() : string
+  }
+}
+
+' ===========================
+' RELAÇÕES FRONTEND <-> BACKEND DTOs
+' ===========================
+CreateShippingAgentRepDto -[dashed]- CreateShippingAgentRepDto_b
+ShippingAgentRepDto -[dashed]- ShippingAgentRepDto_b
+
+' ===========================
+' RELAÇÕES BACKEND
+' ===========================
+HttpClient ..> ShippingAgentRepController : HTTP/JSON
+
+ShippingAgentRepController --> AuthService
+ShippingAgentRepController --> ShippingAgentRepService
+ShippingAgentRepController --> RepMapper
+ShippingAgentRepController --> CreateShippingAgentRepDto_b
+ShippingAgentRepController --> ShippingAgentRepDto_b
+
+ShippingAgentRepService --> IShippingAgentRepRepository
+ShippingAgentRepService --> IShippingAgentOrgRepository
+ShippingAgentRepService --> UnitOfWork
+ShippingAgentRepService --> RepMapper
+ShippingAgentRepService --> ShippingAgentRepresentative
+ShippingAgentRepService --> ShippingAgentOrganization
+
+IShippingAgentRepRepository <|.. ShippingAgentRepRepository
+IShippingAgentOrgRepository <|.. ShippingAgentOrgRepository
+
+RepMapper --> ShippingAgentRepresentative
+RepMapper --> ShippingAgentRepDto_b
+RepMapper --> ScalingRequest
+RepMapper --> ScalingRequestDto_b
+
+ShippingAgentRepresentative "1" *-- "1" CitizenId
+ShippingAgentRepresentative "1" *-- "1" ScalingRequest
+ShippingAgentRepresentative "1" --> "1" ShippingAgentOrganization
+ShippingAgentOrganization "1" *-- "1" TaxNumber
+
+@enduml

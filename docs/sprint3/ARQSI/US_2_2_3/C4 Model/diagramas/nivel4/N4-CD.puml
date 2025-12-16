@@ -1,0 +1,235 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+skinparam package {
+  BorderColor black
+  BackgroundColor #F9F9F9
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #DFF1FB
+  BorderColor black
+}
+
+' ===========================
+' FRONTEND (ANGULAR)
+' ===========================
+package "Frontend (Angular)" #E3F2FD {
+
+  class DockComponent {
+    - form: FormGroup
+    - loading: boolean
+    - error: string
+    + ngOnInit(): void
+    + handleSubmit(): void
+    + readError(err: any): string
+  }
+
+  class "HTML Template\n(*.component.html)" as DockHtml <<HTML Template>>
+  class "SCSS Styles\n(*.component.scss)" as DockScss <<Styles>>
+
+  class DockService {
+    + create(dto: CreatingDockDto): Observable<DockDto>
+    + update(id: string, dto: DockDto): Observable<DockDto>
+    + getById(id: string): Observable<DockDto>
+    + list(): Observable<DockDto[]>
+  }
+
+  class HttpClient <<Angular>> {
+    + post(url: string, body: any): Observable<any>
+    + put(url: string, body: any): Observable<any>
+    + get(url: string): Observable<any>
+    + delete(url: string): Observable<any>
+  }
+
+  class CreatingDockDto <<DTO>> {
+    + id
+    + name
+    + location
+    + depthM
+    + maxDraftM
+    + availabilityWindow
+    + allowedVesselTypes
+    + resources
+  }
+
+  class DockDto <<DTO>> {
+    + id
+    + name
+    + location
+    + depthM
+    + maxDraftM
+    + availabilityWindow
+    + allowedVesselTypes
+    + resources
+  }
+}
+
+' Relações frontend
+DockComponent --> DockHtml : usa\n(template)
+DockComponent --> DockScss : usa\n(estilos)
+DockComponent --> DockService : chama
+DockService --> HttpClient
+DockService --> CreatingDockDto
+DockService --> DockDto
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+package "Backend (.NET API)" #FFFFFF {
+
+  class DockController {
+    + Post(dto: CreatingDockDto_b): ActionResult<DockDto_b>
+    + Put(id: string, dto: DockDto_b): ActionResult<DockDto_b>
+    + Get(id: string): ActionResult<DockDto_b>
+    + GetAll(): ActionResult<List<DockDto_b>>
+  }
+
+  class AuthService {
+    + ValidateSession(token: string): bool
+    + EnsureRole(user: object, role: string): void
+  }
+
+  class DockAppService {
+    + RegisterDock(dto: CreatingDockDto_b): Dock
+    + UpdateDock(dto: DockDto_b): Dock
+  }
+
+  class DockMapper {
+    + ToNewEntity(dto: CreatingDockDto_b,\n   vtRepo: IVesselTypeRepository,\n   resRepo: IResourceRepository): Dock
+    + ApplyUpdates(dock: Dock, dto: DockDto_b,\n   vtRepo: IVesselTypeRepository,\n   resRepo: IResourceRepository): void
+    + ToDto(dock: Dock): DockDto_b
+  }
+
+  interface IDockRepository {
+    + ExistsById(id: string): bool
+    + GetById(id: string): Dock
+    + Add(d: Dock): void
+    + Update(d: Dock): void
+    + ListAll(): List<Dock>
+  }
+
+  class DockRepository {
+    + ExistsById(id: string): bool
+    + GetById(id: string): Dock
+    + Add(d: Dock): void
+    + Update(d: Dock): void
+    + ListAll(): List<Dock>
+  }
+
+  interface IVesselTypeRepository {
+    + GetByIdsOrNames(idsOrNames: List<string>): List<VesselType>
+  }
+
+  class VesselTypeRepository {
+    + GetByIdsOrNames(idsOrNames: List<string>): List<VesselType>
+  }
+
+  interface IResourceRepository {
+    + GetByIds(ids: List<string>): List<Resource>
+  }
+
+  class ResourceRepository {
+    + GetByIds(ids: List<string>): List<Resource>
+  }
+
+  class UnitOfWork {
+    + Commit(): void
+  }
+
+  ' DTOs backend
+  class CreatingDockDto_b <<DTO>> {
+    + Id: string
+    + Name: string
+    + Location: string
+    + DepthM: double
+    + MaxDraftM: double
+    + AvailabilityWindow: string
+    + AllowedVesselTypes: List<string>
+    + Resources: List<string>
+  }
+
+  class DockDto_b <<DTO>> {
+    + Id: string
+    + Name: string
+    + Location: string
+    + DepthM: double
+    + MaxDraftM: double
+    + AvailabilityWindow: string
+    + AllowedVesselTypes: List<VesselTypeRefDto>
+    + Resources: List<ResourceRefDto>
+  }
+
+  class VesselTypeRefDto <<DTO>> {
+    + Id: string
+    + Name: string
+  }
+
+  class ResourceRefDto <<DTO>> {
+    + Id: string
+    + Name: string
+  }
+
+  ' DOMAIN
+  class Dock {
+    - id: string
+    - name: string
+    - location: string
+    - depthM: double
+    - maxDraftM: double
+    - availabilityWindow: string
+    - allowedVesselTypes: List<VesselType>
+    - resources: List<Resource>
+    + ReplaceAllowedVesselTypes(types: List<VesselType>): void
+    + ReplaceResources(resources: List<Resource>): void
+  }
+
+  class VesselType {
+    - id: string
+    - name: string
+  }
+
+  class Resource {
+    - id: string
+    - name: string
+    - capacity?: int
+  }
+}
+
+' Relação entre DTOs frontend/backend (mesmo contrato JSON)
+CreatingDockDto -[dashed]- CreatingDockDto_b
+DockDto -[dashed]- DockDto_b
+
+' Relações backend
+HttpClient ..> DockController : HTTP/JSON
+
+DockController --> AuthService
+DockController --> DockAppService
+DockController --> CreatingDockDto_b
+DockController --> DockDto_b
+
+DockAppService --> IDockRepository
+DockAppService --> UnitOfWork
+DockAppService --> DockMapper
+DockAppService --> Dock
+
+IDockRepository <|.. DockRepository
+IVesselTypeRepository <|.. VesselTypeRepository
+IResourceRepository <|.. ResourceRepository
+
+DockMapper --> Dock
+DockMapper --> DockDto_b
+DockMapper --> CreatingDockDto_b
+DockMapper --> IVesselTypeRepository
+DockMapper --> IResourceRepository
+
+IVesselTypeRepository --> VesselType
+IResourceRepository --> Resource
+
+Dock "1" --> "*" VesselType : allowedVesselTypes
+Dock "1" --> "*" Resource : resources
+
+@enduml

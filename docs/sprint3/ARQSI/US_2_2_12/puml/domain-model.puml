@@ -1,0 +1,115 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+title Domain Model – US 2.2.12 (Physical Resource Management)
+
+package "Resource Aggregate" {
+
+  class Resource <<Entity>> {
+    - Id: String
+    + Name: Name
+    + Active: Boolean
+    + Update(...)
+    + Deactivate(...)
+    + Reactivate(...)
+  }
+
+  enum ResourceType <<enum>> {
+    STS_CRANE
+    YARD_CRANE
+    TRUCK
+    TERMINAL_TRACTOR
+    OTHER
+  }
+
+  class OperationalCapacity <<ValueObject>> {
+    + ContainersPerHour: Float      ' nullable depending on Type
+    + ContainersPerTrip: Float      ' nullable depending on Type
+    + AvgSpeedKmPerHour: Float      ' nullable depending on Type
+  }
+
+  class SetupTime <<ValueObject>> {
+    + setUpTime: Float
+    + description: String
+  }
+
+}
+
+
+package "Operational Staff Aggregate" {
+  class OperationalStaff <<Entity>> {
+    - Id: MechanograficNumber
+    + Name: String
+    + phoneNumber: PhoneNumber
+    + Email: Email
+  }
+  
+  class MecanographicNumber <<value object>> {
+    + Number : String
+  }
+}
+
+package "Dock Aggregate" {
+  class Dock <<Entity>> {
+    - Code: String
+    + name: Name
+    + LengthM: Float
+    + DepthM: Float
+    + MaxDraftM: Float
+  }
+  
+  class Location <<ValueObject>> {
+    + TerminalName: String
+    + BerthCode: String
+  }
+  
+}
+
+package "Storage Area Aggregate" {
+  class StorageArea <<Entity>> {
+    - Id: String
+    + MaximumCapacityTEU: Float
+    + CurrentOccupancyTEU: Float
+    + ComplementaryInformation: String
+    + Location: Location
+  }
+
+  enum StorageType <<enum>> {
+    YARD
+    WAREHOUSE
+  }
+
+}
+
+  enum AvailabilityType <<enum>> {
+    ACTIVE
+    UNAVAILABLE
+    OUT_OF_SERVICE
+  }
+  
+  class Qualifications <<Entity>> {
+    - Id: String
+    + Description: String
+  } 
+
+Resource --> "1" ResourceType : has >
+ResourceType --> "1" OperationalCapacity : has >
+Resource --> "0..*" SetupTime : has >
+Resource --> "1" AvailabilityType : has >
+Resource --> "1..*" Qualifications : has >
+
+Resource --> "0..1" Dock : assigned to >
+Resource --> "0..1" StorageArea : assigned to >
+
+OperationalStaff --> "1..*" Qualifications : has >
+Resource --> "0..1" OperationalStaff : is managed by >
+OperationalStaff --> "1" MecanographicNumber : has >
+StorageArea --> "1" StorageType : has >
+Dock --> "1" Location : has >
+
+@enduml

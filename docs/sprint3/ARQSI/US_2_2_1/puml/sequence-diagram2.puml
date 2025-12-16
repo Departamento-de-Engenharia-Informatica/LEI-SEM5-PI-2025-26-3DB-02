@@ -1,0 +1,62 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+title SSD – Update Vessel Type (US 2.2.1)
+
+actor "Port Authority Officer" as POO
+participant "Web API\nVesselTypesController" as API
+participant ":VesselTypeService" as APP
+participant "query-service\n:VesselTypeService" as CATALOG
+participant "repositories\n:IVesselTypeRepository" as REPO
+participant "infrastructure\n:IUnitOfWork" as UOW
+participant "domain\n:VesselType" as VT
+
+activate POO
+  POO -> API: PUT /api/vessel-types/{id} (UpdateVesselTypeCommand)
+  activate API
+    API -> APP: UpdateAsync(id, cmd)
+    activate APP
+
+      APP -> REPO: GetByIdAsync(id)
+      REPO --> APP: vesselType or null
+
+      alt Vessel type não encontrado
+        APP --> API: NotFound (ProblemDetails-ready)
+        API --> POO: 404 Not Found (application/problem+json)
+      else Encontrado
+
+        APP -> CATALOG: ExistsByNameExceptIdAsync(cmd.Name, id)
+        CATALOG --> APP: exists? (true/false)
+
+        alt Nome duplicado
+          APP --> API: DuplicateNameError (ProblemDetails-ready)
+          API --> POO: 409 Conflict (application/problem+json)
+        else Atualização válida
+        
+          APP -> VT: Update(name, description, Capacity(TEU), Constraints(rows,bays,tiers))
+          activate VT
+            VT --> APP: updated (invariants ok)
+          deactivate VT
+
+          APP -> REPO: UpdateAsync(vesselType)
+          REPO --> APP: updated (pending)
+
+          APP -> UOW: CommitAsync()
+          UOW --> APP: committed
+
+          APP --> API: VesselTypeDto { id, name, ... }
+
+          API --> POO: 200 OK (VesselTypeDto)
+        else Falha infra/DB
+          APP --> API: Exception (mapped)
+          API --> POO: 503 Service Unavailable (ProblemDetails)
+        end
+      end
+
+    deactivate APP
+  deactivate API
+deactivate POO
+@enduml

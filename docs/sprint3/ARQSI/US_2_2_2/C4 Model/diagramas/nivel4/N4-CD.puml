@@ -1,0 +1,221 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+skinparam package {
+  BorderColor black
+  BackgroundColor #F9F9F9
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #DFF1FB
+  BorderColor black
+}
+
+' ===========================
+' FRONTEND (ANGULAR)
+' ===========================
+package "Frontend (Angular)" #E3F2FD {
+
+  class VesselComponent {
+    - form: FormGroup
+    - loading: boolean
+    - error: string
+    + ngOnInit(): void
+    + handleSubmit(): void
+    + readError(err: any): string
+  }
+
+  class "HTML Template\n(*.component.html)" as VesselHtml <<HTML Template>>
+  class "SCSS Styles\n(*.component.scss)" as VesselScss <<Styles>>
+
+  class VesselService {
+    + create(dto: CreatingVesselDto): Observable<VesselDto>
+    + update(id: string, dto: VesselDto): Observable<VesselDto>
+    + getById(id: string): Observable<VesselDto>
+    + list(): Observable<VesselDto[]>
+  }
+
+  class HttpClient <<Angular>> {
+    + post(url: string, body: any): Observable<any>
+    + put(url: string, body: any): Observable<any>
+    + get(url: string): Observable<any>
+    + delete(url: string): Observable<any>
+  }
+
+  class CreatingVesselDto <<DTO>> {
+    + id
+    + name
+    + description
+    + vesselType
+    + priority
+    + operatorId
+    + ownerId
+  }
+
+  class VesselDto <<DTO>> {
+    + id
+    + name
+    + description
+    + vesselType
+    + priority
+    + operatorId
+    + ownerId
+  }
+}
+
+' Relações frontend
+VesselComponent --> VesselHtml : usa\n(template)
+VesselComponent --> VesselScss : usa\n(estilos)
+VesselComponent --> VesselService : chama
+VesselService --> HttpClient
+VesselService --> CreatingVesselDto
+VesselService --> VesselDto
+
+' ===========================
+' BACKEND (.NET API)
+' ===========================
+package "Backend (.NET API)" #FFFFFF {
+
+  class VesselController {
+    + Post(dto: CreatingVesselDto_b): ActionResult<VesselDto_b>
+    + Put(id: string, dto: VesselDto_b): ActionResult<VesselDto_b>
+    + Get(id: string): ActionResult<VesselDto_b>
+    + GetAll(): ActionResult<List<VesselDto_b>>
+  }
+
+  class AuthService {
+    + ValidateSession(token: string): bool
+    + EnsureRole(user: object, role: string): void
+  }
+
+  class VesselAppService {
+    + AddAsync(dto: CreatingVesselDto_b): Task<Vessel>
+    + UpdateAsync(dto: VesselDto_b): Task<Vessel>
+  }
+
+  class VesselMapper {
+    + FromCreatingDtoAsync(dto: CreatingVesselDto_b,\n   vtRepo: IVesselTypeRepository,\n   orgRepo: IShippingAgentOrgRepository): Task<Vessel>
+    + UpdateAsync(vessel: Vessel, dto: VesselDto_b,\n   vtRepo: IVesselTypeRepository,\n   orgRepo: IShippingAgentOrgRepository): Task
+    + ToDto(vessel: Vessel): VesselDto_b
+  }
+
+  interface IVesselRepository {
+    + AddAsync(v: Vessel): Task
+    + GetByIdAsync(id: string): Task<Vessel>
+    + Attach(v: Vessel): void
+    + ListAllAsync(): Task<List<Vessel>>
+  }
+
+  class VesselRepository {
+    + AddAsync(v: Vessel): Task
+    + GetByIdAsync(id: string): Task<Vessel>
+    + Attach(v: Vessel): void
+    + ListAllAsync(): Task<List<Vessel>>
+  }
+
+  interface IVesselTypeRepository {
+    + GetByIdAsync(id: string): Task<VesselType>
+  }
+
+  class VesselTypeRepository {
+    + GetByIdAsync(id: string): Task<VesselType>
+  }
+
+  interface IShippingAgentOrgRepository {
+    + GetByIdAsync(taxNumber: string): Task<ShippingAgentOrganization>
+  }
+
+  class ShippingAgentOrgRepository {
+    + GetByIdAsync(taxNumber: string): Task<ShippingAgentOrganization>
+  }
+
+  class UnitOfWork {
+    + CommitAsync(): Task
+  }
+
+  ' DTOs backend
+  class CreatingVesselDto_b <<DTO>> {
+    + Id: string
+    + Name: string
+    + Description: string
+    + VesselType: VesselTypeRefDto
+    + Priority: int
+    + OperatorId: string
+    + OwnerId: string
+  }
+
+  class VesselDto_b <<DTO>> {
+    + Id: string
+    + Name: string
+    + Description: string
+    + VesselType: VesselTypeRefDto
+    + Priority: int
+    + OperatorId: string
+    + OwnerId: string
+  }
+
+  class VesselTypeRefDto <<DTO>> {
+    + Id: string
+    + Name: string
+  }
+
+  ' DOMAIN
+  class Vessel {
+    - id: string        ' IMO code
+    - name: string
+    - description: string
+    - vesselType: VesselType
+    - owner: ShippingAgentOrganization
+    - priority: int
+    - operatorId: string
+    + Update(...): void
+  }
+
+  class VesselType {
+    - id: string
+    - name: string
+  }
+
+  class ShippingAgentOrganization {
+    - taxNumber: string
+    - name: string
+  }
+}
+
+' Relação entre DTOs frontend/backend (mesmo contrato JSON)
+CreatingVesselDto -[dashed]- CreatingVesselDto_b
+VesselDto -[dashed]- VesselDto_b
+
+' Relações backend
+HttpClient ..> VesselController : HTTP/JSON
+
+VesselController --> AuthService
+VesselController --> VesselAppService
+VesselController --> CreatingVesselDto_b
+VesselController --> VesselDto_b
+
+VesselAppService --> IVesselRepository
+VesselAppService --> UnitOfWork
+VesselAppService --> VesselMapper
+VesselAppService --> Vessel
+
+IVesselRepository <|.. VesselRepository
+IVesselTypeRepository <|.. VesselTypeRepository
+IShippingAgentOrgRepository <|.. ShippingAgentOrgRepository
+
+VesselMapper --> Vessel
+VesselMapper --> VesselDto_b
+VesselMapper --> CreatingVesselDto_b
+VesselMapper --> IVesselTypeRepository
+VesselMapper --> IShippingAgentOrgRepository
+
+IVesselTypeRepository --> VesselType
+IShippingAgentOrgRepository --> ShippingAgentOrganization
+
+Vessel "1" --> "1" VesselType
+Vessel "1" --> "1" ShippingAgentOrganization
+
+@enduml

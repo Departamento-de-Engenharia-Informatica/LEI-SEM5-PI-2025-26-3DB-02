@@ -1,0 +1,57 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+title Analysis Domain Model – Vessel Visit Notifications (US 2.2.7)
+@startuml
+
+class VesselVisit <<Entity>> {
+  - Id: String
+  + Vessel: Vessel
+  + Status: Status
+  + ScheduledDock: Dock
+  + SubmissionDate: DateTime
+  + DecisionDate: DateTime
+  + DecisionBy: OfficerId
+  + RejectionReason: String
+  + Approve(dock: Dock)
+  + Reject(reason: String)
+}
+
+class Vessel <<Entity>> {
+  - IMO: String
+  + Name: String
+  + Dimension: VesselDimension
+}
+
+class Dock <<Entity>> {
+  - Id: String
+  + Name: String
+  + Location: String
+}
+
+enum Status <<enum>> {
+  + Submitted
+  + Approved
+  + Rejected
+  + Cancelled
+  + In Progress
+}
+
+class OfficerId <<ValueObject>> {
+  + Id: String
+  + Name: String
+}
+
+' Relationships
+VesselVisit "1" o-- "1" Vessel
+VesselVisit "0..1" o-- "1" Dock
+VesselVisit "0..1" o-- "1" OfficerId
+VesselVisit "0..1" o-- "1" VisitStatus
+
+
+@enduml

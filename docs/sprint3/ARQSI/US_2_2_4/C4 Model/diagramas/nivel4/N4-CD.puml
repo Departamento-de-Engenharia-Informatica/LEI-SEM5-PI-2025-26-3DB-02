@@ -1,0 +1,175 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+skinparam package {
+  BackgroundColor #F9F9F9
+  BorderColor black
+}
+
+skinparam class {
+  BackgroundColor #DFF1FB
+  BorderColor black
+}
+
+' =======================
+' FRONTEND
+' =======================
+package "Frontend (Angular)" #E3F2FD {
+
+  class StorageAreaComponent {
+    - form : FormGroup
+    - loading : boolean
+    - error : string
+    + ngOnInit() : void
+    + handleSubmit() : void
+    + readError(err) : string
+  }
+
+  class "HTML Template\n(*.component.html)" as NgHtml <<HTML Template>>
+  class "SCSS Styles\n(*.component.scss)" as NgScss <<Styles>>
+
+  class StorageAreaService {
+    + create(dto: CreatingStorageAreaDto) : Observable<StorageAreaDto>
+    + update(id: string, dto: StorageAreaDto) : Observable<StorageAreaDto>
+    + getById(id: string) : Observable<StorageAreaDto>
+    + list() : Observable<StorageAreaDto[]>
+  }
+
+  class HttpClient <<Angular>> {
+    + post(url, body)
+    + put(url, body)
+    + get(url)
+  }
+
+  class CreatingStorageAreaDto <<DTO>> {
+    + id
+    + type
+    + maxTeu
+    + occTeu
+    + location
+    + information
+    + dockIds[]
+  }
+
+  class StorageAreaDto <<DTO>> {
+    + id
+    + type
+    + maxTeu
+    + occTeu
+    + location
+    + information
+    + docks[]
+  }
+}
+
+StorageAreaComponent --> NgHtml
+StorageAreaComponent --> NgScss
+StorageAreaComponent --> StorageAreaService
+StorageAreaService --> HttpClient
+StorageAreaService --> CreatingStorageAreaDto
+StorageAreaService --> StorageAreaDto
+
+' =======================
+' BACKEND
+' =======================
+package "Backend (.NET API)" {
+
+  class StorageAreaController {
+    + Post(dto: CreatingStorageAreaDto) : ActionResult<StorageAreaDto>
+    + Put(id: string, dto: StorageAreaDto) : ActionResult<StorageAreaDto>
+    + Get(id: string) : ActionResult<StorageAreaDto>
+    + GetAll() : ActionResult<List<StorageAreaDto>>
+  }
+
+  class AuthService {
+    + ValidateSession(token) : bool
+    + EnsureRole(user, role) : void
+  }
+
+  class StorageAreaMapper {
+    + ToDto(entity: StorageArea) : StorageAreaDto
+    + ToDomain(dto) : StorageArea
+  }
+
+  class StorageAreaService_b <<AppService>> {
+    + Register(dto: CreatingStorageAreaDto) : StorageArea
+    + Update(dto: StorageAreaDto) : StorageArea
+  }
+
+  interface IStorageAreaRepository {
+    + ExistsById(id: StorageAreaId) : bool
+    + GetById(id: StorageAreaId) : StorageArea
+    + Add(area: StorageArea) : void
+    + Update(area: StorageArea) : void
+  }
+
+  class StorageAreaRepository {
+    + ExistsById(id) : bool
+    + GetById(id) : StorageArea
+    + Add(area) : void
+    + Update(area) : void
+  }
+
+  ' --- ADDITIONAL REPOSITORY (Dock) ---
+  interface IDockRepository {
+    + GetByIds(ids: List<string>) : List<Dock>
+  }
+
+  class DockRepository {
+    + GetByIds(ids) : List<Dock>
+  }
+
+  class UnitOfWork {
+    + Commit() : void
+  }
+
+  ' DOMAIN
+  class StorageArea {
+    - id : StorageAreaId
+    - type : string
+    - maxTeu : int
+    - occTeu : int
+    - location : string
+    - information : string
+    - docks : List<Dock>
+
+    + Create(...) : StorageArea
+    + SetDocks(docks: List<Dock>) : void
+    + Update(...) : void
+  }
+
+  class StorageAreaId {
+    - value : string
+    + Value() : string
+  }
+
+  class Dock {
+    - id : string
+    - name : string
+    - location : string
+  }
+}
+
+' RELATIONS BACKEND
+HttpClient ..> StorageAreaController : HTTP/JSON
+StorageAreaController --> AuthService
+StorageAreaController --> StorageAreaService_b
+StorageAreaController --> StorageAreaMapper
+StorageAreaController --> CreatingStorageAreaDto
+StorageAreaController --> StorageAreaDto
+
+StorageAreaService_b --> IStorageAreaRepository
+StorageAreaService_b --> IDockRepository     
+StorageAreaService_b --> UnitOfWork
+StorageAreaService_b --> StorageArea
+StorageAreaService_b --> Dock
+
+StorageAreaRepository ..|> IStorageAreaRepository
+DockRepository ..|> IDockRepository
+
+StorageArea "1" *-- "many" Dock
+StorageArea "1" *-- "1" StorageAreaId
+
+@enduml
