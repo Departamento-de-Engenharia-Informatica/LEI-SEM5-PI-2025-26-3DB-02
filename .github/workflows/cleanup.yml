@@ -15,7 +15,7 @@ jobs:
       contents: read
     
     steps:
-      - name: Delete Workflows older than 30 days
+      - name: Delete Workflows older than 15 days
         uses: Mattraks/delete-workflow-runs@v2
         with:
           # Defines the access token
