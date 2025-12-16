@@ -1,58 +1,60 @@
 # ---------------------------------------------------
 # Script: run-backend-app.ps1
-# Description: Cleans build folders, builds, tests, and runs the project in development mode.
+# Description: Cleans, builds, and runs the main backend project.
 # ---------------------------------------------------
 
-# Get the folder where the script is located
+# Project paths
+$apiProject = "Backend\APBA_PortManagementAPI.csproj"
+
+# Resolve repo root and remember current folder to return later
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
-
-# Go to the project root (parent of Scripts)
 $ProjectRoot = Join-Path $ScriptDir ".." | Resolve-Path
-Set-Location $ProjectRoot
 
-# Stop script execution if any command fails
 $ErrorActionPreference = "Stop"
+$OriginalLocation = Get-Location
 
+# Helper function to run steps with a title and stop if they fail
 function Run-Step($message, $command) {
     Write-Host ""
     Write-Host "==> $message" -ForegroundColor Cyan
     & $command
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "ERROR: Failed to execute '$command'" -ForegroundColor Red
+        Write-Host "ERROR: Failed to execute step '$message'" -ForegroundColor Red
         exit $LASTEXITCODE
     }
 }
 
-# Project paths
-$apiProject = "Backend\APBA_PortManagementAPI.csproj"
-$testProject = "Backend\Tests\Tests.csproj"
-$testFolder = "Backend\Tests"
+try {
+    # Go to repo root
+    Run-Step "Changing directory to project root..." { Set-Location $ProjectRoot }
 
-# ----------------------------
-# Step 1: Delete bin and obj folders inside Tests
-# ----------------------------
-$binPath = Join-Path $testFolder "bin"
-$objPath = Join-Path $testFolder "obj"
+    # Clean and build the main project
+    Run-Step "Cleaning the project..." { dotnet clean $apiProject }
+    Run-Step "Building the project..." { dotnet build $apiProject }
 
-if (Test-Path $binPath) {
-    Write-Host "Deleting Tests\bin folder..." -ForegroundColor Yellow
-    Remove-Item -Recurse -Force $binPath
-} else {
-    Write-Host "No bin folder found in Tests." -ForegroundColor DarkGray
+    Write-Host "Build stage completed successfully."
+
+    # ---------------------------------------------------
+    # Step 3: Run the project (New Addition)
+    # ---------------------------------------------------
+    Write-Host ""
+    Write-Host "Starting Port Management API..."
+
+    # Note: 'dotnet run' is typically blocking and will run until stopped (Ctrl+C).
+    # We call it directly without Run-Step so the script waits here.
+    dotnet run --project $apiProject
+
+    Write-Host "API service stopped."
+
 }
-
-if (Test-Path $objPath) {
-    Write-Host "Deleting Tests\obj folder..." -ForegroundColor Yellow
-    Remove-Item -Recurse -Force $objPath
-} else {
-    Write-Host "No obj folder found in Tests." -ForegroundColor DarkGray
+catch {
+    Write-Host "Execution stopped due to an error during clean/build/run." -ForegroundColor Red
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    exit 1
 }
-
-# ----------------------------
-# Step 2: Clean, build, test, and run the project
-# ----------------------------
-Run-Step "Cleaning the project..." { dotnet clean $apiProject }
-Run-Step "Building the project..." { dotnet build $apiProject }
-Run-Step "Running tests..." { dotnet test $testProject }
-Run-Step "Bootstrapping the development environment..." { dotnet run --project $apiProject -- --bootstrap --bootstrap-profile=dev }
-Run-Step "Starting Port Management API..." { dotnet run --project $apiProject }
+finally {
+    # Always go back to the original folder when done (or on error)
+    Write-Host ""
+    Write-Host ("Returning to original folder: {0}" -f $OriginalLocation)
+    Set-Location $OriginalLocation
+}
