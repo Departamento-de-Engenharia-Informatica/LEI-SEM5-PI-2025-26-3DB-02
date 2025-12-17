@@ -1,6 +1,6 @@
 :- module(algorithms, [
     compute_best_schedule/3,
-    compute_schedule_with_resources/4
+    compute_schedule_with_resources/6
 ]).
 
 :- use_module(library(lists)).
@@ -203,7 +203,7 @@ seq_to_json([(Name, StartUnload, EndLoad)|Rest],
  *  Scheduling strategy is greedy:
  *    - Choose the combination that finishes earliest.
  * ------------------------------------------------------------------ */
-compute_schedule_with_resources(Visits, ResourceStatesIn, Schedule, TotalDelay) :-
+compute_schedule_with_resources(Visits, ResourceStatesIn, DockResourcesMap, NameDockPairs, Schedule, TotalDelay) :-
     % 1) Sort visits by ETA (earliest arrivals first)
     sort_visits_by_eta(Visits, Sorted),
 
@@ -213,7 +213,8 @@ compute_schedule_with_resources(Visits, ResourceStatesIn, Schedule, TotalDelay) 
     init_staff_states(AllStaffIds, StaffStates0),
 
     % 3) Run greedy scheduling
-    schedule_visits_greedy(Sorted, ResourceStatesIn, StaffStates0,
+    schedule_visits_greedy(Sorted, ResourceStatesIn, StaffStates0, 
+                           DockResourcesMap, NameDockPairs,
                            Schedule, TotalDelay).
 
 /* Sort the list of visits by ETA (ascending). */
@@ -251,15 +252,10 @@ init_staff_states(StaffIds, StaffStates) :-
  *   - Accumulates total delay.
  */
 % Base case: no visits left → empty schedule and zero delay.
-schedule_visits_greedy([], ResStates, StaffStates, [], 0) :-
-    % we ignore final states here, but unify them
-    _ = ResStates,
-    _ = StaffStates.
+schedule_visits_greedy([], _, _, _, _, [], 0).
 
 % Recursive scheduling of one visit at a time.
-schedule_visits_greedy([V | Vs], ResIn, StaffIn,
-                       [Assign | RestSched],
-                       TotalDelay) :-
+schedule_visits_greedy([V | Vs], ResIn, StaffIn, DockMap, NameDockPairs, [Assign | RestSched], TotalDelay) :-
 
     % Extract visit fields
     get_dict(name,     V, Name),
@@ -267,12 +263,28 @@ schedule_visits_greedy([V | Vs], ResIn, StaffIn,
     get_dict(tdep,     V, TDep),
     get_dict(tload,    V, TLoad),
     get_dict(tunload,  V, TUnload),
+    ( memberchk(Name-DockIdRaw, NameDockPairs) -> true ; DockIdRaw = 'UNKNOWN' ),
 
+    findall(RId, (
+        member(json(DockFields), DockMap),
+        member(dockId=DIdInMap, DockFields),
+        nonvar(DIdInMap), 
+        nonvar(DockIdRaw),
+        
+        atom_string(DIdAtom, DIdInMap),
+        atom_string(TargetDockAtom, DockIdRaw),
+        DIdAtom == TargetDockAtom,
+
+        member(resources=ResList, DockFields),
+        member(json(ResFields), ResList),
+        member(id=RId, ResFields)
+    ), AllowedResourceIds),
+    
     % Total processing time (loading + unloading)
     ProcTime is TLoad + TUnload,
 
     % Select the best resource/staff pair for this visit
-    choose_best_resource_staff(V, Eta, ProcTime,
+    choose_best_resource_staff(V, Eta, ProcTime, AllowedResourceIds,
                                ResIn, StaffIn,
                                ResOut, StaffOut,
                                ResIdChosen, StaffIdChosen,
@@ -295,8 +307,7 @@ schedule_visits_greedy([V | Vs], ResIn, StaffIn,
     },
 
     % Recursively schedule remaining visits
-    schedule_visits_greedy(Vs, ResOut, StaffOut,
-                           RestSched, RestDelay),
+    schedule_visits_greedy(Vs, ResOut, StaffOut, DockMap, NameDockPairs, RestSched, RestDelay),
 
     % Total delay is current delay + recursive result
     TotalDelay is Delay + RestDelay.
@@ -320,31 +331,38 @@ schedule_visits_greedy([V | Vs], ResIn, StaffIn,
  *   - Updated resource and staff state lists
  *   - Computed Start and Finish
  */
-choose_best_resource_staff(_Visit, Eta, ProcTime,
+choose_best_resource_staff(Visit, Eta, ProcTime, AllowedResourceIds,
                            ResStatesIn, StaffStatesIn,
                            ResStatesOut, StaffStatesOut,
                            ResIdChosen, StaffIdChosen,
                            StartChosen, FinishChosen) :-
 
-    % Generate all candidates: each is a valid (Resource, Staff) pair
+    get_dict(name, Visit, VName),
+    format("Debug: Attempting to schedule ~w (Allowed Resources: ~w)~n", [VName, AllowedResourceIds]),
+    format("Debug: Available in ResStatesIn: ~w~n", [ResStatesIn]),
+    
     findall(
         candidate(Finish, Start, ResId, StaffId, ResUpd, StaffUpd),
-        candidate_assignment(Eta, ProcTime,
-                             ResStatesIn, StaffStatesIn,
-                             ResId, StaffId,
-                             Start, Finish,
-                             ResUpd, StaffUpd),
+        (
+            candidate_assignment(Eta, ProcTime, ResStatesIn, StaffStatesIn,
+                                 ResId, StaffId, Start, Finish, ResUpd, StaffUpd),
+            member(ResId, AllowedResourceIds)
+        ),
         Candidates
     ),
-    Candidates \= [],
-
-    % Select the candidate with the minimum Finish time
-    sort(Candidates,
-         [ candidate(FinishChosen, StartChosen,
-                     ResIdChosen, StaffIdChosen,
-                     ResStatesOut, StaffStatesOut)
-         | _
-         ]).
+    
+    (   Candidates == [] 
+    ->  
+        ( get_dict(name, Visit, VName) -> true ; VName = 'Unknown Vessel' ),
+        
+        format(string(Msg), "No resources available for dock assignment of ~w", [VName]),
+        throw(error(resource_error(Msg), _))
+    ;   
+        sort(Candidates, SortedCandidates),
+        SortedCandidates = [candidate(FinishChosen, StartChosen, 
+                                      ResIdChosen, StaffIdChosen, 
+                                      ResStatesOut, StaffStatesOut) | _]
+    ).
 
 /* candidate_assignment(...)
  *
@@ -358,17 +376,18 @@ candidate_assignment(Eta, ProcTime,
                      ResStatesOut, StaffStatesOut) :-
 
     % Select one resource and remove it from the state list
-    select(resource_state(ResId, StaffIds, ResFreeAt),
-           ResStatesIn,
-           ResStatesRest),
-
+    member(resource_state(ResIdInState, StaffIds, ResFreeAt), ResStatesIn),
+    
     % Choose a staff member qualified to operate this resource
-    member(StaffId, StaffIds),
+    member(StaffIdFromRes, StaffIds),
+    member(staff_state(StaffIdInState, StaffFreeAt), StaffStatesIn),
+    atom_string(ResId, ResIdInState),
+    atom_string(StaffId, StaffIdFromRes),
+    atom_string(StaffId, StaffIdInState),
 
     % Select that staff member’s current state and remove it
-    select(staff_state(StaffId, StaffFreeAt),
-           StaffStatesIn,
-           StaffStatesRest),
+    select(resource_state(ResIdInState, StaffIds, ResFreeAt), ResStatesIn, ResStatesRest),
+    select(staff_state(StaffIdInState, StaffFreeAt), StaffStatesIn, StaffStatesRest),
 
     % Earliest possible start time:
     % must respect ETA, resource availability, and staff availability
@@ -379,6 +398,5 @@ candidate_assignment(Eta, ProcTime,
     Finish   is Start + ProcTime,
 
     % Update resource and staff states to reflect new availability
-    ResStatesOut   = [resource_state(ResId, StaffIds, Finish) | ResStatesRest],
-    StaffStatesOut = [staff_state(StaffId, Finish) | StaffStatesRest].
-
+    ResStatesOut   = [resource_state(ResIdInState, StaffIds, Finish) | ResStatesRest],
+    StaffStatesOut = [staff_state(StaffIdInState, Finish) | StaffStatesRest].

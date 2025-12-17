@@ -390,6 +390,41 @@ build_staffid_to_name_index(AllStaff, StaffNameDict) :-
     ),
     dict_pairs(StaffNameDict, _, Pairs).
 
+build_dock_to_resources_index(Results) :-
+    config:base_url(Base),
+    config:default_auth(Auth),
+    
+    % 1. Fetch docks from the controller
+    (   dockcontroller:get_all_docks(Base, Auth, Docks)
+    ->  true
+    ;   Results = []
+    ),
+    
+    % 2. Map each dock to a simplified structure
+    maplist(project_dock_resources, Docks, Results).
+
+project_dock_resources(json(Fields), json([dockId=DockId, dockName=DockName, resources=CleanResources])) :-
+    % Extract Dock ID
+    (member(id=Id, Fields) -> DockId = Id ; DockId = "unknown"),
+    
+    % Extract Friendly Name (entityID)
+    (   member(name=json(NameFields), Fields), 
+        member(entityID=FriendlyName, NameFields) 
+    ->  DockName = FriendlyName 
+    ;   DockName = "unknown"
+    ),
+    
+    % Extract and simplify the Resources list
+    (   member(resources=FullResources, Fields)
+    ->  maplist(project_resource_min, FullResources, CleanResources)
+    ;   CleanResources = []
+    ).
+
+project_resource_min(json(ResFields), json([id=RId, name=RName])) :-
+    (member(id=RId, ResFields)   -> true ; RId = "unknown"),
+    (member(name=RName, ResFields) -> true ; RName = "unknown").
+   
+ 
 /* ------------------------------------------------------------------
    Transform assignments from algorithm into JSON-style dicts
    ------------------------------------------------------------------ */
@@ -489,12 +524,35 @@ schedule_on(DateAtom) :-
 
     % 6) Build lookup indexes used for JSON output
     build_name_to_dock_pairs(Filtered, Norm, NameDockPairs),
+    format("--- Vessel to Dock Mapping (NameDockPairs) ---~n", []),
+    forall(member(Name-DockId, NameDockPairs),
+          format("  Vessel: ~w  -->  Assigned Dock: ~w~n", [Name, DockId])
+    ),
+        
     build_staffid_to_name_index(AllStaff, StaffNameIdx),
-
+    
+    build_dock_to_resources_index(DocksMapping),
+    format("~n--- Dock to Resources Mapping (DocksMapping) ---~n", []),
+    forall(member(json(Fields), DocksMapping),
+           (
+            member(dockId=DId, Fields),
+            member(resources=RList, Fields),
+            format("  Dock: ~w~n", [DId]),
+            forall(member(json(RFields), RList),
+                   (
+                    member(id=RID, RFields),
+                    format("    - Resource: ~w~n", [RID])
+                   )
+            )
+           )
+    ),
+    
     % 7) Run scheduling algorithm with resources + staff
     algorithms_resources:compute_schedule_with_resources(
         Norm,
         ResourceStates,
+        DocksMapping,
+        NameDockPairs,
         Schedule,
         TotalDelay
     ),

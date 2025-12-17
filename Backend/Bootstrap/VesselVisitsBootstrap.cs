@@ -113,7 +113,7 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             // MSC Horizon (7654329)
             new(
                 VisitId: "Visit-PMX-REEFER-001",
-                DockId: "Dock-PMX-1",
+                DockId: "Dock-FDR-1",
                 EtaUtc: now.AddHours(23),
                 EtdUtc: now.AddHours(50),
                 Crew: Crew("Beatriz", ("298001337", "Luis", "Faro", "Portugues"),
@@ -149,7 +149,7 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             // Ever Pride (1122336)
             new(
                 VisitId: "Visit-ULCV-002",
-                DockId: "Dock-PMX-1",
+                DockId: "Dock-FDR-1",
                 EtaUtc: now.AddHours(52),
                 EtdUtc: now.AddHours(80),
                 Crew: Crew("Rui", ("210000001", "Tiago", "Costa", "Portugues")),
@@ -165,7 +165,7 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             // ➊ PMX com carga perigosa
             new(
                 VisitId: "Visit-PMX-DANG-001",
-                DockId: "Dock-ULC-1",
+                DockId: "Dock-FDR-1",
                 EtaUtc: now.AddHours(8),
                 EtdUtc: now.AddHours(40),
                 Crew: Crew("Carlos", ("200000001", "Igor", "Silva", "Brasileiro")),
@@ -213,7 +213,7 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             // Feeder Beta (3344550)
             new(
                 VisitId: "Visit-FDR-002",
-                DockId: "Dock-ULC-1",
+                DockId: "Dock-PPX-1",
                 EtaUtc: now.AddHours(36),
                 EtdUtc: now.AddHours(70),
                 Crew: Crew("Nuno", ("400000001", "Jose", "Alves", "Portugues")),
@@ -244,7 +244,7 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             // VK
             new(
                 VisitId: "Visit-VK",
-                DockId: "Dock-ULC-1",
+                DockId: "Dock-PPX-1",
                 EtaUtc: now.AddHours(81),
                 EtdUtc: now.AddHours(110),
                 Crew: Crew("Helena", ("101010101", "Rita", "Lopes", "Portugues")),
