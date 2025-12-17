@@ -337,10 +337,9 @@ choose_best_resource_staff(Visit, Eta, ProcTime, AllowedResourceIds,
                            ResIdChosen, StaffIdChosen,
                            StartChosen, FinishChosen) :-
 
-    get_dict(name, Visit, VName),
-    format("Debug: Attempting to schedule ~w (Allowed Resources: ~w)~n", [VName, AllowedResourceIds]),
-    format("Debug: Available in ResStatesIn: ~w~n", [ResStatesIn]),
-    
+    get_dict(tdep, Visit, TDep),
+
+    % Find all valid candidates for the allowed dock
     findall(
         candidate(Finish, Start, ResId, StaffId, ResUpd, StaffUpd),
         (
@@ -350,18 +349,23 @@ choose_best_resource_staff(Visit, Eta, ProcTime, AllowedResourceIds,
         ),
         Candidates
     ),
-    
+
     (   Candidates == [] 
-    ->  
-        ( get_dict(name, Visit, VName) -> true ; VName = 'Unknown Vessel' ),
-        
+    ->  get_dict(name, Visit, VName),
         format(string(Msg), "No resources available for dock assignment of ~w", [VName]),
         throw(error(resource_error(Msg), _))
     ;   
-        sort(Candidates, SortedCandidates),
-        SortedCandidates = [candidate(FinishChosen, StartChosen, 
-                                      ResIdChosen, StaffIdChosen, 
-                                      ResStatesOut, StaffStatesOut) | _]
+        % SPLIT: On-time candidates vs Delayed candidates
+        include({TDep}/[candidate(F,_,_,_,_,_)]>>(F =< TDep), Candidates, OnTime),
+        
+        (   OnTime \= []
+        ->  % If we have choices that don't cause delay:
+            % Pick the one that starts LATEST (to stay efficient)
+            sort(2, @>=, OnTime, [candidate(FinishChosen, StartChosen, ResIdChosen, StaffIdChosen, ResStatesOut, StaffStatesOut) | _])
+        ;   % If all choices cause delay:
+            % Pick the one that finishes EARLIEST (minimize the inevitable delay)
+            sort(Candidates, [candidate(FinishChosen, StartChosen, ResIdChosen, StaffIdChosen, ResStatesOut, StaffStatesOut) | _])
+        )
     ).
 
 /* candidate_assignment(...)
@@ -378,25 +382,26 @@ candidate_assignment(Eta, ProcTime,
     % Select one resource and remove it from the state list
     member(resource_state(ResIdInState, StaffIds, ResFreeAt), ResStatesIn),
     
-    % Choose a staff member qualified to operate this resource
+    % Choose a qualified staff and their availability
     member(StaffIdFromRes, StaffIds),
     member(staff_state(StaffIdInState, StaffFreeAt), StaffStatesIn),
+    
+    % --- Normalize IDs to ensure matching regardless of type (atom vs string) ---
+    atom_string(CommonStaffId, StaffIdFromRes),
+    atom_string(CommonStaffId, StaffIdInState),
+    StaffId = CommonStaffId,
     atom_string(ResId, ResIdInState),
-    atom_string(StaffId, StaffIdFromRes),
-    atom_string(StaffId, StaffIdInState),
 
-    % Select that staff member’s current state and remove it
-    select(resource_state(ResIdInState, StaffIds, ResFreeAt), ResStatesIn, ResStatesRest),
-    select(staff_state(StaffIdInState, StaffFreeAt), StaffStatesIn, StaffStatesRest),
-
-    % Earliest possible start time:
-    % must respect ETA, resource availability, and staff availability
+    % Calculate times
     MaxReady is max(ResFreeAt, StaffFreeAt),
     Start    is max(Eta, MaxReady),
 
     % Compute finish time
     Finish   is Start + ProcTime,
 
-    % Update resource and staff states to reflect new availability
+    % 4. Update resource and staff states for the next iteration
+    select(resource_state(ResIdInState, StaffIds, ResFreeAt), ResStatesIn, ResStatesRest),
+    select(staff_state(StaffIdInState, StaffFreeAt), StaffStatesIn, StaffStatesRest),
+    
     ResStatesOut   = [resource_state(ResIdInState, StaffIds, Finish) | ResStatesRest],
     StaffStatesOut = [staff_state(StaffIdInState, Finish) | StaffStatesRest].

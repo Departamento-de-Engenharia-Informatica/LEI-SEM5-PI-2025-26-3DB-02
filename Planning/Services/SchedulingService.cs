@@ -85,7 +85,7 @@ namespace APBA_PlanningAPI.Services
                 // Process the sequence and generate assignments for each vessel
                 assignments.AddRange(from s in multipleSeq
                     let desiredDeparture = s.DesiredDeparture ?? 0
-                    let possibleDeparture = s.EndLoad + 1 // After load finishes, the vessel can depart the next hour
+                    let possibleDeparture = s.EndLoad
                     let delayHours = Math.Max(0, possibleDeparture - desiredDeparture)
                     let delayMinutes = checked(delayHours * 60)
                     select new ScheduledAssignmentDto
