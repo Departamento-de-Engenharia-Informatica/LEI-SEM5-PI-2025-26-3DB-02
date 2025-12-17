@@ -1,14 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using APBA_PlanningAPI.Adapters;
 using APBA_PlanningAPI.DTOs;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
+using APBA_PortManagementAPI.Backend.Domain.Enums;
 using APBA_PortManagementAPI.Backend.Domain.OperationalStaffs;
 using APBA_PortManagementAPI.Backend.Domain.Resources;
 using APBA_PortManagementAPI.Backend.Domain.Shared;
 using APBA_PortManagementAPI.Backend.Domain.StorageAreas;
+using APBA_PortManagementAPI.Backend.Domain.Vessels;
 using APBA_PortManagementAPI.Backend.Domain.VesselVisits;
 
 namespace APBA_PlanningAPI.Services
@@ -22,34 +20,34 @@ namespace APBA_PlanningAPI.Services
         private readonly IPrologSchedulerAdapter _prolog;
         private readonly IDockRepository _dockRepo;
         private readonly IStorageAreaRepository _storageRepo;
-        private readonly IResourceRepository _resourceRepo;
         private readonly IOperationalStaffRepository _staffRepo;
         private readonly IVesselVisitRepository _vesselVisitRepo;
+        private readonly IVesselRepository _vesselRepo;
 
         /// <summary>
         /// Initializes a new instance of <see cref="SchedulingService"/>.
         /// </summary>
         /// <param name="prolog">Prolog scheduler adapter.</param>
         /// <param name="storageRepo">Storage area repository.</param>
-        /// <param name="resourceRepo">Resource repository.</param>
         /// <param name="staffRepo">Operational staff repository.</param>
         /// <param name="dockRepo">Dock repository.</param>
         /// <param name="vesselVisitRepo">Vessel Visit repository.</param>
+        /// <param name="vesselRepo">Vessel repository.</param>
         /// <exception cref="ArgumentNullException">Thrown if <paramref name="prolog"/> is null.</exception>
         public SchedulingService(
             IPrologSchedulerAdapter prolog,
             IStorageAreaRepository storageRepo,
-            IResourceRepository resourceRepo,
             IOperationalStaffRepository staffRepo,
             IDockRepository dockRepo,
-            IVesselVisitRepository vesselVisitRepo)
+            IVesselVisitRepository vesselVisitRepo,
+            IVesselRepository vesselRepo)
         {
             _prolog = prolog ?? throw new ArgumentNullException(nameof(prolog));
             _storageRepo = storageRepo;
-            _resourceRepo = resourceRepo;
             _staffRepo = staffRepo;
             _dockRepo = dockRepo;
             _vesselVisitRepo = vesselVisitRepo;
+            _vesselRepo = vesselRepo;
         }
 
         /// <summary>
@@ -108,7 +106,8 @@ namespace APBA_PlanningAPI.Services
             {
                 // If there are fewer than 10 visits, use the Brute Force algorithm
                 var (seq, _) = await _prolog.RunAsync(date).ConfigureAwait(false);
-
+                var allVessels = await _vesselRepo.GetAllAsync();
+                
                 // Add a warning specifying the Brute Force algorithm
                 warnings.Add("Algorithm used: Evaluates all possible sequences - Brute Force");
 
@@ -121,13 +120,38 @@ namespace APBA_PlanningAPI.Services
                     var delayMinutes = checked(delayHours * 60);
                     
                     // Await the async repository calls for dock, crane, storage, and staff details
-                    var dock = await _dockRepo.GetDockIdAsync(new StringId<Dock>("Dock-FDR-1"));
-                    var crane = await _resourceRepo.GetByIdAsync(new StringId<Resource>("RES-FDR-STS-01"));
+                    var vessel = allVessels.FirstOrDefault(v => v.Name.ToString() == s.Name);
+                    if (vessel == null)
+                    {
+                        warnings.Add($"Vessel with name {s.Name} not found.");
+                        continue;
+                    }
+                
+                    var realVisit = allVisits.FirstOrDefault(v => v.VesselId.ToString() == vessel.Id.ToString());
+                    if (realVisit == null)
+                    {
+                        warnings.Add($"Vessel visit for {vessel.Name} (IMO: {vessel.Id}) not found.");
+                        continue;
+                    }
+                
+                    var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock); 
+                    if (dock == null) {
+                        warnings.Add($"Dock for visit {realVisit.Id} not found in repository.");
+                        continue;
+                    }
+                
+                    var crane = dock.Resources.FirstOrDefault(r => 
+                        r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
+                    if (crane == null) {
+                        warnings.Add($"No suitable crane found for Dock {dock.Id}.");
+                        continue;
+                    }
+
                     var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
                     var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
 
                     // Skip assignment if any required resources are missing
-                    if (crane == null || storage == null || staff == null) continue;
+                    if (storage == null || staff == null) continue;
 
                     // Validate the assignment (ensure all resources are available)
                     ValidateAssignment(dock, crane, storage, staff, date);
@@ -192,7 +216,8 @@ namespace APBA_PlanningAPI.Services
         public async Task<DailyPlanDto> ComputeDailyAnotherAlgorithmAsync(DateOnly date)
         {
             var (seq, _) = await _prolog.RunHeuristicsAsync(date).ConfigureAwait(false);
-
+            var allVessels = await _vesselRepo.GetAllAsync();
+            var allVisits = await _vesselVisitRepo.GetAllAsync();
             var assignments = new List<ScheduledAssignmentDto>();
             var warnings = new List<string>();
 
@@ -211,14 +236,38 @@ namespace APBA_PlanningAPI.Services
                 var possibleDeparture = s.EndLoad + 1;
                 var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
                 var delayMinutes = checked(delayHours * 60);
-
-                // Await the async repository calls
-                var dock = await _dockRepo.GetDockIdAsync(new StringId<Dock>("Dock-FDR-1"));
-                var crane = await _resourceRepo.GetByIdAsync(new StringId<Resource>("RES-FDR-STS-01"));
+                
+                var vessel = allVessels.FirstOrDefault(v => v.Name.ToString() == s.Name);
+                if (vessel == null)
+                {
+                    warnings.Add($"Vessel with name {s.Name} not found.");
+                    continue;
+                }
+                
+                var realVisit = allVisits.FirstOrDefault(v => v.VesselId.ToString() == vessel.Id.ToString());
+                if (realVisit == null)
+                {
+                    warnings.Add($"Vessel visit for {vessel.Name} (IMO: {vessel.Id}) not found.");
+                    continue;
+                }
+                
+                var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock); 
+                if (dock == null) {
+                    warnings.Add($"Dock for visit {realVisit.Id} not found in repository.");
+                    continue;
+                }
+                
+                var crane = dock.Resources.FirstOrDefault(r => 
+                    r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
+                if (crane == null) {
+                    warnings.Add($"No suitable crane found for Dock {dock.Id}.");
+                    continue;
+                }
+                
                 var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
                 var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
 
-                if (crane == null || storage == null || staff == null) continue;
+                if (storage == null || staff == null) continue;
 
                 ValidateAssignment(dock, crane, storage, staff, date);
 
@@ -261,9 +310,9 @@ namespace APBA_PlanningAPI.Services
         /// </remarks>
         public async Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date)
         {
-            // 1, correr GA no Prolog
             var (seq, _) = await _prolog.RunGeneticAsync(date).ConfigureAwait(false);
-
+            var allVessels = await _vesselRepo.GetAllAsync();
+            var allVisits = await _vesselVisitRepo.GetAllAsync();
             var assignments = new List<ScheduledAssignmentDto>();
             var warnings = new List<string>();
 
@@ -272,25 +321,46 @@ namespace APBA_PlanningAPI.Services
                 warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
             }
 
-            // 2, indicar claramente o algoritmo usado
             warnings.Add("Algorithm used: Genetic Algorithm based scheduler");
 
-            // 3, mapear cada elemento da sequência GA para ScheduledAssignmentDto
             foreach (var s in seq)
             {
                 var desiredDeparture = s.DesiredDeparture ?? 0;
                 var possibleDeparture = s.EndLoad + 1;
                 var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
                 var delayMinutes = checked(delayHours * 60);
+                
+                var vessel = allVessels.FirstOrDefault(v => v.Name.ToString() == s.Name);
+                if (vessel == null)
+                {
+                    warnings.Add($"Vessel with name {s.Name} not found.");
+                    continue;
+                }
+                
+                var realVisit = allVisits.FirstOrDefault(v => v.VesselId.ToString() == vessel.Id.ToString());
+                if (realVisit == null)
+                {
+                    warnings.Add($"Vessel visit for {vessel.Name} (IMO: {vessel.Id}) not found.");
+                    continue;
+                }
+                
+                var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock); 
+                if (dock == null) {
+                    warnings.Add($"Dock for visit {realVisit.Id} not found in repository.");
+                    continue;
+                }
+                
+                var crane = dock.Resources.FirstOrDefault(r => 
+                    r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
+                if (crane == null) {
+                    warnings.Add($"No suitable crane found for Dock {dock.Id}.");
+                    continue;
+                }
 
-                // por agora podes reutilizar o mesmo dock/crane/storage/staff fixos
-                // ou evoluir para algo mais completo, como fizeste no multiple resources
-                var dock = await _dockRepo.GetDockIdAsync(new StringId<Dock>("Dock-FDR-1"));
-                var crane = await _resourceRepo.GetByIdAsync(new StringId<Resource>("RES-FDR-STS-01"));
                 var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
                 var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
 
-                if (crane == null || storage == null || staff == null) continue;
+                if (storage == null || staff == null) continue;
 
                 ValidateAssignment(dock, crane, storage, staff, date);
 

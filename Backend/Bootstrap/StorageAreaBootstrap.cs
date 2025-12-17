@@ -58,7 +58,7 @@ public sealed class StorageAreaBootstrap(APBA_PortManagementDbContext db) : IDat
                 CurrentTeu: 4200,
                 Location: new Location("PortA", "Y-A-N"),
                 Notes: "General yard near A01; priority for feeder transshipment.",
-                DockIds: ["Dock-FDR-1"]
+                DockIds: ["Dock-FDR-1", "Dock-PMX-1", "Dock-PPX-1", "Dock-ULC-1"]
             ),
             new(
                 Id: "SA-REEFER-B-EAST",

@@ -106,7 +106,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 Resources = new[]
                 {
                     BuildRes("RES-PPX-STS-02", new Name("STS", "Crane02"), ResourceType.STS_Crane,
-                             AvailabilityType.Unavailable, 10, "Lock-out tag-out", 28, 1, null)
+                             AvailabilityType.Active, 10, "Lock-out tag-out", 28, 1, null)
                 }
             },
 
@@ -123,7 +123,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 Resources = new[]
                 {
                     BuildRes("RES-ULC-YCR-15", new Name("Yard", "Crane15"), ResourceType.Yard_Crane,
-                             AvailabilityType.OutOfService, 5, "Secured", 20, 1, null)
+                             AvailabilityType.Active, 5, "Secured", 20, 1, null)
                 }
             }
         };

@@ -88,7 +88,7 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
                     Phone = PhoneNumber.Create("+351912345678"),
                     Active = true,
                     Availability = AvailabilityType.Active,
-                    Quals = new[] { "Q-STS-OP", "Q-RTG-OP", "Q-SLG-RIG", "Q-FST-AID1" },
+                    Quals = new[] { "Q-STS-OP", "Q-RTG-OP", "Q-SLG-RIG", "Q-FST-AID1", "Q-TRK-DRV" },
                     Shifts = new[] { WeeklyShift(DayOfWeek.Monday, 6, 14) },
                     Window = (UnavailabilityWindow?)null
                 },
@@ -125,7 +125,7 @@ namespace APBA_PortManagementAPI.Backend.Bootstrap
                     Phone = PhoneNumber.Create("+351915555555"),
                     Active = true,
                     Availability = AvailabilityType.Active,
-                    Quals = new[] { "Q-TRK-DRV", "Q-STS-OP", "Q-RTG-OP", "Q-REACH-OP", "Q-FST-AID1" },
+                    Quals = new[] { "Q-TRK-DRV", "Q-STS-OP", "Q-RTG-OP", "Q-REACH-OP", "Q-FST-AID1", "Q-TRK-DRV" },
                     Shifts = new[] { OneOffShiftTomorrow(7, 15) },
                     Window = (UnavailabilityWindow?)null
                 },
