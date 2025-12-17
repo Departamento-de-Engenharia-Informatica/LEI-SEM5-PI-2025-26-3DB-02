@@ -38,11 +38,7 @@ try {
     # Step 3: Run the project (New Addition)
     # ---------------------------------------------------
     Write-Host ""
-    Write-Host "Starting Port Management API..."
-
-    # Note: 'dotnet run' is typically blocking and will run until stopped (Ctrl+C).
-    # We call it directly without Run-Step so the script waits here.
-    dotnet run --project $apiProject
+    Run-Step "Starting Port Management API..." { dotnet run --project $apiProject }
 
     Write-Host "API service stopped."
 

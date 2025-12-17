@@ -26,8 +26,8 @@ sequence_temporization(Vs, Triplets) :- sequence_temporization1(0, Vs, Triplets)
 % Iterate over the order, honoring ETA and chaining tasks back-to-back.
 sequence_temporization1(EndPrev, [V|LV], [(V,StartU,EndL)|Out]) :-
     vessel(V, ETA, _TDep, TUnload, TLoad),
-    ( ETA > EndPrev -> StartU is ETA ; StartU is EndPrev + 1 ),
-    EndL is StartU + TUnload + TLoad - 1,
+    ( ETA > EndPrev -> StartU is ETA ; StartU is EndPrev ),
+    EndL is StartU + TUnload + TLoad,
     sequence_temporization1(EndL, LV, Out).
 sequence_temporization1(_, [], []).
 
@@ -35,7 +35,7 @@ sequence_temporization1(_, [], []).
 sum_delays([], 0).
 sum_delays([(V,_,EndLoad)|LV], S) :-
     vessel(V, _ETA, TDep, _U, _L),
-    TPossibleDep is EndLoad + 1,
+    TPossibleDep is EndLoad,
     ( TPossibleDep > TDep -> SV is TPossibleDep - TDep ; SV is 0 ),
     sum_delays(LV, SLV),
     S is SV + SLV.
@@ -318,7 +318,7 @@ compute_schedule_atc(Input, SeqJson, Delay) :-
 % Build an ATC-based order of vessel names.
 greedy_atc_order(K, Order) :-
     findall(N, vessel(N,_,_,_,_), Names),
-    greedy_atc_loop(K, -1, Names, [], Rev),
+    greedy_atc_loop(K, 0, Names, [], Rev),
     reverse(Rev, Order).
 
 % Loop keeps a current end-time and a set of remaining names.
@@ -346,10 +346,9 @@ greedy_atc_loop(K, EndPrev, Remaining, Acc, Out) :-
         greedy_atc_loop(K, NewEnd, Remaining1, [Chosen|Acc], Out)
     ).
 
-% True if the vessel can start at EndPrev+1 (i.e., has arrived)
 can_start_after(EndPrev, Name) :-
     vessel(Name, ETA, _TDep, _U, _L),
-    ETA =< EndPrev + 1.
+    ETA =< EndPrev.
 
 % Earliest ETA selector among a list of names
 earliest_eta(Names, Chosen) :-
@@ -359,8 +358,8 @@ earliest_eta(Names, Chosen) :-
 % Advance time given a chosen name: compute start and end considering arrival
 next_times(EndPrev, Name, NewEnd) :-
     vessel(Name, ETA, _TDep, U, L),
-    ( ETA > EndPrev -> StartU is ETA ; StartU is EndPrev + 1 ),
-    NewEnd is StartU + U + L - 1.
+    ( ETA > EndPrev -> StartU is ETA ; StartU is EndPrev ),
+    NewEnd is StartU + U + L.
 
 % Average processing time (U+L) over a list of names
 avg_proc(Names, Avg) :-
