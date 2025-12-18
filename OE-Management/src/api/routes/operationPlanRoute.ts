@@ -1,23 +1,44 @@
-import { Router } from 'express';
-import { previewDailyPlanController } from '../../controllers/operationPlanController';
-import { previewDailyPlanValidator } from '../../dataschema/operationPlanSchema';
-
 /**
- * Rotas relacionadas com Operation Plans no módulo OEM.
+ * Rotas de Operation Plans no OEM.
+ * Nesta fase, apenas preview (sem persistência).
  */
-export default function operationPlanRoute(app: Router) {
-    const route = Router();
 
+import { Router } from 'express';
+import { celebrateErrorHandler } from '../middlewares';
+import { previewDailyPlanController } from '../../controllers/operationPlanController';
+import { previewDailyPlanValidator } from '../../dataschema/operationPlanRequestSchema';
+
+export default function operationPlanRoute(app: Router): void {
+    const route = Router();
     app.use('/operation-plans', route);
 
     /**
-     * Gera uma pré-visualização de Operation Plans para um dia específico.
-     * O plano é calculado no módulo de Planning e devolvido ao cliente.
+     * @openapi
+     * /operation-plans/preview-daily:
+     *   post:
+     *     summary: Gera um preview de plano diário via Planning
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               date:
+     *                 type: string
+     *                 example: 2025-12-12
+     *               algorithm:
+     *                 type: string
+     *                 example: heuristic
+     *               auth:
+     *                 type: string
+     *                 example: operator@example.com
+     *     responses:
+     *       200:
+     *         description: Plano diário calculado
      */
-    route.post(
-        '/preview-daily',
-        previewDailyPlanValidator,
-        previewDailyPlanController
-    );
+    route.post('/preview-daily', previewDailyPlanValidator, previewDailyPlanController);
+
+    route.use(celebrateErrorHandler);
 }
 

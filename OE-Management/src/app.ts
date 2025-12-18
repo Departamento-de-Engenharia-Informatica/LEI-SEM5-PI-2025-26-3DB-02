@@ -1,3 +1,5 @@
+// Entry point do serviço OEM. Cria a app Express, carrega loaders e arranca o servidor.
+
 import 'reflect-metadata'; // para typedi no futuro, se for preciso
 import express from 'express';
 import config from './config';

@@ -1,4 +1,7 @@
-// DTO alinhada com o módulo Planning (do sprint B)
+/**
+ * DTOs usados pelo OEM para consumir o Planning.
+ * Alinhado com o output atual dos algoritmos do Sprint B.
+ */
 
 // Pedido que o OEM envia ao Planning
 export interface ScheduleDailyRequestDto {

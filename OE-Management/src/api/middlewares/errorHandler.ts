@@ -1,6 +1,6 @@
 // Handler global de erros, para respostas consistentes e log centralizado.
 import { Request, Response, NextFunction } from 'express';
-import Logger from '../loaders/logger';
+import Logger from '../../loaders/logger';
 
 export function errorHandler(
     err: any,

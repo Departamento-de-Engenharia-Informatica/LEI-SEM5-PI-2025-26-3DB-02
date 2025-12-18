@@ -1,4 +1,5 @@
 // Configura Swagger UI e gera spec OpenAPI a partir de anotações JSDoc.
+
 import { Application } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import swaggerJsdoc from 'swagger-jsdoc';
@@ -23,5 +24,6 @@ export default function swaggerLoader({ app }: { app: Application }): void {
     };
 
     const specs = swaggerJsdoc(options);
+    
     app.use('/api/oem/docs', swaggerUi.serve, swaggerUi.setup(specs));
 }

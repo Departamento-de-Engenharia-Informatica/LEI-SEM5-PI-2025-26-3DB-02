@@ -1,4 +1,8 @@
-// Configura o Express: CORS, JSON, logging HTTP, prefixo da API, 404 e erros.
+/**
+ * Configura o Express.
+ * Aplica CORS, JSON, logging HTTP, rotas, 404 e handler global de erros.
+ */
+
 import express, { Application } from 'express';
 import bodyParser from 'body-parser';
 import cors from 'cors';
@@ -6,8 +10,7 @@ import morgan from 'morgan';
 import config from '../config';
 import api from '../api';
 import Logger from './logger';
-import { errorHandler } from '../middleware/errorHandler';
-import { errors as celebrateErrors } from 'celebrate';
+import { errorHandler } from '../api/middlewares/errorHandler';
 
 export default function expressLoader({ app }: { app: Application }): void {
     app.enable('trust proxy');
@@ -29,13 +32,6 @@ export default function expressLoader({ app }: { app: Application }): void {
     app.use((_req, res, _next) => {
         res.status(404).json({ error: 'Not Found' });
     });
-
-    /**
-     * Middleware do Celebrate.
-     * Converte erros de validação (Joi) em respostas HTTP 400 com detalhe.
-     * Deve ficar antes do handler global de erros.
-     */
-    app.use(celebrateErrors());
     
     // Handler global de erros
     app.use(errorHandler);

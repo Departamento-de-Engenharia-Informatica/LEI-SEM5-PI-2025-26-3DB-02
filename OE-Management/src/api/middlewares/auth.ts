@@ -5,7 +5,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { expressjwt } from 'express-jwt';
 import jwksRsa from 'jwks-rsa';
-import config from '../config';
+import config from '../../config';
 
 export interface AuthUser {
     sub: string;

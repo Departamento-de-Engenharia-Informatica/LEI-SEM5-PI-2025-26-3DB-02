@@ -1,14 +1,26 @@
-// Teste de comunicação entre OEM e Planning (ver se recebe um DailyPlanDto válido) 
+/**
+ * Script simples para testar a comunicação OEM -> Planning.
+ * Serve para validar rapidamente autenticação, endpoints e payloads,
+ * sem arrancar o servidor Express.
+ */
+
 import 'reflect-metadata';
-import { callPlanningDaily } from '../services/planningClient';
+import { Container } from 'typedi';
+import dependencyInjectorLoader from '../loaders/dependencyInjectorLoader';
+import { PlanningClient } from '../services/planningClient';
 
-async function main() {
-    const date = process.env.TEST_DATE ?? '2025-12-16'; // Atualizar data para ser alguma data válida!!!
-    const algorithm = (process.env.TEST_ALGO ?? 'heuristic') as 'optimal' | 'heuristic'; // Verificar
-    const devAuth = process.env.TEST_AUTH ?? 'operator@example.com'; // Dev auth, usa email ou username
+async function main(): Promise<void> {
+    // Inicializa o contentor DI (regista PlanningClient e restantes serviços necessários)
+    await dependencyInjectorLoader();
 
-    const plan = await callPlanningDaily(date, algorithm, devAuth);
+    const date = '2025-12-16';
+    const devAuth = 'operator@example.com';
+
+    const client = Container.get<IPlanningClient>('planning.client');
+    const plan = await client.callDaily(date, 'heuristic', devAuth);
+
     console.log(JSON.stringify(plan, null, 2));
 }
 
 main().catch(console.error);
+

@@ -1,4 +1,8 @@
-// Regista os grupos de rotas da API OEM.
+/**
+ * Entrada da API.
+ * Regista todas as rotas do serviço OEM.
+ */
+
 import { Router } from 'express';
 import healthRoute from './routes/healthRoute';
 import operationPlanRoute from './routes/operationPlanRoute';
