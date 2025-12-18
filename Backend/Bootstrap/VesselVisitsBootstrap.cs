@@ -444,6 +444,8 @@ public sealed class VesselVisitsBootstrap(APBA_PortManagementDbContext db) : IDa
             }
 
             db.VesselVisits.Add(visit);
+            visit.Submit();
+            visit.Approve(visit.AssignedDock);
         }
 
         if (db.ChangeTracker.HasChanges())

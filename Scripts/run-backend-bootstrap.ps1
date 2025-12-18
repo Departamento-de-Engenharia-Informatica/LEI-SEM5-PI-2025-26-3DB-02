@@ -1,9 +1,9 @@
 # ---------------------------------------------------
-# Script: run-backend-app.ps1
-# Description: Cleans, builds, and runs the main backend project.
+# Script: run-backend-bootstrap.ps1
+# Description: Runs the database bootstrap commands for the backend project.
 # ---------------------------------------------------
 
-# 1. Define paths absolutely to avoid Resolve-Path issues
+# 1. Define paths absolutely
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $ProjectRoot = (Get-Item "$ScriptDir\..").FullName
 $apiProject = "Backend\APBA_PortManagementAPI.csproj"
@@ -11,7 +11,7 @@ $apiProject = "Backend\APBA_PortManagementAPI.csproj"
 $ErrorActionPreference = "Stop"
 $OriginalLocation = Get-Location
 
-# Helper function to run steps and handle errors
+# Helper function
 function Run-Step($message, [scriptblock]$command) {
     Write-Host ""
     Write-Host "==> $message" -ForegroundColor Cyan
@@ -23,27 +23,24 @@ function Run-Step($message, [scriptblock]$command) {
 }
 
 try {
-    # Move to root directly (outside function to ensure scope change)
+    # Move to root
     Write-Host ""
     Write-Host "==> Changing directory to project root..." -ForegroundColor Cyan
     Set-Location -Path $ProjectRoot
 
-    # Clean and Build
-    Run-Step "Cleaning the project..." { dotnet clean $apiProject }
-    Run-Step "Building the project..." { dotnet build $apiProject }
+    # Execute Bootstrap
+    Run-Step "Bootstrapping the development environment..." {
+        dotnet run --project $apiProject -- --bootstrap --bootstrap-profile=dev
+    }
 
-    Write-Host "`nBuild stage completed successfully." -ForegroundColor Green
-
-    # Run the project
-    Run-Step "Starting Port Management API..." { dotnet run --project $apiProject }
+    Write-Host "`nBootstrap completed successfully." -ForegroundColor Green
 
 }
 catch {
-    Write-Host "`nExecution stopped due to an error." -ForegroundColor Red
+    Write-Host "`nExecution stopped due to an error during bootstrap." -ForegroundColor Red
     Write-Host $_.Exception.Message -ForegroundColor Red
 }
 finally {
-    # Always return to the original folder
     Write-Host ""
     Write-Host ("Returning to original folder: {0}" -f $OriginalLocation)
     Set-Location -Path $OriginalLocation

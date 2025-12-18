@@ -604,3 +604,56 @@ schedule_ga_on(DateAtom) :-
 
     % run GA using the generic printer
     algorithms_heuristics:print_schedule(algorithms_ga:compute_schedule_ga, Norm).
+
+/**
+ * rebalance_docks_on(+DateInput)
+ * * Orchestrates the vessel redistribution process for a specific timeframe.
+ * This predicate filters visits based on administrative status (Approved) 
+ * and temporal constraints (DateInput) before triggering the optimization algorithm.
+ */
+rebalance_docks_on(DateInput) :-
+    % Retrieve configuration for API communication
+    config:base_url(Base),
+    config:default_auth(Auth),
+
+    % 1) Input Normalization
+    % Convert DateInput (Atom) to String to ensure type consistency during date comparisons
+    atom_string(DateInput, DateStr),
+
+    % 2) Data Retrieval
+    % Fetch standardized visit dictionaries and raw detailed metadata
+    vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
+    vesselvisitcontroller:get_all_vessel_visits_raw(Base, Auth, AllInfo),
+
+    % 3) Administrative Filtering (Status Check)
+    % Extract IDs of visits that have been officially 'Approved' by the Port Authority.
+    % This step ensures we don't plan for rejected or pending vessel visits.
+    findall(IdStr, (
+        member(json(Fields), AllInfo),
+        memberchk(status = 'Approved', Fields),
+        memberchk(id = IdRaw, Fields),
+        atom_string(IdRaw, IdStr)
+    ), ApprovedIds),
+
+    % 4) Cross-Referenced Temporal Filtering
+    % Filter the primary RawVisits list by checking if the ID exists in the Approved list
+    % and if the ETA satisfies the 'on or after date' requirement.
+    findall(V, (
+        member(V, RawVisits),
+        get_dict(id, V, VIdRaw),
+        atom_string(VIdRaw, VIdStr),
+        member(VIdStr, ApprovedIds),         % Cross-reference with Approved list
+        visit_on_or_after_date(DateStr, V)   % Temporal validation
+    ), Filtered),
+
+    % 5) Optimization and Output
+    % Retrieve current dock infrastructure and execute the Greedy Rebalancing Algorithm
+    dockcontroller:get_all_docks(Base, Auth, AllDocks),
+    algorithms:rebalance_logic(Filtered, AllDocks, Result),
+
+    % Print the final proposal report to the current output
+    format("~n====================================================~n", []),
+    format("      DOCK REBALANCING PROPOSAL (~w)      ~n", [DateStr]),
+    format("====================================================~n", []),
+    json_write(current_output, Result, [width(100)]),
+    nl.

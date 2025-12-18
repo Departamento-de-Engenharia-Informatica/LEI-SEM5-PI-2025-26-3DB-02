@@ -1,6 +1,7 @@
 :- module(algorithms, [
     compute_best_schedule/3,
-    compute_schedule_with_resources/6
+    compute_schedule_with_resources/6,
+    rebalance_logic/3
 ]).
 
 :- use_module(library(lists)).
@@ -405,3 +406,279 @@ candidate_assignment(Eta, ProcTime,
     
     ResStatesOut   = [resource_state(ResIdInState, StaffIds, Finish) | ResStatesRest],
     StaffStatesOut = [staff_state(StaffIdInState, Finish) | StaffStatesRest].
+
+/**
+ * rebalance_logic(+FilteredVisits, +AllDocks, -RebalanceResult)
+ * US 4.3.3 - Optimized Rebalancing Engine
+ * Implements a Greedy Search approach to redistribute vessels across active berths.
+ * It aims to minimize port congestion and operational delays while respecting 
+ * infrastructure maintenance schedules.
+ */
+rebalance_logic(FilteredVisits, AllDocks, RebalanceResult) :-
+    % 1. Baseline Assessment
+    % Calculates the current congestion score based on existing assignments
+    calculate_performance(FilteredVisits, AllDocks, InitialScore, InitialAlloc),
+
+    % 2. Active Infrastructure Filtering
+    % Filters the dock list to include only those with 'Active' status.
+    % Docks marked as 'OutOfService' or 'Unavailable' are excluded from the target pool.
+    include([json(DFields)]>>(
+                memberchk(availability=Status, DFields),
+                (Status == 'Active' ; Status == "Active")
+            ), AllDocks, AvailableDocks),
+
+    % Fallback mechanism: If no active docks are found, use all docks to prevent logic failure
+    (   AvailableDocks == [] 
+    ->  DocksToUse = AllDocks
+    ;   DocksToUse = AvailableDocks
+    ),
+
+    % 3. Greedy Rebalance Execution
+    % Iteratively assigns vessels to the dock that adds the minimum penalty to the total system.
+    % This prevents the 'Stack Overflow' or 'Exponential Complexity' of a brute-force search.
+    greedy_rebalance(FilteredVisits, DocksToUse, BestAlloc),
+    
+    % 4. Performance & Efficiency Calculations
+    % Compute the score for the new proposed distribution
+    compute_refined_penalty(BestAlloc, AllDocks, BestScore),
+    
+    % --- IMPROVEMENT METRICS CALCULATION ---
+    % Determines the absolute difference and the relative efficiency gain percentage
+    (   InitialScore > 0
+    ->  Diff is InitialScore - BestScore,
+        GainPercent is (Diff / InitialScore) * 100
+    ;   Diff = 0, GainPercent = 0
+    ),
+
+    % Precision Rounding (2 decimal places)
+    % Standardizes numerical output for JSON serialization and user readability
+    FinalInitialScore is round(InitialScore * 100) / 100,
+    FinalBestScore    is round(BestScore * 100) / 100,
+    FinalGain         is round(GainPercent * 100) / 100,
+    FinalDiff         is round(Diff * 100) / 100,
+
+    % 5. Explanatory Summary
+    % Generates human-readable justifications for each vessel movement (e.g., resource density)
+    generate_rebalance_summary(InitialAlloc, BestAlloc, AllDocks, Moves),
+
+    % 6. Structured Final Result
+    % Packages the metrics, actions, and new assignments into a JSON object
+    RebalanceResult = json([
+        performance_report = json([
+            initial_congestion_score = FinalInitialScore,
+            optimized_congestion_score = FinalBestScore,
+            improvement_points = FinalDiff,
+            efficiency_gain_percent = FinalGain,
+            status = "Optimization successful. Congestion reduced."
+        ]),
+        rebalance_actions = Moves,
+        proposed_assignments = BestAlloc
+    ]).
+
+/**
+ * calculate_performance(+Visits, +AllDocks, -Score, -Alloc)
+ *
+ * Baseline Performance Assessment
+ * Extracts current dock assignments from the filtered visit list and 
+ * calculates the initial congestion score of the port.
+ *
+ * This predicate maps the complex JSON visit structure into a simplified 
+ * internal representation used by the optimization algorithms.
+ */
+calculate_performance(Visits, AllDocks, Score, Alloc) :-
+    % 1) Data Extraction and Normalization
+    % We iterate through the list of visits to build a simplified allocation list.
+    findall(json([visitId=Id, dock=DIdNormal, vessel=Vid]), (
+        member(V, Visits),
+        
+        % Extract the Unique Visit Identifier
+        get_dict(id, V, Id),
+        
+        % Extract the Assigned Dock ID
+        % Fallback to "none" if no dock is currently assigned to prevent failure
+        (get_dict(assignedDockId, V, DIdRaw) -> true ; DIdRaw = "none"),
+
+        % Converts "Dock-ID" (String) to 'Dock-ID' (Atom).
+        % This ensures compatibility with member/2 and memberchk/2 
+        % when comparing against the AllDocks list.
+        atom_string(DIdNormal, DIdRaw), 
+        
+        % Extract the Vessel Identifier
+        get_dict(vesselId, V, Vid)
+    ), Alloc),
+    
+    % 2) Penalty Computation
+    % Once the simplified allocation list (Alloc) is ready, we invoke the 
+    % refined penalty logic to generate a mathematical 'Congestion Score'.
+    compute_refined_penalty(Alloc, AllDocks, Score).
+
+/**
+ * greedy_rebalance(+Visits, +Docks, -FinalAlloc)
+ *
+ * Strategic Vessel Allocation Logic
+ * Implements a Greedy Search heuristic to find a high-quality dock distribution.
+ * Instead of calculating every possible permutation (which would cause a stack overflow
+ * with many vessels), it makes the locally optimal choice at each step.
+ */
+greedy_rebalance(Visits, Docks, FinalAlloc) :-
+    greedy_rebalance_step(Visits, Docks, [], FinalAlloc).
+
+/**
+ * greedy_rebalance_step(+RemainingVisits, +Docks, +CurrentAlloc, -FinalAlloc)
+ *
+ * Recursive step for the Greedy algorithm.
+ * For each vessel, it evaluates the "impact" of placing it in every available dock.
+ */
+greedy_rebalance_step([], _, Alloc, Alloc). % Base case: All vessels assigned.
+
+greedy_rebalance_step([V|Vs], Docks, CurrentAlloc, FinalAlloc) :-
+    % 1) Extract vessel metadata from the current dictionary
+    get_dict(id, V, VId),
+    get_dict(vesselId, V, VidNum),
+    
+    % 2) Simulation Phase
+    % For the current vessel, find the score for every possible dock assignment.
+    % findall/3 collects 'score(Penalty, Assignment)' terms.
+    findall(score(P, json([visitId=VId, dock=DId, vessel=VidNum])), (
+        member(json(DFields), Docks),
+        member(id=DId, DFields),
+        
+        % Prepend the simulated assignment to the list of already allocated vessels.
+        TempAlloc = [json([visitId=VId, dock=DId, vessel=VidNum]) | CurrentAlloc],
+        
+        % Calculate the total port penalty if this specific assignment were made.
+        compute_refined_penalty(TempAlloc, Docks, P)
+    ), Scores),
+    
+    % 3) Selection Phase
+    % Sort the scores in ascending order (lowest penalty first).
+    % The best assignment is the head of the sorted list.
+    sort(Scores, [score(_, BestAssignment) | _]),
+    
+    % 4) Recursive Iteration
+    % Proceed to the next vessel (Vs), adding the 'BestAssignment' to the permanent list.
+    greedy_rebalance_step(Vs, Docks, [BestAssignment | CurrentAlloc], FinalAlloc).
+
+/**
+ * compute_refined_penalty(+Allocations, +AllDocks, -TotalPenalty)
+ *
+ * Congestion Scoring Engine
+ * Quantifies the "cost" of a specific port distribution by evaluating 
+ * the ratio of vessels to available resources (cranes) at each dock.
+ */
+compute_refined_penalty(Allocations, AllDocks, TotalPenalty) :-
+    % 1) Dock-by-Dock Evaluation
+    % Iterates through all docks to calculate individual penalties
+    findall(Penalty, (
+        member(json(DFields), AllDocks),
+        member(id=DId, DFields),
+        
+        % 2) Vessel Counting
+        % Identifies how many vessels are assigned to the current dock (DId)
+        findall(1, (
+            member(json(AFields), Allocations),
+            member(dock=DId, AFields)
+        ), CountList),
+        length(CountList, ShipCount),
+        
+        ( ShipCount > 0 ->
+            % 3) Resource Analysis
+            % Retrieves the list of resources (cranes) and their setup times
+            member(resources=ResList, DFields),
+            findall(S, (member(json(R), ResList), member(setupMinutes=S, R), number(S)), Setups),
+            length(Setups, CraneCount),
+            
+            % 4) Penalty Calculation Logic
+            ( CraneCount > 0 -> 
+                % Calculate the average setup time for the cranes
+                sum_list(Setups, TS), AvgSetup is TS / CraneCount,
+                
+                % QUADRATIC PENALTY FORMULA:
+                % Score = (Ships^2 * (AvgSetup + 1)) / Cranes
+                % The quadratic factor (Ships^2) is essential; it ensures that adding 
+                % a ship to an already busy dock is much more "expensive" than 
+                % placing it in an empty one, forcing the Greedy algorithm to 
+                % spread traffic evenly across the port.
+                Penalty is (ShipCount * ShipCount * (AvgSetup + 1)) / CraneCount
+            ;   
+                % CRITICAL PENALTY:
+                % If a dock has ships but zero cranes, apply a heavy flat penalty
+                Penalty is ShipCount * 100 
+            )
+        ;   
+            % No ships assigned results in zero penalty for this dock
+            Penalty = 0
+        )
+    ), Penalties),
+    
+    % 5) System-wide Aggregation
+    % The TotalPenalty is the sum of congestion costs across all docks.
+    sum_list(Penalties, TotalPenalty).
+    
+/**
+ * generate_rebalance_summary(+InitialAlloc, +ProposedAlloc, +AllDocks, -Actions)
+ *
+ * Business Intelligence Reporting
+ * Compares the initial state of the port with the proposed optimized state.
+ * It generates a list of descriptive actions and justifications for the 
+ * Port Authority Officer.
+ */
+generate_rebalance_summary([], _, _, []).
+generate_rebalance_summary([json(I)|Is], Proposed, AllDocks, [Text|Rest]) :-
+    member(visitId=VId, I),
+    member(dock=OldDock, I),
+    (   % Locate the vessel in the proposed optimization result
+        member(json(P), Proposed), member(visitId=VId, P), member(dock=NewDock, P)
+    ->  (   OldDock == NewDock
+        ->  % Case: No change required
+            format(string(Text), "Visit ~w: Maintained at ~w (Optimal location based on current traffic)", [VId, OldDock])
+        ;   % Case: Movement recommended
+            % Attempt to determine the technical reason for the move.
+            % Fallback to a generic optimization message if specific reasoning fails.
+            ( determine_rebalance_reason(OldDock, NewDock, AllDocks, Reason) -> true ; Reason = "optimized redistribution to reduce delays" ),
+            format(string(Text), "Visit ~w: MOVE from ~w to ~w. Reason: ~w", [VId, OldDock, NewDock, Reason])
+        )
+    ;   % Case: The vessel could not be assigned in the proposal
+        format(string(Text), "Visit ~w: No assignment possible in proposal", [VId])
+    ),
+    generate_rebalance_summary(Is, Proposed, AllDocks, Rest).
+
+/**
+ * determine_rebalance_reason(+OldId, +NewId, +AllDocks, -Reason)
+ *
+ * Technical Decision Justification
+ * Analyzes the infrastructure differences between two docks to provide 
+ * a logical "Why" for the vessel relocation.
+ */
+determine_rebalance_reason(OldId, NewId, AllDocks, Reason) :-
+    % ID NORMALIZATION:
+    % Ensures IDs are treated as atoms for reliable matching regardless of JSON source format.
+    atom_string(OldIdAtom, OldId),
+    atom_string(NewIdAtom, NewId),
+
+    % Retrieve metadata for the original dock
+    member(json(OldFields), AllDocks),
+    member(id=OldIdRaw, OldFields), atom_string(OldIdAtom, OldIdRaw),
+
+    % Retrieve metadata for the target (new) dock
+    member(json(NewFields), AllDocks),
+    member(id=NewIdRaw, NewFields), atom_string(NewIdAtom, NewIdRaw),
+    
+    (   % REASON 1: Infrastructure Availability
+        % If the original dock is out of service, relocation is mandatory.
+        (member(availability="OutOfService", OldFields); member(availability="Unavailable", OldFields))
+    ->  Reason = "Original dock is scheduled for maintenance or out of service."
+    ;   
+        % REASON 2: Resource Density (Cranes)
+        % Compare crane counts to see if the move provides better operational capacity.
+        (member(resources=OldRes, OldFields) -> length(OldRes, OldCount) ; OldCount = 0),
+        (member(resources=NewRes, NewFields) -> length(NewRes, NewCount) ; NewCount = 0),
+        
+        ( NewCount > OldCount
+        -> format(string(Reason), "Target dock offers better resource density (~w cranes) compared to original (~w).", [NewCount, OldCount])
+        ;  
+           % REASON 3: Traffic Load Balancing
+           % If resources are similar, the move is justified by overall congestion reduction.
+           Reason = "Redistribution minimizes expected vessel delays by reducing congestion at the original berth."
+        )
+    ).

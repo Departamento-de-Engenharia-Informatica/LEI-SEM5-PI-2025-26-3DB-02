@@ -93,16 +93,16 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 }
             },
 
-            // Post-Panamax: terminal C, berth C03 — Unavailable (maintenance)
+            // Post-Panamax: terminal C, berth C03
             new
             {
                 Id = "Dock-PPX-1",
                 Name = new Name("PostPanamaxDock", "Wide-C"),
                 Length = 360f, Depth = 16f, MaxDraft = 14f,
                 Loc = new Location("PortA", "C03"),
-                Availability = AvailabilityType.Unavailable,
+                Availability = AvailabilityType.Active,
                 Allowed = new[] { postPanamaxVt }.Where(v => v is not null).Cast<VesselType>().ToList(),
-                Window = MaintenanceWindow("Scheduled fender replacement", UnavailabilityKind.Maintenance),
+                Window = (UnavailabilityWindow?)null,
                 Resources = new[]
                 {
                     BuildRes("RES-PPX-STS-02", new Name("STS", "Crane02"), ResourceType.STS_Crane,
@@ -123,9 +123,9 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 Resources = new[]
                 {
                     BuildRes("RES-ULC-YCR-15", new Name("Yard", "Crane15"), ResourceType.Yard_Crane,
-                             AvailabilityType.Active, 5, "Secured", 20, 1, null)
+                        AvailabilityType.Active, 5, "Secured", 20, 1, null)
                 }
-            }
+            }!
         };
 
         foreach (var s in specs)
