@@ -63,7 +63,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
                 Length = 180f, Depth = 12f, MaxDraft = 10f,
                 Loc = new Location("PortA", "A01"),
                 Availability = AvailabilityType.Active,
-                Allowed = new[] { feederVt }.Where(v => v is not null).Cast<VesselType>().ToList(),
+                Allowed = new[] { feederVt, panamaxVt, ulcvVt }.Where(v => v is not null).Cast<VesselType>().ToList(),
                 Window = (UnavailabilityWindow?)null,
                 Resources = new[]
                 {
@@ -98,10 +98,10 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
             {
                 Id = "Dock-PPX-1",
                 Name = new Name("PostPanamaxDock", "Wide-C"),
-                Length = 360f, Depth = 16f, MaxDraft = 14f,
+                Length = 360f, Depth = 20f, MaxDraft = 18f,
                 Loc = new Location("PortA", "C03"),
                 Availability = AvailabilityType.Active,
-                Allowed = new[] { postPanamaxVt }.Where(v => v is not null).Cast<VesselType>().ToList(),
+                Allowed = new[] { feederVt, postPanamaxVt, panamaxVt, ulcvVt }.Where(v => v is not null).Cast<VesselType>().ToList(),
                 Window = (UnavailabilityWindow?)null,
                 Resources = new[]
                 {
@@ -115,7 +115,7 @@ public sealed class DockBootstrap(APBA_PortManagementDbContext db) : IDataBootst
             {
                 Id = "Dock-ULC-1",
                 Name = new Name("ULCVDock", "Ultra-D"),
-                Length = 430f, Depth = 18f, MaxDraft = 16f,
+                Length = 430f, Depth = 22f, MaxDraft = 20f,
                 Loc = new Location("PortA", "D01"),
                 Availability = AvailabilityType.OutOfService,
                 Allowed = new[] { ulcvVt }.Where(v => v is not null).Cast<VesselType>().ToList(),

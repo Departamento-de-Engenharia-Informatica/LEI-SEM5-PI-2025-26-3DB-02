@@ -547,32 +547,63 @@ greedy_rebalance(Visits, Docks, FinalAlloc) :-
 greedy_rebalance_step([], _, Alloc, Alloc). % Base case: All vessels assigned.
 
 greedy_rebalance_step([V|Vs], Docks, CurrentAlloc, FinalAlloc) :-
-    % 1) Extract vessel metadata from the current dictionary
+    % 1) Metadata Extraction & Type Identification
     get_dict(id, V, VId),
-    get_dict(vesselId, V, VidNum),
+    get_dict(vesselId, V, VidNumRaw),
+    atom_string(VidNum, VidNumRaw), % Normalize Vessel IMO for reliable matching
+
+    % Fetch global vessel list to determine the specific Vessel Type
+    config:base_url(Base),
+    config:default_auth(Auth),
+    vesselcontroller:get_all_vessels(Base, Auth, AllVessels),
     
-    % 2) Simulation Phase
-    % For the current vessel, find the score for every possible dock assignment.
-    % findall/3 collects 'score(Penalty, Assignment)' terms.
+    % Locate the Vessel Type ID (entityID) from the vessel registry
+    (   member(Vessel, AllVessels),
+        get_dict(id, Vessel, VIdDict),
+        get_dict(number, VIdDict, VesselIMORaw),
+        atom_string(VesselIMO, VesselIMORaw),
+        VesselIMO == VidNum,
+        get_dict(vesselType, Vessel, VTypeDict),
+        get_dict(id, VTypeDict, VTypeIdDict),
+        get_dict(entityID, VTypeIdDict, VTypeName)
+    ->  VTypeStr = VTypeName
+    ;   VTypeStr = "Unknown" % Fallback if metadata is missing
+    ),
+
+    % 2) Technical Simulation & Infrastructure Compatibility
+    % Evaluate all docks to find the most efficient and compatible assignment.
     findall(score(P, json([visitId=VId, dock=DId, vessel=VidNum])), (
+    
         member(json(DFields), Docks),
         member(id=DId, DFields),
+        member(allowedVesselTypes=AllowedTypes, DFields),
         
-        % Prepend the simulated assignment to the list of already allocated vessels.
+        % DOCK SPECIALIZATION CHECK: 
+        % Ensures the dock infrastructure supports the specific vessel category.
+        member(json(Allowed), AllowedTypes),
+        member(id=json(AllowedIDFields), Allowed),
+        member(entityID=TypeInDockRaw, AllowedIDFields),
+        
+        % String normalization to handle Atom/String comparison
+        atom_string(VTypeStr, S1),
+        atom_string(TypeInDockRaw, S2),
+        S1 == S2,
+              
+        % Score Calculation: Simulates the congestion impact
         TempAlloc = [json([visitId=VId, dock=DId, vessel=VidNum]) | CurrentAlloc],
         
         % Calculate the total port penalty if this specific assignment were made.
         compute_refined_penalty(TempAlloc, Docks, P)
     ), Scores),
     
-    % 3) Selection Phase
-    % Sort the scores in ascending order (lowest penalty first).
-    % The best assignment is the head of the sorted list.
-    sort(Scores, [score(_, BestAssignment) | _]),
-    
-    % 4) Recursive Iteration
-    % Proceed to the next vessel (Vs), adding the 'BestAssignment' to the permanent list.
-    greedy_rebalance_step(Vs, Docks, [BestAssignment | CurrentAlloc], FinalAlloc).
+    % 3) Strategic Selection & Recursion
+    (   Scores == [] 
+    ->  % If no compatible dock is found, preserve the state and move to next visit
+        greedy_rebalance_step(Vs, Docks, CurrentAlloc, FinalAlloc)
+    ;   % Select the dock with the lowest congestion penalty (Heuristic optimization)
+        sort(Scores, [score(_, BestAssignment) | _]),
+        greedy_rebalance_step(Vs, Docks, [BestAssignment | CurrentAlloc], FinalAlloc)
+    ).
 
 /**
  * compute_refined_penalty(+Allocations, +AllDocks, -TotalPenalty)
