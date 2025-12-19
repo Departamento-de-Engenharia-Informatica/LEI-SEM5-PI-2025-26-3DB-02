@@ -289,4 +289,11 @@ export class VesselVisitService {
       catchError(err => throwError(() => err))
     );
   }
+
+  // PATCH: api/VesselVisit/{id}/reassign-dock/{newDockId}
+  reassignDock(id: string, newDockId: string): Observable<VesselVisitDto> {
+    return this.http
+      .patch<any>(`${this.base}/${encodeURIComponent(id)}/reassign-dock/${encodeURIComponent(newDockId)}`, {})
+      .pipe(map(x => this.normVesselVisit(x)));
+  }
 }

@@ -67,7 +67,18 @@
     <div class="section-box">
       <div class="header-with-action">
         <h4 class="assignments-header">Proposed Assignments</h4>
-        <span class="vessel-count">{{ result.proposed_assignments.length }} Vessels Analyzed</span>
+
+        <div class="header-actions-group">
+          <span class="vessel-count">{{ result.proposed_assignments.length }} Vessels Analyzed</span>
+
+          <button
+            class="btn btn-primary btn-bulk"
+            [disabled]="loading"
+            (click)="applyAllChanges()">
+            <span class="btn-icon">✓</span>
+            <span class="btn-text">Apply All Proposed Assignments</span>
+          </button>
+        </div>
       </div>
 
       <div class="table-container">
@@ -80,7 +91,7 @@
             <th></th>
             <th>Target Dock</th>
             <th>Status</th>
-          </tr>
+            <th>Action</th> </tr>
           </thead>
           <tbody>
           <tr *ngFor="let item of result.proposed_assignments"
@@ -94,15 +105,23 @@
               <span class="material-icons">→</span>
             </td>
             <td class="td-dock">
-            <span class="dock-tag proposed" [ngClass]="{'changed': item.initialDock !== item.proposedDock}">
-              {{ item.proposedDock }}
-            </span>
+        <span class="dock-tag proposed" [ngClass]="{'changed': item.initialDock !== item.proposedDock}">
+          {{ item.proposedDock }}
+        </span>
             </td>
             <td>
-            <span class="status-badge"
-                  [ngClass]="item.initialDock !== item.proposedDock ? 'status--move' : 'status--stay'">
-              {{ item.initialDock !== item.proposedDock ? 'Relocating' : 'Optimal' }}
-            </span>
+        <span class="status-badge"
+              [ngClass]="item.initialDock !== item.proposedDock ? 'status--move' : 'status--stay'">
+          {{ item.initialDock !== item.proposedDock ? 'Relocating' : 'Optimal' }}
+        </span>
+            </td>
+            <td>
+              <button
+                *ngIf="item.initialDock !== item.proposedDock"
+                class="btn btn-primary btn-sm"
+                (click)="applyReassignment(item)">
+                Apply
+              </button>
             </td>
           </tr>
           </tbody>

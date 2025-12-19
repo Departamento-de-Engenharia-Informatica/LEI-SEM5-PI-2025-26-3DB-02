@@ -183,6 +183,17 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits
         }
 
         /// <summary>
+        /// Reassigns the dock for an already approved visit (US 4.3.3 Rebalancing).
+        /// </summary>
+        public void ReassignDock(StringId<Dock> newDockId)
+        {
+            if (Status != Status.Approved)
+                throw new InvalidOperationException("Only APPROVED visits can be reassigned during rebalancing.");
+
+            AssignedDock = newDockId ?? throw new ArgumentNullException(nameof(newDockId));
+        }
+        
+        /// <summary>
         /// Checks if any cargo manifest contains dangerous or hazardous cargo.
         /// </summary>
         private bool HasDangerousCargo()

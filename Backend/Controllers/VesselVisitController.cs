@@ -312,5 +312,27 @@ namespace APBA_PortManagementAPI.Backend.Controllers
 
             return Ok(result);
         }
+        
+        /// <summary>
+        /// PATCH: api/VesselVisit/{id}/reassign-dock/{newDockId}
+        /// Reassigns the dock of an approved vessel visit (Rebalancing logic).
+        /// </summary>
+        [HttpPatch("{id}/reassign-dock/{newDockId}")]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer) + "," + "LogisticsOperator")]
+        public async Task<ActionResult<VesselVisitDto>> ReassignDock(string id, string newDockId)
+        {
+            try
+            {
+                var result = await _service.ReassignDockAsync(id, newDockId);
+                if (result == null)
+                    return NotFound($"Vessel visit with ID '{id}' not found.");
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { ex.Message });
+            }
+        }
     }
 }

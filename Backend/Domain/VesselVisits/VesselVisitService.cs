@@ -462,5 +462,21 @@ namespace APBA_PortManagementAPI.Backend.Domain.VesselVisits
 
             return visits.ToDtoList();
         }
+        
+        /// <summary>
+        /// Reassigns a dock to an existing approved vessel visit.
+        /// </summary>
+        public async Task<VesselVisitDto?> ReassignDockAsync(string visitId, string newDockId)
+        {
+            var visit = await _repository.GetByIdAsync(new StringId<VesselVisit>(visitId));
+            if (visit is null) return null;
+            
+            var dock = await _dockRepository.GetByIdAsync(new StringId<Dock>(newDockId))
+                       ?? throw new ArgumentException($"Dock '{newDockId}' not found.");
+            
+            visit.ReassignDock(dock.Id);
+            await _unitOfWork.CommitAsync();
+            return visit.ToDto();
+        }
     }
 }

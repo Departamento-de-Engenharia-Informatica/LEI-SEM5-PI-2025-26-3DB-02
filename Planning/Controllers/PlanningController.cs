@@ -115,7 +115,7 @@ namespace APBA_PlanningAPI.Controllers
         /// <response code="401">If the user is not authenticated.</response>
         /// <response code="403">If the user does not have the <c>LogisticsOperator</c> role.</response>
         [HttpPost("rebalance/docks")]
-        [Authorize(Roles = nameof(Role.LogisticsOperator))]
+        [Authorize(Roles = nameof(Role.PortAuthorityOfficer) + "," + "LogisticsOperator")]
         [ProducesResponseType(typeof(RebalanceResultDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<RebalanceResultDto>> GetRebalanceProposal(

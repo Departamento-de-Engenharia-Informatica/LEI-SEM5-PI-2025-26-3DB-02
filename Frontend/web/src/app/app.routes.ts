@@ -73,7 +73,7 @@ export const routes: Routes = [
         loadChildren: () => import('./features/vessel-visits/vessel-visits.routes').then(m => m.vesselVisitsRoutes) },
 
       { path: 'planning',
-        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator', 'PortAuthorityOfficer'] },
         loadChildren: () => import('./features/planning/planning.routes').then(m => m.planningRoutes) },
 
       { path: '3dDock',

@@ -8,6 +8,14 @@ interface AccessLogRequest {
   reason: string;
 }
 
+interface RebalanceLogRequest {
+  visitId: string;
+  vesselImo: string;
+  originalDock: string;
+  updatedDock: string;
+  reason: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LogService {
   constructor(private http: HttpClient) {}
@@ -20,5 +28,9 @@ export class LogService {
     };
 
     return this.http.post('/api/logs/access-attempt', logPayload);
+  }
+
+  logRebalance(data: RebalanceLogRequest): Observable<any> {
+    return this.http.post('/api/logs/rebalance-action', data);
   }
 }

@@ -74,6 +74,9 @@ namespace APBA_PortManagementAPI.Backend.Infrastructure
         /// <summary>Application Access Logs.</summary>
         public DbSet<AccessLog> AccessLogs { get; set; } = null!;
         
+        /// <summary>Application Rebalance Docks Logs.</summary>
+        public DbSet<RebalanceLog> RebalanceLogs { get; set; } = null!;
+        
         /// <summary>Application Legal Documents.</summary>
         public DbSet<LegalDocument> LegalDocuments { get; set; } = null!;
         
