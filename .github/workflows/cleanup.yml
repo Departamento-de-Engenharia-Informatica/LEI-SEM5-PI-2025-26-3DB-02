@@ -20,7 +20,7 @@ jobs:
         with:
           # Defines the access token
           token: ${{ secrets.GITHUB_TOKEN }}
-          # Excludes runs older than 15 days
-          retain_days: 15
-          # Keeps at least the 10 most recent runs of each workflow
-          keep_minimum_runs: 10
+          # Excludes runs older than 30 days
+          retain_days: 30
+          # Keeps at least the 30 most recent runs of each workflow
+          keep_minimum_runs: 30
