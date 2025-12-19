@@ -10,30 +10,23 @@
  */
 
 import { Container } from 'typedi';
-
 import { PlanningClient } from '../services/planningClient';
-import { OperationPlanService } from '../services/operationPlanService';
 import { IPlanningClient } from '../services/IRepos/IPlanningClient';
+import { OperationPlanRepo } from '../persistence/repos/operationPlanRepo';
+import { IOperationPlanRepo } from '../persistence/repos/IRepos/IOperationPlanRepo';
+import { OperationPlanService } from '../services/operationPlanService';
 import { IOperationPlanService } from '../services/IServices/IOperationPlanService';
 
 export default async function dependencyInjectorLoader(): Promise<void> {
-    /**
-     * Registo do cliente de Planning.
-     * Implementa a interface IPlanningClient.
-     */
-    Container.set<IPlanningClient>(
-        'planning.client',
-        new PlanningClient()
-    );
+    Container.set<IPlanningClient>('planning.client', new PlanningClient());
+    Container.set<IOperationPlanRepo>('operationPlan.repo', new OperationPlanRepo());
 
-    /**
-     * Registo do serviço de Operation Plans.
-     * Recebe o cliente de Planning por injeção de dependência.
-     */
     Container.set<IOperationPlanService>(
         'operationPlan.service',
         new OperationPlanService(
-            Container.get<IPlanningClient>('planning.client')
+            Container.get<IPlanningClient>('planning.client'),
+            Container.get<IOperationPlanRepo>('operationPlan.repo')
         )
     );
 }
+

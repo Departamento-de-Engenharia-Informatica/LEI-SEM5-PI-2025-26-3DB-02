@@ -1,11 +1,6 @@
-/**
- * Identificador único de OperationPlan.
- * Preparado para futura persistência.
- */
-export class OperationPlanId {
-    constructor(private readonly value: string) {}
+// Identificador do agregado OperationPlan, assente no UniqueEntityID do core.
 
-    toString(): string {
-        return this.value;
-    }
-}
+import { UniqueEntityID } from '../../core/domain/UniqueEntityID';
+
+export class OperationPlanId extends UniqueEntityID {}
+

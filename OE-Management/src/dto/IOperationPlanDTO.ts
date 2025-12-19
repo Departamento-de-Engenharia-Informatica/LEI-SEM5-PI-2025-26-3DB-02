@@ -1,11 +1,12 @@
-/**
- * DTO de Operation Plan para o OEM.
- * Neste passo, é usado para preview, e no passo seguinte para persistência.
- */
+// DTO exposto pela API OEM para Operation Plans persistidos.
+
 import { DailyPlanDto } from '../dataschema/operationPlanDto';
-import { OperationPlanMeta } from '../domain/operationPlan/OperationPlanMeta';
 
 export interface IOperationPlanDTO {
-    meta: OperationPlanMeta;
+    id: string;
+    date: string;
+    algorithm: string;
+    generatedAt: string;
     plan: DailyPlanDto;
 }
+

@@ -34,22 +34,22 @@ OE-Management/
 │
 ├── src/
 │   │
-│   ├── api/                                # Camada HTTP (Express)
+│   ├── api/                               # !!! Camada HTTP (Express)
 │   │   ├── routes/
-│   │   │   └── healthRoute.ts              # Health check técnico do serviço
-│   │   ├── middlewares/                   # Middlewares HTTP (opcional aqui)
+│   │   │   └── healthRoute.ts             # Health check técnico do serviço
+│   │   ├── middlewares/                   # Middlewares HTTP
 │   │   │   └── index.ts
 │   │   └── index.ts                       # Registo global das rotas
 │   │
-│   ├── config/                             # Configuração central do serviço
+│   ├── config/                            # !!! Configuração central do serviço
 │   │   └── index.ts                       # Porta, prefixo API, MongoDB, Auth (IAM ready)
 │   │
-│   ├── controllers/                       # Controllers REST
+│   ├── controllers/                       # !!! Controllers REST
 │   │   ├── IControllers/                  # Interfaces dos controllers
 │   │   │   └── IHealthController.ts
 │   │   └── healthController.ts            # Controller do health endpoint
 │   │
-│   ├── core/                              # Núcleo arquitetural (DDD / Clean Architecture)
+│   ├── core/                              # !!! Núcleo arquitetural (DDD / Clean Architecture)
 │   │   ├── domain/
 │   │   │   ├── events/
 │   │   │   │   ├── DomainEvents.ts
@@ -75,42 +75,42 @@ OE-Management/
 │   │   └── tests/
 │   │       └── BaseFakeRepo.ts
 │   │
-│   ├── dataschema/                        # DTOs / validações genéricas (vazio na 4.1.1)
+│   ├── dataschema/                       # !!! DTOs / validações genéricas (vazio na 4.1.1)
 │   │
-│   ├── domain/                            # Domínio OEM (ainda vazio na 4.1.1)
+│   ├── domain/                           # Domínio OEM (ainda vazio na 4.1.1)
 │   │
-│   ├── loaders/                           # Pipeline de arranque
-│   │   ├── dependencyInjector.ts          # Registo do TypeDI (preparação)
+│   ├── loaders/                          # !!! Pipeline de arranque
+│   │   ├── dependencyInjector.ts         # Registo do TypeDI (preparação)
 │   │   ├── express.ts                    # Configuração do Express
 │   │   ├── index.ts                      # Loader principal
 │   │   ├── logger.ts                     # Winston logger
 │   │   ├── mongoose.ts                   # Ligação MongoDB
 │   │   └── swagger.ts                    # Swagger / OpenAPI
 │   │
-│   ├── middleware/                        # Middleware transversal
+│   ├── middleware/                       # !!! Middleware transversal
 │   │   ├── auth.ts                       # JWT + RBAC (IAM ready)
 │   │   └── errorHandler.ts               # Handler global de erros
 │   │
-│   ├── persistence/                      # Persistência MongoDB
+│   ├── persistence/                      # !!! Persistência MongoDB
 │   │   ├── repos/
 │   │   │   └── IRepos/                   # Interfaces de repositórios
 │   │   └── schemas/                      # Schemas Mongoose (vazio na 4.1.1)
 │   │
-│   ├── services/                         # Serviços de aplicação (vazios na 4.1.1)
+│   ├── services/                         # !!! Serviços de aplicação (vazios na 4.1.1)
 │   │   ├── IRepos/
 │   │   └── IServices/
 │   │
-│   ├── utils/                            # Utilitários genéricos
+│   ├── utils/                            # !!! Utilitários genéricos
 │   │   ├── ParseUtil.ts
 │   │   └── TextUtil.ts
 │   │
 │   └── app.ts                            # Entry point da aplicação
 │
-├── .gitignore                             # Ignora node_modules, builds, etc.
-├── package.json                           # Scripts e dependências
+├── .gitignore                            # Ignora node_modules, builds, etc.
+├── package.json                          # Scripts e dependências
 ├── package-lock.json                     # Lockfile npm
-├── tsconfig.json                          # Configuração TypeScript
-└── README.md                              # README da US 4.1.1
+├── tsconfig.json                         # Configuração TypeScript
+└── README.md                             # README da US 4.1.1
 ````
 
 ---
