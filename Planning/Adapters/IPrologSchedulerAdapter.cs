@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using APBA_PlanningAPI.DTOs;
 
 namespace APBA_PlanningAPI.Adapters
 {
@@ -47,7 +48,32 @@ namespace APBA_PlanningAPI.Adapters
         /// </returns>
         Task<(IReadOnlyList<PrologSequenceItemMultipleResources> sequence, int totalDelayHours)> RunAlgorithmMultipleResourcesAsync(DateOnly date);
         
+        /// <summary>
+        /// Asynchronously runs the genetic algorithm-based scheduler for the given date.
+        /// This heuristic approach evolves permutations of vessel visits to minimize total delay.
+        /// </summary>
+        /// <param name="date">The target date for the genetic scheduling.</param>
+        /// <returns>
+        /// A task representing the asynchronous operation. The result contains a tuple:
+        /// - A list of <see cref="PrologSequenceItem"/> representing the evolved vessel sequence.
+        /// - An integer representing the total computed delay in hours.
+        /// </returns>
         Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(DateOnly date);
+
+        /// <summary>
+        /// Executes the Prolog rebalancing engine (US 4.3.3) to optimize vessel-to-dock distribution.
+        /// Unlike standard scheduling, this evaluates port congestion and respects berth maintenance status.
+        /// </summary>
+        /// <param name="date">The target date for which the rebalancing proposal should be generated.</param>
+        /// <returns>
+        /// A task representing the asynchronous operation. The result is a <see cref="RebalanceResultDto"/>
+        /// containing the performance metrics, movement justifications, and the new suggested assignments.
+        /// </returns>
+        /// <remarks>
+        /// This method invokes the 'rebalance_docks_on/1' Prolog predicate and expects a 
+        /// complete JSON structure with performance reports and action logs.
+        /// </remarks>
+        Task<RebalanceResultDto> RunRebalanceAsync(DateOnly date);
     }
 
     /// <summary>

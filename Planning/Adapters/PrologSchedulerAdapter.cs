@@ -1,13 +1,9 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading.Tasks;
+using APBA_PlanningAPI.DTOs;
 
 namespace APBA_PlanningAPI.Adapters
 {
@@ -281,6 +277,68 @@ namespace APBA_PlanningAPI.Adapters
             }));
 
             return (list, result.TotalDelayMinutes);
+        }
+
+        /// <summary>
+        /// Executes the Prolog-based dock rebalancing algorithm (US 4.3.3) for a specific date.
+        /// </summary>
+        /// <remarks>
+        /// This method invokes the <c>rebalance_docks_on/1</c> predicate in SWI-Prolog via a 
+        /// shell process. It captures the standard output, extracts the JSON block generated 
+        /// by the Prolog engine, and deserializes it into a strongly-typed result.
+        /// <para>
+        /// The algorithm optimizes vessel distribution by evaluating quadratic congestion 
+        /// scores and filtering docks based on their 'Active' availability status.
+        /// </para>
+        /// </remarks>
+        /// <param name="date">The target date used to filter vessel visits for rebalancing.</param>
+        /// <returns>
+        /// A task representing the asynchronous operation, containing a <see cref="RebalanceResultDto"/> 
+        /// with the performance report, rebalance actions, and proposed assignments.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown if the SWI-Prolog process fails to start, returns a non-zero exit code, 
+        /// or if the output does not contain a valid JSON structure.
+        /// </exception>
+        /// <example>
+        /// <code>
+        /// var proposal = await _adapter.RunRebalanceAsync(new DateOnly(2025, 12, 18));
+        /// Console.WriteLine($"Efficiency Gain: {proposal.PerformanceReport.EfficiencyGainPercent}%");
+        /// </code>
+        /// </example>
+        public async Task<RebalanceResultDto> RunRebalanceAsync(DateOnly date)
+        {
+            const string algorithm = "rebalance_docks_on";
+            // Format date to ISO 8601 (yyyy-MM-dd) for Prolog atom compatibility
+            var dateStr = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var goalWithDate = $"{algorithm}('{dateStr}')";
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = _swiplPath,
+                Arguments = $"-q -s \"{_entryFile}\" -g \"{goalWithDate}\" -t halt",
+                WorkingDirectory = _workingDir,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                StandardOutputEncoding = Encoding.UTF8
+            };
+
+            // Start the SWI-Prolog process
+            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start SWI-Prolog.");
+
+            // Read the output stream asynchronously
+            var stdout = await proc.StandardOutput.ReadToEndAsync();
+            await proc.WaitForExitAsync();
+
+            // Extract JSON block from Prolog's stdout (ignoring any debug/header text)
+            var json = ExtractJson(stdout);
+            if (string.IsNullOrWhiteSpace(json))
+                throw new InvalidOperationException("Prolog output did not contain valid rebalance JSON.");
+
+            // Map the JSON result to the C# DTO using pre-configured JsonSerializerOptions
+            return JsonSerializer.Deserialize<RebalanceResultDto>(json, JsonOptions)
+                   ?? throw new InvalidOperationException("Failed to deserialize RebalanceResultDto.");
         }
 
         /// <summary>Extract the first JSON object from stdout starting at the first '{'.</summary>

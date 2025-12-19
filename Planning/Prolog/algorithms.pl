@@ -461,19 +461,34 @@ rebalance_logic(FilteredVisits, AllDocks, RebalanceResult) :-
     % Generates human-readable justifications for each vessel movement (e.g., resource density)
     generate_rebalance_summary(InitialAlloc, BestAlloc, AllDocks, Moves),
 
+    findall(json([
+            visitId = VId,
+            vesselImo = VidNum,
+            initialDock = OldDock,
+            proposedDock = NewDock
+        ]), (
+            member(json(I), InitialAlloc),
+            memberchk(visitId = VId, I),
+            memberchk(vessel = VidNum, I),
+            memberchk(dock = OldDock, I),
+            member(json(P), BestAlloc),
+            memberchk(visitId = VId, P),
+            memberchk(dock = NewDock, P)
+        ), DetailedAssignments),
+    
     % 6. Structured Final Result
     % Packages the metrics, actions, and new assignments into a JSON object
     RebalanceResult = json([
-        performance_report = json([
-            initial_congestion_score = FinalInitialScore,
-            optimized_congestion_score = FinalBestScore,
-            improvement_points = FinalDiff,
-            efficiency_gain_percent = FinalGain,
-            status = "Optimization successful. Congestion reduced."
-        ]),
-        rebalance_actions = Moves,
-        proposed_assignments = BestAlloc
-    ]).
+            performance_report = json([
+                initial_congestion_score = FinalInitialScore,
+                optimized_congestion_score = FinalBestScore,
+                improvement_points = FinalDiff,
+                efficiency_gain_percent = FinalGain,
+                status = "Optimization successful. Congestion reduced."
+            ]),
+            rebalance_actions = Moves,
+            proposed_assignments = DetailedAssignments
+        ]).
 
 /**
  * calculate_performance(+Visits, +AllDocks, -Score, -Alloc)
@@ -631,15 +646,15 @@ generate_rebalance_summary([json(I)|Is], Proposed, AllDocks, [Text|Rest]) :-
         member(json(P), Proposed), member(visitId=VId, P), member(dock=NewDock, P)
     ->  (   OldDock == NewDock
         ->  % Case: No change required
-            format(string(Text), "Visit ~w: Maintained at ~w (Optimal location based on current traffic)", [VId, OldDock])
+            format(string(Text), "~w: Maintained at ~w. Reason: Optimal location based on current traffic.", [VId, OldDock])
         ;   % Case: Movement recommended
             % Attempt to determine the technical reason for the move.
             % Fallback to a generic optimization message if specific reasoning fails.
             ( determine_rebalance_reason(OldDock, NewDock, AllDocks, Reason) -> true ; Reason = "optimized redistribution to reduce delays" ),
-            format(string(Text), "Visit ~w: MOVE from ~w to ~w. Reason: ~w", [VId, OldDock, NewDock, Reason])
+            format(string(Text), "~w: MOVE from ~w to ~w. Reason: ~w", [VId, OldDock, NewDock, Reason])
         )
     ;   % Case: The vessel could not be assigned in the proposal
-        format(string(Text), "Visit ~w: No assignment possible in proposal", [VId])
+        format(string(Text), "~w: No assignment possible in proposal", [VId])
     ),
     generate_rebalance_summary(Is, Proposed, AllDocks, Rest).
 

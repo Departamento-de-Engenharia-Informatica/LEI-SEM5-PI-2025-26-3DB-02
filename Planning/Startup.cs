@@ -1,10 +1,5 @@
-using System;
-using System.Collections.Generic;
 using System.Data.Common;
-using System.IO;
-using System.Linq;
 using System.Text.Json.Serialization;
-using System.Threading.Tasks;
 using APBA_PlanningAPI.Adapters;
 using APBA_PlanningAPI.Services;
 using APBA_PortManagementAPI.Backend.Bootstrap;
@@ -42,15 +37,9 @@ using APBA_PortManagementAPI.Backend.Infrastructure.VesselTypes;
 using APBA_PortManagementAPI.Backend.Infrastructure.VesselVisits;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using AuthHandler = APBA_PortManagementAPI.Backend.Domain.Authentication.AuthHandler;
@@ -306,9 +295,9 @@ namespace APBA_PlanningAPI
                     }
                 }
 
-                Console.WriteLine($"[Planning] BaseDir:        {baseDir}");
-                Console.WriteLine($"[Planning] SWI executable: {swipl}");
-                Console.WriteLine($"[Planning] PROLOG_DIR env: {envPrologDir}");
+                // Console.WriteLine($"[Planning] BaseDir:        {baseDir}");
+                // Console.WriteLine($"[Planning] SWI executable: {swipl}");
+                // Console.WriteLine($"[Planning] PROLOG_DIR env: {envPrologDir}");
 
                 if (prologDir is null)
                 {
@@ -324,9 +313,9 @@ namespace APBA_PlanningAPI
                     throw new InvalidOperationException(msg);
                 }
 
-                var runPl = Path.Combine(prologDir, "run.pl");
-                Console.WriteLine($"[Planning] Prolog dir: {prologDir}");
-                Console.WriteLine($"[Planning] run.pl:     {runPl}");
+                // var runPl = Path.Combine(prologDir, "run.pl");
+                // Console.WriteLine($"[Planning] Prolog dir: {prologDir}");
+                // Console.WriteLine($"[Planning] run.pl:     {runPl}");
 
                 return new PrologSchedulerAdapter(
                     swiplPath: swipl,

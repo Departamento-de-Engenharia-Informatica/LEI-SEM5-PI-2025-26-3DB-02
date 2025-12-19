@@ -179,7 +179,7 @@ namespace APBA_PortManagementAPI
         private static void PrintAppStartBanner()
         {
             Console.WriteLine("\n---------------------------------------------------");
-            Console.WriteLine("   Starting APBA Port Management Application....   ");
+            Console.WriteLine("   Starting APBA Port Management API Application     ");
             Console.WriteLine($"           Time: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}");
             Console.WriteLine("---------------------------------------------------\n");
         }

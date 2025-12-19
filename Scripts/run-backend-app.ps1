@@ -34,8 +34,6 @@ try {
     Run-Step "Cleaning the project..." { dotnet clean $apiProject }
     Run-Step "Building the project..." { dotnet build $apiProject }
 
-    Write-Host "`nBuild stage completed successfully." -ForegroundColor Green
-
     # Run
     Run-Step "Starting Port Management API..." { dotnet run --project $apiProject }
 

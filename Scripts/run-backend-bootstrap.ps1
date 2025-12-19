@@ -32,9 +32,6 @@ try {
     Run-Step "Bootstrapping the development environment..." {
         dotnet run --project $apiProject -- --bootstrap --bootstrap-profile=dev
     }
-
-    Write-Host "`nBootstrap completed successfully." -ForegroundColor Green
-
 }
 catch {
     Write-Host "`nExecution stopped due to an error during bootstrap." -ForegroundColor Red

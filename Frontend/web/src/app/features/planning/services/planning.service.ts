@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import {map, Observable} from 'rxjs';
 import { AuthService } from '@auth0/auth0-angular';
 import { environment } from '../../../../environments/environment';
-import { DailyPlanDto, ScheduleDailyRequestDto } from '../models/planning.dto';
+import {DailyPlanDto, RebalanceResultDto, ScheduleDailyRequestDto} from '../models/planning.dto';
 import {switchMap} from 'rxjs/operators';
 
 
@@ -37,6 +37,16 @@ export class PlanningService {
     return this.getAuthHeaders().pipe(
       switchMap((headers) =>
         this.http.post<DailyPlanDto>(`${this.planningBase}/api/planning/schedule/dailyHeuristics`, requestBody, { headers })
+      )
+    );
+  }
+
+  // POST: api/planning/schedule/rebalance/docks
+  computeDockRebalance(date: string): Observable<RebalanceResultDto> {
+    const requestBody: ScheduleDailyRequestDto = { date };
+    return this.getAuthHeaders().pipe(
+      switchMap((headers) =>
+        this.http.post<RebalanceResultDto>(`${this.planningBase}/api/planning/schedule/rebalance/docks`, requestBody, { headers })
       )
     );
   }

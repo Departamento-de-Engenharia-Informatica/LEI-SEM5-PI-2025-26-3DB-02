@@ -107,7 +107,7 @@ namespace APBA_PlanningAPI.Services
                 // If there are fewer than 10 visits, use the Brute Force algorithm
                 var (seq, _) = await _prolog.RunAsync(date).ConfigureAwait(false);
                 var allVessels = await _vesselRepo.GetAllAsync();
-                
+
                 // Add a warning specifying the Brute Force algorithm
                 warnings.Add("Algorithm used: Evaluates all possible sequences - Brute Force");
 
@@ -118,7 +118,7 @@ namespace APBA_PlanningAPI.Services
                     var possibleDeparture = s.EndLoad + 1; // After load finishes, the vessel can depart next hour
                     var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
                     var delayMinutes = checked(delayHours * 60);
-                    
+
                     // Await the async repository calls for dock, crane, storage, and staff details
                     var vessel = allVessels.FirstOrDefault(v => v.Name.ToString() == s.Name);
                     if (vessel == null)
@@ -126,23 +126,25 @@ namespace APBA_PlanningAPI.Services
                         warnings.Add($"Vessel with name {s.Name} not found.");
                         continue;
                     }
-                
+
                     var realVisit = allVisits.FirstOrDefault(v => v.VesselId.ToString() == vessel.Id.ToString());
                     if (realVisit == null)
                     {
                         warnings.Add($"Vessel visit for {vessel.Name} (IMO: {vessel.Id}) not found.");
                         continue;
                     }
-                
-                    var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock); 
-                    if (dock == null) {
+
+                    var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock);
+                    if (dock == null)
+                    {
                         warnings.Add($"Dock for visit {realVisit.Id} not found in repository.");
                         continue;
                     }
-                
-                    var crane = dock.Resources.FirstOrDefault(r => 
+
+                    var crane = dock.Resources.FirstOrDefault(r =>
                         r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
-                    if (crane == null) {
+                    if (crane == null)
+                    {
                         warnings.Add($"No suitable crane found for Dock {dock.Id}.");
                         continue;
                     }
@@ -236,34 +238,36 @@ namespace APBA_PlanningAPI.Services
                 var possibleDeparture = s.EndLoad + 1;
                 var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
                 var delayMinutes = checked(delayHours * 60);
-                
+
                 var vessel = allVessels.FirstOrDefault(v => v.Name.ToString() == s.Name);
                 if (vessel == null)
                 {
                     warnings.Add($"Vessel with name {s.Name} not found.");
                     continue;
                 }
-                
+
                 var realVisit = allVisits.FirstOrDefault(v => v.VesselId.ToString() == vessel.Id.ToString());
                 if (realVisit == null)
                 {
                     warnings.Add($"Vessel visit for {vessel.Name} (IMO: {vessel.Id}) not found.");
                     continue;
                 }
-                
-                var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock); 
-                if (dock == null) {
+
+                var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock);
+                if (dock == null)
+                {
                     warnings.Add($"Dock for visit {realVisit.Id} not found in repository.");
                     continue;
                 }
-                
-                var crane = dock.Resources.FirstOrDefault(r => 
+
+                var crane = dock.Resources.FirstOrDefault(r =>
                     r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
-                if (crane == null) {
+                if (crane == null)
+                {
                     warnings.Add($"No suitable crane found for Dock {dock.Id}.");
                     continue;
                 }
-                
+
                 var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
                 var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
 
@@ -298,7 +302,7 @@ namespace APBA_PlanningAPI.Services
                 Warnings = warnings.ToArray()
             };
         }
-        
+
         /// <summary>
         /// Computes the daily vessel scheduling plan for a specific date using
         /// a genetic algorithm executed via the Prolog backend.
@@ -329,30 +333,32 @@ namespace APBA_PlanningAPI.Services
                 var possibleDeparture = s.EndLoad + 1;
                 var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
                 var delayMinutes = checked(delayHours * 60);
-                
+
                 var vessel = allVessels.FirstOrDefault(v => v.Name.ToString() == s.Name);
                 if (vessel == null)
                 {
                     warnings.Add($"Vessel with name {s.Name} not found.");
                     continue;
                 }
-                
+
                 var realVisit = allVisits.FirstOrDefault(v => v.VesselId.ToString() == vessel.Id.ToString());
                 if (realVisit == null)
                 {
                     warnings.Add($"Vessel visit for {vessel.Name} (IMO: {vessel.Id}) not found.");
                     continue;
                 }
-                
-                var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock); 
-                if (dock == null) {
+
+                var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock);
+                if (dock == null)
+                {
                     warnings.Add($"Dock for visit {realVisit.Id} not found in repository.");
                     continue;
                 }
-                
-                var crane = dock.Resources.FirstOrDefault(r => 
+
+                var crane = dock.Resources.FirstOrDefault(r =>
                     r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
-                if (crane == null) {
+                if (crane == null)
+                {
                     warnings.Add($"No suitable crane found for Dock {dock.Id}.");
                     continue;
                 }
@@ -479,6 +485,29 @@ namespace APBA_PlanningAPI.Services
             EnsureDockHasResource(dock, crane);
             EnsureDockHasStorage(dock, storage);
             EnsureStaffCanOperateResource(staff, crane, date);
+        }
+
+
+        /// <summary>
+        /// Computes a dock rebalancing proposal for a specific date (US 4.3.3).
+        /// This evaluates current congestion and suggests movements to active docks
+        /// to improve port performance and respect maintenance schedules.
+        /// </summary>
+        /// <param name="date">The target date for rebalancing.</param>
+        /// <returns>A <see cref="RebalanceResultDto"/> containing scores, actions, and new assignments.</returns>
+        public async Task<RebalanceResultDto> ComputeRebalanceDocksProposalAsync(DateOnly date)
+        {
+            // Invoke the Prolog Adapter to run the 'rebalance_docks_on/1' predicate
+            // The adapter already handles the JSON deserialization into the RebalanceResultDto
+            var result = await _prolog.RunRebalanceAsync(date).ConfigureAwait(false);
+
+            if (result.PerformanceReport.EfficiencyGainPercent < 0)
+            {
+                // This shouldn't happen with greedy logic, but it's a good safety check
+                result.PerformanceReport.Status = "Warning: Rebalancing did not find a more efficient distribution.";
+            }
+
+            return result;
         }
     }
 }

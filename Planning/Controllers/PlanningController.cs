@@ -94,5 +94,42 @@ namespace APBA_PlanningAPI.Controllers
             var result = await _scheduling.ComputeDailyAnotherAlgorithmAsync(request.Date);
             return Ok(result);
         }
+
+        /// <summary>
+        /// Retrieves a dock rebalancing proposal for the specified date (US 4.3.3).
+        /// </summary>
+        /// <remarks>
+        /// This endpoint triggers a spatial optimization algorithm that evaluates the current 
+        /// vessel-to-dock assignments. It suggests relocations to minimize port congestion 
+        /// and ensures that vessels are only assigned to 'Active' berths.
+        /// </remarks>
+        /// <param name="request">
+        /// A <see cref="ScheduleDailyRequestDto"/> containing the target date for analysis.
+        /// </param>
+        /// <returns>
+        /// A <see cref="RebalanceResultDto"/> containing performance metrics (Initial vs. Optimized score), 
+        /// a list of movement justifications, and the proposed assignments.
+        /// </returns>
+        /// <response code="200">Returns the computed rebalancing proposal.</response>
+        /// <response code="400">If the request body is invalid or the date format is incorrect.</response>
+        /// <response code="401">If the user is not authenticated.</response>
+        /// <response code="403">If the user does not have the <c>LogisticsOperator</c> role.</response>
+        [HttpPost("rebalance/docks")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
+        [ProducesResponseType(typeof(RebalanceResultDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult<RebalanceResultDto>> GetRebalanceProposal(
+            [FromBody] ScheduleDailyRequestDto request)
+        {
+            // Validate that the request body adheres to DTO constraints
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+
+            // Delegate the optimization request to the scheduling application service
+            var result = await _scheduling.ComputeRebalanceDocksProposalAsync(request.Date);
+
+            // Return the successful result with an HTTP 200 OK status
+            return Ok(result);
+        }
     }
 }

@@ -1,0 +1,113 @@
+<section class="plan">
+  <header class="plan__head">
+    <div class="eyebrow">Optimization - Dock Rebalancing</div>
+    <h2 class="plan__title">Dock Rebalancing</h2>
+    <p class="plan__sub">Optimize vessel distribution to reduce port congestion.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Analyze Infrastructure</h3>
+      <p class="card__sub">
+        Select a date to rebalance the docks allocation in order to improve vessel distribution.
+      </p>
+    </header>
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <div class="row">
+          <label class="label">Analysis Date</label>
+          <input class="input" type="date" formControlName="date"/>
+        </div>
+        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
+          {{ loading ? 'Analyzing Port...' : 'Generate Proposal' }}
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <div *ngIf="result" class="results-container">
+
+    <div class="performance-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Efficiency Gain</span>
+        <span class="kpi-value highlight">{{ result.performance_report.efficiency_gain_percent }}%</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Congestion Score</span>
+        <span class="kpi-value">{{ result.performance_report.optimized_congestion_score }}</span>
+        <small>Reduced from {{ result.performance_report.initial_congestion_score }}</small>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <h4 class="assignments-header">Recommended Actions</h4>
+      <div class="action-log">
+        <div *ngFor="let action of result.rebalance_actions"
+             [ngClass]="{'move-action': action.includes('MOVE'), 'stay-action': !action.includes('MOVE')}"
+             class="action-item">
+
+          <div class="action-icon">
+            <span *ngIf="action.includes('MOVE')">↑</span>
+            <span *ngIf="!action.includes('MOVE')">✓</span>
+          </div>
+
+          <div class="action-content">
+      <span class="action-message">
+        {{ action.split('. Reason:')[0] }}
+      </span>
+
+            <span class="action-reason" *ngIf="action.includes('. Reason:')">
+        <strong>Justification:</strong> {{ action.split('. Reason:')[1] }}
+      </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="header-with-action">
+        <h4 class="assignments-header">Proposed Assignments</h4>
+        <span class="vessel-count">{{ result.proposed_assignments.length }} Vessels Analyzed</span>
+      </div>
+
+      <div class="table-container">
+        <table class="assignment-table">
+          <thead>
+          <tr>
+            <th>Visit ID</th>
+            <th>Vessel IMO</th>
+            <th>Current Dock</th>
+            <th></th>
+            <th>Target Dock</th>
+            <th>Status</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr *ngFor="let item of result.proposed_assignments"
+              [ngClass]="{'row-highlight': item.initialDock !== item.proposedDock}">
+            <td class="td-visit">{{ item.visitId }}</td>
+            <td class="td-imo">{{ item.vesselImo }}</td>
+            <td class="td-dock">
+              <span class="dock-tag">{{ item.initialDock }}</span>
+            </td>
+            <td class="td-arrow">
+              <span class="material-icons">→</span>
+            </td>
+            <td class="td-dock">
+            <span class="dock-tag proposed" [ngClass]="{'changed': item.initialDock !== item.proposedDock}">
+              {{ item.proposedDock }}
+            </span>
+            </td>
+            <td>
+            <span class="status-badge"
+                  [ngClass]="item.initialDock !== item.proposedDock ? 'status--move' : 'status--stay'">
+              {{ item.initialDock !== item.proposedDock ? 'Relocating' : 'Optimal' }}
+            </span>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
