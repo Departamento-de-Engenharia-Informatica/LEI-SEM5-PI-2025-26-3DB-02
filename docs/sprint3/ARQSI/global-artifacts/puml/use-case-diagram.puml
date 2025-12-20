@@ -35,6 +35,12 @@ rectangle {
 rectangle {
   actor "Logistics Operator" as LO
 }
+rectangle {
+    actor "System Administrator" as SA
+}
+rectangle {
+    actor "(Non-Authenticated) System User" as NASU
+}
 
 rectangle "Vessel Management" {
   usecase "Create and update Vessel Types" as UC1
@@ -84,4 +90,106 @@ rectangle "Operations Management" {
   usecase "Register and manage Qualifications" as UC13
   LO --> UC13
 }
+
+rectangle "Authentication and Authorization" {
+    usecase "Authenticate" as UC14
+        NASU --> UC14
+        
+    usecase "Assign (or update) internal role(s)" as UC15
+        SA --> UC15
+}
+
+rectangle "3D Visualization" {
+    usecase "See vessels and major resources" as UC16
+        LO --> UC16
+        PAO --> UC16
+        
+    usecase "Select vessels and major resources" as UC43
+        LO --> UC43
+        PAO --> UC43
+        
+    usecase "See updated information by pressing "i"" as UC44
+        LO --> UC44
+        PAO --> UC44
+        
+    usecase "See current operational status of vessels" as UC45
+        LO --> UC45
+        PAO --> UC45
+}
+
+rectangle "Scheduling and Planning" {
+    usecase "Generate daily schedule for vessels operations" as UC17
+        LO --> UC17
+        
+    usecase "Analyze complexity of scheduling algorithm" as UC18
+        LO --> UC18
+        
+    usecase "Alternative scheduling algorithm" as UC19
+        LO --> UC19
+        
+    usecase "Scheduling module to support multiple cranes" as UC20
+        LO --> UC20
+        
+    usecase "Generate optimized daily operation plans" as UC46
+        LO --> UC46
+        
+    usecase "Automatically select the most suitable algorithm" as UC47
+        LO --> UC47
+        
+    usecase "Rebalance the distribution of VVN across docks" as UC48
+        LO --> UC48
+}
+
+rectangle "Operations and Execution" {
+    usecase "Generate and store operation plans for VVN" as UC29
+        LO --> UC29
+        
+    usecase "Search and list operation plans" as UC30
+        LO --> UC30
+        
+    usecase "Update operation plan of VVN" as UC31
+        LO --> UC31
+        
+    usecase "Identify VVNs without operation plans" as UC32
+        LO --> UC32
+        
+    usecase "Query total allocation time of resource" as UC33
+        LO --> UC33
+        
+    usecase "Create Vessel Visit Execution record" as UC34
+        LO --> UC34
+        
+    usecase "Update in progress VVE with time and dock" as UC35
+        LO --> UC35
+        
+    usecase "Update in progress VVE with operations" as UC36
+        LO --> UC36
+        
+    usecase "Search and list VVEs" as UC37
+        LO --> UC37
+        
+    usecase "Mark VVE as completed" as UC38
+        LO --> UC38
+        
+    usecase "Manage catalog of Incident Types" as UC39
+        PAO --> UC39
+        
+    usecase "Record and manage incidents" as UC40
+        LO --> UC40
+        
+    usecase "Manage catalog of Complementary Task Categories" as UC41
+        PAO --> UC41
+        
+    usecase "Record and manage complementary tasks" as UC42
+        LO --> UC42
+}
+
+rectangle "GDPR Awareness & Data Impact Understanding" {
+    usecase "Publish and manage Privacy Policy" as UC49
+        SA --> UC49
+        
+    usecase "Know how to manage my personal data" as UC50
+        NASU --> UC50
+}
+
 @enduml

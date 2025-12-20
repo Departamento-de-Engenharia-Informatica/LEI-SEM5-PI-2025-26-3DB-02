@@ -11,6 +11,9 @@
         - [Vista Lógica](#vista-lógica-1)
         - [Vista de Implementação](#vista-de-implementação)
         - [Vista Física](#vista-física)
+        - [Nível 2 - Mapeamento](#nível-2---mapeamento)
+          - [Vista Lógica e Vista de Implementação](#vista-lógica-e-vista-de-implementação)
+          - [Vista de Implementação e Vista Física](#vista-de-implementação-e-vista-física)
     - [Nível 3](#nível-3)
         - [Vista Lógica](#vista-lógica-2)
         - [Vista de Implementação](#vista-de-implementação)    
@@ -55,6 +58,13 @@ Os diagramas são representados utilizando **PUML** [[PUML-2020]](References.md#
 
 ### Vista Física
 ![N2-VF](diagramas/nivel2/N2-VF.png)
+
+### Nível 2 - Mapeamento
+### Vista Lógica e Vista de Implementação
+![N2-VL-VI](diagramas/nivel2/mapping/N2-VL-VI.png)
+
+### Vista de Implementação e Vista Física
+![N2-VI-VF](diagramas/nivel2/mapping/N2-VI-VF.png)
 
 ## Nível 3
 ### Vista Lógica
