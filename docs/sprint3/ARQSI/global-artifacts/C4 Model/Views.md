@@ -1,4 +1,4 @@
-# C4 Model - Views - Vessel Types
+# C4 Model - Views
 
 	## Indice / Contents
 - [C4 Model - Views](#c4-model---views)
@@ -11,12 +11,30 @@
         - [Vista Lógica](#vista-lógica-1)
         - [Vista de Implementação](#vista-de-implementação)
         - [Vista Física](#vista-física)
-        - [Nível 2 - Mapeamento](#nível-2---mapeamento)
+        - [Mapeamento](#mapeamento)
           - [Vista Lógica e Vista de Implementação](#vista-lógica-e-vista-de-implementação)
           - [Vista de Implementação e Vista Física](#vista-de-implementação-e-vista-física)
     - [Nível 3](#nível-3)
-        - [Vista Lógica](#vista-lógica-2)
-        - [Vista de Implementação](#vista-de-implementação)    
+        - [Backend](#backend)
+          - [Vista Lógica](#vista-lógica-2)
+          - [Vista de Implementação](#vista-de-implementação-1)
+          - [Mapeamento](#mapeamento-1)
+            - [Vista Lógica e Vista de Implementação](#vista-lógica-e-vista-de-implementação)
+        - [Frontend](#frontend)
+          - [Vista Lógica](#vista-lógica-3)
+          - [Vista de Implementação](#vista-de-implementação-2)
+          - [Mapeamento](#mapeamento-2)
+              - [Vista Lógica e Vista de Implementação](#vista-lógica-e-vista-de-implementação-1)    
+        - [OE-Management Backend](#oe-management-backend)
+          - [Vista Lógica](#vista-lógica-4)
+          - [Vista de Implementação](#vista-de-implementação-3)
+          - [Mapeamento](#mapeamento-3)
+              - [Vista Lógica e Vista de Implementação](#vista-lógica-e-vista-de-implementação-2)
+        - [Planning](#planning)
+          - [Vista Lógica](#vista-lógica-5)
+          - [Vista de Implementação](#vista-de-implementação-4)
+          - [Mapeamento](#mapeamento-4)
+              - [Vista Lógica e Vista de Implementação](#vista-lógica-e-vista-de-implementação-3)
 
 ## Introduction
 A arquitetura do **Port Management System** é documentada combinando os modelos **C4** e **4+1**, de forma a representar o sistema em diferentes níveis de detalhe e perspetivas complementares.
@@ -59,7 +77,7 @@ Os diagramas são representados utilizando **PUML** [[PUML-2020]](References.md#
 ### Vista Física
 ![N2-VF](diagramas/nivel2/N2-VF.png)
 
-### Nível 2 - Mapeamento
+### Mapeamento
 ### Vista Lógica e Vista de Implementação
 ![N2-VL-VI](diagramas/nivel2/mapping/N2-VL-VI.png)
 
@@ -67,8 +85,46 @@ Os diagramas são representados utilizando **PUML** [[PUML-2020]](References.md#
 ![N2-VI-VF](diagramas/nivel2/mapping/N2-VI-VF.png)
 
 ## Nível 3
+### Backend
 ### Vista Lógica
-![N3-VL](diagramas/nivel3/N3-VL.png)
+![N3-VL](diagramas/nivel3/Backend-VL.jpg)
 
 ### Vista de Implementação
-![N3-VI](diagramas/nivel3/N3-VI.png)
+![N3-VI](diagramas/nivel3/Backend-VI.jpg)
+
+### Mapeamento
+### Vista Lógica e Vista de Implementação
+![N3-VL-VI](diagramas/nivel3/mapping/Backend-VI-VL.jpg)
+
+### Frontend
+### Vista Lógica
+![N3-VL](diagramas/nivel3/Frontend-VL.jpg)
+
+### Vista de Implementação
+![N3-VI](diagramas/nivel3/Frontend-VI.jpg)
+
+### Mapeamento
+### Vista Lógica e Vista de Implementação
+![N3-VL-VI](diagramas/nivel3/mapping/Frontend-VI-VL.jpg)
+
+### OE-Management Backend
+### Vista Lógica
+![N3-VL](diagramas/nivel3/OE-ManagementBackend-VL.jpg)
+
+### Vista de Implementação
+![N3-VI](diagramas/nivel3/OE-ManagementBackend-VI.jpg)
+
+### Mapeamento
+### Vista Lógica e Vista de Implementação
+![N3-VL-VI](diagramas/nivel3/mapping/OE-ManagementBackend-VI-VL.jpg)
+
+### Planning
+### Vista Lógica
+![N3-VL](diagramas/nivel3/Planning-VL.jpg)
+
+### Vista de Implementação
+![N3-VI](diagramas/nivel3/Planning-VI.jpg)
+
+### Mapeamento
+### Vista Lógica e Vista de Implementação
+![N3-VL-VI](diagramas/nivel3/mapping/Planning-VI-VL.jpg)

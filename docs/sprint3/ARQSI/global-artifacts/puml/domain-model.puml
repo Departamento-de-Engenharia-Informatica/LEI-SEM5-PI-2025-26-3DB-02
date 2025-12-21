@@ -278,38 +278,196 @@ package "Qualification Aggregate" {
     }
 }
 
+package "Operation Plan Aggregate" {
+    class OperationPlans <<entity>> {
+        -id: OperationPlansId
+        +targetDay: Date
+        +createdAt: Date
+        +author: String
+        +algorithm: String
+    }
+    
+    class OperationPlan <<entity>> {
+        -id: OperationPlanId
+        +plannedTimeWindows: List<Interval>
+        +expectedDelay: Float
+        +status: OperationPlanStatus
+        +audit: AuditInfo
+    }
+    
+    class OperationPlansId <<value object>> { 
+        +id: String 
+    }
+    
+    class OperationPlanId <<value object>> { 
+        +id: String 
+    }
+    
+    enum OperationPlanStatus <<enum>> {
+        SCHEDULED
+        STARTED
+        COMPLETED
+        DELAYED
+    }
+}
+
+package "Vessel Visit Execution Aggregate" {
+    class VesselVisitExecution <<entity>> {
+        -id: ExecutionId
+        +actualArrivalTime: DateTime
+        +actualBerthTime: DateTime
+        +actualUnberthTime: DateTime
+        +actualDepartureTime: DateTime
+        +status: ExecutionStatus
+        +discrepanciesNote: String
+        +audit: AuditInfo
+    }
+    
+    class ExecutionId <<value object>> { 
+        +id: String 
+    }
+    
+    enum ExecutionStatus <<enum>> {
+        IN_PROGRESS
+        COMPLETED
+        SUSPENDED
+    }
+    
+    note right of VesselVisitExecution
+        Tracks the real-time execution 
+        of a planned Vessel Visit.
+    end note
+}
+
+package "Incident Aggregate" {
+    class Incident <<entity>> {
+        -id: IncidentId
+        +startTime: DateTime
+        +endTime: DateTime
+        +status: IncidentStatus
+        +level: IncidentLevel
+        +description: String
+        +responsibleUser: String
+        +duration: Float
+    }
+    
+    class IncidentId <<value object>> {
+        +id: String 
+    }
+    
+    enum IncidentStatus <<enum>> {
+        ACTIVE
+        RESOLVED
+    }
+    
+    enum IncidentLevel <<enum>> {
+        MINOR
+        MAJOR
+        CRITICAL
+    }
+    
+    class IncidentType <<entity>> {
+        -code: IncidentTypeCode
+        +name: String
+        +description: String
+        +classification: IncidentLevel
+    }
+    
+    class IncidentTypeCode <<value object>> { 
+        +code: String 
+    }
+}
+
+package "Complementary Task Aggregate" {
+    class ComplementaryTask <<entity>> <<root>> {
+        -id: ComplementaryTaskId
+        +responsibleTeam: String
+        +startTime: DateTime
+        +endTime: DateTime
+        +status: TaskStatus
+        +impactsOperations: Boolean
+    }
+
+    class ComplementaryTaskId <<value object>> {
+        +id: String
+    }
+
+    enum TaskStatus <<enum>> {
+        ONGOING
+        COMPLETED
+        CANCELLED
+    }
+    
+    class ComplementaryTaskCategory <<entity>> {
+        -code: CTCCode
+        +name: String
+        +description: String
+        +duration: Integer
+    }
+    
+    class CTCCode <<value object>> { 
+        +code: String 
+    }
+    
+    note right of ComplementaryTask
+      Impacts Operations:
+      If true, this task temporarily 
+      suspends cargo operations 
+      (e.g., maintenance).
+      If false, runs in parallel 
+      (e.g., inspection).
+    end note
+}
+
+class AuditInfo <<value object>> {
+    +createdAt: Date
+    +createdBy: String
+    +updatedAt: Date
+    +updatedBy: String
+    +reason: String
+}
 
 Resource --> "1" ResourceType : has
-ResourceType --> "1" OperationalCapacity : has
 Resource --> "1..*" Qualification : requires
 Resource --> "1" AvailabilityType : has
 Resource --> "0..*" Shift : has
 Resource --> "0..*" SetupTime : has
 Resource --> "0..1" OperationalStaff : is managed by
-
-OperationalStaff --> "0..*" UnavailabilityWindow : can have
 Resource --> "0..*" UnavailabilityWindow : can have
+
+ResourceType --> "1" OperationalCapacity : has
+
 Dock --> "0..*" UnavailabilityWindow : can have
+Dock "1" <--> "1..*" Resource : uses
+Dock "1..*" <-- StorageArea : serves
+Dock --> "1" AvailabilityType : has
+Dock --> "1" Location : has
+Dock --> "1..*" VesselType : is associated
 
 OperationalStaff --> "1..*" Qualification : has
 OperationalStaff --> "0.." Shift : has
 OperationalStaff --> "1" AvailabilityType : has
 OperationalStaff --> "1" MecanographicNumber : has
+OperationalStaff --> "0..*" UnavailabilityWindow : can have
 
 Shift --> "0..*" Recurrence : has
+
 UnavailabilityWindow --> "1" UnavailabilityKind : has
 
 StorageArea --> "1" StorageType : has
 
 ShippingAgentOrg --> "1" Vessel : has
 ShippingAgentOrg --> "1..*" ShippingAgentRepresentative : has
+ShippingAgentOrg --> "1" Name : have
+ShippingAgentOrg --> "1" TaxNumber : have
+ShippingAgentOrg --> "1" Address : has
+
 ShippingAgentRepresentative --> "0..*" ScalingRequest : makes
 ShippingAgentRepresentative --> "0..*" VesselVisit : makes
 ShippingAgentRepresentative --> "1" PhoneNumber : have
 ShippingAgentRepresentative --> "1" Email : have
 ShippingAgentRepresentative --> "1" Name : have
-ShippingAgentOrg --> "1" Name : have
-ShippingAgentOrg --> "1" TaxNumber : have
+ShippingAgentRepresentative --> "1" CitizenId : has
 
 VesselVisit --> "1" Status : has
 VesselVisit --> "1..*" CargoManifest : have
@@ -317,27 +475,57 @@ VesselVisit --> "0/1" CrewInformation : have
 VesselVisit --> "1" Dock : is assigned
 VesselVisit --> "1" Vessel : to an authorized
 
-Dock "1" <--> "1..*" Resource : uses
-Dock "1..*" <-- StorageArea : serves
-Dock --> "1" AvailabilityType : has
-Dock --> "1" Location : has
-Dock --> "1..*" VesselType : is associated
-
 CargoManifest --> "1" StorageArea : can have (in a shipping manifest)
 CargoManifest --> "1" CargoType : has
 CargoManifest --> "1..*" Container : has a number
 
 Vessel --> "1" VesselType : has
-Container --> "1" ContainerSpaceStruct : has
-Container --> "1" ContainerID : has
 Vessel --> "1" IMO : has
 Vessel --> "1" VesselDimension : has
+Vessel --> "1" PriorityType : has
+
 VesselType --> "1" VesselDimension : has a max
 VesselType --> "1" TEUcapacity : has
 
+Container --> "1" ContainerSpaceStruct : has
+Container --> "1" ContainerID : has
+
 ScalingRequest --> "1" Status : has
-ShippingAgentOrg --> "1" Address : has
-Vessel --> "1" PriorityType : has
+
 CrewInformation --> "1..*" CrewMember : have
-ShippingAgentRepresentative --> "1" CitizenId : has
+
+OperationPlans --> "1" OperationPlansId : has
+OperationPlans "1" *-- "1..*" OperationPlan : contains
+OperationPlan --> "1" OperationPlanId : has
+OperationPlan --> "1" OperationPlanStatus : has
+OperationPlan "1" --> "1" VesselVisit : for
+OperationPlan "1" --> "1" Vessel : of
+OperationPlan "1" --> "1" Dock : at
+OperationPlan "1" --> "1..*" Resource : uses (PhysicalResource)
+OperationPlan --> "1" AuditInfo : has
+
+VesselVisitExecution --> "1" ExecutionId : has
+VesselVisitExecution --> "1" ExecutionStatus : has
+VesselVisitExecution "1" --> "1" VesselVisit : for
+VesselVisitExecution "1" --> "1" Vessel : of
+VesselVisitExecution "1" --> "0..1" Dock : at
+VesselVisitExecution "1" --> "0..*" Resource : uses (PhysicalResource)
+VesselVisitExecution "1" --> "0..1" OperationPlan : based on
+VesselVisitExecution --> "1" AuditInfo : has
+
+Incident --> "1" IncidentStatus : has
+Incident --> "1" IncidentLevel : has
+Incident --> "1" IncidentId : has
+Incident "1" --> "1" IncidentType : is of type
+Incident "1" --> "1..*" VesselVisitExecution : occurs during
+
+IncidentType  --> "1" IncidentTypeCode : has
+IncidentType --> "1" IncidentLevel : has
+
+ComplementaryTaskCategory  --> "1" CTCCode : has
+
+ComplementaryTask --> "1" ComplementaryTaskId : has
+ComplementaryTask --> "1" ComplementaryTaskCategory : belongs to
+ComplementaryTask "1" --> "1" VesselVisitExecution : performed during
+ComplementaryTask --> "1" TaskStatus : has
 @enduml
