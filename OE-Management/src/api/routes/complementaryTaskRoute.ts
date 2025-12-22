@@ -2,7 +2,6 @@ import {Router} from 'express';
 import {Container} from 'typedi';
 import IComplementaryTaskController from '../../controllers/IControllers/IComplementaryTaskController';
 import config from '../../config';
-
 export default (app: Router) => {
     const route = Router();
     app.use('/complementary-tasks', route);
@@ -143,19 +142,4 @@ export default (app: Router) => {
      *         description: Task not found or update error
      */
     route.patch('', (req, res, next) => ctrl.updateTask(req, res, next));
-
-    /**
-     * @openapi
-     * /complementary-tasks/ongoing-impactful:
-     *   get:
-     *     summary: List ongoing tasks that impact operations
-     *     tags:
-     *       - ComplementaryTasks
-     *     responses:
-     *       200:
-     *         description: List of ongoing tasks with impact
-     *       400:
-     *         description: Error retrieving tasks
-     */
-    route.get('/ongoing-impactful', (req, res, next) => ctrl.getOngoingImpactful(req, res, next));
 };

@@ -1,7 +1,23 @@
 /**
- * Mongoose implementation of the ComplementaryTaskCategory Repository.
- * Handles database operations for task categories.
+ * ComplementaryTaskCategoryRepo
+ *
+ * Mongoose-based repository for the ComplementaryTaskCategory aggregate.
+ * This class acts as the persistence adapter responsible for storing and
+ * retrieving task category data from MongoDB.
+ *
+ * Main responsibilities:
+ * - Persist ComplementaryTaskCategory aggregates (create or update)
+ * - Check category existence by domain identifier (code)
+ * - Retrieve categories by their business identifier (CTCCode)
+ *
+ * Notes:
+ * - The category business identifier (CTCCode.value) is stored as `domainId`
+ *   in MongoDB and is used as the primary lookup key.
+ * - Mapping between layers is handled by ComplementaryTaskCategoryMap:
+ *   - Domain to Persistence via `toPersistence`
+ *   - Persistence to Domain via `toDomain`
  */
+
 import { Service, Inject } from 'typedi';
 import { Model, Document } from 'mongoose';
 import { IComplementaryTaskCategoryRepo } from "./IRepos/IComplementaryTaskCategoryRepo";
@@ -11,43 +27,89 @@ import { IComplementaryTaskCategoryPersistence } from '../dataschema/IComplement
 import { CTCCode } from '../domain/complementaryTask/CTCCode';
 import config from '../config';
 
-@Service({ name: config.services.complementaryTaskCategory.name })
-export default class ComplementaryTaskCategoryRepo implements IComplementaryTaskCategoryRepo {
+@Service({ name: config.repos.complementaryTaskCategory.name })
+export default class ComplementaryTaskCategoryRepo
+    implements IComplementaryTaskCategoryRepo {
+
+    /**
+     * Creates an instance of ComplementaryTaskCategoryRepo.
+     *
+     * @param categorySchema Mongoose model for ComplementaryTaskCategory documents
+     */
     constructor(
-        @Inject('complementaryTaskCategorySchema') private categorySchema : Model<IComplementaryTaskCategoryPersistence & Document>
+        @Inject('complementaryTaskCategorySchema')
+        private categorySchema: Model<IComplementaryTaskCategoryPersistence & Document>
     ) {}
 
+    /**
+     * Checks whether a category already exists in persistence.
+     *
+     * The existence check is performed using the category business identifier
+     * (CTCCode.value), which is stored as `domainId` in MongoDB.
+     *
+     * @param category Domain category aggregate
+     * @returns true if a category with the same code exists, otherwise false
+     */
     public async exists(category: ComplementaryTaskCategory): Promise<boolean> {
         const idX = category.code.value;
         const res = await this.categorySchema.findOne({ domainId: idX });
         return !!res;
     }
 
-    public async save(category: ComplementaryTaskCategory): Promise<ComplementaryTaskCategory> {
+    /**
+     * Saves a ComplementaryTaskCategory aggregate.
+     *
+     * Behavior:
+     * - If a category with the same domainId already exists, it is updated
+     * - Otherwise, a new category document is created
+     *
+     * @param category Domain category aggregate to persist
+     * @returns The persisted category mapped back to a domain aggregate
+     */
+    public async save(
+        category: ComplementaryTaskCategory
+    ): Promise<ComplementaryTaskCategory> {
+
         const query = { domainId: category.code.value };
         const rawCategory = ComplementaryTaskCategoryMap.toPersistence(category);
 
         const categoryDocument = await this.categorySchema.findOne(query);
 
         if (categoryDocument) {
+            // Update existing category fields
             categoryDocument.name = rawCategory.name;
             categoryDocument.description = rawCategory.description;
             categoryDocument.duration = rawCategory.duration;
+
             await categoryDocument.save();
             return ComplementaryTaskCategoryMap.toDomain(categoryDocument);
         } else {
+            // Create new category document
             const created = await this.categorySchema.create(rawCategory);
             return ComplementaryTaskCategoryMap.toDomain(created);
         }
     }
 
-    public async findByCode(code: string | CTCCode): Promise<ComplementaryTaskCategory | null> {
+    /**
+     * Retrieves a category by its code.
+     *
+     * The lookup accepts either a raw string or a CTCCode value object.
+     * Internally, the code value is matched against the `domainId` field.
+     *
+     * @param code Category code as string or CTCCode
+     * @returns The matching category as a domain aggregate, or null if not found
+     */
+    public async findByCode(
+        code: string | CTCCode
+    ): Promise<ComplementaryTaskCategory | null> {
+
         const value = code instanceof CTCCode ? code.value : code;
         const record = await this.categorySchema.findOne({ domainId: value });
 
         if (record) {
             return ComplementaryTaskCategoryMap.toDomain(record);
         }
+
         return null;
     }
 }

@@ -1,7 +1,14 @@
 /**
- * Implementation of the ComplementaryTaskCategory Service.
- * Coordinates domain entities and repositories to fulfill category business rules.
+ * ComplementaryTaskCategoryService
+ *
+ * Application service responsible for managing Complementary Task Categories.
+ * This service encapsulates all business rules related to category creation
+ * and acts as the coordination layer between:
+ * - The API layer (DTOs)
+ * - The domain model (ComplementaryTaskCategory, CTCCode)
+ * - The persistence layer (IComplementaryTaskCategoryRepo)
  */
+
 import { Service, Inject } from 'typedi';
 import { IComplementaryTaskCategoryService } from "./IServices/IComplementaryTaskCategoryService";
 import { IComplementaryTaskCategoryRepo } from "../repos/IRepos/IComplementaryTaskCategoryRepo";
@@ -13,22 +20,46 @@ import { Result } from "../core/logic/Result";
 import config from '../config';
 
 @Service({ name: config.services.complementaryTaskCategory.name })
-export default class ComplementaryTaskCategoryService implements IComplementaryTaskCategoryService {
+export default class ComplementaryTaskCategoryService
+    implements IComplementaryTaskCategoryService {
+
+    /**
+     * Creates an instance of ComplementaryTaskCategoryService.
+     *
+     * @param categoryRepo Repository used to persist and query task categories
+     */
     constructor(
-        @Inject(config.repos.complementaryTaskCategory.name) private categoryRepo: IComplementaryTaskCategoryRepo
+        @Inject(config.repos.complementaryTaskCategory.name)
+        private categoryRepo: IComplementaryTaskCategoryRepo
     ) {}
 
-    public async createCategory(categoryDTO: IComplementaryTaskCategoryDTO): Promise<Result<IComplementaryTaskCategoryDTO>> {
+    /**
+     * Creates a new Complementary Task Category.
+     * @param categoryDTO DTO containing the category data
+     * @returns Result.ok(categoryDTO) on success,
+     *          Result.fail(message) if validation or uniqueness rules fail
+     */
+    public async createCategory(
+        categoryDTO: IComplementaryTaskCategoryDTO
+    ): Promise<Result<IComplementaryTaskCategoryDTO>> {
         try {
-            // Creates and validates the Category Code Value Object
+            // Create and validate the Category Code value object
             const codeOrError = CTCCode.create(categoryDTO.code);
-            if (codeOrError.isFailure) return Result.fail<IComplementaryTaskCategoryDTO>(codeOrError.errorValue());
+            if (codeOrError.isFailure) {
+                return Result.fail<IComplementaryTaskCategoryDTO>(
+                    (codeOrError as any).errorValue ?? (codeOrError as any).error
+                );
+            }
 
-            // Ensures category uniqueness
+            // Ensure category uniqueness by code
             const exists = await this.categoryRepo.findByCode(codeOrError.getValue());
-            if (exists) return Result.fail<IComplementaryTaskCategoryDTO>("Category code already exists");
+            if (exists) {
+                return Result.fail<IComplementaryTaskCategoryDTO>(
+                    'Category code already exists'
+                );
+            }
 
-            // Creates the Domain Entity
+            // Create the domain entity
             const categoryOrError = ComplementaryTaskCategory.create(
                 {
                     name: categoryDTO.name,
@@ -38,35 +69,23 @@ export default class ComplementaryTaskCategoryService implements IComplementaryT
                 codeOrError.getValue()
             );
 
-            if (categoryOrError.isFailure) return Result.fail<IComplementaryTaskCategoryDTO>(categoryOrError.errorValue());
+            if (categoryOrError.isFailure) {
+                return Result.fail<IComplementaryTaskCategoryDTO>(
+                    categoryOrError.errorValue
+                );
+            }
 
+            // Persist the category
             const categoryResult = categoryOrError.getValue();
-            await this.categoryRepo.save(categoryResult); // Persistence
+            await this.categoryRepo.save(categoryResult);
 
-            return Result.ok<IComplementaryTaskCategoryDTO>(ComplementaryTaskCategoryMap.toDTO(categoryResult));
+            // Return DTO representation
+            return Result.ok<IComplementaryTaskCategoryDTO>(
+                ComplementaryTaskCategoryMap.toDTO(categoryResult)
+            );
 
         } catch (e) {
-            throw e;
-        }
-    }
-
-    public async getCategoryByCode(code: string): Promise<Result<IComplementaryTaskCategoryDTO>> {
-        try {
-            const category = await this.categoryRepo.findByCode(code);
-            if (!category) return Result.fail<IComplementaryTaskCategoryDTO>("Category not found");
-
-            return Result.ok<IComplementaryTaskCategoryDTO>(ComplementaryTaskCategoryMap.toDTO(category));
-        } catch (e) {
-            throw e;
-        }
-    }
-
-    public async listAll(): Promise<Result<IComplementaryTaskCategoryDTO[]>> {
-        try {
-            const categories = await this.categoryRepo.findAll();
-            const dtos = categories.map(cat => ComplementaryTaskCategoryMap.toDTO(cat));
-            return Result.ok<IComplementaryTaskCategoryDTO[]>(dtos);
-        } catch (e) {
+            // Propagate unexpected errors to the global error handler
             throw e;
         }
     }

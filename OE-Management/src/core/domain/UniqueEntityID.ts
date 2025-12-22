@@ -24,6 +24,11 @@ export class UniqueEntityID {
     }
 
     /**
+     * Retorna o ID como valor.
+     */
+    toValue(): string { return this.value; }
+    
+    /**
      * Compara com outro UniqueEntityID.
      */
     equals(other?: UniqueEntityID | null): boolean {
