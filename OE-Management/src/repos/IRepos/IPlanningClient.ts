@@ -2,7 +2,7 @@
  * Interface do cliente de comunicação com o módulo Planning.
  * Permite trocar implementação sem afetar o domínio/aplicação.
  */
-import { DailyPlanDto } from '../../dataschema/operationPlanDto';
+import { DailyPlanDto } from '../../dto/operationPlanDto';
 import { PlanningAlgorithm } from '../planningClient';
 
 export interface IPlanningClient {

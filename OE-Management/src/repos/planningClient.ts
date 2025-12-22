@@ -14,7 +14,7 @@ import axios, { AxiosInstance } from 'axios';
 import https from 'https';
 import config from '../config';
 import Logger from '../loaders/logger';
-import { DailyPlanDto, ScheduleDailyRequestDto } from '../dataschema/operationPlanDto';
+import { DailyPlanDto, ScheduleDailyRequestDto } from '../dto/operationPlanDto';
 import { IPlanningClient } from './IRepos/IPlanningClient';
 
 /**

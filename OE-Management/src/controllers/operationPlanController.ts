@@ -9,7 +9,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { Container } from 'typedi';
-import { PlanningAlgorithm } from '../services/planningClient';
+import { PlanningAlgorithm } from '../repos/planningClient';
 import { IOperationPlanService } from '../services/IServices/IOperationPlanService';
 
 /**

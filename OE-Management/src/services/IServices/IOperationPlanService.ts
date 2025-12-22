@@ -1,7 +1,7 @@
 // Contrato do serviço de Operation Plans.
 
-import { DailyPlanDto } from '../../dataschema/operationPlanDto';
-import { PlanningAlgorithm } from '../planningClient';
+import { DailyPlanDto } from '../../dto/operationPlanDto';
+import { PlanningAlgorithm } from '../../repos/planningClient';
 import { IOperationPlanDTO } from '../../dto/IOperationPlanDTO';
 
 export interface IOperationPlanService {

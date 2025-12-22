@@ -1,6 +1,6 @@
 // Repositório Mongo (Mongoose) para Operation Plans.
 
-import { IOperationPlanRepo } from './IRepos/IOperationPlanRepo';
+import { IOperationPlanRepo } from '../../services/IRepos/IOperationPlanRepo';
 import { OperationPlan } from '../../domain/operationPlan/OperationPlan';
 import { OperationPlanId } from '../../domain/operationPlan/OperationPlanId';
 import OperationPlanModel from '../schemas/OperationPlanSchema';

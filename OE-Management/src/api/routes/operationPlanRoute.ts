@@ -17,6 +17,8 @@ export default function operationPlanRoute(app: Router): void {
      * /operation-plans/preview-daily:
      *   post:
      *     summary: Gera um preview de plano diário via Planning
+     *     tags:
+     *       - Operation Plans
      *     requestBody:
      *       required: true
      *       content:

@@ -38,5 +38,32 @@ export default {
             'https://dev-vsqhvvmk7orgormc.us.auth0.com/',
         audience: process.env.IAM_AUDIENCE || 'https://apba.api',
          */
+    },
+    
+    controllers: {
+        complementaryTask: {
+            name: "complementaryTaskController"
+        },
+        complementaryTaskCategory: {
+            name: "complementaryTaskCategoryController"
+        }
+    },
+
+    services: {
+        complementaryTask: {
+            name: "complementaryTaskService"
+        },
+        complementaryTaskCategory: {
+            name: "complementaryTaskCategoryService"
+        }
+    },
+
+    repos: {
+        complementaryTask: {
+            name: "complementaryTaskRepo"
+        },
+        complementaryTaskCategory: {
+            name: "complementaryTaskCategoryRepo"
+        }
     }
 };

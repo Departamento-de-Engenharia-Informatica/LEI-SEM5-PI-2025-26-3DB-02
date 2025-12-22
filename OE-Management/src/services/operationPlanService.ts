@@ -6,7 +6,7 @@ import { IPlanningClient } from './IRepos/IPlanningClient';
 import { PlanningAlgorithm } from './planningClient';
 import { DailyPlanDto } from '../dataschema/operationPlanDto';
 import { IOperationPlanService } from './IServices/IOperationPlanService';
-import { IOperationPlanRepo } from '../persistence/repos/IRepos/IOperationPlanRepo';
+import IOperationPlanRepo from './IRepos/IOperationPlanRepo';
 import { OperationPlan } from '../domain/operationPlan/OperationPlan';
 import { OperationPlanMap } from '../mappers/OperationPlanMap';
 import { IOperationPlanDTO } from '../dto/IOperationPlanDTO';

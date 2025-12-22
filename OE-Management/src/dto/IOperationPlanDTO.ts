@@ -1,6 +1,6 @@
 // DTO exposto pela API OEM para Operation Plans persistidos.
 
-import { DailyPlanDto } from '../dataschema/operationPlanDto';
+import { DailyPlanDto } from '../dto/operationPlanDto';
 
 export interface IOperationPlanDTO {
     id: string;
