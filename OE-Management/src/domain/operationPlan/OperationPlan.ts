@@ -1,64 +1,59 @@
-// Agregado OperationPlan.
-// Guarda o plano diário devolvido pelo Planning, mais metadados de geração.
+import { Entity } from "../../core/domain/Entity";
+import { UniqueEntityID } from "../../core/domain/UniqueEntityID";
+import { OperationPlanId } from "./OperationPlanId";
+import { OperationPlanStatus } from "./OperationPlanStatus";
 
-import { AggregateRoot } from '../../core/domain/AggregateRoot';
-import { UniqueEntityID } from '../../core/domain/UniqueEntityID';
-import { Result } from '../../core/logic/Result';
-import { OperationPlanId } from './OperationPlanId';
-import { OperationPlanMeta } from './OperationPlanMeta';
-import { DailyPlanDto } from '../../dataschema/operationPlanDto';
-
+/**
+ * Properties required to create an OperationPlan entity.
+ * Represents an individual vessel's operation schedule.
+ */
 interface OperationPlanProps {
-    date: string;
-    plan: DailyPlanDto;
-    meta: OperationPlanMeta;
+    sequentialId: number;
+    vesselId: string;
+    dockId: string;
+    craneId: string;
+    storageId: string;
+    staffIds: string[];
+    startHour: number;
+    endHour: number;
+    arrivalHour: number;
+    desiredDepartureHour: number;
+    delayMinutes: number;
+    status: OperationPlanStatus;
 }
 
-export class OperationPlan extends AggregateRoot<OperationPlanProps> {
-    get id(): OperationPlanId {
-        return new OperationPlanId(this._id);
+/**
+ * Entity representing a single Operation Plan record for a specific vessel.
+ */
+export class OperationPlan extends Entity<OperationPlanProps> {
+
+    get operationPlanId(): OperationPlanId {
+        return OperationPlanId.create(this.id);
     }
 
-    get date(): string {
-        return this.props.date;
-    }
-
-    get plan(): DailyPlanDto {
-        return this.props.plan;
-    }
-
-    get meta(): OperationPlanMeta {
-        return this.props.meta;
-    }
+    get sequentialId(): number { return this.props.sequentialId; }
+    get status(): OperationPlanStatus { return this.props.status; }
+    get vesselId(): string { return this.props.vesselId; }
+    get dockId(): string { return this.props.dockId; }
+    get delay(): number { return this.props.delayMinutes; }
 
     private constructor(props: OperationPlanProps, id?: UniqueEntityID) {
         super(props, id);
     }
 
     /**
-     * Cria um OperationPlan a partir do plano devolvido pelo Planning.
+     * Factory method to create an OperationPlan instance.
+     * It ensures the entity has a properly formatted custom ID (e.g., PN-XXXX).
+     * * @param props - The operation details for the vessel.
+     * @param id - Optional existing UniqueEntityID.
+     * @returns A new OperationPlan entity instance.
      */
-    public static create(date: string, plan: DailyPlanDto, algorithm: string): Result<OperationPlan> {
-        if (!date || date.trim().length === 0) {
-            return Result.fail<OperationPlan>('date inválida.');
-        }
+    public static create(props: OperationPlanProps, id?: UniqueEntityID): OperationPlan {
+        // If no ID is provided or if the ID is a standard GUID (length > 30), 
+        // generate a custom ID with the PN-XXXX format.
+        const idValue = id ? id.toString() : undefined;
+        const customIdValue = OperationPlanId.create(idValue).value;
 
-        if (!plan) {
-            return Result.fail<OperationPlan>('plan inválido.');
-        }
-
-        const meta = OperationPlanMeta.create(algorithm);
-
-        return Result.ok<OperationPlan>(
-            new OperationPlan(
-                {
-                    date,
-                    plan,
-                    meta,
-                },
-                new UniqueEntityID()
-            )
-        );
+        return new OperationPlan(props, new UniqueEntityID(customIdValue));
     }
 }
-

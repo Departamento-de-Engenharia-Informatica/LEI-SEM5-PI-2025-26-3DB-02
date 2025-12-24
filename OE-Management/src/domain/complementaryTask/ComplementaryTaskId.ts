@@ -1,44 +1,42 @@
-/**
- * ComplementaryTaskId
- *
- * Strongly typed identifier for the ComplementaryTask aggregate.
- * This entity wraps a UniqueEntityID to avoid passing raw identifiers
- * throughout the domain and application layers.
- *
- * Responsibilities:
- * - Provide a semantic identifier for ComplementaryTask
- * - Ensure consistent handling of task identity
- * - Improve type safety across the codebase
- *
- * Notes:
- * - Internally relies on UniqueEntityID
- * - Does not expose any additional domain behavior
- * - Used primarily for identity comparison and persistence mapping
- */
-
 import { Entity } from "../../core/domain/Entity";
 import { UniqueEntityID } from "../../core/domain/UniqueEntityID";
+import { ValueObject } from "../../core/domain/ValueObject";
 
-export class ComplementaryTaskId extends Entity<any> {
+/**
+ * Value Object representing a unique identifier for a Complementary Task.
+ * It automatically formats new IDs with a 'CT-' prefix.
+ */
+export class ComplementaryTaskId extends ValueObject<any> {
 
-    private constructor(id?: UniqueEntityID) {
-        super(null, id);
+    get value(): string {
+        return this.props.value;
+    }
+
+    private constructor(value: string) {
+        super({ value: value });
     }
 
     /**
-     * Returns the underlying UniqueEntityID.
+     * Creates a new ComplementaryTaskId.
+     * If no ID is provided or a long GUID is detected, it generates a custom short ID with a 'CT-' prefix.
+     * * @param id - Existing ID or UniqueEntityID object.
+     * @returns A new instance of ComplementaryTaskId.
      */
-    get id(): UniqueEntityID {
-        return this._id;
+    public static create(id?: string | UniqueEntityID): ComplementaryTaskId {
+        // If no ID is provided or if it's a long raw UUID string, generate a new one with 'CT-' prefix
+        if (!id || (typeof id === 'string' && id.length > 20)) {
+            const shortUuid = new UniqueEntityID().toString().substring(0, 8).toUpperCase();
+            return new ComplementaryTaskId(`CT-${shortUuid}`);
+        }
+
+        const finalId = id instanceof UniqueEntityID ? id.toString() : id;
+        return new ComplementaryTaskId(finalId);
     }
 
     /**
-     * Factory method to create a ComplementaryTaskId.
-     *
-     * @param id Optional UniqueEntityID
-     * @returns A new ComplementaryTaskId instance
+     * Returns the string representation of the Task ID.
      */
-    public static create(id?: UniqueEntityID): ComplementaryTaskId {
-        return new ComplementaryTaskId(id);
+    public toString(): string {
+        return String(this.props.value);
     }
 }

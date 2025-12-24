@@ -1,59 +1,81 @@
-// Mapper entre Domain, Persistence e DTO.
+import { Mapper } from "../core/infra/Mapper";
+import { OperationPlan } from "../domain/operationPlan/OperationPlan";
+import { IOperationPlanDTO } from "../dto/IOperationPlanDTO";
+import { IOperationPlanPersistence } from "../dataschema/IOperationPlanPersistence";
+import { OperationPlanStatus } from "../domain/operationPlan/OperationPlanStatus";
+import { UniqueEntityID } from "../core/domain/UniqueEntityID";
 
-import { OperationPlan } from '../domain/operationPlan/OperationPlan';
-import { IOperationPlanDTO } from '../dto/IOperationPlanDTO';
-import { OperationPlanMeta } from '../domain/operationPlan/OperationPlanMeta';
-import { Result } from '../core/logic/Result';
-
-export class OperationPlanMap {
-    /**
-     * Converte um documento de persistência para Domain.
-     */
-    public static toDomain(raw: any): Result<OperationPlan> {
-        const planOrError = OperationPlan.create(raw.date, raw.plan, raw.meta?.algorithm ?? 'unknown');
-        if (planOrError.isFailure) return Result.fail(planOrError.errorValue());
-
-        const op = planOrError.getValue();
-
-        // Ajusta meta com os dados persistidos, quando existirem.
-        const algorithm = raw.meta?.algorithm ?? 'unknown';
-        const generatedAt = raw.meta?.generatedAt ? new Date(raw.meta.generatedAt) : new Date();
-        (op as any).props.meta = OperationPlanMeta.create(algorithm, generatedAt);
-
-        // Ajusta id com o _id do Mongo, quando existir.
-        if (raw._id) {
-            (op as any)._id = raw._id;
-        }
-
-        return Result.ok(op);
-    }
+/**
+ * Data Mapper for the OperationPlan entity.
+ * Handles transformations between Domain, DTO, and Persistence layers.
+ */
+export class OperationPlanMap extends Mapper<OperationPlan> {
 
     /**
-     * Converte Domain para formato de persistência.
+     * Maps a Domain Entity to a Data Transfer Object (DTO).
+     * Used for API responses.
      */
-    public static toPersistence(op: OperationPlan): any {
+    public static toDTO(plan: OperationPlan): IOperationPlanDTO {
         return {
-            domainId: op.id.toString(),
-            date: op.date,
-            plan: op.plan,
-            meta: {
-                algorithm: op.meta.algorithm,
-                generatedAt: op.meta.generatedAt,
-            },
+            id: plan.id.toString(),
+            sequentialId: plan.sequentialId,
+            vesselId: plan.vesselId,
+            dockId: plan.dockId,
+            craneId: plan.props.craneId,
+            storageId: plan.props.storageId,
+            staffIds: plan.props.staffIds,
+            startHour: plan.props.startHour,
+            endHour: plan.props.endHour,
+            arrivalHour: plan.props.arrivalHour,
+            desiredDepartureHour: plan.props.desiredDepartureHour,
+            delayMinutes: plan.delay,
+            status: plan.props.status ? String(plan.props.status) : "SCHEDULED"
         };
     }
 
     /**
-     * Converte Domain para DTO.
+     * Maps a Domain Entity to a Persistence schema (Database document).
      */
-    public static toDTO(op: OperationPlan): IOperationPlanDTO {
+    public static toPersistence(plan: OperationPlan): any {
         return {
-            id: op.id.toString(),
-            date: op.date,
-            algorithm: op.meta.algorithm,
-            generatedAt: op.meta.generatedAt.toISOString(),
-            plan: op.plan,
+            domainId: plan.id.toString(),
+            sequentialId: plan.sequentialId,
+            vesselId: plan.vesselId,
+            dockId: plan.dockId,
+            craneId: plan.props.craneId || "",
+            storageId: plan.props.storageId || "",
+            staffIds: plan.props.staffIds || [],
+            startHour: plan.props.startHour,
+            endHour: plan.props.endHour,
+            arrivalHour: plan.props.arrivalHour,
+            desiredDepartureHour: plan.props.desiredDepartureHour,
+            delayMinutes: plan.delay || 0,
+            status: plan.props.status
         };
+    }
+
+    /**
+     * Maps a raw Database object back into a Domain Entity.
+     * Ensures data types are correctly cast and defaults are applied.
+     */
+    public static toDomain(raw: any): OperationPlan {
+        const seqId = raw.sequentialId || raw.id;
+
+        const planOrError = OperationPlan.create({
+            sequentialId: seqId,
+            vesselId: raw.vesselId,
+            dockId: raw.dockId,
+            craneId: raw.craneId || "",
+            storageId: raw.storageId || "",
+            staffIds: raw.staffIds || [],
+            startHour: Number(raw.startHour),
+            endHour: Number(raw.endHour),
+            arrivalHour: Number(raw.arrivalHour),
+            desiredDepartureHour: Number(raw.desiredDepartureHour),
+            delayMinutes: Number(raw.delayMinutes || 0),
+            status: raw.status as OperationPlanStatus
+        }, new UniqueEntityID(raw.domainId));
+
+        return planOrError;
     }
 }
-

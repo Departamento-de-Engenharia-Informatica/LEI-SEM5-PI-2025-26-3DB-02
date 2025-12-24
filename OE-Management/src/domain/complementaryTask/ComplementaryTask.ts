@@ -111,18 +111,20 @@ export class ComplementaryTask extends AggregateRoot<ComplementaryTaskProps> {
      * @returns Result containing the ComplementaryTask or an error
      */
     public static create(
-        props: ComplementaryTaskProps,
-        id?: UniqueEntityID
+            props: ComplementaryTaskProps,
+            id?: UniqueEntityID
     ): Result<ComplementaryTask> {
+            const customIdValue = ComplementaryTaskId.create(id).value;
+            const finalId = new UniqueEntityID(customIdValue);
 
-        if (props.endTime && props.endTime < props.startTime) {
+            if (props.endTime && props.endTime < props.startTime) {
             return Result.fail<ComplementaryTask>(
                 "End time cannot be before start time"
             );
         }
 
         return Result.ok<ComplementaryTask>(
-            new ComplementaryTask(props, id)
+            new ComplementaryTask(props, finalId)
         );
     }
 

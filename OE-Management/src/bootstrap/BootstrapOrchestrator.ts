@@ -32,6 +32,7 @@ export const bootstrapOrchestrator = {
     async run(): Promise<void> {
         await this.seedComplementaryTaskCategories();
         await this.seedComplementaryTasks();
+        await this.seedOperationPlans();
     },
 
     /**
@@ -146,7 +147,84 @@ export const bootstrapOrchestrator = {
 
         Logger.info('Bootstrap, complementary tasks seeded');
     },
+    
+    /**
+     * Seeds initial Operation Plans for testing and system demonstration.
+     * Includes:
+     * 1. Standard Daily (2 vessels)
+     * 2. High Delay Daily (5 vessels)
+     * 3. Heuristics Optimization (8 vessels - High Stress)
+     */
+    async seedOperationPlans(): Promise<void> {
+        Logger.info('Bootstrap, seeding operation plans');
 
+        const planSvc = this.getOperationPlansService();
+
+        // 1. Standard Plan (2 Vessels) - Dec 25th
+        const standardPlan: IOperationPlansDTO = {
+            id: "OPL-89F835DC",
+            targetDay: "2025-12-25",
+            totalDelayMinutes: 0,
+            scheduledVessels: 2,
+            algorithm: "daily",
+            createdBy: "diogomsgoncalves566@gmail.com",
+            createdAt: new Date().toISOString(),
+            plans: [
+                { id: "PN-B41F95", sequentialId: 1, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 1, endHour: 14, arrivalHour: 0, desiredDepartureHour: 26, delayMinutes: 0, status: "SCHEDULED" },
+                { id: "PN-992AA0", sequentialId: 2, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 15, endHour: 28, arrivalHour: 7, desiredDepartureHour: 36, delayMinutes: 0, status: "SCHEDULED" }
+            ],
+            warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
+        };
+
+        // 2. High Delay Plan (5 Vessels) - Dec 24th
+        const highDelayPlan: IOperationPlansDTO = {
+            id: "OPL-3575630F",
+            targetDay: "2025-12-24",
+            totalDelayMinutes: 1620,
+            scheduledVessels: 5,
+            algorithm: "daily",
+            createdBy: "diogomsgoncalves566@gmail.com",
+            createdAt: new Date().toISOString(),
+            plans: [
+                { id: "PN-9A39B4", sequentialId: 1, vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 1, endHour: 14, arrivalHour: 0, desiredDepartureHour: 20, delayMinutes: 0, status: "SCHEDULED" },
+                { id: "PN-DF8A95", sequentialId: 2, vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 15, endHour: 33, arrivalHour: 12, desiredDepartureHour: 40, delayMinutes: 0, status: "SCHEDULED" },
+                { id: "PN-FC34A8", sequentialId: 3, vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 34, endHour: 54, arrivalHour: 21, desiredDepartureHour: 50, delayMinutes: 300, status: "SCHEDULED" },
+                { id: "PN-CBA388", sequentialId: 4, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 55, endHour: 68, arrivalHour: 34, desiredDepartureHour: 60, delayMinutes: 540, status: "SCHEDULED" },
+                { id: "PN-BA955E", sequentialId: 5, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 69, endHour: 82, arrivalHour: 41, desiredDepartureHour: 70, delayMinutes: 780, status: "SCHEDULED" }
+            ],
+            warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
+        };
+
+        // 3. Heuristics Optimization Plan (8 Vessels) - Dec 25th
+        const heuristicsPlan: IOperationPlansDTO = {
+            id: "OPL-59F57371",
+            targetDay: "2025-12-25",
+            totalDelayMinutes: 5820,
+            scheduledVessels: 8,
+            algorithm: "heuristics",
+            createdBy: "diogomsgoncalves566@gmail.com",
+            createdAt: new Date().toISOString(),
+            plans: [
+                { id: "PN-722684", sequentialId: 1, vesselId: "MSC Horizon", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 16, arrivalHour: 0, desiredDepartureHour: 27, delayMinutes: 0, status: "SCHEDULED" },
+                { id: "PN-479D3B", sequentialId: 2, vesselId: "Ever Pride", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 16, endHour: 24, arrivalHour: 4, desiredDepartureHour: 17, delayMinutes: 480, status: "SCHEDULED" },
+                { id: "PN-D51FBB", sequentialId: 3, vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 24, endHour: 38, arrivalHour: 17, desiredDepartureHour: 37, delayMinutes: 120, status: "SCHEDULED" },
+                { id: "PN-29A7EC", sequentialId: 4, vesselId: "Feeder Beta", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 38, endHour: 50, arrivalHour: 13, desiredDepartureHour: 47, delayMinutes: 240, status: "SCHEDULED" },
+                { id: "PN-A170CD", sequentialId: 5, vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 50, endHour: 69, arrivalHour: 29, desiredDepartureHour: 57, delayMinutes: 780, status: "SCHEDULED" },
+                { id: "PN-963C7D", sequentialId: 6, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 69, endHour: 83, arrivalHour: 51, desiredDepartureHour: 77, delayMinutes: 420, status: "SCHEDULED" },
+                { id: "PN-F670F3", sequentialId: 7, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 83, endHour: 97, arrivalHour: 58, desiredDepartureHour: 87, delayMinutes: 660, status: "SCHEDULED" },
+                { id: "PN-A5048F", sequentialId: 8, vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 97, endHour: 118, arrivalHour: 38, desiredDepartureHour: 67, delayMinutes: 3120, status: "SCHEDULED" }
+            ],
+            warnings: ["Algorithm used: Heuristics algorithm - Apparent Tardiness Cost (ATC)"]
+        };
+
+        // Execute all seedings
+        await this.seedPlanOrSkip(planSvc, standardPlan);
+        await this.seedPlanOrSkip(planSvc, highDelayPlan);
+        await this.seedPlanOrSkip(planSvc, heuristicsPlan);
+
+        Logger.info('Bootstrap, all operation plans seeded');
+    },
+    
     /**
      * Seeds a single category. If it already exists, it logs and continues.
      */
@@ -201,6 +279,29 @@ export const bootstrapOrchestrator = {
     },
 
     /**
+     * Seeds a single operation plan. If it already exists (Conflict), it skips.
+     */
+    async seedPlanOrSkip(svc: IOperationPlansService, dto: IOperationPlansDTO): Promise<void> {
+        // We use saveOperationPlans which handles persistence via the Repository
+        const result = await svc.saveOperationPlans(dto);
+
+        if (result.isSuccess) {
+            Logger.info(`Bootstrap operation plan ${dto.id} created`);
+            return;
+        }
+
+        const errText = this.toErrorText(result);
+
+        // Check for common conflict indicators in the error message
+        if (errText.toLowerCase().includes('already exists') || errText.toLowerCase().includes('conflict')) {
+            Logger.info(`Bootstrap operation plan ${dto.id} skipped, already exists for this date/algorithm`);
+            return;
+        }
+
+        Logger.error(`Bootstrap operation plan ${dto.id} failed: ${errText}`);
+    },
+    
+    /**
      * Extracts a readable error string from a Result instance in a safe way.
      */
     toErrorText(r: Result<any>): string {
@@ -221,5 +322,12 @@ export const bootstrapOrchestrator = {
      */
     getComplementaryTaskService(): IComplementaryTaskService {
         return Container.get(config.services.complementaryTask.name) as IComplementaryTaskService;
+    },
+
+    /**
+     * Resolves the OperationPlansService from the DI container.
+     */
+    getOperationPlansService(): IOperationPlansService {
+        return Container.get(config.services.operationPlans.name) as IOperationPlansService;
     }
 };

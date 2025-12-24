@@ -59,7 +59,7 @@ export default ({ schemas, repos, services, controllers }: {
         Logger.info('All dependencies successfully injected into the container');
 
     } catch (e) {
-        Logger.error('Error on dependency injector loader: %o', e);
+        Logger.error('Error on dependency injector loader: ' + e.stack);
         throw e;
     }
 };

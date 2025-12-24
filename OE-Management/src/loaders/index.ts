@@ -10,6 +10,11 @@ export default async function loaders({expressApp}: { expressApp: any }): Promis
     Logger.info('OEM DB connected');
 
     // 1. Schemas (Mongoose)
+    const operationPlansSchema = {
+        name: 'operationPlansSchema', 
+        schema: '../persistence/schemas/operationPlansSchema',
+    };
+    
     const complementaryTaskSchema = {
         name: 'complementaryTaskSchema',
         schema: '../persistence/schemas/complementaryTaskSchema',
@@ -21,6 +26,11 @@ export default async function loaders({expressApp}: { expressApp: any }): Promis
     };
 
     // 2. Repositories
+    const operationPlansRepo = {
+        name: config.repos.operationPlans.name,
+        path: '../repos/operationPlansRepo',
+    };
+
     const complementaryTaskRepo = {
         name: config.repos.complementaryTask.name,
         path: '../repos/complementaryTaskRepo',
@@ -32,6 +42,11 @@ export default async function loaders({expressApp}: { expressApp: any }): Promis
     };
 
     // 3. Services
+    const operationPlansService = {
+        name: config.services.operationPlans.name,
+        path: '../services/operationPlansService',
+    };
+    
     const complementaryTaskService = {
         name: config.services.complementaryTask.name,
         path: '../services/complementaryTaskService',
@@ -43,6 +58,11 @@ export default async function loaders({expressApp}: { expressApp: any }): Promis
     };
 
     // 4. Controllers
+    const operationPlansController = {
+        name: config.controllers.operationPlans.name,
+        path: '../controllers/operationPlansController',
+    };
+    
     const complementaryTaskController = {
         name: config.controllers.complementaryTask.name,
         path: '../controllers/complementaryTaskController',
@@ -56,18 +76,23 @@ export default async function loaders({expressApp}: { expressApp: any }): Promis
     // 5. Dependency Injectores
     await dependencyInjectorLoader({
         schemas: [
+            
+            operationPlansSchema,
             complementaryTaskSchema,
             complementaryTaskCategorySchema
         ],
         repos: [
+            operationPlansRepo,
             complementaryTaskRepo,
             complementaryTaskCategoryRepo
         ],
         services: [
+            operationPlansService,
             complementaryTaskService,
             complementaryTaskCategoryService
         ],
         controllers: [
+            operationPlansController,
             complementaryTaskController,
             complementaryTaskCategoryController
         ]

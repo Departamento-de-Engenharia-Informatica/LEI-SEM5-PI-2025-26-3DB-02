@@ -43,7 +43,7 @@ export class ComplementaryTaskMap extends Mapper<ComplementaryTask> {
             status: raw.status,
             impactsOperations: raw.impactsOperations,
             vveId: raw.vveId
-        }, new UniqueEntityID(raw.domainId));
+        }, new UniqueEntityID(raw.domainId || raw._id));
 
         return taskOrError.isSuccess ? taskOrError.getValue() : null;
     }

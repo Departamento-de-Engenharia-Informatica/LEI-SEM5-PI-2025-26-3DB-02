@@ -1,0 +1,99 @@
+import { Request, Response, NextFunction } from 'express';
+import { Inject, Service } from 'typedi';
+import { ALLOWED_ALGORITHMS } from '../domain/operationPlan/PlanningAlgorithm';
+import config from '../config';
+import IOperationPlansController from './IControllers/IOperationPlansController';
+import IOperationPlansService from '../services/IServices/IOperationPlansService';
+
+@Service({ name: config.controllers.operationPlans.name })
+export default class OperationPlansController implements IOperationPlansController {
+    constructor(
+        @Inject(config.services.operationPlans.name) private operationPlansService: IOperationPlansService
+    ) {}
+
+    /**
+     * Handles the generation of operation plans for preview.
+     */
+    public async generatePlans(req: Request, res: Response, next: NextFunction) {
+        try {
+            const { date, algorithm } = req.body;
+            const authHeader = req.headers['authorization'];
+
+            // 1. Algorithm validation with explicit error message
+            if (!ALLOWED_ALGORITHMS.includes(algorithm)) {
+                return res.status(400).json({
+                    error: `Invalid algorithm '${algorithm}'. Allowed: ${ALLOWED_ALGORITHMS.join(', ')}`
+                });
+            }
+
+            // Create date object forced to local midnight
+            const planDate = new Date(`${date}T00:00:00`);
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            // 2. Date validation: Only allow today or future dates
+            if (planDate < today) {
+                return res.status(400).json({
+                    error: `Invalid date. ${date} is in the past. Please select today or a future date.`
+                });
+            }
+
+            const result = await this.operationPlansService.generateDailyPlans(date, algorithm, authHeader);
+
+            if (result.isFailure) {
+                return res.status(400).send(result.errorValue);
+            }
+            return res.status(200).json(result.getValue());
+        } catch (e) {
+            next(e);
+        }
+    }
+
+    /**
+     * Handles the persistence of generated operation plans.
+     */
+    public async savePlans(req: Request, res: Response, next: NextFunction) {
+        try {
+            const { date, algorithm } = req.body;
+            const userEmail = req.headers['authorization'] as string;
+
+            // 1. Algorithm validation with explicit error message
+            if (!ALLOWED_ALGORITHMS.includes(algorithm)) {
+                return res.status(400).json({
+                    error: `Invalid algorithm '${algorithm}'. Allowed: ${ALLOWED_ALGORITHMS.join(', ')}`
+                });
+            }
+
+            const planDate = new Date(`${date}T00:00:00`);
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            // 2. Date validation: Only allow today or future dates
+            if (planDate < today) {
+                return res.status(400).json({
+                    error: `Invalid date. ${date} is in the past. Please select today or a future date.`
+                });
+            }
+
+            const result = await this.operationPlansService.saveOperationPlansFromPlanning(date, algorithm, userEmail);
+
+            if (result.isFailure) {
+                const errorMessage = result.errorValue;
+                return res.status(400).json({ error: errorMessage });
+            }
+
+            return res.status(201).json(result.getValue());
+        } catch (e) {
+            // Handle MongoDB duplicate key error (Conflict)
+            if (e.code === 11000) {
+                return res.status(409).json({
+                    error: "Conflict",
+                    message: "An operation plan already exists for this date and algorithm."
+                });
+            }
+            next(e);
+        }
+    }
+}
