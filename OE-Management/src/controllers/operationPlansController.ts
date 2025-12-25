@@ -96,4 +96,36 @@ export default class OperationPlansController implements IOperationPlansControll
             next(e);
         }
     }
+
+    /**
+     * Handles the HTTP request for resource utilization metrics.
+     * Extracts query parameters and returns the aggregated workload data.
+     */
+    public async getResourceUtilization(req: Request, res: Response, next: NextFunction) {
+        try {
+            // Extract query parameters from the request URL
+            const { resourceId, type, startDate, endDate } = req.query;
+
+            // Delegate the calculation to the service layer
+            const result = await this.operationPlansService.getResourceUtilization(
+                resourceId as string,
+                type as any, // Cast to 'crane' | 'dock' | 'staff'
+                startDate as string,
+                endDate as string
+            );
+
+            // Return a 400 Bad Request if validation or service logic fails
+            if (result.isFailure) {
+                return res.status(400).send(result.errorValue());
+            }
+
+            // Return the utilization DTO with a 200 OK status
+            const utilizationDTO = result.getValue();
+            return res.status(200).json(utilizationDTO);
+
+        } catch (e) {
+            // Pass any unexpected errors to the global error handler middleware
+            return next(e);
+        }
+    }
 }

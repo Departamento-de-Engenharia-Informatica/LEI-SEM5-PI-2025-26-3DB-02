@@ -81,4 +81,61 @@ export default (app: Router) => {
      */
     route.post('/save',
         (req, res, next) => ctrl.savePlans(req, res, next));
+
+    /**
+     * GET /operation-plans/utilization
+     *
+     * Retrieves utilization metrics for a given operational resource.
+     * This endpoint calculates how much a specific resource (e.g. crane,
+     * dock or staff member) has been allocated during a given time interval.
+     *
+     * @openapi
+     * /operation-plans/utilization:
+     *   get:
+     *     summary: Retrieve resource utilization metrics
+     *     tags:
+     *       - Operation Plans
+     *     parameters:
+     *       - in: query
+     *         name: resourceId
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: Identifier of the resource to analyse
+     *
+     *       - in: query
+     *         name: type
+     *         required: true
+     *         schema:
+     *           type: string
+     *           enum: [crane, dock, staff]
+     *         description: Type of resource to analyse
+     *
+     *       - in: query
+     *         name: startDate
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: date
+     *         description: Start date of the analysis period (YYYY-MM-DD)
+     *
+     *       - in: query
+     *         name: endDate
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: date
+     *         description: End date of the analysis period (YYYY-MM-DD)
+     *
+     *     responses:
+     *       200:
+     *         description: Resource utilization successfully calculated
+     *       400:
+     *         description: Invalid or missing parameters
+     *       500:
+     *         description: Internal server error
+     */
+    route.get('/utilization',
+        (req, res, next) => ctrl.getResourceUtilization(req, res, next)
+    );
 };

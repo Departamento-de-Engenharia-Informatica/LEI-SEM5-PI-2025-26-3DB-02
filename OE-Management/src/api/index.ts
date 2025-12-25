@@ -5,14 +5,14 @@
 
 import { Router } from 'express';
 import healthRoute from './routes/healthRoute';
-import operationPlanRoute from './routes/operationPlanRoute';
+import operationPlansRoute from './routes/operationPlansRoute';
 import complementaryTaskRoute from './routes/complementaryTaskRoute';
 
 export default () => {
     const app = Router();
 
     healthRoute(app);
-    operationPlanRoute(app);
+    operationPlansRoute(app);
     complementaryTaskRoute(app);
 
     return app;

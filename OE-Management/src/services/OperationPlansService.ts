@@ -151,4 +151,98 @@ export default class OperationPlansService implements IOperationPlansService {
             return Result.fail<IOperationPlansDTO>(e.message);
         }
     }
+
+    /**
+     * Calculates the total utilization metrics for a specific resource within a given time period.
+     * Aggregates data from all persisted Operation Plans to determine workload distribution.
+     * * @param resourceId - The unique identifier of the resource (Crane ID, Dock ID, or Staff ID).
+     * @param resourceType - The category of the resource to filter by.
+     * @param startDate - The start date of the analysis window (YYYY-MM-DD).
+     * @param endDate - The end date of the analysis window (YYYY-MM-DD).
+     * @returns A Result object containing the utilization DTO or an error message.
+     */
+    public async getResourceUtilization(
+        resourceId: string,
+        resourceType: 'crane' | 'dock' | 'staff',
+        startDate: string,
+        endDate: string
+    ): Promise<Result<IResourceUtilizationDTO>> {
+        try {
+            // 1. Validate that both dates are provided
+            if (!startDate || !endDate) {
+                return Result.fail<IResourceUtilizationDTO>("Both startDate and endDate must be provided.");
+            }
+
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+
+            // 2. Validate date format validity
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                return Result.fail<IResourceUtilizationDTO>("Invalid date format. Please use YYYY-MM-DD.");
+            }
+
+            // 3. Ensure chronological order of the period
+            if (start > end) {
+                return Result.fail<IResourceUtilizationDTO>("The start date cannot be later than the end date.");
+            }
+
+            // 4. Retrieve all persisted operation plans within the range
+            const allPlans = await this.operationPlansRepo.findByDateRange(start, end);
+
+            let totalAllocatedHours = 0;
+            let numberOfOperations = 0;
+            const associatedPlans = [];
+            
+            // 5. Aggregate metrics across all retrieved aggregates and their child plans
+            allPlans.forEach(aggregate => {
+                if (aggregate && aggregate.plans) {
+                    aggregate.plans.forEach(plan => {
+                        if (!plan || !plan.props) return;
+
+                        let isMatch = false;
+
+                        // Filter based on the requested resource type
+                        if (resourceType === 'crane' && plan.props.craneId === resourceId) isMatch = true;
+                        if (resourceType === 'dock' && plan.props.dockId === resourceId) isMatch = true;
+                        if (resourceType === 'staff' && plan.props.staffIds && plan.props.staffIds.includes(resourceId)) isMatch = true;
+
+                        if (isMatch) {
+                            // Calculate duration (endHour - startHour) and increment count
+                            const duration = (plan.props.endHour || 0) - (plan.props.startHour || 0);
+                            totalAllocatedHours += duration;
+                            numberOfOperations++;
+                            
+                            // Collect full operational details 
+                            associatedPlans.push({
+                                parentPlanId: aggregate.id.toString(),
+                                algorithm: aggregate.algorithm,
+                                operationId: plan.id.toString(),
+                                vesselId: plan.vesselId,
+                                sequentialId: plan.props.sequentialId,           
+                                startHour: plan.props.startHour,
+                                endHour: plan.props.endHour,
+                                arrivalHour: plan.props.arrivalHour,             
+                                desiredDepartureHour: plan.props.desiredDepartureHour, 
+                                delayMinutes: plan.props.delayMinutes,           
+                                status: plan.props.status                        
+                            });
+                        }
+                    });
+                }
+            });
+
+            return Result.ok<IResourceUtilizationDTO>({
+                resourceId,
+                resourceType,
+                period: { start: startDate, end: endDate },
+                totalAllocatedHours,
+                numberOfOperations,
+                associatedPlans
+            });
+
+        } catch (e) {
+            // Log the internal error for server-side auditing and return a failure result
+            return Result.fail<IResourceUtilizationDTO>(e.message || String(e));
+        }
+    }
 }

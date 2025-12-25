@@ -37,4 +37,12 @@ export interface IOperationPlansRepo extends Repo<OperationPlans> {
      * @param algorithm The logic used (daily, heuristics, generic).
      */
     findByDateAndAlgorithm(date: Date, algorithm: string): Promise<OperationPlans | null>;
+    
+    /**
+     * Retrieves all OperationPlans aggregates within a specific date range.
+     * @param startDate The starting date of the query period.
+     * @param endDate The ending date of the query period.
+     * @returns A promise that resolves to an array of OperationPlans aggregates.
+     */
+    findByDateRange(startDate: Date, endDate: Date): Promise<OperationPlans[]>;
 }

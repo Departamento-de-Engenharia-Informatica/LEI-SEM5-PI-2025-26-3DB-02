@@ -23,4 +23,10 @@ export default interface IOperationPlansController {
      * @param next Express next function for error handling.
      */
     savePlans(req: Request, res: Response, next: NextFunction): Promise<any>;
+
+    /**
+     * Retrieves resource utilization metrics for a specific resource within a date range.
+     * @param req Express request containing resourceId, type, startDate, and endDate in query params.
+     */
+    getResourceUtilization(req: Request, res: Response, next: NextFunction): Promise<any>;
 }

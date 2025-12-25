@@ -159,11 +159,20 @@ export const bootstrapOrchestrator = {
         Logger.info('Bootstrap, seeding operation plans');
 
         const planSvc = this.getOperationPlansService();
+        const getOffsetDate = (days: number) => {
+            const date = new Date();
+            date.setDate(date.getDate() + days);
+            return date.toISOString().split('T')[0];
+        };
 
-        // 1. Standard Plan (2 Vessels) - Dec 25th
+        const today = getOffsetDate(0);
+        const tomorrow = getOffsetDate(1);
+        const nextDay = getOffsetDate(2);
+        
+        // 1. Standard Plan (2 Vessels) - Today
         const standardPlan: IOperationPlansDTO = {
             id: "OPL-89F835DC",
-            targetDay: "2025-12-25",
+            targetDay: today,
             totalDelayMinutes: 0,
             scheduledVessels: 2,
             algorithm: "daily",
@@ -176,10 +185,10 @@ export const bootstrapOrchestrator = {
             warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
         };
 
-        // 2. High Delay Plan (5 Vessels) - Dec 24th
+        // 2. High Delay Plan (5 Vessels) - Tomorrow
         const highDelayPlan: IOperationPlansDTO = {
             id: "OPL-3575630F",
-            targetDay: "2025-12-24",
+            targetDay: tomorrow,
             totalDelayMinutes: 1620,
             scheduledVessels: 5,
             algorithm: "daily",
@@ -195,10 +204,10 @@ export const bootstrapOrchestrator = {
             warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
         };
 
-        // 3. Heuristics Optimization Plan (8 Vessels) - Dec 25th
+        // 3. Heuristics Optimization Plan (8 Vessels) - Next Day
         const heuristicsPlan: IOperationPlansDTO = {
             id: "OPL-59F57371",
-            targetDay: "2025-12-25",
+            targetDay: nextDay,
             totalDelayMinutes: 5820,
             scheduledVessels: 8,
             algorithm: "heuristics",
@@ -269,9 +278,13 @@ export const bootstrapOrchestrator = {
         }
 
         const errText = this.toErrorText(result);
-
-        if (errText.toLowerCase().includes('already exists') || errText.toLowerCase().includes('duplicate')) {
-            Logger.info(`Bootstrap task ${dto.id} skipped, already exists`);
+        
+        if (
+            errText.toLowerCase().includes('already exists') ||
+            errText.toLowerCase().includes('duplicate') ||
+            errText.toLowerCase().includes('time conflict')
+        ) {
+            Logger.info(`Bootstrap task ${dto.id} skipped (already exists or time conflict)`);
             return;
         }
 
@@ -293,8 +306,13 @@ export const bootstrapOrchestrator = {
         const errText = this.toErrorText(result);
 
         // Check for common conflict indicators in the error message
-        if (errText.toLowerCase().includes('already exists') || errText.toLowerCase().includes('conflict')) {
-            Logger.info(`Bootstrap operation plan ${dto.id} skipped, already exists for this date/algorithm`);
+        if (
+            errText.toLowerCase().includes('already exists') ||
+            errText.toLowerCase().includes('conflict') ||
+            errText.toLowerCase().includes('e11000') ||
+            errText.toLowerCase().includes('duplicate key')
+        ) {
+            Logger.info(`Bootstrap operation plan ${dto.id} skipped, already exists in DB`);
             return;
         }
 
