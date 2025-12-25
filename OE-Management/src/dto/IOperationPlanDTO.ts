@@ -7,6 +7,8 @@ export interface IOperationPlanDTO {
     id: string;
     /** The execution order index for the day (e.g., 1, 2, 3) */
     sequentialId: number;
+    /** * Unique identifier for the Vessel Visit Notification (VVN) */
+    vvnId: string;
     /** Identifier of the vessel being serviced */
     vesselId: string;
     /** Identifier of the assigned dock */

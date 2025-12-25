@@ -21,6 +21,36 @@ export default class OperationPlansService implements IOperationPlansService {
     ) {}
 
     /**
+     * Resolves the VVNID by looking up the vessel IMO and matching it against active visits.
+     */
+    private async resolveVvnId(vesselName: string): Promise<string> {
+        try {
+            // Criar o agente para ignorar erros de SSL em localhost
+            const httpsAgent = new https.Agent({ rejectUnauthorized: false });
+
+            // 1. Obter o IMO do navio pelo nome (Port Management API - 7096)
+            const vesselUrl = `${config.portManagement.baseUrl}${config.portManagement.endpoints.vessels}/name/${vesselName}`;
+            const vesselRes = await axios.get(vesselUrl, { httpsAgent });
+
+            if (!vesselRes.data || !vesselRes.data.id) return "VVN-NOT-FOUND";
+            const imo = vesselRes.data.id.number;
+
+            // 2. Obter todas as visitas (Port Management API - 7096)
+            const visitsUrl = `${config.portManagement.baseUrl}${config.portManagement.endpoints.vesselVisits}`;
+            const visitsRes = await axios.get(visitsUrl, { httpsAgent });
+
+            // 3. Filtrar a visita correspondente ao IMO
+            const matchingVisit = visitsRes.data.find((v: any) => v.vesselId.toString() === imo.toString());
+
+            return matchingVisit ? matchingVisit.id : "VVN-NOT-FOUND";
+        } catch (error) {
+            // Log para debug caso a conexão falhe mesmo com o agente
+            console.error(`Error resolving VVN for ${vesselName}:`, error.message);
+            return "VVN-RESOLUTION-ERROR";
+        }
+    }
+    
+    /**
      * Fetch data from the C# Planning API and transform it into a DTO for SPA preview.
      */
     public async generateDailyPlans(date: string, algorithm: PlanningAlgorithm, authToken: string): Promise<Result<IOperationPlansDTO>> {
@@ -44,6 +74,18 @@ export default class OperationPlansService implements IOperationPlansService {
 
             const rawData = response.data;
 
+            // 4. Resolve VVNIDs for each assigned vessel
+            const plans = await Promise.all(rawData.assignments.map(async (assignment: any, index: number) => {
+                const vvnId = await this.resolveVvnId(assignment.vesselId);
+                return {
+                    ...assignment,
+                    id: "Without ID just for preview",
+                    sequentialId: index + 1,
+                    vvnId: vvnId,
+                    status: "SCHEDULED"
+                };
+            }));
+            
             // Map raw Planning API response to the Domain Aggregate
             const operationPlans = OperationPlansMap.toDomain({
                 id: "Without ID just for preview",
@@ -52,11 +94,7 @@ export default class OperationPlansService implements IOperationPlansService {
                 scheduledVessels: rawData.scheduledVessels,
                 algorithm: algorithm,
                 createdBy: authToken,
-                plans: rawData.assignments.map((assignment: any, index: number) => ({
-                    ...assignment,
-                    id: index + 1,
-                    status: "SCHEDULED"
-                })),
+                plans: plans,
                 warnings: rawData.warnings
             });
 
@@ -66,6 +104,10 @@ export default class OperationPlansService implements IOperationPlansService {
 
             const resultDTO = OperationPlansMap.toDTO(operationPlans);
             resultDTO.id = "Without ID just for preview";
+            resultDTO.plans = resultDTO.plans.map(plan => ({
+                ...plan,
+                id: "Item without ID for preview"
+            }));
             return Result.ok<IOperationPlansDTO>(resultDTO);
 
         } catch (e) {
@@ -84,7 +126,7 @@ export default class OperationPlansService implements IOperationPlansService {
      */
     public async saveOperationPlansFromPlanning(date: string, algorithm: PlanningAlgorithm, userEmail: string): Promise<Result<IOperationPlansDTO>> {
         try {
-            // 1. Reuse the generation method to fetch data from C#
+            // Reuse the generation method to fetch data from C#
             const generationResult = await this.generateDailyPlans(date, algorithm, userEmail);
 
             if (generationResult.isFailure) {
@@ -93,14 +135,10 @@ export default class OperationPlansService implements IOperationPlansService {
 
             const plansDTO = generationResult.getValue();
 
-            // 2. Check for existing plans for the same day and algorithm (Upsert strategy)
-            const targetDay = new Date(date);
-            const existingPlan = await this.operationPlansRepo.findByDateAndAlgorithm(targetDay, algorithm);
-
-            // 3. Map to Domain Aggregate
+            // Map to Domain Aggregate
             const operationPlans = OperationPlansMap.toDomain({
                 ...plansDTO,
-                id: existingPlan ? existingPlan.id.toString() : undefined,
+                id: undefined,
                 author: userEmail
             });
 
@@ -108,7 +146,7 @@ export default class OperationPlansService implements IOperationPlansService {
                 return Result.fail<IOperationPlansDTO>("Domain mapping failed during persistence.");
             }
 
-            // 4. Save to Repository (handles both Master and Detail records)
+            // Save to Repository (handles both Master and Detail records)
             await this.operationPlansRepo.save(operationPlans);
 
             return Result.ok<IOperationPlansDTO>(OperationPlansMap.toDTO(operationPlans));
@@ -192,9 +230,12 @@ export default class OperationPlansService implements IOperationPlansService {
             let totalAllocatedHours = 0;
             let numberOfOperations = 0;
             const associatedPlans = [];
+            const globalParentIds = new Set<string>();
+            const globalVvnIds = new Set<string>();
             
             // 5. Aggregate metrics across all retrieved aggregates and their child plans
             allPlans.forEach(aggregate => {
+                const parentId = aggregate.operationPlansId.value;
                 if (aggregate && aggregate.plans) {
                     aggregate.plans.forEach(plan => {
                         if (!plan || !plan.props) return;
@@ -207,16 +248,20 @@ export default class OperationPlansService implements IOperationPlansService {
                         if (resourceType === 'staff' && plan.props.staffIds && plan.props.staffIds.includes(resourceId)) isMatch = true;
 
                         if (isMatch) {
+                            globalParentIds.add(parentId);
+                            
                             // Calculate duration (endHour - startHour) and increment count
                             const duration = (plan.props.endHour || 0) - (plan.props.startHour || 0);
                             totalAllocatedHours += duration;
                             numberOfOperations++;
+                            if (plan.vvnId) globalVvnIds.add(plan.vvnId);
                             
                             // Collect full operational details 
                             associatedPlans.push({
-                                parentPlanId: aggregate.id.toString(),
+                                parentPlanId: parentId,
                                 algorithm: aggregate.algorithm,
                                 operationId: plan.id.toString(),
+                                vvnId: plan.vvnId,
                                 vesselId: plan.vesselId,
                                 sequentialId: plan.props.sequentialId,           
                                 startHour: plan.props.startHour,
@@ -237,7 +282,9 @@ export default class OperationPlansService implements IOperationPlansService {
                 period: { start: startDate, end: endDate },
                 totalAllocatedHours,
                 numberOfOperations,
-                associatedPlans
+                operationPlansIdList: Array.from(globalParentIds),
+                associatedPlans,
+                vvnIdsAssociated: Array.from(globalVvnIds),
             });
 
         } catch (e) {

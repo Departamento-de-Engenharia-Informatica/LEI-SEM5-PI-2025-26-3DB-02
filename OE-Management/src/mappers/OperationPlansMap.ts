@@ -16,6 +16,7 @@ export class OperationPlansMap extends Mapper<OperationPlans> {
      * Flattens the AuditInfo into top-level fields for the frontend.
      */
     public static toDTO(plans: OperationPlans): IOperationPlansDTO {
+        const isPreview = plans.id.toString() === "Without ID just for preview";
         return {
             id: plans.id.toString(),
             targetDay: plans.targetDay.toISOString().split('T')[0], // Returns YYYY-MM-DD
@@ -25,7 +26,8 @@ export class OperationPlansMap extends Mapper<OperationPlans> {
             createdBy: plans.audit.createdBy,
             createdAt: plans.audit.createdAt.toISOString(),
             // Recursively map individual vessel plans
-            plans: plans.plans.map(p => OperationPlanMap.toDTO(p)),
+            plans: plans.plans.map(p => OperationPlanMap.toDTO(p, isPreview)),
+            vvnIds: plans.vvnIds,
             warnings: plans.props.warnings
         };
     }
@@ -37,9 +39,10 @@ export class OperationPlansMap extends Mapper<OperationPlans> {
     public static toDomain(raw: any): OperationPlans {
         // If it's a preview, we pass undefined to allow the factory to generate a new OPL- ID.
         // Otherwise, we preserve the existing domain ID.
-        const domainId = (raw.id === "Without ID just for preview" || !raw.id)
+        const rawId = raw.domainId || raw.id;
+        const domainId = (rawId === "Without ID just for preview" || !rawId)
             ? undefined
-            : new UniqueEntityID(raw.id);
+            : new UniqueEntityID(rawId);
 
         const plansOrError = OperationPlans.create(
             {
@@ -81,6 +84,7 @@ export class OperationPlansMap extends Mapper<OperationPlans> {
             },
             // Map the child entities to their persistence format
             plans: plans.plans.map(p => OperationPlanMap.toPersistence(p)),
+            vvnIds: plans.vvnIds,
             warnings: plans.props.warnings || []
         };
     }

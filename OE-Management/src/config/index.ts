@@ -10,6 +10,14 @@ export default {
         mongoUri: process.env.MONGO_URI ?? 'mongodb://localhost:27017/oem',
     },
 
+    portManagement: {
+        baseUrl: process.env.PORT_MANAGEMENT_URL || 'https://localhost:7096',
+        endpoints: {
+            vessels: '/api/Vessel',
+            vesselVisits: '/api/VesselVisit'
+        }
+    },
+    
     planning: {
         baseUrl: process.env.PLANNING_BASE_URL || 'https://localhost:7124',
         scheduleRoute: '/api/planning/schedule',

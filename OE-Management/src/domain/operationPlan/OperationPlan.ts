@@ -9,6 +9,7 @@ import { OperationPlanStatus } from "./OperationPlanStatus";
  */
 interface OperationPlanProps {
     sequentialId: number;
+    vvnId: string;
     vesselId: string;
     dockId: string;
     craneId: string;
@@ -30,7 +31,7 @@ export class OperationPlan extends Entity<OperationPlanProps> {
     get operationPlanId(): OperationPlanId {
         return OperationPlanId.create(this.id);
     }
-
+    get vvnId(): string { return this.props.vvnId; }
     get sequentialId(): number { return this.props.sequentialId; }
     get status(): OperationPlanStatus { return this.props.status; }
     get vesselId(): string { return this.props.vesselId; }

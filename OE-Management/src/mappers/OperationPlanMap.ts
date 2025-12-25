@@ -15,10 +15,11 @@ export class OperationPlanMap extends Mapper<OperationPlan> {
      * Maps a Domain Entity to a Data Transfer Object (DTO).
      * Used for API responses.
      */
-    public static toDTO(plan: OperationPlan): IOperationPlanDTO {
+    public static toDTO(plan: OperationPlan, isPreview: boolean = false): IOperationPlanDTO {
         return {
-            id: plan.id.toString(),
+            id: isPreview ? "Item without ID for preview" : plan.id.toString(),
             sequentialId: plan.sequentialId,
+            vvnId: plan.vvnId,
             vesselId: plan.vesselId,
             dockId: plan.dockId,
             craneId: plan.props.craneId,
@@ -39,6 +40,7 @@ export class OperationPlanMap extends Mapper<OperationPlan> {
     public static toPersistence(plan: OperationPlan): any {
         return {
             domainId: plan.id.toString(),
+            vvnId: plan.vvnId,
             sequentialId: plan.sequentialId,
             vesselId: plan.vesselId,
             dockId: plan.dockId,
@@ -59,10 +61,16 @@ export class OperationPlanMap extends Mapper<OperationPlan> {
      * Ensures data types are correctly cast and defaults are applied.
      */
     public static toDomain(raw: any): OperationPlan {
+        const rawId = raw.domainId || raw.id;
+        const domainId = (rawId === "Item without ID for preview" || !rawId)
+            ? undefined
+            : new UniqueEntityID(rawId);
+        
         const seqId = raw.sequentialId || raw.id;
 
         const planOrError = OperationPlan.create({
             sequentialId: seqId,
+            vvnId: raw.vvnId,
             vesselId: raw.vesselId,
             dockId: raw.dockId,
             craneId: raw.craneId || "",
@@ -74,7 +82,7 @@ export class OperationPlanMap extends Mapper<OperationPlan> {
             desiredDepartureHour: Number(raw.desiredDepartureHour),
             delayMinutes: Number(raw.delayMinutes || 0),
             status: raw.status as OperationPlanStatus
-        }, new UniqueEntityID(raw.domainId));
+        }, domainId);
 
         return planOrError;
     }

@@ -10,6 +10,7 @@ const OperationPlanSchema = new mongoose.Schema({
     // Link to the parent Aggregate (OperationPlans domainId)
     parentOperationPlanId: { type: String, required: true, index: true },
     sequentialId: { type: Number, required: true },
+    vvnId: { type: String, required: true },
     vesselId: { type: String, required: true },
     dockId: { type: String, required: true },
     craneId: { type: String },
@@ -48,7 +49,8 @@ const OperationPlansSchema = new mongoose.Schema(
             updatedBy: { type: String, required: true },
             reason: { type: String }
         },
-        warnings: [{ type: String }]
+        warnings: [{ type: String },],
+        vvnIds: [{ type: String }]
     },
     {
         timestamps: false,

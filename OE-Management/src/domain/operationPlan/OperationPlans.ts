@@ -15,6 +15,7 @@ interface OperationPlansProps {
     algorithm: string;
     audit: AuditInfo;
     plans: OperationPlan[];
+    vvnIds: string[];
     warnings?: string[];
 }
 
@@ -40,6 +41,10 @@ export class OperationPlans extends AggregateRoot<OperationPlansProps> {
         return this.props.plans;
     }
 
+    get vvnIds(): string[] {
+        return this.props.vvnIds;
+    }
+    
     get audit(): AuditInfo {
         return this.props.audit;
     }
@@ -103,9 +108,12 @@ export class OperationPlans extends AggregateRoot<OperationPlansProps> {
             );
         }
 
+        const vvnIds = [...new Set(props.plans.map(p => p.vvnId))].filter(id => !!id);
+
         // 5. Instance creation with formatted ID and Audit Info
         const operationPlans = new OperationPlans({
             ...props,
+            vvnIds: vvnIds,
             scheduledVessels: props.plans.length,
             audit: new AuditInfo(createdBy)
         }, finalId);

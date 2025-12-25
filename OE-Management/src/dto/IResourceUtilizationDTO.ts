@@ -29,6 +29,10 @@ export interface IResourceUtilizationDTO {
      */
     numberOfOperations: number;
 
+    /** * Consolidated list of unique Daily Operation Plan IDs (OPL-XXXXXXXX) found within the period.
+     */
+    operationPlansIdList: string[];
+    
     /** * Detailed list of individual operations contributing to the total metrics.
      */
     associatedPlans: {
@@ -41,6 +45,9 @@ export interface IResourceUtilizationDTO {
         /** Unique identifier for the specific vessel operation (e.g., PN-XXXX). */
         operationId: string;
 
+        /** Unique identifier for the respective vessel visit notification associated with the vessel id given. */
+        vvnId: string;
+        
         /** Name or identifier of the vessel being serviced. */
         vesselId: string;
 
