@@ -79,6 +79,7 @@ export default (app: Router) => {
      *        description: Operation plan(s) successfully persisted
      */
     route.post('/save',
+        authMiddleware,
         (req, res, next) => ctrl.savePlans(req, res, next));
 
     /**
