@@ -15,7 +15,7 @@ export default (app: Router) => {
      *   post:
      *     summary: Create a new complementary task
      *     tags:
-     *       - ComplementaryTasks
+     *       - Complementary Tasks
      *     requestBody:
      *       required: true
      *       content:
@@ -48,12 +48,9 @@ export default (app: Router) => {
      *                 type: string
      *                 example: ongoing / completed or canceled
      *                 description: Task status
-     *               impactsOperations:
-     *                 type: boolean
-     *                 example: true
      *               vveId:
      *                 type: string
-     *                 example: "VVE-123"
+     *                 example: "Visit-ULCV-001-EXE-01"
      *     responses:
      *       201:
      *         description: Task created successfully
@@ -68,7 +65,7 @@ export default (app: Router) => {
      *   get:
      *     summary: List complementary tasks with optional filters
      *     tags:
-     *       - ComplementaryTasks
+     *       - Complementary Tasks
      *     parameters:
      *       - in: query
      *         name: vveId
@@ -83,18 +80,17 @@ export default (app: Router) => {
      *         required: false
      *         description: Task status
      *       - in: query
-     *         name: vesselId
+     *         name: vesselName
      *         schema:
      *           type: string
      *         required: false
-     *         description: Vessel identifier
+     *         description: Vessel Name
      *     responses:
      *       200:
      *         description: List of tasks retrieved successfully
      *       404:
      *         description: Error listing tasks
      */
-
     route.get('', (req, res, next) => ctrl.listTasks(req, res, next));
 
     /**
@@ -103,7 +99,7 @@ export default (app: Router) => {
      *   patch:
      *     summary: Update an existing complementary task
      *     tags:
-     *       - ComplementaryTasks
+     *       - Complementary Tasks
      *     requestBody:
      *       required: true
      *       content:
@@ -113,7 +109,7 @@ export default (app: Router) => {
      *             properties:
      *               id:
      *                 type: string
-     *                 example: "TASK-001"
+     *                 example: "CT-XXXTTTXX"
      *               category:
      *                 type: object
      *                 properties:
@@ -130,12 +126,9 @@ export default (app: Router) => {
      *               status:
      *                 type: string
      *                 example: ongoing / completed or canceled
-     *               impactsOperations:
-     *                 type: boolean
-     *                 example: true
      *               vveId:
      *                 type: string
-     *                 example: "VVE-123"
+     *                 example: "Visit-ULCV-001-EXE-01"
      *     responses:
      *       200:
      *         description: Task updated successfully

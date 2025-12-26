@@ -108,4 +108,52 @@ export default class VVEController implements IVVEController {
             return next(error);
         }
     }
+
+    /**
+     * Mark a Vessel Visit Execution (VVE) as Completed.
+     * * This endpoint closes the operational lifecycle of a vessel visit.
+     * It records the final timestamps (unberthing and departure) and updates the status to COMPLETED.
+     * * Validation Rules:
+     * - Both unberth and departure times must be provided.
+     * - All associated cargo operations must be finished (handled by the service layer).
+     * - Departure time must be chronologically after unberth time.
+     * * @param req Express Request object containing VVE ID in params and timestamps in body.
+     * @param res Express Response object.
+     * @param next Express NextFunction for error handling.
+     */
+    public async completeVVE(req: Request, res: Response, next: NextFunction) {
+        try {
+            const vveId = req.params.id; // The unique execution ID (e.g., Visit-ULCV-003-EXE-01)
+            const { actualUnberthTime, actualDepartureTime } = req.body;
+
+            // Authorization header typically contains the user identifier/email
+            const userEmail = req.headers['authorization'] as string;
+
+            // 1. Basic validation: Ensure required fields are present
+            if (!actualUnberthTime || !actualDepartureTime) {
+                return res.status(400).json({
+                    error: "Unberth and Departure times are mandatory to close the visit lifecycle."
+                });
+            }
+
+            // 2. Delegate business logic and persistence to the service layer
+            const result = await this.vveService.completeVVE(
+                vveId,
+                new Date(actualUnberthTime),
+                new Date(actualDepartureTime),
+                userEmail
+            );
+
+            // 3. Handle domain or validation failures (e.g., pending tasks or chronological errors)
+            if (result.isFailure) {
+                return res.status(400).json({ error: result.error });
+            }
+
+            // 4. Return the updated and locked VVE record
+            return res.status(200).json(result.getValue());
+        } catch (e) {
+            // Pass unexpected errors to the global error handler
+            return next(e);
+        }
+    }
 }

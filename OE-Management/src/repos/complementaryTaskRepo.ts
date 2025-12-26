@@ -141,31 +141,44 @@ export default class ComplementaryTaskRepo implements IComplementaryTaskRepo {
     }
 
     /**
-     * Retrieves tasks using optional filters.
+     * Retrieves a collection of complementary tasks from the database based on provided criteria.
+     * * This method supports flexible filtering for:
+     * - A single specific Vessel Visit Execution (vveId).
+     * - A list of multiple execution IDs (vveIds), typically used when searching by Vessel Name.
+     * - Current operational status (e.g., 'ongoing', 'completed').
      *
-     * Supported filters:
-     * - vveId: restrict tasks to a specific vessel visit event
-     * - status: restrict tasks by lifecycle status
-     * - responsibleTeam: restrict tasks assigned to a specific team
+     * Logic:
+     * - If a specific 'vveId' is provided, it takes precedence.
+     * - If a list of 'vveIds' is provided, it performs a set inclusion search ($in).
+     * - All results are mapped from the persistence schema back to domain aggregates.
      *
-     * Results are sorted by startTime ascending.
-     *
-     * @param filters Optional query filters
-     * @returns List of matching tasks mapped to domain aggregates
+     * @param filters - An object containing search parameters:
+     * - vveId?: string (Single execution ID)
+     * - vveIds?: string[] (Array of execution IDs)
+     * - status?: string (Task lifecycle status)
+     * @returns A promise resolving to an array of ComplementaryTask domain entities.
      */
-    public async findAllWithFilters(filters: {
-        vveId?: string;
-        status?: string;
-        responsibleTeam?: string;
-    }): Promise<ComplementaryTask[]> {
+    public async findAllWithFilters(filters: any): Promise<ComplementaryTask[]> {
         const query: any = {};
 
-        if (filters?.vveId) query.vveId = filters.vveId;
-        if (filters?.status) query.status = filters.status;
-        if (filters?.responsibleTeam) query.responsibleTeam = filters.responsibleTeam;
+        // Filter by a single specific execution ID
+        if (filters.vveId) {
+            query.vveId = filters.vveId;
+        }
+        // Filter by multiple IDs (useful for vessel-to-vve resolution)
+        else if (filters.vveIds && filters.vveIds.length > 0) {
+            query.vveId = { $in: filters.vveIds };
+        }
 
-        const records = await this.taskSchema.find(query).sort({ startTime: 1 });
-        return records.map(r => ComplementaryTaskMap.toDomain(r));
+        // Filter by lifecycle status if provided
+        if (filters.status) {
+            query.status = filters.status;
+        }
+
+        const records = await this.taskSchema.find(query);
+
+        // Convert database records to domain aggregates using the Mapper
+        return records.map(record => ComplementaryTaskMap.toDomain(record));
     }
 
     /**
@@ -228,5 +241,27 @@ export default class ComplementaryTaskRepo implements IComplementaryTaskRepo {
         });
 
         return record ? ComplementaryTaskMap.toDomain(record) : null;
+    }
+
+    /**
+     * Retrieves all complementary tasks associated with a specific Vessel Visit Execution (VVE).
+     * * This method is primarily used during the VVE completion workflow to verify if
+     * there are any pending or ongoing cargo operations linked to the execution.
+     * * Logic:
+     * - Queries the collection using the unique VVE identifier.
+     * - Maps the resulting database documents back into domain aggregates to ensure
+     * business rules can be evaluated against the latest state.
+     * * @param vveId - The unique domain identifier of the Vessel Visit Execution (e.g., "Visit-ULCV-003-EXE-01").
+     * @returns A promise resolving to an array of ComplementaryTask domain entities.
+     */
+    public async findByVveId(vveId: string): Promise<ComplementaryTask[]> {
+        // Define the query criteria based on the execution link
+        const query = { vveId: vveId };
+
+        // Execute the search against the Task collection
+        const taskRecords = await this.taskSchema.find(query);
+
+        // Rehydrate the data into domain objects using the static Mapper
+        return taskRecords.map(record => ComplementaryTaskMap.toDomain(record));
     }
 }

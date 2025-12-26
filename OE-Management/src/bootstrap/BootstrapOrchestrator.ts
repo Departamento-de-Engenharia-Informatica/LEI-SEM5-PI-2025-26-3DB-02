@@ -32,9 +32,9 @@ export const bootstrapOrchestrator = {
      */
     async run(): Promise<void> {
         await this.seedComplementaryTaskCategories();
-        await this.seedComplementaryTasks();
         await this.seedOperationPlans();
         await this.seedVVEs();
+        await this.seedComplementaryTasks();
     },
 
     /**
@@ -87,6 +87,14 @@ export const bootstrapOrchestrator = {
 
         const base = Date.now();
 
+        // Mapping of available VVE IDs
+        const vveEverSummit1 = 'Visit-ULCV-003-EXE-01';
+        const vveEverSummit2 = 'Visit-ULCV-003-EXE-02';
+        const vveMscAurora = 'Visit-PMX-002-EXE-02';
+        const vveMscOrion = 'Visit-VK-EXE-01';
+        const vveEverGlory1 = 'Visit-ULCV-001-EXE-01';
+        const vveEverGlory2 = 'Visit-ULCV-001-EXE-02';
+        
         await this.seedTaskOrSkip(taskSvc, {
             id: 'BOOTSTRAP-TASK-001',
             category: { code: 'CAT01' } as any,
@@ -94,7 +102,7 @@ export const bootstrapOrchestrator = {
             startTime: new Date(base + 10 * 60 * 1000).toISOString(),
             status: 'ongoing',
             impactsOperations: true,
-            vveId: 'VVE-001'
+            vveId: vveEverSummit1
         });
 
         await this.seedTaskOrSkip(taskSvc, {
@@ -104,7 +112,7 @@ export const bootstrapOrchestrator = {
             startTime: new Date(base + 70 * 60 * 1000).toISOString(),
             status: 'ongoing',
             impactsOperations: true,
-            vveId: 'VVE-001'
+            vveId: vveMscAurora
         });
 
         await this.seedTaskOrSkip(taskSvc, {
@@ -114,7 +122,7 @@ export const bootstrapOrchestrator = {
             startTime: new Date(base + 130 * 60 * 1000).toISOString(),
             status: 'ongoing',
             impactsOperations: true,
-            vveId: 'VVE-002'
+            vveId: vveEverGlory1
         });
 
         await this.seedTaskOrSkip(taskSvc, {
@@ -124,7 +132,7 @@ export const bootstrapOrchestrator = {
             startTime: new Date(base + 190 * 60 * 1000).toISOString(),
             status: 'completed',
             impactsOperations: false,
-            vveId: 'VVE-003'
+            vveId: vveMscOrion
         });
 
         await this.seedTaskOrSkip(taskSvc, {
@@ -134,7 +142,7 @@ export const bootstrapOrchestrator = {
             startTime: new Date(base + 250 * 60 * 1000).toISOString(),
             status: 'cancelled',
             impactsOperations: false,
-            vveId: 'VVE-002'
+            vveId: vveEverGlory2
         });
 
         await this.seedTaskOrSkip(taskSvc, {
@@ -144,7 +152,17 @@ export const bootstrapOrchestrator = {
             startTime: new Date(base + 300 * 60 * 1000).toISOString(),
             status: 'ongoing',
             impactsOperations: false,
-            vveId: 'VVE-003'
+            vveId: vveEverSummit2
+        });
+
+        await this.seedTaskOrSkip(taskSvc, {
+            id: 'BOOTSTRAP-TASK-007',
+            category: { code: 'CAT01' } as any,
+            responsibleTeam: 'SafetyInspectors',
+            startTime: new Date(base + 180 * 60 * 1000).toISOString(),
+            status: 'ongoing',
+            impactsOperations: false,
+            vveId: vveEverSummit2
         });
 
         Logger.info('Bootstrap, complementary tasks seeded');
@@ -275,12 +293,44 @@ export const bootstrapOrchestrator = {
                 }
             },
             {
+                vvnId: "Visit-PMX-002",
+                actualArrivalTime: "2025-12-25T08:30:00.000Z",
+                berthData: {
+                    actualBerthTime: "2025-12-25T10:00:00.000Z",
+                    actualDockId: "Dock-PPX-1"
+                },
+                completeData: {
+                    unberthTime: "2025-12-26T14:00:00.000Z",
+                    departureTime: "2025-12-26T15:30:00.000Z"
+                }
+            },
+            {
                 vvnId: "Visit-ULCV-003",
                 actualArrivalTime: "2025-12-25T08:30:00.000Z"
             },
             {
                 vvnId: "Visit-ULCV-003",
                 actualArrivalTime: "2025-12-25T08:30:00.000Z"
+            },
+            { 
+                vvnId: "Visit-PMX-002", 
+                actualArrivalTime: "2025-12-25T08:30:00.000Z" 
+            },
+            { 
+                vvnId: "Visit-VK", 
+                actualArrivalTime: "2025-12-27T08:30:00.000Z" 
+            },
+            {
+                vvnId: "Visit-ULCV-001",
+                actualArrivalTime: "2025-12-27T10:00:00.000Z",
+                suspendData: {
+                    reason: "Vessel diverted to another port due to engine failure",
+                    cancelTime: "2025-12-27T12:00:00.000Z"
+                }
+            },
+            { 
+                vvnId: "Visit-ULCV-001", 
+                actualArrivalTime: "2025-12-27T08:30:00.000Z" 
             }
         ];
 
@@ -305,6 +355,25 @@ export const bootstrapOrchestrator = {
                             userEmail
                         );
                         Logger.info(`Bootstrap VVE updated with berth info: ${vve.id}`);
+                    }
+
+                    if (data.completeData) {
+                        await vveSvc.completeVVE(
+                            vve.id,
+                            new Date(data.completeData.unberthTime),
+                            new Date(data.completeData.departureTime),
+                            userEmail
+                        );
+                        Logger.info(`Bootstrap VVE COMPLETED and LOCKED: ${vve.id}`);
+                    }
+
+                    if (data.suspendData) {
+                        await vveSvc.suspendVVE(
+                            vve.id,
+                            data.suspendData.reason,
+                            userEmail
+                        );
+                        Logger.info(`Bootstrap VVE SUSPENDED: ${vve.id}`);
                     }
                 } else {
                     const err = this.toErrorText(createResult);

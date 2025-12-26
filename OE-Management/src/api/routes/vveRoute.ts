@@ -121,4 +121,56 @@ export default (app: Router) => {
         '',
         (req, res, next) => ctrl.getAllVVEs(req, res, next)
     );
+
+    /**
+     * PATCH /vves/{id}/complete
+     *
+     * Marks a Vessel Visit Execution as completed.
+     * This operation finalizes the execution by registering
+     * the actual unberthing and departure timestamps.
+     *
+     * @openapi
+     * /vves/{id}/complete:
+     *   patch:
+     *     summary: Complete a Vessel Visit Execution
+     *     tags:
+     *       - Vessel Visit Execution
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         description: Identifier of the Vessel Visit Execution
+     *         schema:
+     *           type: string
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             required:
+     *               - actualUnberthTime
+     *               - actualDepartureTime
+     *             properties:
+     *               actualUnberthTime:
+     *                 type: string
+     *                 format: date-time
+     *                 example: "2025-12-26T14:00:00Z"
+     *               actualDepartureTime:
+     *                 type: string
+     *                 format: date-time
+     *                 example: "2025-12-26T15:30:00Z"
+     *     responses:
+     *       200:
+     *         description: Vessel Visit Execution successfully completed
+     *       400:
+     *         description: Validation error or inconsistent timestamps
+     *       404:
+     *         description: Vessel Visit Execution not found
+     */
+    route.patch(
+        '/:id/complete',
+        authMiddleware,
+        (req, res, next) => ctrl.completeVVE(req, res, next)
+    );
 };

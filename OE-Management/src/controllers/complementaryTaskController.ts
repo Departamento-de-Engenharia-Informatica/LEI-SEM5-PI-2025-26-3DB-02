@@ -52,7 +52,8 @@ export default class ComplementaryTaskController implements IComplementaryTaskCo
             )) as Result<IComplementaryTaskDTO>;
 
             if (taskOrError.isFailure) {
-                return res.status(402).send(this.readResultError(taskOrError));
+                // Returns a 400 Bad Request
+                return res.status(400).json({ error: taskOrError.error });
             }
 
             return res.status(201).json(taskOrError.getValue());
@@ -63,14 +64,14 @@ export default class ComplementaryTaskController implements IComplementaryTaskCo
 
     /**
      * GET /complementary-tasks
-     * Lists tasks based on optional query filters (vveId, status, vesselId).
+     * Lists tasks based on optional query filters (vveId, status, vesselName).
      */
     public async listTasks(req: Request, res: Response, next: NextFunction) {
         try {
             const filters = {
                 vveId: req.query.vveId as string,
                 status: req.query.status as string,
-                vesselId: req.query.vesselId as string
+                vesselName: req.query.vesselName as string
             };
 
             const tasksOrError = (await this.taskServiceInstance.listTasks(filters)) as Result<
@@ -86,7 +87,7 @@ export default class ComplementaryTaskController implements IComplementaryTaskCo
             // Check if the list is empty
             if (!taskList || taskList.length === 0) {
                 return res.status(200).json({
-                    message: "No complementary tasks have been registered yet."
+                    message: "No complementary tasks have been found."
                 });
             }
 

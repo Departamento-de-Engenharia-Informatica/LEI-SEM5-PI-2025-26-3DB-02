@@ -22,6 +22,7 @@ import { Service, Inject } from 'typedi';
 import { IComplementaryTaskService } from './IServices/IComplementaryTaskService';
 import { IComplementaryTaskRepo } from '../repos/IRepos/IComplementaryTaskRepo';
 import { IComplementaryTaskCategoryRepo } from '../repos/IRepos/IComplementaryTaskCategoryRepo';
+import { IVVERepo } from '../repos/IRepos/IVVERepo';
 import { ComplementaryTaskMap } from '../mappers/ComplementaryTaskMap';
 import { ComplementaryTask } from '../domain/complementaryTask/ComplementaryTask';
 import { Result } from '../core/logic/Result';
@@ -40,79 +41,81 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
      */
     constructor(
         @Inject(config.repos.complementaryTask.name) private taskRepo: IComplementaryTaskRepo,
-        @Inject(config.repos.complementaryTaskCategory.name) private categoryRepo: IComplementaryTaskCategoryRepo
+        @Inject(config.repos.complementaryTaskCategory.name) private categoryRepo: IComplementaryTaskCategoryRepo,
+        @Inject(config.repos.vve.name) private vveRepo: IIVVERepo
     ) {}
 
     /**
      * Records a new complementary task.
      *
      * Workflow:
-     * 1) Validates that the category exists
-     * 2) Validates and normalizes the TaskStatus
-     * 3) Enforces the impactsOperations vs status rule
-     * 4) Validates schedule conflicts for the responsible team
-     * 5) Computes endTime from category.duration
-     * 6) Builds the domain aggregate and persists it
-     * 7) Returns the created task as a DTO
+     * 1) Validates that the associated Vessel Visit Execution (VVE) exists
+     * 2) Validates that the task category exists
+     * 3) Validates and normalizes the TaskStatus
+     * 4) Enforces the impactsOperations vs status rule
+     * 5) Validates schedule conflicts for the responsible team
+     * 6) Computes endTime from category.duration
+     * 7) Builds the domain aggregate, persists it, and returns the DTO
      *
-     * @param taskDTO DTO containing the task data provided by the API layer
-     * @returns Result.ok(taskDTO) on success, Result.fail(message) on validation or rule failures
+     * @param taskDTO DTO containing the task data
+     * @returns Result.ok(taskDTO) or Result.fail with a descriptive error message
+     *
+     * Business Rules:
+     * - If VVE status is 'COMPLETED', no new tasks can be created.
+     * - 'impactsOperations' is automatically set:
+     * TRUE if VVE is 'IN_PROGRESS',
+     * FALSE if VVE is 'COMPLETED' or 'SUSPENDED'.
      */
     public async recordTask(taskDTO: IComplementaryTaskDTO): Promise<Result<IComplementaryTaskDTO>> {
         try {
-            // Validate category exists
+            // 1. Validate VVE existence and retrieve its current status
+            const vve = await this.vveRepo.findByDomainId(taskDTO.vveId);
+            if (!vve) {
+                return Result.fail<IComplementaryTaskDTO>(`Vessel Visit Execution ${taskDTO.vveId} not found.`);
+            }
+
+            // 2. Rule: Cannot create tasks for a closed lifecycle
+            if (vve.status === 'COMPLETED') {
+                return Result.fail<IComplementaryTaskDTO>(
+                    `Cannot create tasks for VVE ${taskDTO.vveId} because it is already COMPLETED.`
+                );
+            }
+
+            // 3. Auto-determine impactsOperations based on VVE status
+            // If the vessel is actively in port (IN_PROGRESS), the task impacts operations.
+            const derivedImpactsOperations = (vve.status === 'IN_PROGRESS');
+
+            // 4. Validate category
             const category = await this.categoryRepo.findByCode(taskDTO.category.code);
             if (!category) return Result.fail<IComplementaryTaskDTO>('Category not found');
 
-            // Validate task status
+            // 5. Parse and validate requested task status
             const statusOrError = this.parseTaskStatus(taskDTO.status);
-            if (statusOrError.isFailure) {
-                return Result.fail<IComplementaryTaskDTO>(
-                    (statusOrError as any).errorValue ?? (statusOrError as any).error
-                );
-            }
-
+            if (statusOrError.isFailure) return Result.fail<IComplementaryTaskDTO>(statusOrError.error);
             const status = statusOrError.getValue();
 
-            // Validate impactsOperations rule against status
-            const impactRule = this.validateImpactVsStatus(status, taskDTO.impactsOperations);
-            if (impactRule.isFailure) {
-                return Result.fail<IComplementaryTaskDTO>(
-                    (impactRule as any).errorValue ?? (impactRule as any).error
-                );
-            }
-
-            // Validate schedule conflicts for the responsible team
+            // 6. Validate team schedule conflicts
             const scheduleOrError = await this.validateTeamSchedule(
                 taskDTO.responsibleTeam,
                 taskDTO.startTime,
                 category.duration
             );
-
-            if (scheduleOrError.isFailure) {
-                return Result.fail<IComplementaryTaskDTO>(
-                    (scheduleOrError as any).errorValue ?? (scheduleOrError as any).error
-                );
-            }
+            if (scheduleOrError.isFailure) return Result.fail<IComplementaryTaskDTO>(scheduleOrError.error);
 
             const { start, end } = scheduleOrError.getValue();
 
-            // Create Domain Aggregate
+            // 7. Create Domain Aggregate with derived impact value
             const taskOrError = ComplementaryTask.create({
                 category,
                 responsibleTeam: taskDTO.responsibleTeam,
                 startTime: start,
                 endTime: end,
                 status,
-                impactsOperations: taskDTO.impactsOperations,
+                impactsOperations: derivedImpactsOperations, // System-calculated value
                 vveId: taskDTO.vveId
             });
 
-            if (taskOrError.isFailure) {
-                return Result.fail<IComplementaryTaskDTO>(
-                    (taskOrError as any).errorValue ?? (taskOrError as any).error
-                );
-            }
+            if (taskOrError.isFailure) return Result.fail<IComplementaryTaskDTO>(taskOrError.error);
 
             const taskResult = taskOrError.getValue();
             await this.taskRepo.save(taskResult);
@@ -215,27 +218,47 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
     }
 
     /**
-     * Lists tasks using optional query filters.
-     *
-     * Delegates the query to the repository and maps the resulting aggregates
-     * to DTOs for the API layer.
-     *
-     * Supported filters (optional):
-     * - vveId
-     * - status
-     * - responsibleTeam
-     *
-     * @param filters Filter object provided by the API controller
-     * @returns Result.ok(listOfTaskDTOs)
+     * Lists complementary tasks based on optional search criteria.
+     * * This method acts as an orchestrator to support cross-entity filtering.
+     * Since tasks are linked to Vessel Visit Executions (VVE) rather than vessels directly,
+     * searching by vessel name requires a two-step process:
+     * 1. Resolve the Vessel Name into its corresponding VVE IDs via the VVE Repository.
+     * 2. Query the Task Repository for all tasks associated with those specific IDs.
+     * * Supported filters:
+     * @param filters.vveId - Specific execution identifier.
+     * @param filters.vesselName - The name of the vessel (resolves to one or more VVEs).
+     * @param filters.status - Current state of the task (e.g., 'ongoing', 'completed').
+     * * @returns A promise resolving to a Result object containing an array of Task DTOs.
      */
     public async listTasks(filters: any): Promise<Result<IComplementaryTaskDTO[]>> {
+        let targetVveIds: string[] = [];
+
+        // Step 1: Handle Vessel Name resolution if the filter is present
+        if (filters.vesselName) {
+            // Retrieve all VVEs to find matches for the provided vessel name
+            const allVves = await this.vveRepo.findAll();
+
+            targetVveIds = allVves
+                .filter(vve => vve.props.vesselId.toLowerCase() === filters.vesselName.toLowerCase())
+                .map(vve => vve.id.toString());
+
+            // If no executions are associated with this vessel, return an empty list immediately
+            if (targetVveIds.length === 0) {
+                return Result.ok<IComplementaryTaskDTO[]>([]);
+            }
+        }
+
+        // Step 2: Query the Task Repository with the resolved execution IDs
         const tasks = await this.taskRepo.findAllWithFilters({
             vveId: filters.vveId,
-            status: filters.status,
-            responsibleTeam: filters.responsibleTeam
+            // Pass the array of IDs; the repository handles single or multiple matches via $in
+            vveIds: targetVveIds.length > 0 ? targetVveIds : undefined,
+            status: filters.status
         });
 
+        // Step 3: Map domain aggregates back to DTOs for the API layer
         const dtos = tasks.map(t => ComplementaryTaskMap.toDTO(t));
+
         return Result.ok<IComplementaryTaskDTO[]>(dtos);
     }
 

@@ -3,6 +3,7 @@ import config from '../config';
 import IVVEService from './IServices/IVVEService';
 import { IVVERepo } from '../repos/IRepos/IVVERepo';
 import { IOperationPlansRepo } from '../repos/IRepos/IOperationPlansRepo';
+import { IComplementaryTaskRepo } from '../repos/IRepos/IComplementaryTaskRepo';
 import { IVVEDTO } from '../dto/IVVEDTO';
 import { ICreateVVEDTO } from '../dto/ICreateVVEDTO';
 import { VesselVisitExecution } from '../domain/vesselVisitExecution/VesselVisitExecution';
@@ -15,7 +16,8 @@ import { UniqueEntityID } from "../core/domain/UniqueEntityID";
 export default class VVEService implements IVVEService {
     constructor(
         @Inject(config.repos.vve.name) private vveRepo: IVVERepo,
-        @Inject(config.repos.operationPlans.name) private opPlanRepo: IOperationPlansRepo
+        @Inject(config.repos.operationPlans.name) private opPlanRepo: IOperationPlansRepo,
+        @Inject(config.repos.complementaryTask.name) private taskRepo: IComplementaryTaskRepo
     ) {}
 
     /**
@@ -122,6 +124,86 @@ export default class VVEService implements IVVEService {
             return Result.ok<IVVEDTO[]>(vveDTOs);
         } catch (e) {
             return Result.fail<IVVEDTO[]>(e.message);
+        }
+    }
+
+    /**
+     * Finalizes the Vessel Visit Execution lifecycle.
+     * * Workflow:
+     * 1. Validates the existence of the execution record.
+     * 2. Cross-checks with the Task Repository to ensure all associated cargo operations
+     * are in a 'completed' state.
+     * 3. Invokes domain logic to record unberth/departure times and transition status to COMPLETED.
+     * 4. Persists the updated aggregate and returns the result.
+     * * @param vveId - Unique identifier of the VVE.
+     * @param unberthTime - Actual time the vessel left the berth.
+     * @param departureTime - Actual time the vessel exited port limits.
+     * @param userEmail - Identifier of the operator performing the action.
+     * @returns Result object with the completed VVE DTO or a descriptive error.
+     */
+    public async completeVVE(
+        vveId: string,
+        unberthTime: Date,
+        departureTime: Date,
+        userEmail: string
+    ): Promise<Result<IVVEDTO>> {
+        try {
+            // 1. Verify VVE existence
+            const vve = await this.vveRepo.findByDomainId(vveId);
+            if (!vve) return Result.fail<IVVEDTO>("Execution record not found.");
+
+            // 2. CARGO OPERATIONS VALIDATION
+            // Retrieve all tasks linked to this specific execution
+            const associatedTasks = await this.taskRepo.findByVveId(vveId);
+
+            // Filter for tasks that are not yet 'completed' (e.g., 'ongoing' or 'cancelled')
+            // Requirement: Completion is only allowed if all operations are finished.
+            const pendingTasks = associatedTasks.filter(task => task.status !== "completed");
+
+            if (pendingTasks.length > 0) {
+                return Result.fail<IVVEDTO>(
+                    `Cannot complete VVE: There are ${pendingTasks.length} pending cargo operations (tasks) that are not finished.`
+                );
+            }
+
+            // 3. Domain Logic Execution
+            // This validates chronology and locks the aggregate state
+            vve.completeExecution(unberthTime, departureTime, userEmail);
+
+            // 4. Persistence
+            await this.vveRepo.save(vve);
+
+            return Result.ok<IVVEDTO>(VVEMap.toDTO(vve));
+        } catch (e) {
+            return Result.fail<IVVEDTO>(e.message);
+        }
+    }
+
+    /**
+     * Places an active Vessel Visit Execution into a SUSPENDED state.
+     * * This is used for temporary operational halts (e.g., equipment failure or weather conditions).
+     * While suspended, the system can automatically adjust the impact rules for new tasks.
+     * * @param vveId - Unique identifier of the VVE.
+     * @param reason - Justification for the suspension.
+     * @param userEmail - Operator performing the suspension.
+     * @returns Result object with the updated VVE DTO.
+     */
+    public async suspendVVE(vveId: string, reason: string, userEmail: string): Promise<Result<IVVEDTO>> {
+        try {
+            const vve = await this.vveRepo.findByDomainId(vveId);
+            if (!vve) {
+                return Result.fail<IVVEDTO>("Execution record not found.");
+            }
+
+            // Apply domain logic for state transition
+            vve.suspendExecution(reason, userEmail);
+
+            // Save updated state
+            await this.vveRepo.save(vve);
+
+            return Result.ok<IVVEDTO>(VVEMap.toDTO(vve));
+        } catch (e) {
+            return Result.fail<IVVEDTO>(e.message);
         }
     }
 }

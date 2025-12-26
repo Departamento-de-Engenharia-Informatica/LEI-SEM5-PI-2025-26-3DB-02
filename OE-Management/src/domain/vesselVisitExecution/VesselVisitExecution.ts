@@ -193,4 +193,67 @@ export class VesselVisitExecution extends AggregateRoot<VVEProps> {
             return Result.fail<VesselVisitExecution>(`Unexpected domain error: ${err.message}`);
         }
     }
+
+    /**
+     * Completes the vessel visit execution by recording unberthing and departure times.
+     * Once completed, the VVE state is locked.
+     * * @param unberthTime Time the vessel left the dock.
+     * @param departureTime Time the vessel left the port limits.
+     * @param userEmail User performing the action.
+     */
+    public completeExecution(unberthTime: Date, departureTime: Date, userEmail: string): void {
+        // 1. Lifecycle Validation
+        if (this.props.status === ExecutionStatus.COMPLETED) {
+            throw new Error("This execution is already completed and cannot be modified.");
+        }
+
+        // 2. Chronological Validation
+        if (!this.props.actualBerthTime) {
+            throw new Error("Cannot complete execution before recording berthing time.");
+        }
+        if (unberthTime < this.props.actualBerthTime) {
+            throw new Error("Unberth time must be after berth time.");
+        }
+        if (departureTime < unberthTime) {
+            throw new Error("Departure time must be after unberth time.");
+        }
+
+        // 3. Update Properties
+        this.props.actualUnberthTime = unberthTime;
+        this.props.actualDepartureTime = departureTime;
+        this.props.status = ExecutionStatus.COMPLETED;
+
+        // 4. Update Audit Trail (Imutabilidade)
+        this.props.audit = this.props.audit.update(
+            userEmail,
+            `VVE completed. Unberth: ${unberthTime.toISOString()}, Departure: ${departureTime.toISOString()}`
+        );
+    }
+
+    /**
+     * Suspends the vessel visit execution.
+     * Logic: Prevents suspension of already completed or cancelled visits.
+     * * @param reason The justification for the suspension (e.g., "Bad weather", "Crane failure").
+     * @param userEmail The user performing the action.
+     */
+    public suspendExecution(reason: string, userEmail: string): void {
+        if (this.props.status === ExecutionStatus.COMPLETED) {
+            throw new Error("Cannot suspend a VVE that is already COMPLETED.");
+        }
+
+        if (this.props.status === ExecutionStatus.SUSPENDED) {
+            throw new Error("This VVE is already SUSPENDED.");
+        }
+
+        this.props.status = ExecutionStatus.SUSPENDED;
+
+        // We prepend the reason to discrepancies for operational visibility
+        this.props.discrepanciesNote = `SUSPENDED: ${reason}`;
+
+        // Update Audit Trail (Immutable update)
+        this.props.audit = this.props.audit.update(
+            userEmail,
+            `VVE status changed to SUSPENDED. Reason: ${reason}`
+        );
+    }
 }

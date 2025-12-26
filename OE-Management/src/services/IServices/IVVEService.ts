@@ -25,4 +25,6 @@ export default interface IVVEService {
      * Retrieves a specific VVE record by its unique domain ID.
      */
     getVVEById?(vveId: string): Promise<Result<IVVEDTO>>;
+
+    cancelVVE(vveId: string, reason: string, userEmail: string): Promise<Result<IVVEDTO>>;
 }

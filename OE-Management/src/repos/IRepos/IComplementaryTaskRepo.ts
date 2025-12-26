@@ -75,4 +75,15 @@ export interface IComplementaryTaskRepo extends Repo<ComplementaryTask> {
         excludeDomainId: string
     ): Promise<ComplementaryTask | null>;
 
+    /**
+     * Retrieves all complementary tasks associated with a specific Vessel Visit Execution (VVE).
+     * * This method is essential for cross-aggregate validation, particularly for
+     * Requirement 4.1.11, where a VVE can only be marked as 'COMPLETED' if all
+     * associated cargo operations (tasks) are finished.
+     *
+     * @param vveId - The unique business identifier of the execution (e.g., "Visit-ULCV-003-EXE-01").
+     * @returns A promise resolving to an array of ComplementaryTask domain aggregates
+     * linked to the specified execution.
+     */
+    findByVveId(vveId: string): Promise<ComplementaryTask[]>;
 }
