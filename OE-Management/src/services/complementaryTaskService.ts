@@ -208,7 +208,7 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
      * @returns Result.ok() when valid, Result.fail(message) when invalid
      */
     private validateImpactVsStatus(status: TaskStatus, impactsOperations: boolean): Result<void> {
-        const nonImpactingStatuses = [TaskStatus.COMPLETED, TaskStatus.CANCELLED];
+        const nonImpactingStatuses = [TaskStatus.CANCELLED];
 
         if (impactsOperations && nonImpactingStatuses.includes(status)) {
             return Result.fail<void>(`impactsOperations cannot be true when status is '${status}'`);

@@ -3,6 +3,7 @@ export const environment = {
   production: true,
   apiBaseUrl: '/api',
   planningApiBaseUrl: '',
+  oemApiBaseUrl: '/api/oem',
   auth0: {
     domain: 'dev-vsqhvvmk7orgormc.us.auth0.com',
     clientId: '4SArxZsZdYTbBrgSAFFPBx4ykgBmtILx',

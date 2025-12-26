@@ -1,0 +1,208 @@
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Operational Analytics</div>
+    <h2 class="users__title">Resource Utilization</h2>
+    <p class="users__sub">Analyse how efficiently your port resources are being allocated.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Utilization Filters</h3>
+        <p class="card__sub">Define parameters to calculate the occupancy rate.</p>
+      </header>
+
+      <div class="card__body">
+        <form (ngSubmit)="onAnalyze()">
+          <div class="row">
+            <label class="label">Resource Type *</label>
+            <select class="input" [(ngModel)]="resourceType" name="type" required>
+              <option value="crane">Crane</option>
+              <option value="dock">Dock</option>
+              <option value="staff">Staff Member</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="label">Resource Identifier *</label>
+            <input type="text" class="input" [(ngModel)]="resourceId" name="resourceId"
+                   placeholder="Ex: Dock-01, Crane-A..." required/>
+          </div>
+
+          <div class="row">
+            <label class="label">Period Start *</label>
+            <input type="date" class="input" [(ngModel)]="startDate" name="startDate" required/>
+          </div>
+
+          <div class="row">
+            <label class="label">Period End *</label>
+            <input type="date" class="input" [(ngModel)]="endDate" name="endDate" required/>
+          </div>
+
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit" [disabled]="loading || !resourceId || !startDate || !endDate">
+              {{ loading ? 'Calculating...' : 'Run Analysis' }}
+            </button>
+            <button class="btn" type="button" (click)="resetFilters()">Reset</button>
+          </div>
+        </form>
+        <div *ngIf="loading" class="state" style="margin-top: 1rem;">Calculating metrics...</div>
+      </div>
+    </section>
+
+    <div class="analysis-separator" *ngIf="result && !loading">
+      <div class="separator-line"></div>
+      <div class="separator-content">
+        <span class="separator-icon">📊</span>
+        <h3 class="separator-title">Analysis Results</h3>
+        <span class="separator-badge">Live Report</span>
+      </div>
+      <div class="separator-line"></div>
+    </div>
+
+    <div class="results-container" *ngIf="result && !loading">
+
+      <div class="resource-summary-banner">
+        <div class="summary-main">
+          <div class="resource-icon">
+            <span *ngIf="result.resourceType === 'crane'">🏗️</span>
+            <span *ngIf="result.resourceType === 'dock'">⚓</span>
+            <span *ngIf="result.resourceType === 'staff'">👤</span>
+          </div>
+          <div class="resource-info">
+            <span class="type-tag">{{ result.resourceType | uppercase }}</span>
+            <h3 class="resource-name">{{ result.resourceId }}</h3>
+          </div>
+        </div>
+
+        <div class="id-meta-grid">
+          <div class="meta-item">
+            <label>Operation Plans</label>
+            <div class="chip-row">
+              <span class="mini-chip" *ngFor="let oplId of result.operationPlansIdList">{{ oplId }}</span>
+            </div>
+          </div>
+          <div class="meta-item">
+            <label>Vessel Visits</label>
+            <div class="chip-row">
+              <span class="mini-chip vessel" *ngFor="let vvn of result.vvnIdsAssociated">{{ vvn }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon utilization">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">Allocated Time</span>
+            <span class="stat-value">{{ result.totalAllocatedHours }}<small>h</small></span>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon operations">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+            </svg>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">Number of Associated Operations</span>
+            <span class="stat-value">{{ result.numberOfOperations }}</span>
+          </div>
+        </div>
+
+        <div class="stat-card time-window">
+          <div class="stat-icon period">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">Analysis Period</span>
+            <div class="date-range">
+              <span>{{ result.period.start }}</span>
+              <span class="arrow">→</span>
+              <span>{{ result.period.end }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="card full-width">
+        <header class="card__header">
+          <h3>Operational Timeline</h3>
+          <p class="card__sub">Resource allocation synchronized with vessel logistics</p>
+        </header>
+
+        <div class="card__body table-container">
+          <table class="utilization-table">
+            <thead>
+            <tr>
+              <th>Seq. ID</th>
+              <th>Operation</th>
+              <th>Vessel & Visit ID</th>
+              <th>Logistics Context</th>
+              <th>Resource Schedule</th>
+              <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr *ngFor="let plan of result.associatedPlans" [class.row-delayed]="plan.delayMinutes > 0">
+              <td><span class="muted">#{{ plan.sequentialId }}</span></td>
+              <td>
+                <div class="operation-info">
+                  <strong>{{ plan.operationId }}</strong>
+                </div>
+              </td>
+              <td>
+                <div class="vessel-info">
+                  <span>{{ plan.vesselId }}</span>
+                  <small>{{ plan.vvnId }}</small>
+                </div>
+              </td>
+              <td>
+                <div class="logistics-badge">
+                  <div class="log-item">
+                    <span class="dot arrive"></span>
+                    <small>Arrives: <strong>{{ plan.arrivalHour }}h</strong></small>
+                  </div>
+                  <div class="log-item">
+                    <span class="dot depart"></span>
+                    <small>Target: <strong>{{ plan.desiredDepartureHour }}h</strong></small>
+                  </div>
+                  <div class="delay-tag" *ngIf="plan.delayMinutes > 0">
+                    ⚠️ +{{ plan.delayMinutes }}m delay
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="schedule-box">
+                  <span class="time">{{ formatSchedule(plan) }}</span>
+                  <span class="duration-pill">{{ getDuration(plan) }}h duration</span>
+                </div>
+              </td>
+              <td>
+                <span [class]="getStatusClass(plan.status)">
+                  {{ plan.status }}
+                </span>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>

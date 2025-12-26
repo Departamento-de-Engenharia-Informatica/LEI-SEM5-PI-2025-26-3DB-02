@@ -38,7 +38,10 @@ export interface IResourceUtilizationDTO {
     associatedPlans: {
         /** Domain ID of the parent aggregate (e.g., OPL-XXXX). */
         parentPlanId: string;
-
+        
+        /** Target day of the parent aggregate in order to provide better information in frontend. */
+        targetDay: string;
+        
         /** The planning algorithm used for the specific parent plan (e.g., 'daily', 'heuristics'). */
         algorithm: string;
 

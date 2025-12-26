@@ -68,9 +68,17 @@ export const routes: Routes = [
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer', 'LogisticsOperator', 'Administrator'] },
         loadChildren: () => import('./features/shared-files/shared-files.routes').then(m => m.sharedFilesRoutes) },
 
+      { path: 'operations-plans',
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
+        loadChildren: () => import('./features/operations-plans/operations-plans.routes').then(m => m.operationsPlansRoutes) },
+
       { path: 'vessel-visits',
         canActivate: [RoleGuard], data: { roles: ['PortAuthorityOfficer','ShippingAgentRepresentative'] },
         loadChildren: () => import('./features/vessel-visits/vessel-visits.routes').then(m => m.vesselVisitsRoutes) },
+
+      { path: 'vessel-visits-executions',
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
+        loadChildren: () => import('./features/vessel-visits-executions/vessel-visits-execution.routes').then(m => m.vesselVisitsExecutionRoutes) },
 
       { path: 'planning',
         canActivate: [RoleGuard], data: { roles: ['LogisticsOperator', 'PortAuthorityOfficer'] },

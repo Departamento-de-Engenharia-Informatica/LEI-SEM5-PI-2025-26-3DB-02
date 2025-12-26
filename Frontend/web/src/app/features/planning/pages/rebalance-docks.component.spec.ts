@@ -4,6 +4,8 @@ import { of, throwError } from 'rxjs';
 import { RebalanceDocksComponent } from './rebalance-docks.component';
 import { PlanningService } from '../services/planning.service';
 import { RebalanceResultDto } from '../models/planning.dto';
+import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 describe('RebalanceDocksComponent', () => {
   let component: RebalanceDocksComponent;
@@ -30,6 +32,8 @@ describe('RebalanceDocksComponent', () => {
     await TestBed.configureTestingModule({
       imports: [RebalanceDocksComponent, ReactiveFormsModule],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: PlanningService, useValue: planningServiceMock }
       ]
     }).compileComponents();

@@ -1,0 +1,64 @@
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Vessel Visits Execution Management</div>
+    <h2 class="users__title">Complete Execution</h2>
+    <p class="users__sub">Finalize the vessel visit lifecycle by recording departure times.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Finalize VVE</h3>
+        <p class="card__sub">Select an active execution to close its record.</p>
+      </header>
+
+      <div class="card__body">
+        <form (ngSubmit)="onComplete()">
+
+          <div class="row">
+            <label class="label" for="vveSelect">Selected Execution ID *</label>
+            <select id="vveSelect" class="input select-custom" [(ngModel)]="vveId" name="vveId" required>
+              <option value="" disabled selected>Choose a vessel visit execution...</option>
+              <option *ngFor="let vve of availableVves" [value]="vve.id">
+                {{ vveId === vve.id ? vve.id : vve.id + ' — [ ' + (vve.status | uppercase) + ' ]' }}
+              </option>
+            </select>
+            <small class="hint" *ngIf="availableVves.length === 0">No active vessels found.</small>
+            <div class="target-display" *ngIf="selectedVve">
+              Target: <span class="highlight">{{ selectedVve.id }}</span>
+              <span class="badge"
+                    [ngClass]="{'active': selectedVve.status === 'in_progress', 'inactive': selectedVve.status === 'canceled'}">
+                    {{ selectedVve.status | uppercase }}
+              </span>
+            </div>
+          </div>
+
+          <div class="row">
+            <label class="label" for="unberth">Actual Unberth Time *</label>
+            <input id="unberth" type="datetime-local" class="input" [(ngModel)]="unberthTime" name="unberth" required/>
+            <small class="hint">Time when the vessel left the dock.</small>
+          </div>
+
+          <div class="row">
+            <label class="label" for="departure">Actual Port Departure *</label>
+            <input id="departure" type="datetime-local" class="input" [(ngModel)]="departureTime" name="departure"
+                   required/>
+            <small class="hint">Time when the vessel exited port limits.</small>
+          </div>
+
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit"
+                    [disabled]="loading || !vveId || !unberthTime || !departureTime">
+              Finalize & Lock Record
+            </button>
+            <button class="btn" type="button" (click)="resetForm()" [disabled]="loading">Reset</button>
+          </div>
+
+          <p class="note">⚠️ Once completed, this record becomes read-only.</p>
+        </form>
+
+        <div *ngIf="loading" class="state">Validating cargo operations...</div>
+      </div>
+    </section>
+  </div>
+</section>

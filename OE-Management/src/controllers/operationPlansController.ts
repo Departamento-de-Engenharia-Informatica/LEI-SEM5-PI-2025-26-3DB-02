@@ -116,7 +116,10 @@ export default class OperationPlansController implements IOperationPlansControll
 
             // Return a 400 Bad Request if validation or service logic fails
             if (result.isFailure) {
-                return res.status(400).send(result.errorValue());
+                const message = result.errorValue || result.error || "Validation failed";
+                return res.status(400).json({
+                    error: message
+                });
             }
 
             // Return the utilization DTO with a 200 OK status
