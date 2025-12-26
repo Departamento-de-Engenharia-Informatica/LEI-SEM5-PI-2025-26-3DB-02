@@ -172,4 +172,42 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
         // 6. Return only valid domain objects, filtering out any that failed mapping
         return fullPlans.filter(p => !!p);
     }
+
+    /**
+     * Retrieves all individual operation plan items associated with a specific VVN across all aggregate plans.
+     * This method scans all master plans, fetches their sub-items from the secondary collection,
+     * and filters them to provide a complete list of scheduled activities for a vessel.
+     * * @param vvnId - The Vessel Visit Notification identifier to search for.
+     * @returns A promise resolving to an array of OperationPlan domain objects.
+     */
+    public async findAllItemsByVvnId(vvnId: string): Promise<OperationPlan[]> {
+        // 1. Find all parent aggregates that include this VVN in their index
+        const records = await this.operationPlansSchema.find({ vvnIds: vvnId });
+
+        if (!records || records.length === 0) {
+            return [];
+        }
+
+        const itemModel = mongoose.model('OperationPlanItems');
+        let allFilteredItems: OperationPlan[] = [];
+
+        // 2. Iterate through each found aggregate to collect and filter sub-items
+        for (const record of records) {
+            const rawAggregate = record.toObject();
+
+            // Fetch sub-items from the secondary collection linked to this specific parent
+            const items = await itemModel.find({ parentOperationPlanId: rawAggregate.domainId });
+
+            // Map to domain to utilize aggregate logic and filtering
+            const aggregate = OperationPlansMap.toDomain({ ...rawAggregate, plans: items });
+
+            if (aggregate) {
+                // Filter only the items that match the requested VVN within this specific plan
+                const matches = aggregate.plans.filter(p => p.vvnId === vvnId);
+                allFilteredItems = allFilteredItems.concat(matches);
+            }
+        }
+
+        return allFilteredItems;
+    }
 }

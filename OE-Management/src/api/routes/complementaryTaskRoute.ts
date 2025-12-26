@@ -2,6 +2,7 @@ import {Router} from 'express';
 import {Container} from 'typedi';
 import IComplementaryTaskController from '../../controllers/IControllers/IComplementaryTaskController';
 import config from '../../config';
+
 export default (app: Router) => {
     const route = Router();
     app.use('/complementary-tasks', route);

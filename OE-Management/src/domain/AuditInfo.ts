@@ -27,12 +27,35 @@ export class AuditInfo {
      * * @param createdBy - Email or identifier of the user performing the action.
      * @param reason - Optional justification for the operation.
      */
-    constructor(createdBy: string, reason: string = "") {
+    constructor(
+        createdBy: string,
+        reason: string = "Initial execution record creation",
+        createdAt?: Date, 
+        updatedAt?: Date,  
+        updatedBy?: string  
+    ) {
         const now = new Date();
-        this.createdAt = now;
         this.createdBy = createdBy;
-        this.updatedAt = now;
-        this.updatedBy = createdBy;
         this.reason = reason;
+        this.createdAt = createdAt || now;
+        this.updatedAt = updatedAt || now;
+        this.updatedBy = updatedBy || createdBy;
+    }
+
+    /**
+     * Creates a new audit instance based on the current one,
+     * with renewed update metadata.
+     * * @param userEmail - The email of the user performing the update.
+     * @param updateReason - The reason for this specific modification.
+     * @returns A new AuditInfo instance with updated metadata.
+     */
+    public update(userEmail: string, updateReason: string): AuditInfo {
+        return new AuditInfo(
+            this.createdBy,   
+            updateReason,    
+            this.createdAt,  
+            new Date(),        
+            userEmail         
+        );
     }
 }

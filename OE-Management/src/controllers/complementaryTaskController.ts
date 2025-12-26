@@ -78,7 +78,16 @@ export default class ComplementaryTaskController implements IComplementaryTaskCo
             >;
 
             if (tasksOrError.isFailure) {
-                return res.status(404).send(this.readResultError(tasksOrError));
+                return res.status(400).json({ error: tasksOrError.error });
+            }
+
+            const taskList = tasksOrError.getValue();
+
+            // Check if the list is empty
+            if (!taskList || taskList.length === 0) {
+                return res.status(200).json({
+                    message: "No complementary tasks have been registered yet."
+                });
             }
 
             return res.status(200).json(tasksOrError.getValue());

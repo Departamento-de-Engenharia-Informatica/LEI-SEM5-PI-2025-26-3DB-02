@@ -1,5 +1,6 @@
 import { Result } from "../../core/logic/Result";
 import { IOperationPlansDTO } from "../../dto/IOperationPlansDTO";
+import { IResourceUtilizationDTO } from "../../dto/IResourceUtilizationDTO";
 import { PlanningAlgorithm } from "../../domain/operationPlan/PlanningAlgorithm";
 
 /**
@@ -8,19 +9,27 @@ import { PlanningAlgorithm } from "../../domain/operationPlan/PlanningAlgorithm"
  */
 export default interface IOperationPlansService {
     /**
-     * Generates operation plans by calling the external Planning API.
-     * This corresponds to the "Preview" or "Preview" step in the Single Page Application (SPA).
-     * * @param date - Target date for planning in YYYY-MM-DD format.
-     * @param algorithm - The specific algorithm logic to be applied.
-     * @returns A Result object containing the DTO of the generated plans.
+     * Generates operation plans by calling the external Planning API for preview purposes.
      */
-    generateDailyPlans(date: string, algorithm: PlanningAlgorithm): Promise<Result<IOperationPlansDTO>>;
+    generateDailyPlans(date: string, algorithm: PlanningAlgorithm, authToken: string): Promise<Result<IOperationPlansDTO>>;
 
     /**
-     * Persists confirmed operation plans into the OEM module database.
-     * This converts the DTO back into a domain aggregate and saves it via the repository.
-     * * @param plansDTO - The plan data transfer object to be saved.
-     * @returns A Result object containing the successfully saved DTO.
+     * Persists operation plans into the OEM database.
      */
     saveOperationPlans(plansDTO: IOperationPlansDTO): Promise<Result<IOperationPlansDTO>>;
+
+    /**
+     * Generates and immediately persists plans from the external Planning API.
+     */
+    saveOperationPlansFromPlanning(date: string, algorithm: PlanningAlgorithm, userEmail: string): Promise<Result<IOperationPlansDTO>>;
+
+    /**
+     * Analyzes resource utilization metrics across a specific date range.
+     */
+    getResourceUtilization(
+        resourceId: string,
+        resourceType: 'crane' | 'dock' | 'staff',
+        startDate: string,
+        endDate: string
+    ): Promise<Result<IResourceUtilizationDTO>>;
 }

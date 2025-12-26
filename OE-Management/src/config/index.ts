@@ -42,7 +42,8 @@ export default {
         },
         complementaryTaskCategory: {
             name: "complementaryTaskCategoryController"
-        }
+        },
+        vve: { name: "vveController" }
     },
 
     services: {
@@ -54,7 +55,8 @@ export default {
         },
         complementaryTaskCategory: {
             name: "complementaryTaskCategoryService"
-        }
+        },
+        vve: { name: "vveService" }
     },
 
     repos: {
@@ -66,6 +68,7 @@ export default {
         },
         complementaryTaskCategory: {
             name: "complementaryTaskCategoryRepo"
-        }
+        },
+        vve: { name: "vveRepo" }
     }
 };

@@ -1,19 +1,33 @@
 /**
- * Entrada da API.
- * Regista todas as rotas do serviço OEM.
+ * API Entry Point.
+ * Centralizes and registers all functional routes for the OEM service.
  */
 
 import { Router } from 'express';
 import healthRoute from './routes/healthRoute';
 import operationPlansRoute from './routes/operationPlansRoute';
 import complementaryTaskRoute from './routes/complementaryTaskRoute';
+import vveRoute from './routes/vveRoute';
 
+/**
+ * Initializes and returns the master Express Router.
+ * This router aggregates the health, planning, task, and execution modules.
+ * * @returns {Router} The configured master router instance.
+ */
 export default () => {
     const app = Router();
 
+    // System health monitoring and heartbeat
     healthRoute(app);
+
+    // Resource planning and daily operation schedules
     operationPlansRoute(app);
+
+    // Auxiliary tasks and maintenance activities
     complementaryTaskRoute(app);
+
+    // Real-time vessel visit execution tracking
+    vveRoute(app);
 
     return app;
 }

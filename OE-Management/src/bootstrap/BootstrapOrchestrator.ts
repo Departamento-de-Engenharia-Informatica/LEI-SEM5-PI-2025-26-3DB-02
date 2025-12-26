@@ -17,6 +17,7 @@
 import { Container } from 'typedi';
 import config from '../config';
 import Logger from '../loaders/logger';
+import mongoose from 'mongoose';
 
 import IComplementaryTaskCategoryService from '../services/IServices/IComplementaryTaskCategoryService';
 import IComplementaryTaskService from '../services/IServices/IComplementaryTaskService';
@@ -33,6 +34,7 @@ export const bootstrapOrchestrator = {
         await this.seedComplementaryTaskCategories();
         await this.seedComplementaryTasks();
         await this.seedOperationPlans();
+        await this.seedVVEs();
     },
 
     /**
@@ -187,25 +189,7 @@ export const bootstrapOrchestrator = {
                 warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
             },
             {
-                // 2. High Delay Plan (5 Vessels) - Tomorrow
-                id: "OPL-3575630F",
-                targetDay: tomorrow,
-                totalDelayMinutes: 1620,
-                scheduledVessels: 5,
-                algorithm: "daily",
-                createdBy: "diogomsgoncalves566@gmail.com",
-                createdAt: new Date().toISOString(),
-                plans: [
-                    { id: "PN-9A39B4", sequentialId: 1, vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 14, arrivalHour: 0, desiredDepartureHour: 20, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-DF8A95", sequentialId: 2, vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 15, endHour: 33, arrivalHour: 12, desiredDepartureHour: 40, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-FC34A8", sequentialId: 3, vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 34, endHour: 54, arrivalHour: 21, desiredDepartureHour: 50, delayMinutes: 300, status: "SCHEDULED" },
-                    { id: "PN-CBA388", sequentialId: 4, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 55, endHour: 68, arrivalHour: 34, desiredDepartureHour: 60, delayMinutes: 540, status: "SCHEDULED" },
-                    { id: "PN-BA955E", sequentialId: 5, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 69, endHour: 82, arrivalHour: 41, desiredDepartureHour: 70, delayMinutes: 780, status: "SCHEDULED" }
-                ],
-                warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
-            },
-            {
-                // 3. Heuristics Optimization Plan (8 Vessels) - Next Day
+                // 2. Heuristics Optimization Plan (8 Vessels) - Next Day
                 id: "OPL-59F57371",
                 targetDay: nextDay,
                 totalDelayMinutes: 5820,
@@ -226,7 +210,7 @@ export const bootstrapOrchestrator = {
                 warnings: ["Algorithm used: Heuristics algorithm - Apparent Tardiness Cost (ATC)"]
             },
             {
-                // 4. High-Density Plan (10 Vessels) - Post Day
+                // 3. High-Density Plan (10 Vessels) - Post Day
                 id: "OPL-464C6ABC",
                 targetDay: postDay,
                 totalDelayMinutes: 0,
@@ -256,7 +240,6 @@ export const bootstrapOrchestrator = {
                 const vvnId = await (planSvc as any).resolveVvnId(p.vesselId);
                 return {
                     ...p,
-                    id: `PN-BOOT-${rawPlan.id}-${index}`,
                     sequentialId: index + 1,
                     vvnId: vvnId
                 };
@@ -272,6 +255,71 @@ export const bootstrapOrchestrator = {
         }
 
         Logger.info('Bootstrap, all operation plans seeded');
+    },
+
+    /**
+     * Seeds initial Vessel Visit Executions (VVE) based on your provided data.
+     */
+    async seedVVEs(): Promise<void> {
+        Logger.info('Bootstrap, seeding Vessel Visit Executions (VVE)');
+
+        const vveSvc = this.getVVEService();
+        
+        const vveToSeed: any[] = [
+            {
+                vvnId: "Visit-ULCV-003",
+                actualArrivalTime: "2025-12-25T08:30:00.000Z",
+                berthData: {
+                    actualBerthTime: "2025-12-26T08:30:00.000Z",
+                    actualDockId: "Dock-PPX-1"
+                }
+            },
+            {
+                vvnId: "Visit-ULCV-003",
+                actualArrivalTime: "2025-12-25T08:30:00.000Z"
+            },
+            {
+                vvnId: "Visit-ULCV-003",
+                actualArrivalTime: "2025-12-25T08:30:00.000Z"
+            }
+        ];
+
+        const userEmail = "diogomsgoncalves566@gmail.com";
+
+        for (const data of vveToSeed) {
+            try {
+                const createResult = await vveSvc.createVVE({
+                    vvnId: data.vvnId,
+                    actualArrivalTime: data.actualArrivalTime
+                } as ICreateVVEDTO, userEmail);
+
+                if (createResult.isSuccess) {
+                    const vve = createResult.getValue();
+                    Logger.info(`Bootstrap VVE created: ${vve.id}`);
+
+                    if (data.berthData) {
+                        await vveSvc.recordBerthing(
+                            vve.id,
+                            new Date(data.berthData.actualBerthTime),
+                            data.berthData.actualDockId,
+                            userEmail
+                        );
+                        Logger.info(`Bootstrap VVE updated with berth info: ${vve.id}`);
+                    }
+                } else {
+                    const err = this.toErrorText(createResult);
+                    if (err.includes("Capacity exhausted") || err.includes("already executed")) {
+                        Logger.info(`Bootstrap VVE for ${data.vvnId} skipped, capacity already met.`);
+                    } else {
+                        Logger.error(`Bootstrap VVE failed: ${err}`);
+                    }
+                }
+            } catch (e) {
+                Logger.error(`Bootstrap VVE unexpected error: ${e.message}`);
+            }
+        }
+
+        Logger.info('Bootstrap, VVEs seeded successfully');
     },
     
     /**
@@ -387,5 +435,12 @@ export const bootstrapOrchestrator = {
      */
     getOperationPlansService(): IOperationPlansService {
         return Container.get(config.services.operationPlans.name) as IOperationPlansService;
-    }
+    },
+
+    /**
+     * Resolves the VVEService from the DI container.
+     */
+    getVVEService(): IVVEService {
+        return Container.get(config.services.vve.name) as IVVEService;
+    },
 };

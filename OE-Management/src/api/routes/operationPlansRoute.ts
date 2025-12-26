@@ -1,14 +1,13 @@
-import { Router } from 'express';
-import { Container } from 'typedi';
+import {Router} from 'express';
+import {Container} from 'typedi';
 import IOperationPlansController from '../../controllers/IControllers/IOperationPlansController';
 import config from '../../config';
 import authMiddleware from '../../core/domain/AuthMiddleware';
 
-const route = Router();
-
 export default (app: Router) => {
+    const route = Router();
     app.use('/operation-plans', route);
-    
+
     const ctrl = Container.get(
         config.controllers.operationPlans.name
     ) as IOperationPlansController;
@@ -45,7 +44,7 @@ export default (app: Router) => {
      */
     route.post('/preview',
         authMiddleware,
-        (req, res, next) 
+        (req, res, next)
             => ctrl.generatePlans(req, res, next)
     );
 

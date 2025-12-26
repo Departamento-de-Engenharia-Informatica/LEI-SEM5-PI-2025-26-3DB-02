@@ -81,7 +81,8 @@ export class OperationPlanMap extends Mapper<OperationPlan> {
             arrivalHour: Number(raw.arrivalHour),
             desiredDepartureHour: Number(raw.desiredDepartureHour),
             delayMinutes: Number(raw.delayMinutes || 0),
-            status: raw.status as OperationPlanStatus
+            status: raw.status as OperationPlanStatus,
+            parentOperationPlanId: raw.parentOperationPlanId,
         }, domainId);
 
         return planOrError;

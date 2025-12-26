@@ -157,34 +157,24 @@ export default class OperationPlansService implements IOperationPlansService {
     }
 
     /**
-     * Persists a given OperationPlans DTO into the database - JUST FOR BOOTSTRAP.
-     * Useful for manual saves, confirmations, or bootstrapping data.
+     * Persists a given OperationPlans DTO into the database - BOOTSTRAP VERSION.
+     * Forces the creation of a new aggregate even if one exists for the same date/algorithm.
      */
     public async saveOperationPlans(plansDTO: IOperationPlansDTO): Promise<Result<IOperationPlansDTO>> {
         try {
-            // 1. Check if a plan for this date and algorithm already exists
-            const targetDay = new Date(plansDTO.targetDay);
-            const existingPlan = await this.operationPlansRepo.findByDateAndAlgorithm(targetDay, plansDTO.algorithm);
-
-            // 2. Map DTO to Domain Aggregate
-            // We use the existing ID if found to trigger an update instead of a duplicate error
             const operationPlans = OperationPlansMap.toDomain({
                 ...plansDTO,
-                id: existingPlan ? existingPlan.id.toString() : plansDTO.id,
+                id: plansDTO.id,
                 author: plansDTO.createdBy
             });
 
             if (!operationPlans) {
-                return Result.fail<IOperationPlansDTO>("Domain mapping failed.");
+                return Result.fail<IOperationPlansDTO>("Domain mapping failed during bootstrap.");
             }
-
-            // 3. Persist via Repository
+            
             await this.operationPlansRepo.save(operationPlans);
-
-            // 4. Return the saved DTO
             const resultDTO = OperationPlansMap.toDTO(operationPlans);
             return Result.ok<IOperationPlansDTO>(resultDTO);
-
         } catch (e) {
             return Result.fail<IOperationPlansDTO>(e.message);
         }
