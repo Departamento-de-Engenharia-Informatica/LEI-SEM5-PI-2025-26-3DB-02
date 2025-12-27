@@ -173,7 +173,8 @@ export const bootstrapOrchestrator = {
      * Includes:
      * 1. Standard Daily (2 vessels)
      * 2. High Delay Daily (5 vessels)
-     * 3. Heuristics Optimization (8 vessels - High Stress)
+     * 3. Heuristics Optimization (8 vessels)
+     * 4. High-Density Plan (10 Vessels)
      */
     async seedOperationPlans(): Promise<void> {
         Logger.info('Bootstrap, seeding operation plans');
@@ -207,7 +208,25 @@ export const bootstrapOrchestrator = {
                 warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
             },
             {
-                // 2. Heuristics Optimization Plan (8 Vessels) - Next Day
+                // 2. High Delay Plan (5 Vessels) - Tomorrow
+                id: "OPL-3575630F",
+                targetDay: tomorrow,
+                totalDelayMinutes: 1620,
+                scheduledVessels: 5,
+                algorithm: "daily",
+                createdBy: "diogomsgoncalves566@gmail.com",
+                createdAt: new Date().toISOString(),
+                plans: [
+                    { id: "PN-9A39B4", sequentialId: 1, vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 14, arrivalHour: 0, desiredDepartureHour: 20, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-DF8A95", sequentialId: 2, vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 15, endHour: 33, arrivalHour: 12, desiredDepartureHour: 40, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-FC34A8", sequentialId: 3, vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 34, endHour: 54, arrivalHour: 21, desiredDepartureHour: 50, delayMinutes: 300, status: "SCHEDULED" },
+                    { id: "PN-CBA388", sequentialId: 4, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 55, endHour: 68, arrivalHour: 34, desiredDepartureHour: 60, delayMinutes: 540, status: "SCHEDULED" },
+                    { id: "PN-BA955E", sequentialId: 5, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 69, endHour: 82, arrivalHour: 41, desiredDepartureHour: 70, delayMinutes: 780, status: "SCHEDULED" }
+                ],
+                warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
+            },
+            {
+                // 3. Heuristics Optimization Plan (8 Vessels) - Next Day
                 id: "OPL-59F57371",
                 targetDay: nextDay,
                 totalDelayMinutes: 5820,
@@ -228,7 +247,7 @@ export const bootstrapOrchestrator = {
                 warnings: ["Algorithm used: Heuristics algorithm - Apparent Tardiness Cost (ATC)"]
             },
             {
-                // 3. High-Density Plan (10 Vessels) - Post Day
+                // 4. High-Density Plan (10 Vessels) - Post Day
                 id: "OPL-464C6ABC",
                 targetDay: postDay,
                 totalDelayMinutes: 0,

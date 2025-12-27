@@ -100,6 +100,12 @@ export default class VVEController implements IVVEController {
             const result = await this.vveService.getAllVVEs();
 
             if (result.isFailure) {
+                if (result.error === "No vessel visit executions found.") {
+                    return res.status(200).json({
+                        alert: result.error,
+                    });
+                }
+                
                 return res.status(400).json({ error: result.error });
             }
 

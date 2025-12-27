@@ -12,7 +12,7 @@
  *
  * Invariants:
  * - Code must be defined
- * - Code must have a minimum length of 2 characters
+ * - Code must have a minimum length of 5 characters
  *
  * Usage:
  * - Used as the identity of ComplementaryTaskCategory
@@ -48,8 +48,12 @@ export class CTCCode extends ValueObject<CTCCodeProps> {
      * @returns Result.ok with CTCCode if valid, Result.fail otherwise
      */
     public static create(code: string): Result<CTCCode> {
-        if (!code || code.length < 2) {
-            return Result.fail<CTCCode>("Invalid Category Code");
+        if (!code || code.length === 0) {
+            return Result.fail<CTCCode>("Category code must be defined.");
+        }
+        
+        if (code.length < 5) {
+            return Result.fail<CTCCode>("Category code must have a minimum length of 5 characters.");
         }
 
         return Result.ok<CTCCode>(

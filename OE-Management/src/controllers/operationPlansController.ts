@@ -42,10 +42,21 @@ export default class OperationPlansController implements IOperationPlansControll
             const result = await this.operationPlansService.generateDailyPlans(date, algorithm, authHeader);
 
             if (result.isFailure) {
-                return res.status(400).send(result.errorValue);
+                const errorMessage = result.errorValue || (result as any).error || "An operation plan already exists for this date and algorithm.";
+                return res.status(409).json({
+                    error: "Conflict",
+                    message: errorMessage
+                });
             }
             return res.status(200).json(result.getValue());
         } catch (e) {
+            // Handle MongoDB duplicate key error (Conflict)
+            if (e.code === 11000 || (e.message && e.message.includes('11000'))) {
+                return res.status(409).json({
+                    error: "Conflict",
+                    message: "An operation plan already exists for this date and algorithm."
+                });
+            }
             next(e);
         }
     }
@@ -80,8 +91,11 @@ export default class OperationPlansController implements IOperationPlansControll
             const result = await this.operationPlansService.saveOperationPlansFromPlanning(date, algorithm, userEmail);
 
             if (result.isFailure) {
-                const errorMessage = result.errorValue;
-                return res.status(400).json({ error: errorMessage });
+                const errorMessage = result.errorValue || (result as any).error || "An operation plan already exists for this date and algorithm.";
+                return res.status(409).json({
+                    error: "Conflict",
+                    message: errorMessage
+                });
             }
 
             return res.status(201).json(result.getValue());

@@ -7,6 +7,7 @@ import { Router } from 'express';
 import healthRoute from './routes/healthRoute';
 import operationPlansRoute from './routes/operationPlansRoute';
 import complementaryTaskRoute from './routes/complementaryTaskRoute';
+import complementaryTaskCategoryRoute from './routes/complementaryTaskCategoryRoute';
 import vveRoute from './routes/vveRoute';
 
 /**
@@ -25,6 +26,9 @@ export default () => {
 
     // Auxiliary tasks and maintenance activities
     complementaryTaskRoute(app);
+
+    // Category complementary tasks and maintenance activities
+    complementaryTaskCategoryRoute(app);
 
     // Real-time vessel visit execution tracking
     vveRoute(app);

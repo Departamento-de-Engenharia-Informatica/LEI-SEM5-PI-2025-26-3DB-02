@@ -43,6 +43,15 @@ export default class ComplementaryTaskCategoryService
         categoryDTO: IComplementaryTaskCategoryDTO
     ): Promise<Result<IComplementaryTaskCategoryDTO>> {
         try {
+            // Validations
+            if (typeof categoryDTO.duration !== 'number' || isNaN(categoryDTO.duration)) {
+                return Result.fail<IComplementaryTaskCategoryDTO>("Duration must be a valid number.");
+            }
+
+            if (categoryDTO.duration <= 0) {
+                return Result.fail<IComplementaryTaskCategoryDTO>("Duration must be a positive number.");
+            }
+            
             // Create and validate the Category Code value object
             const codeOrError = CTCCode.create(categoryDTO.code);
             if (codeOrError.isFailure) {
@@ -86,6 +95,25 @@ export default class ComplementaryTaskCategoryService
 
         } catch (e) {
             // Propagate unexpected errors to the global error handler
+            throw e;
+        }
+    }
+
+    /**
+     * Retrieves all available complementary task categories.
+     * * @returns Result.ok(IComplementaryTaskCategoryDTO[]) with the list of categories,
+     * Result.fail(message) if no categories are found or an error occurs.
+     */
+    public async listAll(): Promise<Result<IComplementaryTaskCategoryDTO[]>> {
+        try {
+            const categories = await this.categoryRepo.findAll();
+
+            const categoriesDTO = (categories || []).map(category =>
+                ComplementaryTaskCategoryMap.toDTO(category)
+            );
+
+            return Result.ok<IComplementaryTaskCategoryDTO[]>(categoriesDTO);
+        } catch (e) {
             throw e;
         }
     }

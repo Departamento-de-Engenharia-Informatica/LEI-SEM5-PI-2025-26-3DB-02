@@ -26,7 +26,8 @@ export default class ComplementaryTaskCategoryController implements IComplementa
             const categoryOrError = await this.categoryServiceInstance.createCategory(req.body as IComplementaryTaskCategoryDTO) as Result<IComplementaryTaskCategoryDTO>;
 
             if (categoryOrError.isFailure) {
-                return res.status(402).send(categoryOrError.errorValue());
+                const errorMessage = String(categoryOrError.errorValue || categoryOrError.error);
+                return res.status(402).json({ error: errorMessage });
             }
 
             const categoryDTO = categoryOrError.getValue();
@@ -46,10 +47,17 @@ export default class ComplementaryTaskCategoryController implements IComplementa
             const categoriesOrError = await this.categoryServiceInstance.listAll() as Result<IComplementaryTaskCategoryDTO[]>;
 
             if (categoriesOrError.isFailure) {
-                return res.status(404).send(categoriesOrError.errorValue());
+                return res.status(404).send(categoriesOrError.errorValue);
             }
 
-            return res.json(categoriesOrError.getValue()).status(200);
+            const categoriesDTO = categoriesOrError.getValue();
+            if (categoriesDTO.length === 0) {
+                return res.status(200).json({
+                    alert: "No complementary task categories found.",
+                });
+            }
+
+            return res.status(200).json(categoriesDTO);
         }
         catch (e) {
             return next(e);

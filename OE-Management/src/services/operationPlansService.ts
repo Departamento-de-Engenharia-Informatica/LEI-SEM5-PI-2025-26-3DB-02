@@ -55,6 +55,11 @@ export default class OperationPlansService implements IOperationPlansService {
      */
     public async generateDailyPlans(date: string, algorithm: PlanningAlgorithm, authToken: string): Promise<Result<IOperationPlansDTO>> {
         try {
+            const existingPlan = await this.operationPlansRepo.findByDateAndAlgorithm(new Date(date), algorithm);
+            if (existingPlan) {
+                return Result.fail<IOperationPlansDTO>("An operation plan already exists for this date and algorithm.");
+            }
+            
             // 1. Determine the endpoint based on the selected algorithm
             const route = config.planning.endpoints[algorithm] || config.planning.endpoints.optimal;
             const url = `${config.planning.baseUrl}${config.planning.scheduleRoute}${route}`;
@@ -111,13 +116,7 @@ export default class OperationPlansService implements IOperationPlansService {
             return Result.ok<IOperationPlansDTO>(resultDTO);
 
         } catch (e) {
-            // Extract detailed error messages from the Planning API (ValidationProblemDetails)
-            if (e.response && e.response.data) {
-                const detail = e.response.data.detail || e.response.data.title || JSON.stringify(e.response.data);
-                return Result.fail<IOperationPlansDTO>(`Planning API Error: ${detail}`);
-            }
-
-            return Result.fail<IOperationPlansDTO>(`Network Error: ${e.message}`);
+            return Result.fail<IOperationPlansDTO>(e.message || e.toString());
         }
     }
 
@@ -152,7 +151,7 @@ export default class OperationPlansService implements IOperationPlansService {
             return Result.ok<IOperationPlansDTO>(OperationPlansMap.toDTO(operationPlans));
 
         } catch (e) {
-            throw e;
+            return Result.fail<IOperationPlansDTO>(e.message || e.toString());
         }
     }
 

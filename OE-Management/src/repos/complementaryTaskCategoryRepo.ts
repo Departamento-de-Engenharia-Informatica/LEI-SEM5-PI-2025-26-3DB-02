@@ -112,4 +112,18 @@ export default class ComplementaryTaskCategoryRepo
 
         return null;
     }
+
+    /**
+     * Retrieves all complementary task categories.
+     * This method fetches all persistence records and transforms them into
+     * domain entities using the ComplementaryTaskCategoryMap.
+     * * @returns A promise resolving to an array of ComplementaryTaskCategory entities.
+     */
+    public async findAll(): Promise<ComplementaryTaskCategory[]> {
+        // 1. Fetch all records from the categories collection
+        const records = await this.categorySchema.find();
+
+        // 2. Map each persistence record back to the Domain Aggregate
+        return records.map(record => ComplementaryTaskCategoryMap.toDomain(record));
+    }
 }

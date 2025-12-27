@@ -16,4 +16,9 @@ export interface IComplementaryTaskCategoryRepo extends Repo<ComplementaryTaskCa
      * Retrieves a category by its unique domain code.
      */
     findByCode(code: string | CTCCode): Promise<ComplementaryTaskCategory | null>;
+    
+    /**
+     * Retrieves all complementary task categories from the database.
+     */
+    findAll(): Promise<ComplementaryTaskCategory[]>;
 }

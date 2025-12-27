@@ -117,13 +117,22 @@ export default class VVEService implements IVVEService {
     /**
      * Retrieves all VVE records for system monitoring.
      */
+    /**
+     * Retrieves all VVE records for system monitoring.
+     * @returns Result.ok with the list of DTOs or Result.fail if none are found.
+     */
     public async getAllVVEs(): Promise<Result<IVVEDTO[]>> {
         try {
             const vves = await this.vveRepo.findAll();
-            const vveDTOs = (vves || []).map(vve => VVEMap.toDTO(vve));
+            
+            if (!vves || vves.length === 0) {
+                return Result.fail<IVVEDTO[]>("No vessel visit executions found.");
+            }
+
+            const vveDTOs = vves.map(vve => VVEMap.toDTO(vve));
             return Result.ok<IVVEDTO[]>(vveDTOs);
         } catch (e) {
-            return Result.fail<IVVEDTO[]>(e.message);
+            return Result.fail<IVVEDTO[]>(e.message || "An error occurred while fetching VVEs.");
         }
     }
 
