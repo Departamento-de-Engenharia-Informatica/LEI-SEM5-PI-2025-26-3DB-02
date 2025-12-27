@@ -1,0 +1,75 @@
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Complementary Tasks Management</div>
+    <h2 class="users__title">Create a Complementary Task</h2>
+    <p class="users__sub">Create a schedule or status for active support services.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Register a New Complementary Task</h3>
+        <p class="card__sub">Register support activities for vessel executions.</p>
+      </header>
+
+      <div class="card__body">
+        <form (ngSubmit)="onSubmit(taskForm)" #taskForm="ngForm">
+
+          <div class="row">
+            <label class="label">VVE ID <span class="required">*</span></label>
+            <input type="text" class="input" [(ngModel)]="task.vveId" name="vveId"
+                   placeholder="Ex: Visit-ULCV-001-EXE-01" required #vveId="ngModel"
+                   [class.input--error]="vveId.invalid && vveId.touched"/>
+          </div>
+
+          <div class="row">
+            <label class="label">Category Code <span class="required">*</span></label>
+            <input type="text" class="input" [(ngModel)]="task.category.code" name="catCode"
+                   placeholder="Ex: CAT01" required minlength="5" #catCode="ngModel"
+                   [class.input--error]="catCode.invalid && catCode.touched"/>
+            <small class="hint" *ngIf="!catCode.invalid">Minimum 5 characters required.</small>
+            <small class="state--error" *ngIf="catCode.errors?.['minlength'] && catCode.touched">
+              The code is too short.
+            </small>
+          </div>
+
+          <div class="row">
+            <label class="label">Responsible Team <span class="required">*</span></label>
+            <input type="text" class="input" [(ngModel)]="task.responsibleTeam" name="team"
+                   placeholder="MaintenanceTeamA" required #team="ngModel"
+                   [class.input--error]="team.invalid && team.touched"/>
+          </div>
+
+          <div class="row">
+            <label class="label">Start Time <span class="required">*</span></label>
+            <input type="datetime-local" class="input" [(ngModel)]="task.startTime" name="start"
+                   required #start="ngModel" [class.input--error]="start.invalid && start.touched"/>
+          </div>
+
+          <div class="row">
+            <label class="label">Initial Status</label>
+            <select class="input" [(ngModel)]="task.status" name="status">
+              <option value="ongoing">ONGOING</option>
+              <option value="completed">COMPLETED</option>
+              <option value="canceled">CANCELED</option>
+            </select>
+          </div>
+
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit" [disabled]="!taskForm.valid || loading">
+              {{ loading ? 'Saving...' : 'Create Task' }}
+            </button>
+
+            <button class="btn" type="button" (click)="resetForm(taskForm)" [disabled]="loading">
+              Clear
+            </button>
+          </div>
+
+          <p class="form-footer-note">
+            Fields marked <span class="required">*</span> are required.
+          </p>
+        </form>
+      </div>
+    </section>
+  </div>
+</section>

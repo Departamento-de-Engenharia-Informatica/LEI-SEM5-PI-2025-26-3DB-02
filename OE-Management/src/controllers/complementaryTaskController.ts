@@ -108,7 +108,7 @@ export default class ComplementaryTaskController implements IComplementaryTaskCo
             )) as Result<IComplementaryTaskDTO>;
 
             if (taskOrError.isFailure) {
-                return res.status(404).send(this.readResultError(taskOrError));
+                return res.status(404).json({ error: this.readResultError(taskOrError) });
             }
 
             return res.status(200).json(taskOrError.getValue());

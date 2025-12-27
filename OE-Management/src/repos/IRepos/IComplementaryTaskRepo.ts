@@ -28,7 +28,7 @@ export interface IComplementaryTaskRepo extends Repo<ComplementaryTask> {
     /**
      * Finds tasks that are currently overlapping a determined team.
      */
-    findOverlappingForTeam(team: string, start: Date, end: Date): Promise<ComplementaryTask | null>;
+    findOverlappingForTeam(team: string, start: Date, end: Date, excludeDomainId?: string): Promise<ComplementaryTask | null>;
 
     /**
      * Retrieves complementary tasks that match the given optional filters.

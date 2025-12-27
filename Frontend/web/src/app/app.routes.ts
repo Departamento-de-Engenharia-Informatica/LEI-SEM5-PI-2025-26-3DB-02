@@ -80,6 +80,10 @@ export const routes: Routes = [
         canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
         loadChildren: () => import('./features/vessel-visits-executions/vessel-visits-execution.routes').then(m => m.vesselVisitsExecutionRoutes) },
 
+      { path: 'complementary-tasks',
+        canActivate: [RoleGuard], data: { roles: ['LogisticsOperator'] },
+        loadChildren: () => import('./features/complementary-tasks/complementary-tasks.routes').then(m => m.complementaryTasksRoutes) },
+
       { path: 'planning',
         canActivate: [RoleGuard], data: { roles: ['LogisticsOperator', 'PortAuthorityOfficer'] },
         loadChildren: () => import('./features/planning/planning.routes').then(m => m.planningRoutes) },

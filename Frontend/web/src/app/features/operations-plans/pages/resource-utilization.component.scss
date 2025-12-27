@@ -801,3 +801,20 @@ option {
     }
   }
 }
+
+.form-footer-note {
+  text-align: center;
+  font-size: 0.85rem;
+  color: #9fb3d9;
+  margin-top: 0.5rem;
+  opacity: 0.8;
+
+  .required {
+    color: #cfe2ff;
+    font-weight: bold;
+  }
+}
+
+.toolbar {
+  margin-top: 1rem !important;
+}

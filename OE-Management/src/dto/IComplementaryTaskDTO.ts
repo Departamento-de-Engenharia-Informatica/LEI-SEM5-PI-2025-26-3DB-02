@@ -31,4 +31,7 @@ export interface IComplementaryTaskDTO {
 
     // Vessel Visit Event identifier associated with this task
     vveId: string;
+    
+    // Vessel name associated with this task and the corresponding Vessel Visit Event identifier (for frontend purposes)
+    vesselName?: string;
 }

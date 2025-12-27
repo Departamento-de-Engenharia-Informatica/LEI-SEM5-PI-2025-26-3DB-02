@@ -1,0 +1,370 @@
+/* --- Section head --- */
+.users {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 12px 16px;
+}
+
+/* --- Fade-in effect --- */
+.users {
+  animation: fadeInUp 0.6s ease both;
+}
+
+.users__head {
+  text-align: center;
+  margin: .25rem 0 1.25rem;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .2px;
+  background: rgba(59, 130, 246, .18);
+  color: #cfe2ff;
+  backdrop-filter: blur(6px);
+}
+
+.users__title {
+  margin: .4rem 0 .2rem;
+  font-weight: 900;
+  font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+  color: #eaf2ff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+
+.users__sub {
+  color: #c7d2fe;
+  margin: 0;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .2px;
+  background: rgba(59, 130, 246, .18);
+  color: #cfe2ff;
+  backdrop-filter: blur(6px);
+}
+
+/* --- Card compacto (escuro) --- */
+.card {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, .3);
+  overflow: hidden;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card__header {
+  text-align: center;
+  padding: 1.25rem 1rem .75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+
+.card__header h3 {
+  color: #eaf2ff;
+  margin: 0;
+  font-weight: 900;
+}
+
+.card__sub {
+  color: #93c5fd;
+  opacity: .9;
+  margin: .25rem 0 0;
+  font-size: .9rem;
+}
+
+/* --- Formulário --- */
+.card__body {
+  padding: 2rem 2.25rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 1.4rem;
+}
+
+.label {
+  font-size: .95rem;
+  color: #cfe2ff;
+  font-weight: 600;
+}
+
+.input {
+  padding: .65rem .8rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, .12);
+  outline: none;
+  transition: border .15s ease, box-shadow .15s ease;
+}
+
+.hint {
+  color: #9fb3d9;
+  font-size: .9rem;
+  margin-top: 0.2rem;
+}
+
+/* roles spacing */
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.label {
+  color: #cfe2ff;
+  font-weight: 600;
+  font-size: .9rem;
+}
+
+.input {
+  padding: .55rem .7rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, .12);
+  outline: none;
+  transition: border .15s ease, box-shadow .15s ease;
+}
+
+.input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, .25);
+}
+
+.hint {
+  display: block;
+  color: #9fb3d9;
+  font-size: .85rem;
+  text-align: center;
+  margin-top: -.25rem;
+  margin-bottom: .5rem;
+}
+
+/* --- Botões --- */
+/* Botões */
+.toolbar {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.8rem;
+  margin-bottom: 1.2rem;
+}
+
+/* Nota (linha própria) */
+.note {
+  text-align: center;
+  font-size: .9rem;
+  color: #9fb3d9;
+  opacity: .9;
+  margin: .25rem 0 0 0;
+}
+
+/* --- Nota dos campos obrigatórios --- */
+.state {
+  text-align: center;
+  font-size: 0.9rem;
+  color: #9fb3d9;
+  margin-top: 0.2rem;
+}
+
+
+.btn {
+  padding: .6rem 1.2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .08);
+  color: #eaf2ff;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, .14);
+}
+
+.btn-primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  box-shadow: 0 10px 24px rgba(29, 78, 216, .35);
+}
+
+.btn-primary:hover {
+  background: #1e40af;
+  box-shadow: 0 12px 28px rgba(30, 64, 175, .4);
+}
+
+/* --- Estados e resultado --- */
+.state--error {
+  color: #fecaca;
+}
+
+.muted {
+  color: #9fb3d9;
+}
+
+.badge {
+  display: inline-block;
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  margin-top: .5rem;
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .12);
+}
+
+.badge.active {
+  background: #073b22;
+  color: #7ee2a4;
+  border-color: #0c6b3f;
+}
+
+.badge.inactive {
+  background: #3d0e12;
+  color: #ffb3b3;
+  border-color: #7a272f;
+}
+
+/* --- Roles selector --- */
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  cursor: pointer;
+}
+
+/* escondemos o checkbox “feio”, mas mantendo acessibilidade */
+.role-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* chip visual já existe; reforçamos estados checked/hover */
+.chip {
+  padding: .22rem .6rem;
+  border-radius: 999px;
+  font-size: .85rem;
+  border: 1px solid rgba(96, 165, 250, .25);
+  background: rgba(96, 165, 250, .15);
+  color: #cfe2ff;
+  transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+
+.role-chip:hover .chip {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+}
+
+/* estado selecionado: mais destaque */
+.role-input:checked + .chip {
+  background: linear-gradient(90deg, #2563eb, #3b82f6);
+  border-color: rgba(37, 99, 235, .6);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, .35);
+}
+
+/* Alerts */
+.alert-success{
+  text-align:center;
+  background:rgba(34,197,94,0.15);
+  border:1px solid rgba(34,197,94,0.35);
+  color:#bbf7d0;
+  padding:.85rem 1rem;
+  border-radius:10px;
+  margin: .8rem auto 0;
+  width:80%;
+  font-weight:600;
+  animation: fadeInUp .35s ease both;
+}
+
+.alert-error{
+  text-align:center;
+  background:rgba(239,68,68,0.15);
+  border:1px solid rgba(239,68,68,0.35);
+  color:#fecaca;
+  padding:.85rem 1rem;
+  border-radius:10px;
+  margin: .8rem auto 0;
+  width:80%;
+  font-weight:600;
+  animation: fadeInUp .35s ease both;
+}
+
+select.input {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393c5fd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 1em;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+select.input option {
+  background-color: #0f1b35;
+  color: #cfe2ff;
+  padding: 10px;
+}
+
+select.input:focus {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.form-footer-note {
+  text-align: center;
+  font-size: 0.85rem;
+  color: #9fb3d9;
+  margin-top: 0.5rem;
+  opacity: 0.8;
+
+  .required {
+    color: #cfe2ff;
+    font-weight: bold;
+  }
+}
+
+.toolbar {
+  margin-top: 1rem !important;
+}

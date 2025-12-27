@@ -198,14 +198,21 @@ export default class ComplementaryTaskRepo implements IComplementaryTaskRepo {
     public async findOverlappingForTeam(
         team: string,
         start: Date,
-        end: Date
+        end: Date,
+        excludeDomainId?: string
     ): Promise<ComplementaryTask | null> {
-        const record = await this.taskSchema.findOne({
+        const query: any = {
             responsibleTeam: team,
             status: 'ongoing',
             startTime: { $lt: end },
             endTime: { $gt: start }
-        });
+        };
+        
+        if (excludeDomainId) {
+            query.domainId = { $ne: excludeDomainId };
+        }
+
+        const record = await this.taskSchema.findOne(query);
 
         return record ? ComplementaryTaskMap.toDomain(record) : null;
     }

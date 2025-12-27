@@ -1,0 +1,21 @@
+<header class="page-header">
+  <div class="header-inner">
+    <h1 class="page-title">
+      <span class="icon">🛠️</span>
+      Complementary Tasks
+    </h1>
+    <p class="page-subtitle">
+      Manage vessel support activities, track task status, and configure service categories.
+    </p>
+  </div>
+
+  <nav class="subnav">
+    <a routerLink="./" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-item">Task List & Filters</a>
+    <a routerLink="./create" routerLinkActive="active" class="nav-item">Create a new Complementary Task</a>
+    <a routerLink="./edit" routerLinkActive="active" class="nav-item">Edit a exiting Complementary Task</a>
+  </nav>
+</header>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>

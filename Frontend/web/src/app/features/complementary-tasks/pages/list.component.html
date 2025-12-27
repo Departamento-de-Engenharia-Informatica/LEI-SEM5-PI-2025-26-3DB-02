@@ -1,0 +1,131 @@
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Complementary Tasks Management</div>
+    <h2 class="users__title">List Complementary Tasks</h2>
+    <p class="users__sub">List schedules for active support services.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>Filter Tasks</h3>
+        <p class="card__sub">Narrow down the task list by execution or status.</p>
+      </header>
+      <div class="card__body">
+        <form (ngSubmit)="onSearch()">
+          <div class="row">
+            <label class="label">Vessel Visit Execution (VVE)</label>
+            <input type="text" class="input" [(ngModel)]="filters.vveId" name="vveId" placeholder="Ex: Visit-ULCV-001-EXE-01"/>
+          </div>
+          <div class="row">
+            <label class="label">Vessel Name</label>
+            <input type="text" class="input" [(ngModel)]="filters.vesselName" name="vesselName" placeholder="Ex: MSC Orion, Ever Glory..."/>
+          </div>
+          <div class="row">
+            <label class="label">Status</label>
+            <select class="input" [(ngModel)]="filters.status" name="status">
+              <option value="">All Statuses</option>
+              <option value="ongoing">Ongoing</option>
+              <option value="completed">Completed</option>
+              <option value="canceled">Canceled</option>
+            </select>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit" [disabled]="loading">
+              {{ loading ? 'Searching...' : 'Apply Filters' }}
+            </button>
+
+            <button class="btn" type="button" (click)="resetFilters()" [disabled]="loading">
+              Reset
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <ng-container *ngIf="submitted">
+
+      <div class="analysis-separator" *ngIf="!loading">
+        <div class="separator-line"></div>
+        <div class="separator-content">
+          <span class="separator-icon">📋</span>
+          <h3 class="separator-title">Task List Results</h3>
+          <span class="separator-badge">Live View</span>
+        </div>
+        <div class="separator-line"></div>
+      </div>
+
+      <section class="card full-width" style="max-width: 100%;">
+        <header class="card__header">
+          <h3>Activity Timeline</h3>
+          <p class="card__sub">Tasks synchronized with port logistics</p>
+        </header>
+
+        <div class="card__body table-container">
+          <div *ngIf="tasks.length === 0 && !loading" class="state">No tasks found for the current filters.</div>
+
+          <table class="utilization-table" *ngIf="tasks.length > 0">
+            <thead>
+            <tr>
+              <th>Task ID</th>
+              <th>Category</th>
+              <th>Responsible Team</th>
+              <th>Execution Context</th>
+              <th>Schedule</th>
+              <th>Status</th>
+              <th>Edit</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr *ngFor="let task of tasks">
+              <td><span class="muted">{{ task.id }}</span></td>
+              <td>
+                <div class="operation-info">
+                  <strong>{{ task.category.name }}</strong>
+                  <small class="muted">{{ task.category.code }}</small>
+                </div>
+              </td>
+              <td><div class="vessel-info"><span>{{ task.responsibleTeam }}</span></div></td>
+              <td>
+                <div class="logistics-badge">
+                  <div class="log-item">
+                    <span class="dot arrive"></span>
+                    <small>VVE: <strong>{{ task.vveId }}</strong></small>
+                  </div>
+                  <div class="log-item" *ngIf="task.vesselName">
+                    <span class="dot" style="background: #60a5fa;"></span>
+                    <small>Vessel: <strong>{{ task.vesselName }}</strong></small>
+                  </div>
+                  <div class="delay-tag" *ngIf="task.impactsOperations">⚠️ Impacts Operations</div>
+                </div>
+              </td>
+              <td>
+                <div class="schedule-box">
+                  <span class="time">{{ task.startTime | date:'dd/MM HH:mm' }}</span>
+                  <span class="duration-pill" *ngIf="task.category.duration">{{ task.category.duration }}m planned</span>
+                </div>
+              </td>
+              <td>
+                <span [class]="getStatusClass(task.status)">
+                    {{ task.status | uppercase }}
+                </span>
+              </td>
+              <td>
+                <button class="btn-icon" (click)="editTask(task)">
+                  ✏️
+                </button>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </ng-container>
+
+    <div *ngIf="!submitted" class="state" style="margin-top: 2rem;">
+      Please define filters and click "Apply Filters" to view the activities.
+    </div>
+
+  </div>
+</section>

@@ -1,0 +1,83 @@
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Complementary Tasks Management</div>
+    <h2 class="users__title">Edit Complementary Task</h2>
+    <p class="users__sub">Select a task to update its execution parameters.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>{{ task.id ? 'Task Reference: ' + task.id : 'Select a Task' }}</h3>
+        <p class="card__sub">Modify execution parameters for this vessel service.</p>
+      </header>
+
+      <div class="card__body">
+        <div class="row">
+          <label class="label">Choose Task to Edit <span class="required">*</span></label>
+          <select class="input" [(ngModel)]="task.id" (ngModelChange)="onTaskSelectChange($event)" name="taskSelector">
+            <option value="" disabled>Select an active task</option>
+            <option *ngFor="let item of taskList" [value]="item.id">
+              {{ item.id }} - {{ item.category.name }}
+            </option>
+          </select>
+        </div>
+
+        <form *ngIf="task.id" (ngSubmit)="onUpdate()" #editForm="ngForm" class="fadeInUp-animation">
+
+          <div class="row">
+            <label class="label">Internal Reference (ID)</label>
+            <input type="text" class="input muted" [value]="task.id" readonly />
+            <small class="hint">The task unique identifier cannot be modified.</small>
+          </div>
+
+          <div class="row">
+            <label class="label">VVE ID <span class="required">*</span></label>
+            <input type="text" class="input" [(ngModel)]="task.vveId" name="vveId"
+                   placeholder="Ex: Visit-ULCV-001-EXE-01" required />
+          </div>
+
+          <div class="row">
+            <label class="label">Category Code <span class="required">*</span></label>
+            <input type="text" class="input" [(ngModel)]="task.category.code" name="catCode"
+                   placeholder="Ex: CAT01" required minlength="2" />
+          </div>
+
+          <div class="row">
+            <label class="label">Responsible Team <span class="required">*</span></label>
+            <input type="text" class="input" [(ngModel)]="task.responsibleTeam" name="team" required />
+          </div>
+
+          <div class="row">
+            <label class="label">Update Status <span class="required">*</span></label>
+            <select class="input" [(ngModel)]="task.status" name="status" required>
+              <option value="ongoing">ONGOING</option>
+              <option value="completed">COMPLETED</option>
+              <option value="canceled">CANCELED</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="label">New Start Time <span class="required">*</span></label>
+            <input type="datetime-local" class="input" [(ngModel)]="task.startTime" name="start" required />
+          </div>
+
+          <p class="form-footer-note">
+            Fields marked <span class="required">*</span> are required for synchronization.
+          </p>
+
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit" [disabled]="!editForm.valid || loading">
+              {{ loading ? 'Updating...' : 'Save Changes' }}
+            </button>
+            <button class="btn" type="button" (click)="resetEdit()">Cancel</button>
+          </div>
+        </form>
+
+        <div *ngIf="!task.id" class="state" style="padding: 2rem 0;">
+          Please select a task from the list above to begin editing.
+        </div>
+      </div>
+    </section>
+  </div>
+</section>

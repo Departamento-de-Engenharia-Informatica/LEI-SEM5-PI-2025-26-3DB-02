@@ -74,6 +74,20 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
                 return Result.fail<IComplementaryTaskDTO>(`Vessel Visit Execution ${taskDTO.vveId} not found.`);
             }
 
+            // Start date cannot be in the pass
+            const now = new Date();
+            const requestedStart = new Date(taskDTO.startTime);
+
+            if (isNaN(requestedStart.getTime())) {
+                return Result.fail<IComplementaryTaskDTO>("Invalid start time format.");
+            }
+
+            if (requestedStart < now) {
+                return Result.fail<IComplementaryTaskDTO>(
+                    "Task start time cannot be in the past. Please select a future date and time."
+                );
+            }
+
             // 2. Rule: Cannot create tasks for a closed lifecycle
             if (vve.status === 'COMPLETED') {
                 return Result.fail<IComplementaryTaskDTO>(
@@ -147,7 +161,8 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
     private async validateTeamSchedule(
         team: string,
         startTime: unknown,
-        durationMinutes: number
+        durationMinutes: number,
+        excludeTaskId?: string
     ): Promise<Result<{ start: Date; end: Date }>> {
         const start = new Date(startTime as any);
         if (Number.isNaN(start.getTime())) {
@@ -160,7 +175,7 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
 
         const end = new Date(start.getTime() + durationMinutes * 60 * 1000);
 
-        const conflict = await this.taskRepo.findOverlappingForTeam(team, start, end);
+        const conflict = await this.taskRepo.findOverlappingForTeam(team, start, end, excludeTaskId);
 
         if (conflict) {
             return Result.fail(
@@ -218,46 +233,56 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
     }
 
     /**
-     * Lists complementary tasks based on optional search criteria.
-     * * This method acts as an orchestrator to support cross-entity filtering.
-     * Since tasks are linked to Vessel Visit Executions (VVE) rather than vessels directly,
-     * searching by vessel name requires a two-step process:
-     * 1. Resolve the Vessel Name into its corresponding VVE IDs via the VVE Repository.
-     * 2. Query the Task Repository for all tasks associated with those specific IDs.
-     * * Supported filters:
-     * @param filters.vveId - Specific execution identifier.
-     * @param filters.vesselName - The name of the vessel (resolves to one or more VVEs).
-     * @param filters.status - Current state of the task (e.g., 'ongoing', 'completed').
-     * * @returns A promise resolving to a Result object containing an array of Task DTOs.
+     * Retrieves a list of complementary tasks based on optional filtering criteria.
+     * * This method performs cross-entity resolution and data enrichment:
+     * 1. Resolves a vessel name into specific Vessel Visit Execution (VVE) IDs.
+     * 2. Queries tasks using the resolved IDs or specific status/VVE filters.
+     * 3. Enriches each task DTO with the corresponding Vessel Name by cross-referencing the VVE repository.
+     * * @param filters - An object containing optional search criteria.
+     * @param filters.vesselName - The name of the vessel to filter by.
+     * @param filters.vveId - A specific Vessel Visit Execution identifier.
+     * @param filters.status - The current execution status of the task.
+     * * @returns A Promise resolving to a Result object containing an array of enriched IComplementaryTaskDTOs.
      */
     public async listTasks(filters: any): Promise<Result<IComplementaryTaskDTO[]>> {
         let targetVveIds: string[] = [];
 
-        // Step 1: Handle Vessel Name resolution if the filter is present
+        // Step 1: Vessel Name Resolution
+        // If a vessel name is provided, find all matching VVE IDs to narrow the task search scope.
         if (filters.vesselName) {
-            // Retrieve all VVEs to find matches for the provided vessel name
             const allVves = await this.vveRepo.findAll();
-
             targetVveIds = allVves
                 .filter(vve => vve.props.vesselId.toLowerCase() === filters.vesselName.toLowerCase())
                 .map(vve => vve.id.toString());
 
-            // If no executions are associated with this vessel, return an empty list immediately
-            if (targetVveIds.length === 0) {
-                return Result.ok<IComplementaryTaskDTO[]>([]);
-            }
+            // If no VVEs match the vessel name, return an empty result early.
+            if (targetVveIds.length === 0) return Result.ok<IComplementaryTaskDTO[]>([]);
         }
 
-        // Step 2: Query the Task Repository with the resolved execution IDs
+        // Step 2: Task Retrieval
+        // Query the task repository using the VVE ID, resolved VVE list, and status filters.
         const tasks = await this.taskRepo.findAllWithFilters({
             vveId: filters.vveId,
-            // Pass the array of IDs; the repository handles single or multiple matches via $in
             vveIds: targetVveIds.length > 0 ? targetVveIds : undefined,
             status: filters.status
         });
 
-        // Step 3: Map domain aggregates back to DTOs for the API layer
-        const dtos = tasks.map(t => ComplementaryTaskMap.toDTO(t));
+        // Step 3: Data Enrichment (Vessel Name Injection)
+        // To provide a better UI experience, we inject the Vessel Name into each task DTO.
+        // We fetch all VVEs once to perform an efficient in-memory join.
+        const allVvesForNames = await this.vveRepo.findAll();
+
+        const dtos = tasks.map(t => {
+            const dto = ComplementaryTaskMap.toDTO(t);
+
+            // Match the specific task to its parent VVE to retrieve the Vessel ID/Name.
+            const associatedVve = allVvesForNames.find(v => v.id.toString() === t.vveId);
+
+            // Assign the vessel name to the DTO or use a fallback if not found.
+            dto.vesselName = associatedVve ? associatedVve.props.vesselId : "Unknown Vessel";
+
+            return dto;
+        });
 
         return Result.ok<IComplementaryTaskDTO[]>(dtos);
     }
@@ -320,7 +345,7 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
         const startTimeRaw = taskDTO.startTime ?? existing.startTime.toISOString();
 
         // Recompute endTime and validate conflicts
-        const scheduleOrError = await this.validateTeamSchedule(responsibleTeam, startTimeRaw, category.duration);
+        const scheduleOrError = await this.validateTeamSchedule(responsibleTeam, startTimeRaw, category.duration, existing.id.toString());
 
         if (scheduleOrError.isFailure) {
             return Result.fail<IComplementaryTaskDTO>(

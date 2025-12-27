@@ -45,6 +45,11 @@
             </button>
             <button class="btn" type="button" (click)="resetFilters()">Reset</button>
           </div>
+
+          <p class="form-footer-note">
+            Fields marked <span class="required">*</span> are required.
+          </p>
+
         </form>
         <div *ngIf="loading" class="state" style="margin-top: 1rem;">Calculating metrics...</div>
       </div>

@@ -62,6 +62,10 @@
            routerLinkActive="active"
            (mouseenter)="moveIndicator($event)">Vessel Visits Executions</a>
 
+        <a routerLink="/app/complementary-tasks" *appHasAnyRole="['LogisticsOperator']"
+           routerLinkActive="active"
+           (mouseenter)="moveIndicator($event)">Complementary Tasks</a>
+
         <a routerLink="/app/planning" *appHasAnyRole="['LogisticsOperator']"
            routerLinkActive="active"
            (mouseenter)="moveIndicator($event)">Planning</a>
