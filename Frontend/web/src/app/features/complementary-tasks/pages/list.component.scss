@@ -472,7 +472,9 @@ option {
 
 .muted {
   color: #64748b;
-  font-weight: 500;
+  font-family: monospace;
+  white-space: nowrap;
+  display: inline-block;
 }
 
 .muted {
@@ -598,6 +600,16 @@ option {
   }
 }
 
+.schedule-box .duration-pill {
+  font-size: 0.7rem;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.1);
+  padding: 2px 8px;
+  border-radius: 99px;
+  width: auto;
+  white-space: nowrap;
+  display: inline-block;
+}
 .schedule-box {
   display: flex;
   flex-direction: column;

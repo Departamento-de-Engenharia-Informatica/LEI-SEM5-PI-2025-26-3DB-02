@@ -50,6 +50,18 @@ export class OperationPlan extends Entity<OperationPlanProps> {
      * @returns A new OperationPlan entity instance.
      */
     public static create(props: OperationPlanProps, id?: UniqueEntityID): OperationPlan {
+        if (!props.vvnId || props.vvnId.trim() === "") {
+            return null;
+        }
+
+        if (!props.vesselId || props.vesselId.trim() === "") {
+            return null;
+        }
+
+        if (props.startHour < 0 || props.endHour < props.startHour) {
+            return null;
+        }
+        
         // If no ID is provided or if the ID is a standard GUID (length > 30), 
         // generate a custom ID with the PN-XXXX format.
         const idValue = id ? id.toString() : undefined;

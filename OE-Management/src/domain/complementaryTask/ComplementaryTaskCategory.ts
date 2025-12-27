@@ -86,7 +86,10 @@ export class ComplementaryTaskCategory extends AggregateRoot<ComplementaryTaskCa
         props: ComplementaryTaskCategoryProps,
         code: CTCCode
     ): Result<ComplementaryTaskCategory> {
-
+        if (props.duration <= 0) {
+            return Result.fail<ComplementaryTaskCategory>("Duration must be a positive number.");
+        }
+        
         if (!props.name || props.name.length < 3) {
             return Result.fail<ComplementaryTaskCategory>(
                 "Category name is too short."

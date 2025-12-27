@@ -129,7 +129,7 @@ export default class OperationPlansService implements IOperationPlansService {
             const generationResult = await this.generateDailyPlans(date, algorithm, userEmail);
 
             if (generationResult.isFailure) {
-                return Result.fail<IOperationPlansDTO>(generationResult.errorValue);
+                return Result.fail<IOperationPlansDTO>(generationResult.errorValue || generationResult.error);
             }
 
             const plansDTO = generationResult.getValue();
@@ -146,8 +146,12 @@ export default class OperationPlansService implements IOperationPlansService {
             }
 
             // Save to Repository (handles both Master and Detail records)
-            await this.operationPlansRepo.save(operationPlans);
+            const saveResult = await this.operationPlansRepo.save(operationPlans);
 
+            if (saveResult.isFailure) {
+                return Result.fail<IOperationPlansDTO>(saveResult.errorValue || saveResult.error);
+            }
+            
             return Result.ok<IOperationPlansDTO>(OperationPlansMap.toDTO(operationPlans));
 
         } catch (e) {

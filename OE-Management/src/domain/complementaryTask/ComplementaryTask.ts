@@ -22,11 +22,11 @@
  * - Scheduling conflicts and cross-aggregate rules are handled in the service
  */
 
-import { AggregateRoot } from "../../core/domain/AggregateRoot";
-import { UniqueEntityID } from "../../core/domain/UniqueEntityID";
-import { Result } from "../../core/logic/Result";
-import { TaskStatus } from "./TaskStatus";
-import { ComplementaryTaskId } from "./ComplementaryTaskId";
+import {AggregateRoot} from "../../core/domain/AggregateRoot";
+import {UniqueEntityID} from "../../core/domain/UniqueEntityID";
+import {Result} from "../../core/logic/Result";
+import {TaskStatus} from "./TaskStatus";
+import {ComplementaryTaskId} from "./ComplementaryTaskId";
 
 interface ComplementaryTaskProps {
     category: ComplementaryTaskCategory;
@@ -111,13 +111,21 @@ export class ComplementaryTask extends AggregateRoot<ComplementaryTaskProps> {
      * @returns Result containing the ComplementaryTask or an error
      */
     public static create(
-            props: ComplementaryTaskProps,
-            id?: UniqueEntityID
+        props: ComplementaryTaskProps,
+        id?: UniqueEntityID
     ): Result<ComplementaryTask> {
-            const customIdValue = ComplementaryTaskId.create(id).value;
-            const finalId = new UniqueEntityID(customIdValue);
+        const customIdValue = ComplementaryTaskId.create(id).value;
+        const finalId = new UniqueEntityID(customIdValue);
+        if (!props.category) {
+            return Result.fail<ComplementaryTask>("Task category is required.");
+        }
+        
+        const validStatuses = Object.values(TaskStatus);
+        if (!validStatuses.includes(props.status)) {
+            return Result.fail<ComplementaryTask>(`Invalid status: ${props.status}`);
+        }
 
-            if (props.endTime && props.endTime < props.startTime) {
+        if (props.endTime && props.endTime < props.startTime) {
             return Result.fail<ComplementaryTask>(
                 "End time cannot be before start time"
             );

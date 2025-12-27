@@ -124,6 +124,8 @@ export default class ComplementaryTaskCategoryRepo
         const records = await this.categorySchema.find();
 
         // 2. Map each persistence record back to the Domain Aggregate
-        return records.map(record => ComplementaryTaskCategoryMap.toDomain(record));
+        return records
+            .map(record => ComplementaryTaskCategoryMap.toDomain(record))
+            .filter(category => category !== null) as ComplementaryTaskCategory[];
     }
 }

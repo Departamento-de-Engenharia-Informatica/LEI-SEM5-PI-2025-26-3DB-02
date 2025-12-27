@@ -40,12 +40,17 @@ export class ExecutionId extends ValueObject<ExecutionIdProps> {
      * @returns Result containing an ExecutionId on success, or an error message on failure
      */
     public static create(vvnId: string): Result<ExecutionId> {
-        const guardResult = Guard.againstNullOrUndefined(vvnId, 'vvnId');
-        if (!guardResult.isSuccess) {
-            return Result.fail<ExecutionId>(guardResult.message);
+        if (vvnId === null || vvnId === undefined) {
+            return Result.fail<ExecutionId>("vvnId is null or undefined");
+        }
+        
+        const strId = String(vvnId).trim();
+
+        if (strId.length === 0) {
+            return Result.fail<ExecutionId>("vvnId cannot be an empty string");
         }
 
         // The VVE id equals the VVN id to maintain direct linkage
-        return Result.ok<ExecutionId>(new ExecutionId({ value: vvnId }));
+        return Result.ok<ExecutionId>(new ExecutionId({ value: strId }));
     }
 }

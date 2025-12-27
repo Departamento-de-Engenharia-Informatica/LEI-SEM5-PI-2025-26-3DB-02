@@ -28,6 +28,7 @@ export class ComplementaryTaskCategoryMap extends Mapper<ComplementaryTaskCatego
      */
     public static toDomain(raw: any): ComplementaryTaskCategory {
         const codeOrError = CTCCode.create(raw.domainId || raw.code);
+        if (codeOrError.isFailure) return null;
         const catOrError = ComplementaryTaskCategory.create(
             { name: raw.name, description: raw.description, duration: raw.duration },
             codeOrError.getValue()

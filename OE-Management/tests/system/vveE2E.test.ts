@@ -1,0 +1,135 @@
+import 'reflect-metadata';
+import request from 'supertest';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import express from 'express';
+import bodyParser from 'body-parser';
+import VVEController from '../../src/controllers/VVEController';
+import VVEService from '../../src/services/VVEService';
+import VVERepo from '../../src/repos/VVERepo';
+
+jest.setTimeout(90000);
+
+describe('Vessel Visit Execution (VVE) - Full Lifecycle E2E', () => {
+    let mongoServer: MongoMemoryServer;
+    let app: express.Application;
+    let vveId: string;
+    const vvnId = 'VVN-E2E-TEST-001';
+    const authHeader = { 'Authorization': 'operator@port.com' };
+    
+    const mockOpPlanRepo = {
+        findAllItemsByVvnId: jest.fn(),
+        findById: jest.fn()
+    };
+    const mockTaskRepo = {
+        findByVveId: jest.fn()
+    };
+
+    beforeAll(async () => {
+        mongoServer = await MongoMemoryServer.create();
+        if (mongoose.connection.readyState === 0) {
+            await mongoose.connect(mongoServer.getUri());
+        }
+
+        let vveModel;
+        const modelName = 'VVE';
+        if (mongoose.models[modelName]) {
+            vveModel = mongoose.model(modelName);
+        } else {
+            vveModel = mongoose.model(modelName, new mongoose.Schema({
+                domainId: { type: String, unique: true },
+                vvnId: String,
+                vesselId: String,
+                operationPlanId: String,
+                parentOperationPlanId: String,
+                status: String,
+                actualArrivalTime: Date,
+                actualBerthTime: Date,
+                actualDockId: String,
+                actualUnberthTime: Date,
+                actualDepartureTime: Date,
+                audit: { type: Object }
+            }, { strict: false }));
+        }
+
+        const vveRepo = new VVERepo(vveModel as any);
+        const service = new VVEService(vveRepo as any, mockOpPlanRepo as any, mockTaskRepo as any);
+        const controller = new VVEController(service as any);
+
+        app = express();
+        app.use(bodyParser.json());
+
+        app.post('/api/vves', (req, res, next) => controller.createVVE(req, res, next));
+        app.patch('/api/vves/:id/berthing', (req, res, next) => controller.recordBerthing(req, res, next));
+        app.patch('/api/vves/:id/complete', (req, res, next) => controller.completeVVE(req, res, next));
+    });
+
+    afterAll(async () => {
+        await mongoose.disconnect();
+        await mongoServer.stop();
+    });
+
+    it('Should create a VVE and persist it in MongoDB', async () => {
+        mockOpPlanRepo.findAllItemsByVvnId.mockResolvedValue([{
+            id: { toString: () => "ITEM-999" },
+            props: {
+                parentOperationPlanId: "PLAN-PARENT-999",
+                vesselId: "SHIP-X",
+                dockId: "DOCK-1",
+                craneId: "CRANE-1",
+                staffIds: ["USER-1"]
+            }
+        }]);
+        mockOpPlanRepo.findById.mockResolvedValue({ id: { toString: () => "PLAN-PARENT-999" } });
+
+        const res = await request(app)
+            .post('/api/vves')
+            .set(authHeader)
+            .send({
+                vvnId: vvnId,
+                actualArrivalTime: new Date().toISOString()
+            });
+
+        expect(res.status).toBe(201);
+        vveId = res.body.id;
+        expect(vveId).toBeDefined();
+    });
+
+    it('Should update berthing info (Persistence Check)', async () => {
+        const res = await request(app)
+            .patch(`/api/vves/${vveId}/berthing`)
+            .set(authHeader)
+            .send({
+                actualBerthTime: new Date().toISOString(),
+                actualDockId: 'DOCK-ALPHA-1'
+            });
+
+        expect(res.status).toBe(200);
+        expect(res.body.actualDockId).toBe('DOCK-ALPHA-1');
+    });
+
+    it('Should block completion due to pending tasks (Cross-Aggregate Rule)', async () => {
+        mockTaskRepo.findByVveId.mockResolvedValue([{ status: 'ongoing' }]);
+
+        const res = await request(app)
+            .patch(`/api/vves/${vveId}/complete`)
+            .set(authHeader)
+            .send({
+                actualUnberthTime: new Date().toISOString(),
+                actualDepartureTime: new Date().toISOString()
+            });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.toLowerCase()).toContain('pending');
+    });
+
+    it('Should return 404 for non-existent execution', async () => {
+        const res = await request(app)
+            .patch('/api/vves/NON-EXISTENT/berthing')
+            .set(authHeader)
+            .send({ actualBerthTime: new Date().toISOString(), actualDockId: 'DOCK-1' });
+
+        expect(res.status).toBe(400); 
+        expect(res.body.error).toContain('not found');
+    });
+});

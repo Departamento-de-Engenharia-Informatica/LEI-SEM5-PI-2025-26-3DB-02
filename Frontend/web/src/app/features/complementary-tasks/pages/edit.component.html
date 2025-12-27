@@ -18,7 +18,7 @@
           <select class="input" [(ngModel)]="task.id" (ngModelChange)="onTaskSelectChange($event)" name="taskSelector">
             <option value="" disabled>Select an active task</option>
             <option *ngFor="let item of taskList" [value]="item.id">
-              {{ item.id }} - {{ item.category.name }}
+              {{ item.id }} - {{ item.category.name }} - {{ item.responsibleTeam }}
             </option>
           </select>
         </div>

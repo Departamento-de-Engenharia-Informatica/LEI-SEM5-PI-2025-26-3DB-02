@@ -1,7 +1,10 @@
 module.exports = {
     preset: 'ts-jest',
     testEnvironment: 'node',
-    testMatch: ['**/src/tests/**/*.test.ts'],
+    testMatch: ['**/tests/**/*.test.ts'],
+    moduleNameMapper: {
+        '^@/(.*)$': '<rootDir>/src/$1',
+    },
     clearMocks: true,
     restoreMocks: true,
     resetMocks: true,
