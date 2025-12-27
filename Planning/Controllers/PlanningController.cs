@@ -52,9 +52,10 @@ namespace APBA_PlanningAPI.Controllers
             if (!ModelState.IsValid)
                 return ValidationProblem(ModelState);
 
-            var result = await _scheduling.ComputeDailyAsync(request.Date);
+            var result = await _scheduling.ComputeDailyAsync(request);
             return Ok(result);
         }
+
 
         /// <summary>
         /// Computes the daily vessel scheduling plan for a given date using 
