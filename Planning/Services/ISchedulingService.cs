@@ -14,7 +14,8 @@ namespace APBA_PlanningAPI.Services
         /// Results are not persisted and can be recomputed on demand.
         /// </summary>
         /// <param name="date">Target UTC date (time ignored) to plan.</param>
-        Task<DailyPlanDto> ComputeDailyAsync(DateOnly date);
+        Task<DailyPlanDto> ComputeDailyAsync(ScheduleDailyRequestDto request);
+
         
         /// <summary>
         /// Computes the daily vessel scheduling plan for the specified date using
