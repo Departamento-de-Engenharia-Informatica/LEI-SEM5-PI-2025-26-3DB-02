@@ -1,5 +1,6 @@
 import { Result } from "../../core/logic/Result";
 import { IOperationPlansDTO } from "../../dto/IOperationPlansDTO";
+import { IOperationPlanDTO } from "../../dto/IOperationPlansDTO";
 import { IResourceUtilizationDTO } from "../../dto/IResourceUtilizationDTO";
 import { PlanningAlgorithm } from "../../domain/operationPlan/PlanningAlgorithm";
 
@@ -32,4 +33,19 @@ export default interface IOperationPlansService {
         startDate: string,
         endDate: string
     ): Promise<Result<IResourceUtilizationDTO>>;
+
+    /**
+     * Updates an existing operation plan by its VVN ID.
+     * Requires a reason for change for audit purposes and a partial DTO of updated fields.
+     *
+     * @param vvnId - The Vessel Visit Notification ID of the plan to update.
+     * @param updateData - Partial DTO containing fields to update and reasonForChange.
+     * @param author - User identifier (email or token) performing the update.
+     * @returns A Result containing the updated OperationPlans DTO or an error.
+     */
+    updateOperationPlan(
+        vvnId: string,
+        updateData: Partial<IOperationPlanDTO>,
+        author: string
+    ): Promise<Result<IOperationPlanDTO>>;
 }

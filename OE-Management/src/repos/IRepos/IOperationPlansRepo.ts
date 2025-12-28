@@ -45,4 +45,11 @@ export interface IOperationPlansRepo extends Repo<OperationPlans> {
      * @returns A promise that resolves to an array of OperationPlans aggregates.
      */
     findByDateRange(startDate: Date, endDate: Date): Promise<OperationPlans[]>;
+
+    /**
+     * Finds an OperationPlans aggregate that contains a specific Vessel Visit Notification (VVN) ID.
+     * Used for updates or partial modifications of a single vessel plan.
+     * @param vvnId The VVN ID to search for.
+     */
+    findByVvnId(vvnId: string): Promise<OperationPlans | null>;
 }

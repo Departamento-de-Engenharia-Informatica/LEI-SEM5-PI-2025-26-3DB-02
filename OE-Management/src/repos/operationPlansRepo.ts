@@ -76,10 +76,17 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
      */
     public async findById(id: OperationPlansId | string): Promise<OperationPlans | null> {
         const domainId = id instanceof OperationPlansId ? id.id.toValue() : id;
-        const record = await this.operationPlansSchema.findOne({domainId});
+        const record = await this.operationPlansSchema.findOne({ domainId });
+        if (!record) return null;
 
-        return record ? OperationPlansMap.toDomain(record) : null;
+        // Load child items from secondary collection
+        const itemModel = mongoose.model('OperationPlanItems');
+        const items = await itemModel.find({ parentOperationPlanId: domainId });
+
+        const aggregateWithItems = { ...record.toObject(), plans: items };
+        return OperationPlansMap.toDomain(aggregateWithItems);
     }
+
 
     /**
      * Searches for a plan by an exact date by querying the range from 00:00 to 23:59.
@@ -173,41 +180,60 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
         return fullPlans.filter(p => !!p);
     }
 
+
     /**
-     * Retrieves all individual operation plan items associated with a specific VVN across all aggregate plans.
-     * This method scans all master plans, fetches their sub-items from the secondary collection,
-     * and filters them to provide a complete list of scheduled activities for a vessel.
-     * * @param vvnId - The Vessel Visit Notification identifier to search for.
-     * @returns A promise resolving to an array of OperationPlan domain objects.
+     * Retrieves the parent OperationPlans aggregate for a specific Vessel Visit Notification (VVN) ID.
+     *
+     * This method first searches the child OperationPlanItems collection to locate any item with the
+     * given VVN ID. If found, it then fetches the corresponding parent OperationPlans aggregate from
+     * the main collection using the `parentOperationPlanId` as a reference.
+     *
+     * @param vvnId - The unique Vessel Visit Notification identifier to search for.
+     * @returns A Promise that resolves to the full OperationPlans aggregate if found, or `null` if
+     *          no matching VVN is present in the database.
+     */
+    public async findByVvnId(vvnId: string): Promise<OperationPlans | null> {
+        const itemModel = mongoose.model('OperationPlanItems');
+        const item = await itemModel.findOne({ vvnId });
+        if (!item) return null;
+
+        const record = await this.operationPlansSchema.findOne({ domainId: item.parentOperationPlanId });
+        return record ? OperationPlansMap.toDomain(record) : null;
+    }
+
+    /**
+     * Retrieves all individual Operation Plan items associated with a specific VVN
+     * across all Operational Plans.
+     *
+     * @param vvnId - The Vessel Visit Notification identifier.
+     * @returns A promise resolving to all OperationPlan domain objects for that VVN.
      */
     public async findAllItemsByVvnId(vvnId: string): Promise<OperationPlan[]> {
-        // 1. Find all parent aggregates that include this VVN in their index
-        const records = await this.operationPlansSchema.find({ vvnIds: vvnId });
+        const itemModel = mongoose.model('OperationPlanItems');
 
-        if (!records || records.length === 0) {
+        // Print all items (be careful if the collection is huge)
+        const allItems = await itemModel.find({});
+        console.log(`=== Repository: all data inside itemModel ===`);
+        console.log("All OperationPlanItems:", allItems);
+        
+        // 1. Fetch all plan items where this VVN appears
+        const items = await itemModel.find({ vvnId });
+
+        console.log(`=== Repository: findAllItemsByVvnId('${vvnId}') ===`);
+        console.log('Raw DB Items:', JSON.stringify(items, null, 2));
+
+        if (!items || items.length === 0) {
             return [];
         }
 
-        const itemModel = mongoose.model('OperationPlanItems');
-        let allFilteredItems: OperationPlan[] = [];
+        const mappedItems = items
+            .map(item => OperationPlanMap.toDomain(item))
+            .filter((item): item is OperationPlan => !!item);
 
-        // 2. Iterate through each found aggregate to collect and filter sub-items
-        for (const record of records) {
-            const rawAggregate = record.toObject();
+        console.log('Mapped Domain Items:', JSON.stringify(mappedItems, null, 2));
 
-            // Fetch sub-items from the secondary collection linked to this specific parent
-            const items = await itemModel.find({ parentOperationPlanId: rawAggregate.domainId });
-
-            // Map to domain to utilize aggregate logic and filtering
-            const aggregate = OperationPlansMap.toDomain({ ...rawAggregate, plans: items });
-
-            if (aggregate) {
-                // Filter only the items that match the requested VVN within this specific plan
-                const matches = aggregate.plans.filter(p => p.vvnId === vvnId);
-                allFilteredItems = allFilteredItems.concat(matches);
-            }
-        }
-
-        return allFilteredItems;
+        // 2. Map persistence objects directly to domain entities
+        return mappedItems;
     }
+
 }

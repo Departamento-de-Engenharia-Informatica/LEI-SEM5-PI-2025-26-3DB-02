@@ -29,4 +29,13 @@ export default interface IOperationPlansController {
      * @param req Express request containing resourceId, type, startDate, and endDate in query params.
      */
     getResourceUtilization(req: Request, res: Response, next: NextFunction): Promise<any>;
+
+    /**
+     * Updates an existing operation plan for a given VVN ID.
+     * Requires reasonForChange in the request body for audit purposes.
+     * @param req Express request containing vvnId in params and update data in body.
+     * @param res Express response returning the updated plan or error.
+     * @param next Express next function for error handling.
+     */
+    updateOperationPlan(req: Request, res: Response, next: NextFunction): Promise<any>;
 }

@@ -120,4 +120,54 @@ export class OperationPlans extends AggregateRoot<OperationPlansProps> {
 
         return Result.ok<OperationPlans>(operationPlans);
     }
+
+    /**
+     * Updates the execution order of a specific VVN within this OperationPlans aggregate.
+     * @param vvnId - The Vessel Visit Notification ID to reorder.
+     * @param newSequentialId - The new execution order index.
+     */
+    public reorderPlanItem(vvnId: string, newSequentialId: number): void {
+        const plan = this.props.plans.find(p => p.props.vvnId === vvnId);
+        if (!plan) {
+            throw new Error(`VVN '${vvnId}' not found in this Operational Plan.`);
+        }
+
+        // Update the sequentialId
+        plan.props.sequentialId = newSequentialId;
+
+        // Optional: re-sort plans by sequentialId
+        this.props.plans.sort((a, b) => a.props.sequentialId - b.props.sequentialId);
+    }
+
+    /**
+     * Replaces an existing OperationPlan in the aggregate.
+     * @param vvnId - The VVN of the plan to replace
+     * @param updatedPlan - The new OperationPlan instance
+     */
+    public replacePlan(vvnId: string, updatedPlan: OperationPlan): void {
+        const index = this.props.plans.findIndex(p => p.vvnId === vvnId);
+        if (index === -1) {
+            throw new Error(`VVN '${vvnId}' not found in this Operational Plan.`);
+        }
+
+        // Replace the old plan with the new one
+        this.props.plans[index] = updatedPlan;
+
+        // Optional: maintain sequential order
+        this.props.plans.sort((a, b) => a.props.sequentialId - b.props.sequentialId);
+    }
+
+    /**
+     * Recalculates aggregate-level derived data based on the current plans.
+     */
+    public recalculate(): void {
+        // 1. Recalculate total delay (sum of all plan delays)
+        this.props.totalDelayMinutes = this.props.plans.reduce(
+            (sum, plan) => sum + (plan.props.delayMinutes || 0),
+            0
+        );
+
+        // 2. Update the count of scheduled vessels
+        this.props.scheduledVessels = this.props.plans.length;
+    }
 }
