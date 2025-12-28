@@ -330,6 +330,26 @@ export default class OperationPlansService implements IOperationPlansService {
         }
     }
 
+    /**
+     * Returns a list of operation plans in the given date range.
+     */
+    public async listOperationPlans(
+        startDate: Date,
+        endDate: Date
+    ): Promise<Result<IOperationPlansDTO[]>> {
+        try {
+            const plans = await this.operationPlansRepo.findByDateRange(startDate, endDate);
+
+            const dtoList = plans.map(p => OperationPlansMap.toDTO(p));
+
+            return Result.ok(dtoList);
+        } catch (e) {
+            return Result.fail<IOperationPlansDTO[]>(e.message || String(e));
+        }
+    }
+
+
+
     public async updateOperationPlan(
         operationalPlanId: string,
         vvnId: string,

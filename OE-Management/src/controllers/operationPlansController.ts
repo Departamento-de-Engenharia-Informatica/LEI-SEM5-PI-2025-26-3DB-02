@@ -146,6 +146,38 @@ export default class OperationPlansController implements IOperationPlansControll
         }
     }
 
+    /**
+     * Lists operation plans filtered by date range.
+     */
+    public async listOperationPlans(req: Request, res: Response, next: NextFunction) {
+        try {
+            const { startDate, endDate } = req.query;
+
+            if (!startDate || !endDate) {
+                return res.status(400).json({ error: "startDate and endDate are required" });
+            }
+
+            const start = new Date(startDate as string);
+            const end = new Date(endDate as string);
+
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                return res.status(400).json({ error: "Invalid date format, use YYYY-MM-DD" });
+            }
+
+            const result = await this.operationPlansService.listOperationPlans(start, end);
+
+            if (result.isFailure) {
+                return res.status(400).json({ error: result.errorValue || result.error });
+            }
+
+            return res.status(200).json(result.getValue());
+        } catch (e) {
+            next(e);
+        }
+    }
+
+
+
     public async updateOperationPlan(
         req: Request,
         res: Response,
@@ -208,4 +240,6 @@ export default class OperationPlansController implements IOperationPlansControll
             next(e);
         }
     }
+    
+    
 }

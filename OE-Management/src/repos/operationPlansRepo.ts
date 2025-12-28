@@ -138,6 +138,7 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
      * @returns A promise that resolves to an array of fully populated OperationPlans aggregates.
      */
     public async findByDateRange(startDate: Date, endDate: Date): Promise<OperationPlans[]> {
+        /*
         // 1. Normalize the start date to the very beginning of the day (00:00:00) 
         // with a 1-second buffer to ensure precise UTC inclusion.
         const start = new Date(startDate);
@@ -148,7 +149,14 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
         // with a 1-second buffer to capture all records within the final day.
         const end = new Date(endDate);
         end.setUTCHours(23, 59, 59, 999);
-        end.setSeconds(end.getSeconds() + 1);
+        end.setSeconds(end.getSeconds() + 1);*/
+
+        const start = new Date(startDate);
+        start.setUTCHours(0, 0, 0, 0);
+
+        const end = new Date(endDate);
+        end.setUTCHours(23, 59, 59, 999);
+
 
         // 3. Fetch all parent aggregate records within the targetDay range
         const records = await this.operationPlansSchema.find({

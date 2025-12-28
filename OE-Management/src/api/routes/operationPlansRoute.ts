@@ -140,6 +140,46 @@ export default (app: Router) => {
     );
 
     /**
+     * GET /operation-plans
+     *
+     * Lists all operation plans within a date range.
+     *
+     * @openapi
+     * /operation-plans:
+     *   get:
+     *     summary: List operation plans by date range
+     *     tags:
+     *       - Operation Plans
+     *     parameters:
+     *       - in: query
+     *         name: startDate
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: date
+     *         description: Start date of the search period (YYYY-MM-DD)
+     *       - in: query
+     *         name: endDate
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: date
+     *         description: End date of the search period (YYYY-MM-DD)
+     *     responses:
+     *       200:
+     *         description: List of operation plans successfully retrieved
+     *       400:
+     *         description: Missing or invalid query parameters
+     *       500:
+     *         description: Internal server error
+     */
+    route.get('/',
+        authMiddleware,
+        (req, res, next) => ctrl.listOperationPlans(req, res, next)
+    );
+
+
+    /**
      * PUT /operation-plans/{operationalPlanId}/vvns/{vvnId}
      *
      * Updates a specific operation plan by Operational Plan ID and Vessel Visit Notification (VVN) ID.
