@@ -213,14 +213,8 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
 
         // Print all items (be careful if the collection is huge)
         const allItems = await itemModel.find({});
-        console.log(`=== Repository: all data inside itemModel ===`);
-        console.log("All OperationPlanItems:", allItems);
-        
         // 1. Fetch all plan items where this VVN appears
         const items = await itemModel.find({ vvnId });
-
-        console.log(`=== Repository: findAllItemsByVvnId('${vvnId}') ===`);
-        console.log('Raw DB Items:', JSON.stringify(items, null, 2));
 
         if (!items || items.length === 0) {
             return [];
@@ -229,8 +223,6 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
         const mappedItems = items
             .map(item => OperationPlanMap.toDomain(item))
             .filter((item): item is OperationPlan => !!item);
-
-        console.log('Mapped Domain Items:', JSON.stringify(mappedItems, null, 2));
 
         // 2. Map persistence objects directly to domain entities
         return mappedItems;

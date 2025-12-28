@@ -1,21 +1,19 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace APBA_PlanningAPI.DTOs
 {
     /// <summary>
-    /// Public request DTO for daily scheduling.
-    /// The client only specifies the target date.
-    ///
-    /// US 4.3.2:
-    /// - The client does not select the algorithm.
-    /// - The server applies an automatic selection policy internally.
+    /// DTO sent by the SPA to request the execution of the daily scheduling.
+    /// 
+    /// The client does NOT provide the vessel visits or resources. The planning
+    /// module itself will retrieve all required operational data from the
+    /// existing back-end APIs (Vessel Visits, Resources, Staff, etc.).
     /// </summary>
     public sealed class ScheduleDailyRequestDto
     {
         /// <summary>
-        /// Target day for which the schedule must be generated.
+        /// Target day (UTC) for which the schedule must be generated.
+        /// Time component is ignored; only the date is relevant.
+        /// Example: 2025-02-14 means "plan all visits occurring on Feb 14".
         /// </summary>
-        [Required]
         public DateOnly Date { get; set; }
     }
 }

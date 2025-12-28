@@ -37,7 +37,7 @@ export default (app: Router) => {
      *                 example: "2025-12-25"
      *               algorithm:
      *                 type: string
-     *                 example: daily, heuristics or generic
+     *                 example: daily, heuristics, multipleResources or genetic
      *     responses:
      *       200:
      *         description: Daily operation plan successfully generated
@@ -73,7 +73,7 @@ export default (app: Router) => {
      *                 example: "2025-12-25"
      *               algorithm:
      *                 type: string
-     *                 example: daily, heuristics or generic
+     *                 example: daily, heuristics, multipleResources or genetic
      *     responses:
      *       200:
      *        description: Operation plan(s) successfully persisted

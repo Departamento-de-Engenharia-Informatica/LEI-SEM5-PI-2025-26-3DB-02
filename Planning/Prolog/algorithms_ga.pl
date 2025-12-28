@@ -37,18 +37,21 @@
 
 % Use default GA parameters
 compute_schedule_ga(InputNorm, SeqJson, TotalDelay) :-
-    DefaultUserParams = _{},
+    DefaultUserParams = _{},                 % empty dict, will be merged with defaults
     compute_schedule_ga(InputNorm, DefaultUserParams, SeqJson, TotalDelay).
 
 % InputNorm is a list of dicts:
 %   _{ name, eta, tdep, tload, tunload }
 compute_schedule_ga([], _UserParams, [], 0) :- !.
 compute_schedule_ga(InputNorm, UserParams, SeqJson, TotalDelay) :-
+    % merge user parameters with defaults
     default_params(Default),
     build_effective_params(Default, UserParams, Params),
 
+    % extract vessel names from normalized input
     extract_names(InputNorm, Names),
 
+    % assert dynamic vessel facts for evaluation
     setup_call_cleanup(
         ( cleanup_vessels,
           maplist(assert_vessel, InputNorm)
@@ -344,9 +347,11 @@ place_gene(G, [_ | Rest]) :-
     place_gene(G, Rest).
 
 % ------------------------------------------------
-% Scheduling core (same style as brute force)
+% Scheduling core (same logic as brute force and heuristics)
 % ------------------------------------------------
 
+% sequence_temporization(+Vessels, -Triplets)
+% Triplets is list of (Name, StartUnload, EndLoad)
 sequence_temporization(Vs, Triplets) :-
     sequence_temporization1(0, Vs, Triplets).
 
@@ -360,6 +365,7 @@ sequence_temporization1(EndPrev, [V | LV], [(V, StartU, EndL) | Out]) :-
     sequence_temporization1(EndL, LV, Out).
 sequence_temporization1(_, [], []).
 
+% sum_delays(+TemporizedSequence, -TotalDelay)
 sum_delays([], 0).
 sum_delays([(V, _, EndLoad) | LV], S) :-
     vessel(V, _ETA, TDep, _U, _L),
@@ -371,7 +377,7 @@ sum_delays([(V, _, EndLoad) | LV], S) :-
     sum_delays(LV, SLV),
     S is SV + SLV.
 
-% IMPORTANT: output key is arrivalHour to match algorithms_heuristics:seq_item_pretty/2
+% seq_to_json(+Triplets, -JsonList)
 seq_to_json([], []).
 seq_to_json([(Name, StartUnload, EndLoad) | Rest],
             [Dict | JsonRest]) :-

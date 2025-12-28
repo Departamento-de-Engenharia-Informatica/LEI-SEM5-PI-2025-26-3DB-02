@@ -12,9 +12,8 @@ namespace APBA_PlanningAPI.Adapters
     /// and mapping the JSON output into strongly typed .NET objects used by the Planning API.
     /// </summary>
     /// <remarks>
-    /// This adapter is the process boundary for Prolog execution. It is intentionally isolated
-    /// behind <see cref="IPrologSchedulerAdapter"/> to allow mocking in tests, and to allow
-    /// switching transports in the future (for example, HTTP service) without changing application services.
+    /// This adapter acts as the bridge between the managed .NET environment and the logic engine in Prolog.
+    /// It handles process lifecycle, character encoding, and output parsing (JSON extraction).
     /// </remarks>
     public sealed class PrologSchedulerAdapter : IPrologSchedulerAdapter
     {
@@ -23,6 +22,10 @@ namespace APBA_PlanningAPI.Adapters
         private readonly string _entryFile;
         private readonly string _algorithm;
 
+        /// <summary>
+        /// Global JSON serialization settings optimized for Prolog output.
+        /// Handles string-to-number conversion and skips comments.
+        /// </summary>
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
             PropertyNameCaseInsensitive = true,
@@ -31,6 +34,13 @@ namespace APBA_PlanningAPI.Adapters
             ReadCommentHandling = JsonCommentHandling.Skip
         };
 
+        /// <summary>
+        /// Initializes a new instance of the adapter with the necessary environment paths.
+        /// </summary>
+        /// <param name="swiplPath">Path to the swipl executable.</param>
+        /// <param name="workingDir">Directory where the Prolog source files reside.</param>
+        /// <param name="entryFile">The main Prolog file to load (defaults to run.pl).</param>
+        /// <param name="algorithm">The primary predicate to call for standard scheduling.</param>
         public PrologSchedulerAdapter(
             string swiplPath,
             string workingDir,
@@ -49,6 +59,9 @@ namespace APBA_PlanningAPI.Adapters
             _algorithm = string.IsNullOrWhiteSpace(algorithm) ? "schedule_algorithm" : algorithm;
         }
 
+        /// <summary>
+        /// Executes the standard brute-force/optimal scheduling algorithm via Prolog.
+        /// </summary>
         public async Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunAsync(DateOnly date)
         {
             var dateStr = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -63,6 +76,9 @@ namespace APBA_PlanningAPI.Adapters
             return MapSingleResource(result);
         }
 
+        /// <summary>
+        /// Executes the Apparent Tardiness Cost (ATC) heuristic algorithm via Prolog.
+        /// </summary>
         public async Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunHeuristicsAsync(
             DateOnly date)
         {
@@ -79,6 +95,9 @@ namespace APBA_PlanningAPI.Adapters
             return MapSingleResource(result);
         }
 
+        /// <summary>
+        /// Executes the Genetic Algorithm (GA) scheduler via Prolog.
+        /// </summary>
         public async Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(
             DateOnly date)
         {
@@ -95,6 +114,10 @@ namespace APBA_PlanningAPI.Adapters
             return MapSingleResource(result);
         }
 
+        /// <summary>
+        /// Executes the high-complexity "Multiple Resources" algorithm which includes 
+        /// Docks, Cranes, and Staff assignments in a single pass.
+        /// </summary>
         public async Task<(IReadOnlyList<PrologSequenceItemMultipleResources> sequence, int totalDelayHours)>
             RunAlgorithmMultipleResourcesAsync(DateOnly date)
         {
@@ -129,6 +152,9 @@ namespace APBA_PlanningAPI.Adapters
             return (list, result.TotalDelayMinutes);
         }
 
+        /// <summary>
+        /// Executes the dock rebalancing logic in Prolog to determine optimal vessel-to-dock distribution.
+        /// </summary>
         public async Task<RebalanceResultDto> RunRebalanceAsync(DateOnly date)
         {
             const string algorithm = "rebalance_docks_on";
@@ -143,6 +169,10 @@ namespace APBA_PlanningAPI.Adapters
             return DeserializeFirstJson<RebalanceResultDto>(stdout, stderr);
         }
 
+        /// <summary>
+        /// Internal helper to orchestrate the external process execution of SWI-Prolog.
+        /// Captures standard output and error streams asynchronously.
+        /// </summary>
         private async Task<(string stdout, string stderr, int exitCode)> RunPrologAsync(string goalWithDate)
         {
             var psi = BuildProcessStartInfo(goalWithDate);
@@ -160,6 +190,10 @@ namespace APBA_PlanningAPI.Adapters
             return (stdout, stderr, proc.ExitCode);
         }
 
+        /// <summary>
+        /// Configures the process parameters for SWI-Prolog execution.
+        /// Disables shell execution and redirects streams for secure and predictable output handling.
+        /// </summary>
         private ProcessStartInfo BuildProcessStartInfo(string goalWithDate)
         {
             return new ProcessStartInfo
@@ -175,6 +209,10 @@ namespace APBA_PlanningAPI.Adapters
             };
         }
 
+        /// <summary>
+        /// Formats a detailed exception when the Prolog process returns a non-zero exit code.
+        /// Truncates large outputs to keep error logs manageable.
+        /// </summary>
         private static InvalidOperationException BuildPrologFailure(int exitCode, string stdout, string stderr)
         {
             var safeOut = TruncateForError(stdout, 2000);
@@ -189,8 +227,8 @@ namespace APBA_PlanningAPI.Adapters
         }
 
         /// <summary>
-        /// Extracts the first complete JSON value (object or array) from stdout, tolerating logs before and after.
-        /// Properly handles strings and escapes.
+        /// Extracts the first complete JSON value (object or array) from stdout.
+        /// Robust against non-JSON logging or noise printed by Prolog predicates.
         /// </summary>
         private static T DeserializeFirstJson<T>(string stdout, string stderr)
         {
@@ -198,13 +236,8 @@ namespace APBA_PlanningAPI.Adapters
 
             // Trim leading whitespace and BOM
             text = text.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
-
-            // IMPORTANT:
-            // Prolog often prints lists like [(a,b,c),...] which start with '[' but are NOT JSON.
-            // Our real JSON payload is emitted as an object { ... }.
-            // So, if there is any '{' in the output, we prefer extracting the first JSON object.
+            
             var objIndex = text.IndexOf('{');
-
             if (objIndex >= 0)
             {
                 var jsonObj = ExtractBalancedJson(text, objIndex, '{', '}');
@@ -224,6 +257,10 @@ namespace APBA_PlanningAPI.Adapters
             );
         }
 
+        /// <summary>
+        /// Scans text to extract a balanced JSON string using opening and closing delimiters.
+        /// Correctly skips content inside quotes and handles escaped characters.
+        /// </summary>
         private static string ExtractBalancedJson(string text, int start, char open, char close)
         {
             var depth = 0;
@@ -272,6 +309,10 @@ namespace APBA_PlanningAPI.Adapters
             );
         }
 
+        /// <summary>
+        /// Deserializes a specific JSON string into the target type, providing 
+        /// execution context if a failure occurs.
+        /// </summary>
         private static T DeserializeWithContext<T>(string json, string stdout, string stderr)
         {
             try
@@ -287,7 +328,9 @@ namespace APBA_PlanningAPI.Adapters
             }
         }
 
-
+        /// <summary>
+        /// Internal mapping of Prolog results into the sequence format expected by the API.
+        /// </summary>
         private static (IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours) MapSingleResource(
             PrologResult result)
         {
@@ -306,6 +349,9 @@ namespace APBA_PlanningAPI.Adapters
             return (list, result.totalDelay);
         }
 
+        /// <summary>
+        /// Utility to truncate strings to ensure error logs are not excessively large.
+        /// </summary>
         private static string TruncateForError(string? value, int max)
         {
             if (string.IsNullOrEmpty(value)) return string.Empty;
@@ -313,42 +359,98 @@ namespace APBA_PlanningAPI.Adapters
             return value.Length <= max ? value : value.Substring(0, max) + "...";
         }
 
+        /// <summary>
+        /// Represents the standard JSON structure returned by Prolog for single-resource scheduling algorithms 
+        /// (Brute Force, Heuristics, and Genetic).
+        /// </summary>
         private sealed class PrologResult
         {
+            /// <summary> Gets or sets the total number of vessels successfully scheduled. </summary>
             public int count { get; set; }
+
+            /// <summary> Gets or sets the ordered sequence of scheduled vessels. </summary>
             public List<Item>? sequence { get; set; }
+
+            /// <summary> Gets or sets the cumulative delay across all vessels in hours. </summary>
             public int totalDelay { get; set; }
         }
 
+        /// <summary>
+        /// Represents an individual vessel assignment within the standard PrologResult sequence.
+        /// </summary>
         private sealed class Item
         {
+            /// <summary> Gets or sets the vessel's unique name or identifier. </summary>
             public string? name { get; set; }
+
+            /// <summary> Gets or sets the hour the vessel starts the unloading process. </summary>
             public int startUnload { get; set; }
+
+            /// <summary> Gets or sets the hour the vessel finishes the loading process. </summary>
             public int endLoad { get; set; }
+
+            /// <summary> Gets or sets the Estimated Time of Arrival (ETA) in hour format. </summary>
             public int arrivalHour { get; set; }
+
+            /// <summary> Gets or sets the vessel's requested departure time. Nullable if not specified. </summary>
             public int? desiredDeparture { get; set; }
         }
 
+        /// <summary>
+        /// Represents the more complex JSON structure returned by the "Multiple Resources" algorithm.
+        /// Maps specific resources (docks, cranes, staff) to each vessel assignment.
+        /// </summary>
         public sealed class PrologResultMultipleResources
         {
+            /// <summary> Gets or sets the date of the schedule in YYYY-MM-DD format. </summary>
             public string Date { get; set; } = string.Empty;
+
+            /// <summary> Gets or sets the total count of vessels included in this plan. </summary>
             public int ScheduledVessels { get; set; }
+
+            /// <summary> Gets or sets the total cumulative delay expressed in minutes. </summary>
             public int TotalDelayMinutes { get; set; }
+
+            /// <summary> Gets or sets the detailed assignments containing vessel-to-resource mappings. </summary>
             public List<Assignment>? Assignments { get; set; }
+
+            /// <summary> Gets or sets diagnostic warnings or performance logs generated by the Prolog engine. </summary>
             public List<string>? Warnings { get; set; }
         }
 
+        /// <summary>
+        /// Represents a comprehensive resource assignment for a single vessel visit.
+        /// </summary>
         public sealed class Assignment
         {
+            /// <summary> Gets or sets the unique identifier of the assigned crane. </summary>
             public string? CraneId { get; set; }
+
+            /// <summary> Gets or sets the delay incurred for this specific vessel in minutes. </summary>
             public int DelayMinutes { get; set; }
+
+            /// <summary> Gets or sets the target departure hour for the vessel. </summary>
             public int DesiredDepartureHour { get; set; }
+
+            /// <summary> Gets or sets the unique identifier of the assigned dock. </summary>
             public string? DockId { get; set; }
+
+            /// <summary> Gets or sets the hour the loading operation is completed. </summary>
             public int EndHour { get; set; }
+
+            /// <summary> Gets or sets the arrival time of the vessel in hours. </summary>
             public int EtaHour { get; set; }
+
+            /// <summary> Gets or sets the list of staff members assigned to this operation. </summary>
             public List<string>? StaffIds { get; set; }
+
+            /// <summary> Gets or sets the hour the unloading operation begins. </summary>
             public int StartHour { get; set; }
+
+            /// <summary> Gets or sets the unique identifier of the storage area allocated for the cargo. </summary>
             public string? StorageId { get; set; }
+
+            /// <summary> Gets or sets the name or IMO identifier of the vessel. </summary>
             public string? VesselId { get; set; }
         }
     }

@@ -202,47 +202,65 @@ export const bootstrapOrchestrator = {
                 createdBy: "diogomsgoncalves566@gmail.com",
                 createdAt: new Date().toISOString(),
                 plans: [
-                    { id: "PN-B41F95", sequentialId: 1, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 14, arrivalHour: 0, desiredDepartureHour: 26, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-992AA0", sequentialId: 2, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 15, endHour: 28, arrivalHour: 7, desiredDepartureHour: 36, delayMinutes: 0, status: "SCHEDULED" }
+                    { id: "PN-B41F95", sequentialId: 1, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 16, arrivalHour: 0, desiredDepartureHour: 26, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-992AA0", sequentialId: 2, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 17, endHour: 30, arrivalHour: 7, desiredDepartureHour: 36, delayMinutes: 0, status: "SCHEDULED" }
                 ],
-                warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
+                warnings: [
+                    "--- AUTOMATIC DAILY SCHEDULING REPORT ---",
+                    "Execution Mode: Daily Schedule - Autonomous Algorithm Selection Enabled",
+                    "Selected Algorithm: BRUTE_FORCE",
+                    "Decision Logic: [AUTO-POLICY] Small-scale instance detected (Vessels < 10). Applying Brute Force for mathematically proven optimal sequence.",
+                    "Context Metrics: [Vessels: 2 | Operations: 4 | Cranes: 2 | Docks: 2]",
+                    "Computational Budget: 3600s allowed for search.",
+                    "-----------------------------------------",
+                    "Algorithm used: Evaluates all possible sequences - Brute Force"
+                ]
             },
             {
                 // 2. High Delay Plan (5 Vessels) - Tomorrow
                 id: "OPL-3575630F",
                 targetDay: tomorrow,
-                totalDelayMinutes: 1620,
+                totalDelayMinutes: 1840,
                 scheduledVessels: 5,
                 algorithm: "daily",
                 createdBy: "diogomsgoncalves566@gmail.com",
                 createdAt: new Date().toISOString(),
                 plans: [
-                    { id: "PN-9A39B4", sequentialId: 1, vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 14, arrivalHour: 0, desiredDepartureHour: 20, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-DF8A95", sequentialId: 2, vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 15, endHour: 33, arrivalHour: 12, desiredDepartureHour: 40, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-FC34A8", sequentialId: 3, vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 34, endHour: 54, arrivalHour: 21, desiredDepartureHour: 50, delayMinutes: 300, status: "SCHEDULED" },
-                    { id: "PN-CBA388", sequentialId: 4, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 55, endHour: 68, arrivalHour: 34, desiredDepartureHour: 60, delayMinutes: 540, status: "SCHEDULED" },
-                    { id: "PN-BA955E", sequentialId: 5, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 69, endHour: 82, arrivalHour: 41, desiredDepartureHour: 70, delayMinutes: 780, status: "SCHEDULED" }
+                    { id: "PN-9A39B4", sequentialId: 1, vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 19, arrivalHour: 0, desiredDepartureHour: 20, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-DF8A95", sequentialId: 2, vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 20, endHour: 38, arrivalHour: 12, desiredDepartureHour: 40, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-FC34A8", sequentialId: 3, vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 39, endHour: 59, arrivalHour: 21, desiredDepartureHour: 50, delayMinutes: 540, status: "SCHEDULED" },
+                    { id: "PN-CBA388", sequentialId: 4, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 60, endHour: 73, arrivalHour: 34, desiredDepartureHour: 60, delayMinutes: 780, status: "SCHEDULED" },
+                    { id: "PN-BA955E", sequentialId: 5, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 74, endHour: 87, arrivalHour: 41, desiredDepartureHour: 70, delayMinutes: 1020, status: "SCHEDULED" }
                 ],
-                warnings: ["Algorithm used: Evaluates all possible sequences - Brute Force"]
+                warnings: [
+                    "--- AUTOMATIC DAILY SCHEDULING REPORT ---",
+                    "Execution Mode: Daily Schedule - Autonomous Algorithm Selection Enabled",
+                    "Selected Algorithm: BRUTE_FORCE",
+                    "Decision Logic: [AUTO-POLICY] Small-scale instance detected (Vessels < 10). Applying Brute Force for mathematically proven optimal sequence.",
+                    "Context Metrics: [Vessels: 5 | Operations: 10 | Cranes: 2 | Docks: 2]",
+                    "Computational Budget: 3600s allowed for search.",
+                    "-----------------------------------------",
+                    "Algorithm used: Evaluates all possible sequences - Brute Force"
+                ]
             },
             {
                 // 3. Heuristics Optimization Plan (8 Vessels) - Next Day
                 id: "OPL-59F57371",
                 targetDay: nextDay,
-                totalDelayMinutes: 5820,
+                totalDelayMinutes: 4260,
                 scheduledVessels: 8,
                 algorithm: "heuristics",
                 createdBy: "diogomsgoncalves566@gmail.com",
                 createdAt: new Date().toISOString(),
                 plans: [
-                    { id: "PN-722684", sequentialId: 1, vesselId: "MSC Horizon", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 16, arrivalHour: 0, desiredDepartureHour: 27, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-479D3B", sequentialId: 2, vesselId: "Ever Pride", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 16, endHour: 24, arrivalHour: 4, desiredDepartureHour: 17, delayMinutes: 480, status: "SCHEDULED" },
-                    { id: "PN-D51FBB", sequentialId: 3, vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 24, endHour: 38, arrivalHour: 17, desiredDepartureHour: 37, delayMinutes: 120, status: "SCHEDULED" },
-                    { id: "PN-29A7EC", sequentialId: 4, vesselId: "Feeder Beta", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 38, endHour: 50, arrivalHour: 13, desiredDepartureHour: 47, delayMinutes: 240, status: "SCHEDULED" },
-                    { id: "PN-A170CD", sequentialId: 5, vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 50, endHour: 69, arrivalHour: 29, desiredDepartureHour: 57, delayMinutes: 780, status: "SCHEDULED" },
-                    { id: "PN-963C7D", sequentialId: 6, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 69, endHour: 83, arrivalHour: 51, desiredDepartureHour: 77, delayMinutes: 420, status: "SCHEDULED" },
-                    { id: "PN-F670F3", sequentialId: 7, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 83, endHour: 97, arrivalHour: 58, desiredDepartureHour: 87, delayMinutes: 660, status: "SCHEDULED" },
-                    { id: "PN-A5048F", sequentialId: 8, vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 97, endHour: 118, arrivalHour: 38, desiredDepartureHour: 67, delayMinutes: 3120, status: "SCHEDULED" }
+                    { id: "PN-722684", sequentialId: 1, vesselId: "MSC Horizon", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 17, arrivalHour: 0, desiredDepartureHour: 27, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-479D3B", sequentialId: 2, vesselId: "Ever Pride", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 18, endHour: 26, arrivalHour: 4, desiredDepartureHour: 17, delayMinutes: 540, status: "SCHEDULED" },
+                    { id: "PN-D51FBB", sequentialId: 3, vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 27, endHour: 41, arrivalHour: 17, desiredDepartureHour: 37, delayMinutes: 240, status: "SCHEDULED" },
+                    { id: "PN-29A7EC", sequentialId: 4, vesselId: "Feeder Beta", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 42, endHour: 54, arrivalHour: 13, desiredDepartureHour: 47, delayMinutes: 420, status: "SCHEDULED" },
+                    { id: "PN-A170CD", sequentialId: 5, vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 55, endHour: 74, arrivalHour: 29, desiredDepartureHour: 57, delayMinutes: 1020, status: "SCHEDULED" },
+                    { id: "PN-963C7D", sequentialId: 6, vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 75, endHour: 89, arrivalHour: 51, desiredDepartureHour: 77, delayMinutes: 720, status: "SCHEDULED" },
+                    { id: "PN-F670F3", sequentialId: 7, vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 90, endHour: 104, arrivalHour: 58, desiredDepartureHour: 87, delayMinutes: 1020, status: "SCHEDULED" },
+                    { id: "PN-A5048F", sequentialId: 8, vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 105, endHour: 126, arrivalHour: 38, desiredDepartureHour: 67, delayMinutes: 3540, status: "SCHEDULED" }
                 ],
                 warnings: ["Algorithm used: Heuristics algorithm - Apparent Tardiness Cost (ATC)"]
             },
@@ -256,19 +274,52 @@ export const bootstrapOrchestrator = {
                 createdBy: "diogomsgoncalves566@gmail.com",
                 createdAt: new Date().toISOString(),
                 plans: [
-                    { id: "PN-835EA3", sequentialId: 1, vvnId: "Visit-FDR-001", vesselId: "Feeder Alpha", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 26, arrivalHour: 0, desiredDepartureHour: 63, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-DAE6BD", sequentialId: 2, vvnId: "Visit-PMX-DANG-001", vesselId: "MSC Nova", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 8, endHour: 25, arrivalHour: 8, desiredDepartureHour: 40, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-70E5D8", sequentialId: 3, vvnId: "Visit-PMX-REEFER-001", vesselId: "MSC Horizon", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 26, endHour: 42, arrivalHour: 23, desiredDepartureHour: 50, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-E3F093", sequentialId: 4, vvnId: "Visit-FDR-003", vesselId: "Ever Pride", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 27, endHour: 35, arrivalHour: 27, desiredDepartureHour: 40, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-3ACACA", sequentialId: 5, vvnId: "Visit-FDR-002", vesselId: "Feeder Beta", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-WH-CENTRAL-01", staffIds: ["Ana Pereira"], startHour: 42, endHour: 54, arrivalHour: 36, desiredDepartureHour: 70, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-6E722F", sequentialId: 6, vvnId: "Visit-ULCV-001", vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 42, endHour: 56, arrivalHour: 40, desiredDepartureHour: 60, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-D3ADEB", sequentialId: 7, vvnId: "Visit-ULCV-002", vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 56, endHour: 75, arrivalHour: 52, desiredDepartureHour: 80, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-B6D599", sequentialId: 8, vvnId: "Visit-PMX-002", vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-WH-CENTRAL-01", staffIds: ["Diogo Mendes"], startHour: 61, endHour: 82, arrivalHour: 61, desiredDepartureHour: 90, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-094BD2", sequentialId: 9, vvnId: "Visit-ULCV-003", vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 82, endHour: 96, arrivalHour: 74, desiredDepartureHour: 100, delayMinutes: 0, status: "SCHEDULED" },
-                    { id: "PN-69DAD3", sequentialId: 10, vvnId: "Visit-VK", vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-WH-CENTRAL-01", staffIds: ["Diogo Mendes"], startHour: 96, endHour: 110, arrivalHour: 81, desiredDepartureHour: 110, delayMinutes: 0, status: "SCHEDULED" }
+                    { id: "PN-835EA3", sequentialId: 1, vvnId: "Visit-FDR-001", vesselId: "Feeder Alpha", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 27, arrivalHour: 0, desiredDepartureHour: 63, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-DAE6BD", sequentialId: 2, vvnId: "Visit-PMX-DANG-001", vesselId: "MSC Nova", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 9, endHour: 26, arrivalHour: 8, desiredDepartureHour: 40, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-70E5D8", sequentialId: 3, vvnId: "Visit-PMX-REEFER-001", vesselId: "MSC Horizon", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 27, endHour: 43, arrivalHour: 23, desiredDepartureHour: 50, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-E3F093", sequentialId: 4, vvnId: "Visit-FDR-003", vesselId: "Ever Pride", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 28, endHour: 36, arrivalHour: 27, desiredDepartureHour: 40, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-3ACACA", sequentialId: 5, vvnId: "Visit-FDR-002", vesselId: "Feeder Beta", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-WH-CENTRAL-01", staffIds: ["Ana Pereira"], startHour: 44, endHour: 56, arrivalHour: 36, desiredDepartureHour: 70, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-6E722F", sequentialId: 6, vvnId: "Visit-ULCV-001", vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 44, endHour: 58, arrivalHour: 40, desiredDepartureHour: 60, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-D3ADEB", sequentialId: 7, vvnId: "Visit-ULCV-002", vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 59, endHour: 78, arrivalHour: 52, desiredDepartureHour: 80, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-B6D599", sequentialId: 8, vvnId: "Visit-PMX-002", vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-WH-CENTRAL-01", staffIds: ["Diogo Mendes"], startHour: 62, endHour: 83, arrivalHour: 61, desiredDepartureHour: 90, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-094BD2", sequentialId: 9, vvnId: "Visit-ULCV-003", vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 84, endHour: 98, arrivalHour: 74, desiredDepartureHour: 100, delayMinutes: 0, status: "SCHEDULED" },
+                    { id: "PN-69DAD3", sequentialId: 10, vvnId: "Visit-VK", vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-WH-CENTRAL-01", staffIds: ["Diogo Mendes"], startHour: 99, endHour: 113, arrivalHour: 81, desiredDepartureHour: 110, delayMinutes: 0, status: "SCHEDULED" }
                 ],
-                vvnIds: ["Visit-FDR-001", "Visit-PMX-DANG-001", "Visit-PMX-REEFER-001", "Visit-FDR-003", "Visit-FDR-002", "Visit-ULCV-001", "Visit-ULCV-002", "Visit-PMX-002", "Visit-ULCV-003", "Visit-VK"],
-                warnings: ["Algorithm used: Multiple resources (Cranes and Staffs) to plan and schedule"]
+                warnings: [
+                    "--- AUTOMATIC DAILY SCHEDULING REPORT ---",
+                    "Execution Mode: Daily Schedule - Autonomous Algorithm Selection Enabled",
+                    "Selected Algorithm: MULTIPLE_RESOURCES",
+                    "Decision Logic: [AUTO-POLICY] Resource-intensive scenario (V=10, C=4, D=2). Utilizing Multiple Resources Algorithm to optimize parallel crane assignment and dock occupancy.",
+                    "Context Metrics: [Vessels: 10 | Operations: 20 | Cranes: 4 | Docks: 2]",
+                    "Computational Budget: 3600s allowed for search.",
+                    "-----------------------------------------",
+                    "Algorithm: Multiple Resources (Parallel Crane & Staff Assignment)"
+                ]
+            },
+            {
+                // 5. Evolutionary Optimization Plan (10 Vessels) - Genetic Algorithm
+                id: "OPL-8974824E",
+                targetDay: postDay,
+                totalDelayMinutes: 3240,
+                scheduledVessels: 10,
+                algorithm: "genetic",
+                createdBy: "diogomsgoncalves566@gmail.com",
+                createdAt: new Date().toISOString(),
+                plans: [
+                    { id: "PN-G1", vesselId: "Feeder Alpha", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 0, endHour: 24, arrivalHour: 0, desiredDepartureHour: 30, delayMinutes: 0, status: "SCHEDULED", vvnId: "Visit-FDR-001" },
+                    { id: "PN-G2", vesselId: "MSC Nova", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 10, endHour: 28, arrivalHour: 8, desiredDepartureHour: 35, delayMinutes: 120, status: "SCHEDULED", vvnId: "Visit-PMX-DANG-001" },
+                    { id: "PN-G3", vesselId: "Ever Glory", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 25, endHour: 40, arrivalHour: 12, desiredDepartureHour: 24, delayMinutes: 780, status: "SCHEDULED", vvnId: "Visit-ULCV-001" },
+                    { id: "PN-G4", vesselId: "MSC Horizon", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 29, endHour: 45, arrivalHour: 15, desiredDepartureHour: 45, delayMinutes: 240, status: "SCHEDULED", vvnId: "Visit-PMX-REEFER-001" },
+                    { id: "PN-G5", vesselId: "Feeder Beta", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-WH-CENTRAL-01", staffIds: ["Ana Pereira"], startHour: 42, endHour: 55, arrivalHour: 20, desiredDepartureHour: 60, delayMinutes: 0, status: "SCHEDULED", vvnId: "Visit-FDR-002" },
+                    { id: "PN-G6", vesselId: "Ever Pride", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Diogo Mendes"], startHour: 46, endHour: 58, arrivalHour: 25, desiredDepartureHour: 50, delayMinutes: 480, status: "SCHEDULED", vvnId: "Visit-FDR-003" },
+                    { id: "PN-G7", vesselId: "Feeder Gamma", dockId: "Dock-FDR-1", craneId: "RES-FDR-YCR-10", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 58, endHour: 75, arrivalHour: 30, desiredDepartureHour: 55, delayMinutes: 660, status: "SCHEDULED", vvnId: "Visit-ULCV-002" },
+                    { id: "PN-G8", vesselId: "MSC Aurora", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-WH-CENTRAL-01", staffIds: ["Diogo Mendes"], startHour: 65, endHour: 85, arrivalHour: 40, desiredDepartureHour: 80, delayMinutes: 300, status: "SCHEDULED", vvnId: "Visit-PMX-002" },
+                    { id: "PN-G9", vesselId: "Ever Summit", dockId: "Dock-FDR-1", craneId: "RES-FDR-STS-01", storageId: "SA-YARD-A-NORTH", staffIds: ["Ana Pereira"], startHour: 86, endHour: 100, arrivalHour: 50, desiredDepartureHour: 95, delayMinutes: 360, status: "SCHEDULED", vvnId: "Visit-ULCV-003" },
+                    { id: "PN-G10", vesselId: "MSC Orion", dockId: "Dock-PPX-1", craneId: "RES-PPX-STS-02", storageId: "SA-WH-CENTRAL-01", staffIds: ["Diogo Mendes"], startHour: 101, endHour: 115, arrivalHour: 60, desiredDepartureHour: 105, delayMinutes: 300, status: "SCHEDULED", vvnId: "Visit-VK" }
+                ],
+                warnings: [
+                    "Algorithm used: Genetic Algorithm based scheduler"
+                ]
             }]
         
         for (const rawPlan of rawPlans) {

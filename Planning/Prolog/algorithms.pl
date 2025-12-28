@@ -5,7 +5,6 @@
 ]).
 
 :- use_module(library(lists)).
-:- dynamic vessel/5.
 :- dynamic shortest_delay/2.
 
 % -------------------------------------------------------------------

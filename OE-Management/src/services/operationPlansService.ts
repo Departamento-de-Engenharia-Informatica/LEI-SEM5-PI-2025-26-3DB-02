@@ -62,7 +62,8 @@ export default class OperationPlansService implements IOperationPlansService {
             }
             
             // 1. Determine the endpoint based on the selected algorithm
-            const route = config.planning.endpoints[algorithm] || config.planning.endpoints.optimal;
+            const algorithmKey = algorithm as PlanningAlgorithm;
+            const route = config.planning.endpoints[algorithmKey];
             const url = `${config.planning.baseUrl}${config.planning.scheduleRoute}${route}`;
 
             const response = await axios({

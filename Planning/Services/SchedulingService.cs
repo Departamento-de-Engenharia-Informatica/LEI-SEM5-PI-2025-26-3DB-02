@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using APBA_PlanningAPI.Adapters;
 using APBA_PlanningAPI.DTOs;
 using APBA_PortManagementAPI.Backend.Domain.Docks;
@@ -12,19 +8,12 @@ using APBA_PortManagementAPI.Backend.Domain.Shared;
 using APBA_PortManagementAPI.Backend.Domain.StorageAreas;
 using APBA_PortManagementAPI.Backend.Domain.Vessels;
 using APBA_PortManagementAPI.Backend.Domain.VesselVisits;
-using Microsoft.Extensions.Logging;
 
 namespace APBA_PlanningAPI.Services
 {
     /// <summary>
-    /// Computes daily plans for vessel operations (loading and unloading).
-    /// Delegates sequencing decisions to Prolog and maps the result into DTOs used by the SPA.
-    ///
-    /// US 4.3.2:
-    /// - The client does not choose the algorithm.
-    /// - The service selects the most suitable algorithm automatically based on instance scale
-    ///   and a server side computation time policy.
-    /// - The selected approach is written to logs and returned in the plan warnings.
+    /// Computes the daily plan for vessel operations (loading/unloading).
+    /// Uses a Prolog scheduler to determine the optimal sequence and computes per-vessel delay.
     /// </summary>
     public sealed class SchedulingService : ISchedulingService
     {
@@ -44,13 +33,13 @@ namespace APBA_PlanningAPI.Services
 
         /// <summary>
         /// Internal enumeration for algorithm selection.
-        /// It is kept inside the service so it does not appear in Swagger request schemas.
         /// </summary>
         private enum SchedulingAlgorithm
         {
-            OPTIMAL = 0,
-            HEURISTIC = 1,
-            GENETIC = 2
+            BRUTE_FORCE = 0,
+            MULTIPLE_RESOURCES = 1,
+            HEURISTIC = 2,
+            GENETIC = 3
         }
 
         /// <summary>
@@ -88,16 +77,16 @@ namespace APBA_PlanningAPI.Services
         }
 
         /// <summary>
-        /// Selects the most appropriate scheduling approach based on instance scale and a server side time policy.
-        ///
-        /// Policy example aligned with US 4.3.2:
-        /// - Small instances: optimal
-        /// - Medium instances: heuristic
-        /// - Large instances: genetic
-        ///
-        /// Time constraints:
-        /// - If the allowed time budget is extremely low, prefer heuristics.
+        /// Implements the autonomous algorithm selection policy.
+        /// Automatically selects the most suitable scheduling engine based on instance scale, 
+        /// resource availability, and the server-side time budget.
         /// </summary>
+        /// <param name="vessels">Number of vessel visits to schedule.</param>
+        /// <param name="operations">Total number of loading/unloading operations.</param>
+        /// <param name="cranes">Total available cranes (STS/Yard).</param>
+        /// <param name="docks">Total number of active docks.</param>
+        /// <param name="timeLimitSeconds">Server-side computation time budget.</param>
+        /// <returns>A <see cref="Selection"/> record containing the chosen algorithm and the justification.</returns>
         private static Selection SelectAlgorithm(
             int vessels,
             int operations,
@@ -105,46 +94,72 @@ namespace APBA_PlanningAPI.Services
             int docks,
             int timeLimitSeconds)
         {
-            var timeLimit = timeLimitSeconds <= 0 ? 10 : timeLimitSeconds;
+            var timeLimit = timeLimitSeconds <= 0 ? DefaultTimeLimitSeconds : timeLimitSeconds;
 
-            if (timeLimit <= 2)
+            // Resource Pressure: High values indicate many operations per available crane.
+            // Congestion Factor: High values indicate many vessels competing for few docks.
+            var resourcePressure = (double)operations / (cranes > 0 ? cranes : 1);
+            var congestionFactor = (double)vessels / (docks > 0 ? docks : 1);
+
+            // CRITERIA 1: Critical Time Budget Safety
+            if (timeLimit <= 30)
+            {
+                return new Selection(
+                    SchedulingAlgorithm.MULTIPLE_RESOURCES,
+                    $"[AUTO-POLICY] Critical time budget ({timeLimit}s). " +
+                    "Forcing Multiple Resources strategy to guarantee immediate response and " +
+                    "optimize parallel crane assignment within tight safety margins.",
+                    vessels, operations, cranes, docks, timeLimit
+                );
+            }
+
+            // CRITERIA 2: Brute Force (Small Scale & Low Complexity)
+            // Now checks if operations and congestion are low enough for exhaustive search.
+            if (vessels < 10 && operations < 25 && congestionFactor <= 2.0)
+            {
+                return new Selection(
+                    SchedulingAlgorithm.BRUTE_FORCE,
+                    $"[AUTO-POLICY] Small-scale optimal conditions (V={vessels}, O={operations}). " +
+                    "Applying Brute Force for mathematically proven optimality sequence.",
+                    vessels, operations, cranes, docks, timeLimit
+                );
+            }
+
+            // CRITERIA 3: Multiple Resources (Medium Scale or High Resource Complexity)
+            // If we have many cranes or docks relative to vessels, this algorithm excels at parallel assignment.
+            if (vessels <= 18 || (cranes > 5 && vessels < 25))
+            {
+                return new Selection(
+                    SchedulingAlgorithm.MULTIPLE_RESOURCES,
+                    $"[AUTO-POLICY] Resource-intensive scenario (V={vessels}, C={cranes}, D={docks}). " +
+                    "Utilizing Multiple Resources Algorithm to optimize parallel crane assignment and dock occupancy.",
+                    vessels, operations, cranes, docks, timeLimit
+                );
+            }
+
+            // CRITERIA 4: Heuristics (Production Scale / High Pressure)
+            // When operations per crane are very high, heuristics (ATC) provide the best speed/quality ratio.
+            if (vessels <= 35 || resourcePressure > 15.0)
             {
                 return new Selection(
                     SchedulingAlgorithm.HEURISTIC,
-                    $"AUTO policy, timeLimitSeconds={timeLimit} is low",
+                    $"[AUTO-POLICY] High production pressure (Ops/Crane: {resourcePressure:F1}). " +
+                    "Applying Heuristic ATC to balance computational efficiency with tardiness cost.",
                     vessels, operations, cranes, docks, timeLimit
                 );
             }
 
-            if (vessels <= 4 && operations <= 25)
-            {
-                return new Selection(
-                    SchedulingAlgorithm.OPTIMAL,
-                    $"AUTO policy, small instance, vessels={vessels}, operations={operations}",
-                    vessels, operations, cranes, docks, timeLimit
-                );
-            }
-
-            if (vessels <= 10 && operations <= 80)
-            {
-                return new Selection(
-                    SchedulingAlgorithm.HEURISTIC,
-                    $"AUTO policy, medium instance, vessels={vessels}, operations={operations}",
-                    vessels, operations, cranes, docks, timeLimit
-                );
-            }
-
+            // CRITERIA 5: Genetic Algorithm (Massive Complexity)
             return new Selection(
                 SchedulingAlgorithm.GENETIC,
-                $"AUTO policy, large instance, vessels={vessels}, operations={operations}",
+                $"[AUTO-POLICY] High-complexity massive scale (V={vessels}, Congestion: {congestionFactor:F1}). " +
+                "Executing Genetic Meta-heuristic to explore vast solution space and prevent local optima traps.",
                 vessels, operations, cranes, docks, timeLimit
             );
         }
 
         /// <summary>
         /// Computes the daily plan for the specified date, determining vessel assignments, delays, and warnings.
-        ///
-        /// US 4.3.2:
         /// - The service selects the most suitable approach based on problem scale and time budget.
         /// - The chosen approach is explicitly indicated in the returned plan and in logs for traceability.
         /// </summary>
@@ -163,7 +178,7 @@ namespace APBA_PlanningAPI.Services
             // Keeping your existing filter to avoid changing behavior.
             var filteredVisits = allVisits.Where(v => v.ETA >= startOfDay).ToList();
 
-            // Compute scale metrics (US 4.3.2)
+            // Compute scale metrics
             var vessels = filteredVisits.Count;
             var docks = filteredVisits.Select(v => v.AssignedDock).Distinct().Count();
             var operations = vessels * 2;
@@ -175,10 +190,14 @@ namespace APBA_PlanningAPI.Services
 
             var sel = SelectAlgorithm(vessels, operations, cranes, docks, DefaultTimeLimitSeconds);
 
-            // Traceability, returned plan
-            warnings.Add($"SelectedAlgorithm: {sel.Selected}");
-            warnings.Add($"SelectionReason: {sel.Reason}");
-            warnings.Add($"SelectionMetrics: V={sel.Vessels},O={sel.Operations},C={sel.Cranes},D={sel.Docks},T={sel.TimeLimitSeconds}s");
+            // Traceability for the User
+            warnings.Add("--- AUTOMATIC DAILY SCHEDULING REPORT ---");
+            warnings.Add($"Execution Mode: Daily Schedule - Autonomous Algorithm Selection Enabled");
+            warnings.Add($"Selected Algorithm: {sel.Selected}");
+            warnings.Add($"Decision Logic: {sel.Reason}");
+            warnings.Add($"Context Metrics: [Vessels: {sel.Vessels} | Operations: {sel.Operations} | Cranes: {sel.Cranes} | Docks: {sel.Docks}]");
+            warnings.Add($"Computational Budget: {sel.TimeLimitSeconds}s allowed for search.");
+            warnings.Add("-----------------------------------------");
 
             // Traceability, logs
             _logger.LogInformation(
@@ -190,38 +209,17 @@ namespace APBA_PlanningAPI.Services
 
             switch (sel.Selected)
             {
-                case SchedulingAlgorithm.OPTIMAL:
+                case SchedulingAlgorithm.MULTIPLE_RESOURCES:
                 {
-                    // Keep existing behavior, if the day is complex, use multiple resources strategy.
-                    if (filteredVisits.Count >= 10)
-                    {
-                        warnings.Add("Algorithm used: Multiple resources scheduling");
+                    var multiPlan = await ComputeDailyMultipleResourcesAsync(date);
+                    assignments.AddRange(multiPlan.Assignments);
+                    warnings.AddRange(multiPlan.Warnings);
+                    break;
+                }
 
-                        var (multipleSeq, _) = await _prolog.RunAlgorithmMultipleResourcesAsync(date).ConfigureAwait(false);
-
-                        assignments.AddRange(from s in multipleSeq
-                            let desiredDeparture = s.DesiredDeparture ?? 0
-                            let possibleDeparture = s.EndLoad
-                            let delayHours = Math.Max(0, possibleDeparture - desiredDeparture)
-                            let delayMinutes = checked(delayHours * 60)
-                            select new ScheduledAssignmentDto
-                            {
-                                VesselId = s.Name,
-                                StartHour = s.StartUnload,
-                                EndHour = s.EndLoad,
-                                ArrivalHour = s.EtaHour,
-                                DesiredDepartureHour = desiredDeparture,
-                                DelayMinutes = delayMinutes,
-                                DockId = s.DockId,
-                                CraneId = s.CraneId,
-                                StorageId = s.StorageId,
-                                StaffIds = s.StaffIds
-                            });
-
-                        break;
-                    }
-
-                    warnings.Add("Algorithm used: Optimal brute force");
+                case SchedulingAlgorithm.BRUTE_FORCE:
+                {
+                    warnings.Add("Algorithm used: Evaluates all possible sequences - Brute Force");
 
                     var (optimalSeq, _) = await _prolog.RunAsync(date).ConfigureAwait(false);
                     var allVessels = await _vesselRepo.GetAllAsync();
@@ -290,7 +288,7 @@ namespace APBA_PlanningAPI.Services
 
                 case SchedulingAlgorithm.HEURISTIC:
                 {
-                    warnings.Add("Algorithm used: Heuristic scheduling");
+                    warnings.Add("Algorithm used: Heuristics algorithm - Apparent Tardiness Cost (ATC)");
 
                     var (heurSeq, _) = await _prolog.RunHeuristicsAsync(date).ConfigureAwait(false);
                     var allVessels = await _vesselRepo.GetAllAsync();
@@ -362,7 +360,7 @@ namespace APBA_PlanningAPI.Services
 
                 case SchedulingAlgorithm.GENETIC:
                 {
-                    warnings.Add("Algorithm used: Genetic scheduling");
+                    warnings.Add("Algorithm used: Genetic Algorithm based scheduler");
 
                     var (gaSeq, _) = await _prolog.RunGeneticAsync(date).ConfigureAwait(false);
                     var allVessels = await _vesselRepo.GetAllAsync();
@@ -431,6 +429,11 @@ namespace APBA_PlanningAPI.Services
 
                     break;
                 }
+                default:
+                    var defaultAlgorithm = await ComputeDailyMultipleResourcesAsync(date);
+                    assignments.AddRange(defaultAlgorithm.Assignments);
+                    warnings.AddRange(defaultAlgorithm.Warnings);
+                    break;
             }
 
             var totalDelayMinutes = assignments.Sum(a => a.DelayMinutes);
@@ -452,9 +455,31 @@ namespace APBA_PlanningAPI.Services
         }
 
         /// <summary>
-        /// Computes the daily scheduling plan for a specific date using the dedicated heuristics approach.
-        /// This method is used by the dedicated heuristics endpoint, and does not apply automatic selection.
+        /// Computes the daily vessel scheduling plan for a specific date using 
+        /// a heuristic algorithm executed via the Prolog backend.
         /// </summary>
+        /// <remarks>
+        /// This method delegates the scheduling computation to the Prolog layer
+        /// (<c>_prolog.RunHeuristicsAsync(date)</c>), which applies a heuristic 
+        /// algorithm (e.g., ATC, ETA, ETD, SPT, MST, or a combination of these)
+        /// to determine an optimized vessel sequence that minimizes total delay.
+        ///
+        /// Once the heuristic sequence is received, each vessel in the sequence
+        /// is mapped into a <see cref="ScheduledAssignmentDto"/> that includes 
+        /// dock, crane, storage area, and staff assignments for the day.
+        /// <para>
+        /// If no vessels are scheduled for the specified date or later, a warning 
+        /// message is included in the returned plan.
+        /// </para>
+        ///
+        /// <para><b>All time values</b> (ETA, start, end, departure, delay) are 
+        /// expressed in <b>hours</b>, with delays converted to <b>minutes</b>.
+        /// </para>
+        /// </remarks>
+        /// <param name="date">
+        /// The target date (<see cref="DateOnly"/>) for which the daily schedule 
+        /// should be computed.
+        /// </param>
         public async Task<DailyPlanDto> ComputeDailyAnotherAlgorithmAsync(DateOnly date)
         {
             var (seq, _) = await _prolog.RunHeuristicsAsync(date).ConfigureAwait(false);
@@ -466,7 +491,7 @@ namespace APBA_PlanningAPI.Services
             if (seq.Count == 0)
                 warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
 
-            warnings.Add("Algorithm used: Heuristic scheduling");
+            warnings.Add("Algorithm used: Heuristics algorithm - Apparent Tardiness Cost (ATC)");
 
             foreach (var s in seq)
             {
@@ -540,9 +565,68 @@ namespace APBA_PlanningAPI.Services
         }
 
         /// <summary>
-        /// Computes the daily scheduling plan for a specific date using the dedicated genetic approach.
-        /// This method is used by the dedicated genetic endpoint, and does not apply automatic selection.
+        /// Computes the daily vessel scheduling plan using the Multiple Resources algorithm.
+        /// This algorithm optimizes assignments for Docks, Cranes, Storage Areas, and Staff simultaneously.
         /// </summary>
+        /// <param name="date">The target date for the schedule.</param>
+        /// <returns>A <see cref="DailyPlanDto"/> containing the multi-resource optimized plan.</returns>
+        public async Task<DailyPlanDto> ComputeDailyMultipleResourcesAsync(DateOnly date)
+        {
+            var warnings = new List<string>();
+            var assignments = new List<ScheduledAssignmentDto>();
+
+            warnings.Add("Algorithm: Multiple Resources (Parallel Crane & Staff Assignment)");
+
+            // Invoke the specific Prolog adapter for multiple resources
+            var (multipleSeq, _) = await _prolog.RunAlgorithmMultipleResourcesAsync(date).ConfigureAwait(false);
+
+            if (!multipleSeq.Any())
+            {
+                warnings.Add($"No vessel visits available to schedule on {date:yyyy-MM-dd} using this strategy.");
+            }
+            else
+            {
+                assignments.AddRange(from s in multipleSeq
+                    let desiredDeparture = s.DesiredDeparture ?? 0
+                    let possibleDeparture = s.EndLoad
+                    let delayHours = Math.Max(0, possibleDeparture - desiredDeparture)
+                    let delayMinutes = checked(delayHours * 60)
+                    select new ScheduledAssignmentDto
+                    {
+                        VesselId = s.Name,
+                        StartHour = s.StartUnload,
+                        EndHour = s.EndLoad,
+                        ArrivalHour = s.EtaHour,
+                        DesiredDepartureHour = desiredDeparture,
+                        DelayMinutes = delayMinutes,
+                        DockId = s.DockId,
+                        CraneId = s.CraneId,
+                        StorageId = s.StorageId,
+                        StaffIds = s.StaffIds
+                    });
+            }
+
+            var totalDelayMinutes = assignments.Sum(a => a.DelayMinutes);
+
+            return new DailyPlanDto
+            {
+                Date = date,
+                TotalDelayMinutes = totalDelayMinutes,
+                ScheduledVessels = assignments.Count,
+                Assignments = assignments,
+                Warnings = warnings.ToArray()
+            };
+        }
+
+        /// <summary>
+        /// Computes the daily vessel scheduling plan for a specific date using
+        /// a genetic algorithm executed via the Prolog backend.
+        /// </summary>
+        /// <remarks>
+        /// Delegates the computation to Prolog (<c>_prolog.RunGeneticAsync(date)</c>),
+        /// which uses a GA over permutations of vessel visits, with the same data
+        /// model and delay metric as the brute force and heuristic algorithms.
+        /// </remarks>
         public async Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date)
         {
             var (seq, _) = await _prolog.RunGeneticAsync(date).ConfigureAwait(false);
@@ -554,7 +638,7 @@ namespace APBA_PlanningAPI.Services
             if (seq.Count == 0)
                 warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
 
-            warnings.Add("Algorithm used: Genetic scheduling");
+            warnings.Add("Algorithm used: Genetic Algorithm based scheduler");
 
             foreach (var s in seq)
             {
@@ -627,6 +711,12 @@ namespace APBA_PlanningAPI.Services
             };
         }
 
+        /// <summary>
+        /// Ensures that the dock contains the required resource.
+        /// </summary>
+        /// <param name="dock">Dock to check.</param>
+        /// <param name="resource">Resource to validate.</param>
+        /// <exception cref="InvalidOperationException">Thrown if the resource is not available at the dock.</exception>
         private static void EnsureDockHasResource(Dock dock, Resource resource)
         {
             ArgumentNullException.ThrowIfNull(dock);
@@ -636,15 +726,33 @@ namespace APBA_PlanningAPI.Services
                 throw new InvalidOperationException($"Dock {dock.Name} does not have resource {resource.Id}.");
         }
 
+        /// <summary>
+        /// Ensures that the dock has access to the specified storage area.
+        /// </summary>
+        /// <param name="dock">Dock to check.</param>
+        /// <param name="storage">Storage area to validate.</param>
+        /// <exception cref="InvalidOperationException">Thrown if the dock does not have access to the storage area.</exception>
         private static void EnsureDockHasStorage(Dock dock, StorageArea storage)
         {
             ArgumentNullException.ThrowIfNull(dock);
             ArgumentNullException.ThrowIfNull(storage);
 
-            if (!dock.Resources.OfType<Resource>().Any(_ => storage.Docks.Any(d => d.Id == dock.Id)))
+            if (!dock.Resources.OfType<Resource>()
+                    .Any(_ => storage.Docks.Any(d => d.Id == dock.Id)))
+            {
                 throw new InvalidOperationException($"Dock {dock.Name} does not have access to storage {storage.Id}.");
+            }
         }
 
+        /// <summary>
+        /// Ensures that the staff is qualified for the resource and available on the given date.
+        /// </summary>
+        /// <param name="staff">Staff member to validate.</param>
+        /// <param name="resource">Resource to operate.</param>
+        /// <param name="date">Date of the assignment.</param>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown if the staff is not qualified or unavailable on the given date.
+        /// </exception>
         private static void EnsureStaffCanOperateResource(
             OperationalStaff staff,
             Resource resource,
@@ -653,6 +761,7 @@ namespace APBA_PlanningAPI.Services
             ArgumentNullException.ThrowIfNull(staff);
             ArgumentNullException.ThrowIfNull(resource);
 
+            // ---------- Check qualification ----------
             var requiredQualificationIds = resource.Qualifications.Select(q => q.Id).ToHashSet();
             var staffQualificationIds = staff.Qualifications.Select(q => q.Id).ToHashSet();
 
@@ -660,6 +769,7 @@ namespace APBA_PlanningAPI.Services
                 throw new InvalidOperationException(
                     $"Staff {staff.Name} does not have any required qualifications to operate {resource.Id}.");
 
+            // ---------- Check availability for the specific date ----------
             var busy = staff.UnavailabilityWindows.Any(window =>
                 date >= DateOnly.FromDateTime(window.Start) &&
                 date <= DateOnly.FromDateTime(window.End)
@@ -670,6 +780,14 @@ namespace APBA_PlanningAPI.Services
                     $"Staff {staff.Name} is not available on {date:yyyy-MM-dd}.");
         }
 
+        /// <summary>
+        /// Validates that all resources for an assignment are available and consistent.
+        /// </summary>
+        /// <param name="dock">Dock for the assignment.</param>
+        /// <param name="crane">Crane resource.</param>
+        /// <param name="storage">Storage area.</param>
+        /// <param name="staff">Staff member.</param>
+        /// <param name="date">Date of the assignment.</param>
         private static void ValidateAssignment(
             Dock dock,
             Resource crane,
@@ -684,14 +802,22 @@ namespace APBA_PlanningAPI.Services
 
         /// <summary>
         /// Computes a dock rebalancing proposal for a specific date (US 4.3.3).
-        /// The adapter handles JSON deserialization into <see cref="RebalanceResultDto"/>.
+        /// This evaluates current congestion and suggests movements to active docks
+        /// to improve port performance and respect maintenance schedules.
         /// </summary>
+        /// <param name="date">The target date for rebalancing.</param>
+        /// <returns>A <see cref="RebalanceResultDto"/> containing scores, actions, and new assignments.</returns>
         public async Task<RebalanceResultDto> ComputeRebalanceDocksProposalAsync(DateOnly date)
         {
+            // Invoke the Prolog Adapter to run the 'rebalance_docks_on/1' predicate
+            // The adapter already handles the JSON deserialization into the RebalanceResultDto
             var result = await _prolog.RunRebalanceAsync(date).ConfigureAwait(false);
 
             if (result.PerformanceReport.EfficiencyGainPercent < 0)
+            {
+                // This shouldn't happen with greedy logic, but it's a good safety check
                 result.PerformanceReport.Status = "Warning: Rebalancing did not find a more efficient distribution.";
+            }
 
             return result;
         }

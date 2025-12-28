@@ -24,8 +24,9 @@ export default {
         
         endpoints: {
             daily: '/daily',
-            heuristics: '/dailyHeuristics'
-            // Future: genetic: '/generic',
+            heuristics: '/dailyHeuristics',
+            multipleResources: '/dailyMultipleResources',
+            genetic: '/dailyGenetic'                    
         }
     },
 

@@ -36,6 +36,19 @@ namespace APBA_PlanningAPI.Services
         /// <param name="date">The target date for which the heuristic schedule should be computed.</param>
         /// <returns>A <see cref="DailyPlanDto"/> representing the computed heuristic schedule.</returns>
         Task<DailyPlanDto> ComputeDailyAnotherAlgorithmAsync(DateOnly date);
+        
+        /// <summary>
+        /// Computes the daily vessel scheduling plan for the specified date using the 
+        /// Multiple Resources algorithm (Cranes, Staff, Docks, and Storage).
+        /// This is a dedicated endpoint path that ignores the automatic selection policy.
+        /// </summary>
+        /// <remarks>
+        /// This algorithm is specifically designed for medium-to-high complexity scenarios
+        /// where parallel resource assignment is critical for performance.
+        /// </remarks>
+        /// <param name="date">The target date for which the schedule should be computed.</param>
+        /// <returns>A <see cref="DailyPlanDto"/> representing the multi-resource optimized schedule.</returns>
+        Task<DailyPlanDto> ComputeDailyMultipleResourcesAsync(DateOnly date);
 
         /// <summary>
         /// Computes the daily vessel scheduling plan for the specified date using a Genetic Algorithm (GA).
@@ -51,7 +64,7 @@ namespace APBA_PlanningAPI.Services
 
         /// <summary>
         /// Computes a dock rebalancing proposal to optimize vessel distribution across active berths (US 4.3.3).
-        /// This operation is independent from daily sequencing, and focuses on spatial distribution
+        /// This operation is independent of daily sequencing, and focuses on spatial distribution
         /// and congestion reduction, producing a proposal and traceability logs.
         /// </summary>
         /// <remarks>

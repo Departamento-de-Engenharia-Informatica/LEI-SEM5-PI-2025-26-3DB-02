@@ -3,12 +3,8 @@
     compute_schedule_edt/3,
     compute_schedule_spt/3,
     compute_schedule_mst/3,
-    compute_schedule_atc/3,
-    compute_schedule_combo_default/3,
-    print_schedule/2,
-    print_schedule_combo_default/1
+    print_schedule/2
 ]).
-
 
 :- use_module(library(lists)).
 :- use_module(library(http/json)).

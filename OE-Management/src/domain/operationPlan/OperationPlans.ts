@@ -4,6 +4,7 @@ import { Result } from "../../core/logic/Result";
 import { OperationPlansId } from "./OperationPlansId";
 import { OperationPlan } from "./OperationPlan";
 import { AuditInfo } from "../AuditInfo";
+import { ALLOWED_ALGORITHMS, PlanningAlgorithm } from "./PlanningAlgorithm";
 
 /**
  * Properties defining the OperationPlans aggregate.
@@ -68,10 +69,9 @@ export class OperationPlans extends AggregateRoot<OperationPlansProps> {
     ): Result<OperationPlans> {
 
         // 1. Algorithm Validation
-        const allowedAlgorithms = ['daily', 'heuristics', 'generic'];
-        if (!allowedAlgorithms.includes(props.algorithm)) {
+        if (!ALLOWED_ALGORITHMS.includes(props.algorithm as PlanningAlgorithm)) {
             return Result.fail<OperationPlans>(
-                `Invalid algorithm '${props.algorithm}'. Allowed: ${allowedAlgorithms.join(', ')}`
+                `Invalid algorithm '${props.algorithm}'. Allowed: ${ALLOWED_ALGORITHMS.join(', ')}`
             );
         }
 
