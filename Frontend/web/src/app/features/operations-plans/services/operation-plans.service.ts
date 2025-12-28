@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { ResourceUtilizationResult, ResourceUtilizationQuery } from '../models/operation-plans.dto';
+import { GeneratePlanRequest, OperationPlans, ResourceUtilizationResult, ResourceUtilizationQuery } from '../models/operation-plans.dto';
 
 /**
  * Service responsible for orchestrating Operation Plans.
@@ -14,8 +14,22 @@ export class OperationsPlansService {
   /** Injected HttpClient to perform asynchronous API requests. */
   private http = inject(HttpClient);
 
+  /** Base URL for the Preview endpoint. */
+  private baseURLforPreview = `${environment.oemApiBaseUrl}/api/oem/operation-plans/preview`;
+
+  /** Base URL for the Save endpoint. */
+  private baseURLforSave = `${environment.oemApiBaseUrl}/api/oem/operation-plans/save`;
+
   /** Base URL for the Resource Utilization endpoint. */
   private baseURLforResourceUtilization = `${environment.oemApiBaseUrl}/api/oem/operation-plans/utilization`;
+
+  preview(req: GeneratePlanRequest): Observable<OperationPlans> {
+    return this.http.post<OperationPlans>(this.baseURLforPreview, req);
+  }
+
+  save(req: GeneratePlanRequest): Observable<OperationPlans> {
+    return this.http.post<OperationPlans>(this.baseURLforSave, req);
+  }
 
   /**
    * Retrieves comprehensive utilization metrics for a specific resource.

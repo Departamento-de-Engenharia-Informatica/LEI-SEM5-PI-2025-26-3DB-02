@@ -1,0 +1,178 @@
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Operational Planning</div>
+    <h2 class="users__title">Save Operation Plans</h2>
+    <p class="users__sub">Generate and persist daily operation plans into OEM.</p>
+  </header>
+
+  <div class="card">
+    <div class="form-grid">
+      <div class="field">
+        <label>Date</label>
+        <input class="input" type="date" [(ngModel)]="date" />
+      </div>
+
+      <div class="field">
+        <label>Algorithm</label>
+        <select class="input" [(ngModel)]="algorithm">
+          <option value="daily">daily</option>
+          <option value="heuristics">heuristics</option>
+          <option value="generic">generic</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" (click)="onSave()" [disabled]="loading || !date">
+          {{ loading ? 'Saving...' : 'Save' }}
+        </button>
+        <button class="btn" (click)="reset()" [disabled]="loading">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="data" class="result">
+    <div class="top-meta">
+      <div *ngIf="data.id" class="preview-id">
+        <div class="meta-head">
+          <span class="meta-icon">🆔</span>
+          <span class="meta-label">Saved Plan Id</span>
+        </div>
+        <span class="meta-value mono">{{ data.id }}</span>
+      </div>
+
+      <div class="summary">
+        <div class="summary-item">
+          <div class="meta-head">
+            <span class="meta-icon">📅</span>
+            <span class="meta-label">Target Day</span>
+          </div>
+          <span class="meta-value">{{ data.targetDay | date:'dd/MM/yyyy' }}</span>
+        </div>
+
+        <div class="summary-item">
+          <div class="meta-head">
+            <span class="meta-icon">🧠</span>
+            <span class="meta-label">Algorithm</span>
+          </div>
+          <span class="meta-value">{{ data.algorithm }}</span>
+        </div>
+
+        <div class="summary-item">
+          <div class="meta-head">
+            <span class="meta-icon">👤</span>
+            <span class="meta-label">Created By</span>
+          </div>
+          <span class="meta-value mono">{{ data.createdBy }}</span>
+        </div>
+
+        <div class="summary-item" *ngIf="data.createdAt">
+          <div class="meta-head">
+            <span class="meta-icon">⏱️</span>
+            <span class="meta-label">Created At</span>
+          </div>
+          <span class="meta-value mono">{{ data.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+        </div>
+
+        <div class="summary-item">
+          <div class="meta-head">
+            <span class="meta-icon">⏳</span>
+            <span class="meta-label">Total Delay Time</span>
+          </div>
+          <span class="meta-value">{{ data.totalDelayMinutes }} min</span>
+        </div>
+
+        <div class="summary-item">
+          <div class="meta-head">
+            <span class="meta-icon">🚢</span>
+            <span class="meta-label">Scheduled Vessels</span>
+          </div>
+          <span class="meta-value">{{ data.scheduledVessels }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <div class="section-title">
+        <span class="section-icon">📋</span>
+        <span>Plans</span>
+      </div>
+
+      <div class="section-sub">
+        <span class="pill">
+          <span class="pill-dot"></span>
+          Showing {{ data.plans.length }} plan(s)
+        </span>
+      </div>
+    </div>
+
+    <div class="table-wrap" *ngIf="data.plans?.length">
+      <table class="table">
+        <thead>
+        <tr>
+          <th class="num">Seq. Id</th>
+          <th>Plan Id</th>
+          <th>VVN</th>
+          <th>Vessel</th>
+          <th>Dock</th>
+          <th>Crane</th>
+          <th>Storage</th>
+          <th>Staff</th>
+          <th class="num">Start Hour</th>
+          <th class="num">End Hour</th>
+          <th class="num">Arrival Hour</th>
+          <th class="num">Desired Departure Hour</th>
+          <th class="num">Delay Minutes</th>
+          <th class="status-col">Status</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr *ngFor="let p of data.plans; trackBy: trackByPlanId">
+          <td class="mono num">{{ p.sequentialId }}</td>
+          <td class="mono faint">{{ p.id }}</td>
+          <td class="mono">{{ p.vvnId }}</td>
+          <td>{{ p.vesselId }}</td>
+          <td class="mono">{{ p.dockId }}</td>
+          <td class="mono">{{ p.craneId }}</td>
+          <td class="mono">{{ p.storageId }}</td>
+          <td class="mono">{{ p.staffIds.join(', ') }}</td>
+          <td class="mono num">{{ p.startHour }}</td>
+          <td class="mono num">{{ p.endHour }}</td>
+          <td class="mono num">{{ p.arrivalHour }}</td>
+          <td class="mono num">{{ p.desiredDepartureHour }}</td>
+          <td class="mono num">{{ p.delayMinutes }}</td>
+          <td class="status-col">
+            <span [class]="getStatusClass(p.status)">{{ p.status }}</span>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div *ngIf="data.vvnIds?.length" class="vvn-block">
+      <div class="vvn-title">
+        <span class="vvn-icon">🔖</span>
+        <span>VVN Ids</span>
+        <span class="vvn-count mono">{{ data.vvnIds.length }}</span>
+      </div>
+
+      <div class="vvn-chips">
+        <span class="vvn-chip mono" *ngFor="let v of data.vvnIds">{{ v }}</span>
+      </div>
+    </div>
+
+    <div *ngIf="data.warnings?.length" class="warnings">
+      <div class="warnings-title">
+        <span class="warnings-icon">⚠️</span>
+        <span>Warnings</span>
+      </div>
+
+      <ul class="warnings-list">
+        <li *ngFor="let w of data.warnings">{{ w }}</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+
+
