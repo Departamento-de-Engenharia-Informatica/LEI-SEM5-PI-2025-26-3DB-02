@@ -1,12 +1,21 @@
 import {
   AfterViewInit,
   Component,
-  ElementRef,
+  ElementRef, inject,
   ViewChild
 } from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {NgClass, NgFor, NgIf, NgStyle} from '@angular/common';
 import {InViewDirective} from '../../shared/in-view.directive';
+import {VesselVisitService} from '../vessel-visits/services/vessel-visit.service';
+import {VesselService} from '../vessels/services/vessel.service';
+import {StorageAreaService} from '../storage-areas/services/storage-area.service';
+import {MeService} from '../../core/me.service';
+import {VesselDto} from '../vessels/models/vessel.dto';
+import {StorageAreaDto} from '../storage-areas/models/storage-area.dto';
+import {ResourceService} from '../resources/services/resource.service';
+import {DockService} from '../docks/services/dock.service';
+import {forkJoin} from 'rxjs';
 
 type Member = { name: string; role: string; avatar?: string; linkedin?: string; github?: string };
 
@@ -30,48 +39,47 @@ type LayoutCell = number | string;
   styleUrls: ['./home.component.scss'],
 })
 export class HomeComponent implements AfterViewInit {
+  private vesselService = inject(VesselVisitService);
+  private technicalVesselService = inject(VesselService);
+  private dockSvc = inject(DockService);
+  private storageAreaSvc = inject(StorageAreaService);
+  private resourceSvc = inject(ResourceService);
+  private me = inject(MeService);
+  private vessels: VesselDto[] = [];
+  private storageAreas: StorageAreaDto[] = [];
+  private resources: any[] = [];
+  private selectedDock: any = null;
+
   port = 'assets/image/port.png';
 
   @ViewChild('homePort3dIframe')
   homePort3dIframe?: ElementRef<HTMLIFrameElement>;
 
-  /** ---- 3D PRESET CONFIG (you can tweak this) ---- */
-
-  private readonly rows = 16;
-  private readonly cols = 33;
-
-  /** Example: simple ground with a small dock strip + cranes + vessel */
-    // At the top of the component (or near the method)
   private readonly presetGrid: LayoutCell[][] = [
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TDR', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'S', 'TDL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 'TDR', 'S', 'S', 2, 2, 'S', '4R', '4R', 'YC', '4R', '4R', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 'TDR', 'S', '4R', 'S', 2, 2, 'S', '4R', '4R', '4R', '4R', '4R', '4R', 'YC', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 'S', '4R', 'TUL', 'TUR', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'TUL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 'S', '4R', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 'S', '4R', 'TDL', 'TDR', 'QC', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 'S', '4R', '4R', 'S', 2, 2, 2, 2, 2, 'S', '4R', '4R', 'YC', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 'TUR', 'S', '4R', 'S', 2, 2, 2, 2, 2, 'S', '4R', '4R', '4R', '4R', 'YC', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 'TUR', 'S', 2, 2, 2, 2, 2, 'S', '4R', 'YC', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TUR', 'S', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 'S', 'S', 'QC', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 'v', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TDR', 'S', 'S', 'QC', 'S', 'S', 'S', 'QC', 'S', 'S', 'QC', 'S', 'S', 'TDL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 'S', 'S', '4R', 'YC', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 'S', 'S', '4R', '4R', '4R', 'YC', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 'S', 'S', 'S', 'S', 'S', 'S', '4R', '4R', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', 'YC', '4R', 'YC', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', '4R', '4R', '4R', '4R', '4R', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'S', 2, 2, 2, 2, 2, 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TUR', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'TUL', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   ];
 
-  // And replace your old function with:
   private buildPresetGrid(): LayoutCell[][] {
-    // 1️⃣ Find the longest row
     const maxCols = this.presetGrid.reduce(
       (max, row) => Math.max(max, row.length),
       0
     );
 
-    // 2️⃣ Clone each row and pad with 0s until it reaches maxCols
     return this.presetGrid.map(row => {
       const padded = [...row];
       while (padded.length < maxCols) {
@@ -81,9 +89,7 @@ export class HomeComponent implements AfterViewInit {
     });
   }
 
-  /** Same texture structure you use in Dock3dSelectComponent */
   private buildTexturesConfig() {
-    // Pick whichever you want as default
     const useStoneBricks = false;
 
     if (useStoneBricks) {
@@ -107,87 +113,60 @@ export class HomeComponent implements AfterViewInit {
     };
   }
 
-  /** Hero tint color (change to whatever you want) */
-  private readonly heroColorHex = '#0f172a'; // dark blue
-  private get heroColorTint(): number | null {
-    return this.hexToNumber(this.heroColorHex);
-  }
-
-  private hexToNumber(hex: string): number {
-    return parseInt(hex.replace('#', '0x'), 16);
-  }
-
-  /** ---- Angular lifecycle ---- */
-
   ngAfterViewInit(): void {
-    this.sendPresetLayoutTo3D();
+    forkJoin({
+      vessels: this.technicalVesselService.getAll(),
+      areas: this.storageAreaSvc.getAll(),
+      resources: this.resourceSvc.list(),
+      docks: this.dockSvc.listAll(),
+      visits: this.vesselService.getAllFor3d()
+    }).subscribe({
+      next: (data) => {
+        this.vessels = data.vessels ?? [];
+        this.storageAreas = data.areas ?? [];
+        this.resources = data.resources ?? [];
+        this.selectedDock = data.docks?.find(d => d.id === 'Dock-FDR-1') || null;
+        this.sendPresetLayoutTo3D(data.visits);
+      },
+      error: (err) => {
+        console.error('Error for 3D:', err);
+        this.sendPresetLayoutTo3D([]);
+      }
+    });
   }
 
-  /** Send your manual grid + textures + color to the three.js viewer */
-
-  /*private sendPresetLayoutTo3D(): void {
+  private sendPresetLayoutTo3D(vesselVisits: any[]): void {
     const iframe = this.homePort3dIframe?.nativeElement;
     if (!iframe) return;
 
     const grid = this.buildPresetGrid();
     const textures = this.buildTexturesConfig();
-    const colorTint = null;
-
-    const tryInit = () => {
-      const window = iframe.contentWindow as any;
-      if (window && typeof window.initPortFromLayout === 'function') {
-        window.initPortFromLayout(grid, {
-          textures,
-          colorTint
-        });
-      } else {
-        console.error('initPortFromLayout not found in home iframe – is main.js exposing it?');
-      }
-    };
-
-    // If iframe is already loaded, try immediately; otherwise wait for onload
-    if (iframe.contentWindow && iframe.contentDocument?.readyState === 'complete') {
-      tryInit();
-    } else {
-      iframe.onload = () => tryInit();
-    }
-  }*/
-
-  private sendPresetLayoutTo3D(): void {
-    const iframe = this.homePort3dIframe?.nativeElement;
-    if (!iframe) return;
-
-    const grid = this.buildPresetGrid();
-    const textures = this.buildTexturesConfig();
-    const colorTint = null;
 
     const tryInit = () => {
       const win = iframe.contentWindow as any;
-      if (!win) {
-        console.error('iframe contentWindow not ready');
-        return;
-      }
+      if (win && typeof win.initPortFromLayout === 'function') {
 
-      if (typeof win.initPortFromLayout === 'function') {
-        console.log('initPortFromLayout FOUND in iframe, sending grid');
-        win.initPortFromLayout(grid, {
-          textures,
-          colorTint
+        this.me.getMe().subscribe(user => {
+          win.currentUser = user;
+          win.initPortFromLayout(
+            grid,                // 1. layout
+            user,                // 2. user
+            this.storageAreas,   // 3. storageAreas
+            vesselVisits,        // 4. vesselVisits
+            this.resources,      // 5. resources
+            this.selectedDock,   // 6. dock (FIXO: Dock-FDR-1)
+            textures,            // 7. texturesConfig
+            null,                // 8. colorTint
+            this.vessels         // 9. technical vessels
+          );
         });
       } else {
-        console.warn('initPortFromLayout not ready yet, retrying...');
         setTimeout(tryInit, 100);
       }
     };
 
-    if (iframe.contentDocument?.readyState === 'complete') {
-      tryInit();
-    } else {
-      iframe.onload = () => tryInit();
-    }
+    tryInit();
   }
-
-  /** ---- existing Home data ---- */
 
   announcements: Announcement[] = [
     {

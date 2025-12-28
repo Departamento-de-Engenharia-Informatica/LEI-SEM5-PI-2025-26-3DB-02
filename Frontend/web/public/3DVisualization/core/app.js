@@ -1,13 +1,13 @@
 ﻿// core/app.js
 import * as THREE from 'three';
-import { OrbitControls } from 'controls';
+import {OrbitControls} from 'controls';
 import * as TWEEN from 'TWEEN';
-import { DayNightCycle } from '../world/dayNightCycle.js';
+import {DayNightCycle} from '../world/dayNightCycle.js';
 
 export class App {
   constructor(user, storageAreas, vesselVisits, resources) {
     // Renderer
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+    this.renderer = new THREE.WebGLRenderer({antialias: true, logarithmicDepthBuffer: true});
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.shadowMap.enabled = true;
@@ -16,9 +16,10 @@ export class App {
     this.renderer.setClearColor(0x87ceeb);
     document.body.appendChild(this.renderer.domElement);
     this.user = user;
-    window.currentUser = user; // makes it globally accessible to UI / debug
+    window.currentUser = user;
 
     console.log("🚀 User loaded into 3D app:", this.user);
+
     // Scene
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x87ceeb);
@@ -42,7 +43,6 @@ export class App {
     this.INITIAL_CONTROLS_TARGET = center.clone();
 
     console.log("Initial camera position:", this.camera.position.toArray());
-
 
     // Clock
     this.clock = new THREE.Clock();
@@ -74,7 +74,7 @@ export class App {
     // Events
     window.addEventListener('resize', () => this.onResize());
     window.addEventListener('pointerdown', (event) => this.onPointerDown(event));
-    window.addEventListener('pointerup',   (event) => this.onPointerUp(event));
+    window.addEventListener('pointerup', (event) => this.onPointerUp(event));
     window.addEventListener('pointermove', (event) => this.onPointerMove(event));
     window.addEventListener('keydown', (e) => this.onKeyPress(e));
 
@@ -95,7 +95,6 @@ export class App {
     this.dayNight.setSpeed(1);
     this.dayNight.setPlaying(false);
   }
-
 
   addWater() {
     const geometry = new THREE.PlaneGeometry(80000, 80000);
@@ -120,17 +119,17 @@ export class App {
   }
 
   onPointerUp(event) {
-    // Ver se o rato se mexeu pouco entre down e up
+    if (this.isPointerOverUI(event)) {
+      return;
+    }
+
     const dx = event.clientX - this.pointerDownPos.x;
     const dy = event.clientY - this.pointerDownPos.y;
     const distSq = dx * dx + dy * dy;
 
     if (distSq < this.dragThresholdPx * this.dragThresholdPx) {
-      // Consideramos isto um clique, fazemos picking
       this.onPointerClick(event);
     }
-
-    // Se for drag, não fazemos picking nem mexemos na seleção
   }
 
   onPointerClick(event) {
@@ -174,8 +173,6 @@ export class App {
     }
   }
 
-
-
   onPointerMove(event) {
     this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
     this.pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
@@ -183,6 +180,8 @@ export class App {
 
   setSelectedObject(newObject) {
     const defaultHighlightColor = 0x228B22;
+
+    const isSameObject = this.SELECTED === newObject;
 
     if (this.SELECTED) {
       this.SELECTED.traverse(child => {
@@ -197,7 +196,7 @@ export class App {
       });
     }
 
-    this.SELECTED = this.SELECTED === newObject ? null : newObject;
+    this.SELECTED = isSameObject ? null : newObject;
 
     if (this.SELECTED) {
       if (this.SELECTED.userData.type === 'Vessel') {
@@ -220,185 +219,424 @@ export class App {
           if (child.isMesh && child.material) child.material.emissive.setHex(defaultHighlightColor);
         });
       }
+      const panel = document.getElementById("info-panel");
+      if (panel && panel.style.display === "block") {
+        this.showObjectInfo(this.SELECTED);
+      }
       this.focusCameraOn(this.SELECTED);
       this.focusLightOn(this.SELECTED);
     } else {
+      const panel = document.getElementById("info-panel");
+      if (panel) panel.style.display = "none";
       this.focusLightOn(null);
       this.resetCamera();
     }
   }
 
-  onKeyPress(event) {
-    if (event.key.toLowerCase() === 'i') {
-      if (this.SELECTED) this.showObjectInfo(this.SELECTED);
-      else console.log("No object selected.");
+  isPointerOverUI(event) {
+    const panel = document.getElementById("info-panel");
+    if (panel && (event.target === panel || panel.contains(event.target))) {
+      return true;
     }
 
+    if (event.target.tagName === 'BUTTON' || event.target.tagName === 'INPUT' || event.target.classList.contains('close-x')) {
+      return true;
+    }
+    return false;
+  }
+
+  onKeyPress(event) {
+    if (event.key.toLowerCase() === 'i') {
+      if (this.SELECTED) {
+        const panel = document.getElementById("info-panel");
+
+        if (panel && panel.style.display === "block") {
+          panel.style.display = "none";
+        } else {
+          this.showObjectInfo(this.SELECTED);
+        }
+      } else {
+        console.log("No object selected to show/hide info.");
+      }
+    }
     if (event.key.toLowerCase() === 'r') {
+      this.setSelectedObject(null);
       this.resetCameraToOverview(true);
     }
   }
 
   // ---------------- Info panel with role-based capacity ----------------
   showObjectInfo(object) {
+    const getRandom = (min, max, decimals = 3) =>
+      (Math.random() * (max - min) + min).toFixed(decimals);
+
     const roles = this.user?.roles ?? [];
     const rolesToCheck = ["PortAuthorityOfficer", "LogisticsOperator"];
     const canView = roles.some(role => rolesToCheck.includes(role));
 
     const info = object.userData.info || {};
+    const vesselData = info.vessel || {};
     const panel = document.getElementById("info-panel");
     if (!panel) return;
 
-    // Type detection (string safe)
-    const type = info.resourceType?.toLowerCase() ?? "";
-    const isWarehouse = object.userData.type === "Warehouse";
-    const isCrane = type.includes("crane");
-    const isVessel = object.userData.type === "Vessel" || info?.eta || info?.crewInfo;
-    const isDock = !!object.userData.info?.allowedVesselTypes || object.userData.type?.includes("Dock");
+    panel.style.maxHeight = "70vh";
+    panel.style.overflowY = "auto";
+    panel.style.display = "block";
+    panel.style.width = "260px";
+    panel.style.padding = "10px";
+    panel.style.fontSize = "0.75rem";
 
+    const nameCoordsMatch = object.name?.match(/\(\d+,\s*\d+\)/);
+    const coords = nameCoordsMatch ? nameCoordsMatch[0] : "";
+    const sizeMatch = object.name?.match(/\d+x\d+/);
+    const size = sizeMatch ? sizeMatch[0] : "Standard";
 
-    let html = "";
+    const type = object.userData.type;
+    const resourceType = (info.resourceType || "").toLowerCase();
 
-    // ---------------------------
-    // 🏭 Warehouse Section
-    // ---------------------------
-    if (isWarehouse) {
-      html += `
-        <strong>${object.name || "Resource"}</strong><br><br>
-        <b>Type:</b> ${info.resourceType || object.userData.type || "Unknown"}<br>
-        <b>ID:</b> ${info.id ?? info.vesselId ?? "N/A"}<br>
-        <b>Status:</b> ${info.status ?? "N/A"}<br>
-        <ul>
-            ${canView ? `
-                <li>Containers/hour: ${info.capacity?.containersPerHour ?? "N/A"}</li>
-                <li>Containers/trip: ${info.capacity?.containersPerTrip ?? "N/A"}</li>
-                <li>Maximum Capacity: ${info.maximumCapacity?.capacity ?? "N/A"}</li>
+    let contentHtml = "";
+    const isWarehouse = type === "Warehouse";
+    const isCrane = resourceType.includes("crane") || type?.toLowerCase().includes("crane");
+    const isVessel = type === "Vessel" || !!info.vesselId || !!info.eta;
+    const isDock = !!info?.allowedVesselTypes || type?.includes("Dock");
 
-                <li>Current occupancy: ${info.currentOccupancy?.capacity ?? "N/A"}</li>
-            ` : ''}
-            <li>Details: ${info.setupDescription ?? "N/A"}</li>
-        </ul>
-        `;
-    }
+    const formatMinutes = (mins) => {
+      if (!mins) return "0h";
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m > 0 ? `${h}h ${m}m` : `${h}h`;
+    };
 
-      // ---------------------------
-      // 🏗 Crane Section
-    // ---------------------------
-    else if (isCrane) {
-      html += `
-        <strong>${object.name || "Resource"}</strong><br><br>
-        <b>Type:</b> ${info.resourceType || object.userData.type || "Unknown"}<br>
-        <b>ID:</b> ${info.id ?? info.vesselId ?? "N/A"}<br>
-        <b>Status:</b> ${info.status ?? "N/A"}<br>
-        <ul>
-            ${canView ? `
-                <li>Setup time: ${info.setupTime ?? "N/A"} min</li>
-                <li>Description: ${info.setupDescription ?? "N/A"}</li>
-                <li>Speed: ${info.capacity?.avgSpeedKmPerHour ?? "N/A"} km/h</li>
-                <li>Qualified Operators: ${info.qualifications?.length ?? 0}</li>
-            ` : ''}
-        </ul>
-        `;
-    }
-    else if (isDock) {
-      html += `
-        <strong>${object.name || "Resource"}</strong><br><br>
-        <b>Type:</b> ${info.resourceType || object.userData.type || "Unknown"}<br>
-        <b>ID:</b> ${info.id ?? info.vesselId ?? "N/A"}<br>
-        <ul>
-            ${canView ? `
-  <li>Length: ${info.lengthM ?? "N/A"} m</li>
-  <li>Depth: ${info.depthM ?? "N/A"} m</li>
-  <li>Max Draft: ${info.maxDraftM ?? "N/A"} m</li>
-  <li>Location: ${info.location ? `Lat: ${info.location.lat}, Lon: ${info.location.lon}` : "N/A"}</li>
-  <li>Availability: ${info.availability ?? "N/A"}</li>
-  <li>Unavailability: ${info.unavailability ? JSON.stringify(info.unavailability) : "None"}</li>
-  <li>Resources: ${info.resources?.length ?? 0}</li>
-<li>Allowed Vessel Types: ${
-        info.allowedVesselTypes?.length
-          ? info.allowedVesselTypes
-            .map(v => `${v.id?.firstName ?? ""} ${v.id?.lastName ?? ""}`.trim())
-            .join(", ")
-          : "N/A"
-      }</li>
+    const formatDate = (d) => d ? new Date(d).toLocaleString('en-GB') : "N/A";
 
-            ` : ''}
-        </ul>
-        `;
-    }
-      // ---------------------------
-      // 🚢 Vessel Section
-    // ---------------------------
-    else if (isVessel) {
-      const manifests = info.manifests ?? [];
-      const crew = info.crewInfo ?? null;
-      const formatDate = (d) => d ? new Date(d).toLocaleString() : "N/A";
+    const headerLabel = "Shipping Unit";
+    const headerTitle = info.id ?? "CONT-N/A";
+    const headerSub = `Standard Container`;
 
-      html += `
-        <strong>${object.name || "Resource"}</strong><br><br>
-        <b>Type:</b> ${info.resourceType || object.userData.type || "Unknown"}<br>
-        <b>Vessel ID:</b> ${info.vesselId ?? "N/A"}<br>
-        ${canView ? `
-            <ul>
-                <li><b>Visit ID:</b> ${info.id ?? "N/A"}</li>
-                <li><b>ETA:</b> ${formatDate(info.eta)}</li>
-                <li><b>ETD:</b> ${formatDate(info.etd)}</li>
-                <li><b>Representative ID:</b> ${info.representativeId ?? "N/A"}</li>
-                <li><b>Dock:</b> ${info.dockId?.entityID ?? "N/A"}</li>
-                <li><b>Status:</b> ${info.status ?? "N/A"}</li>
-                <hr>
-                <li><b>Crew Info:</b></li>
-                <ul>
-                    <li>Captain: ${crew?.captainName ?? "N/A"}</li>
-                    <li>Total Crew: ${crew?.crewMembersNumber ?? "N/A"}</li>
-                    <li>Security Officers: ${crew?.securityOfficers?.length ?? 0}</li>
-                </ul>
-                <hr>
-                <li><b>Manifests:</b> ${manifests.length}</li>
-            </ul>
-            ${manifests.map((m, i) => {
-        const hasHazard = m.cargoType === "Hazmat" || m.cargoType === "Dangerous";
-        return `
-                    <ul style="margin-left:12px;">
-                        <li><b>Manifest #${i + 1}:</b> ${m.description ?? "No description"}</li>
-                        <li>Type: <span style="color:${hasHazard ? "red" : "inherit"};">${m.cargoType}</span></li>
-                        <li>Containers: ${m.containers?.length ?? 0}</li>
-                    </ul>
-                `;
-      }).join('')}
-        ` : ''}
-        `;
-    }
+    const dataRow = (label, value, isHighlight = false) => `
+    <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
+      <span style="color: #94a3b8; font-size: 0.8rem;">${label}</span>
+      <span style="color: ${isHighlight ? '#38bdf8' : '#f1f5f9'}; font-size: 0.8rem; font-weight: 500; text-align: right; margin-left: 10px;">${value}</span>
+    </div>
+  `;
 
-      // ---------------------------
-      // 🧩 Unknown type fallback
-    // ---------------------------
-    else {
-      html += `
-    <ul>
-        <li>Length: ${info.lengthM ?? 12.192} m</li>
-        <li>Width: ${info.widthM ?? 2.438} m</li>
-        <li>Height: ${info.heightM ?? 2.591} m</li>
-        <li>Max Gross Weight: ${info.maxWeightKg ?? 30480} kg</li>
-        <li>Tare Weight: ${info.tareWeightKg ?? 3900} kg</li>
-        <li>Payload Capacity: ${info.payloadKg ?? 26580} kg</li>
-        <li>Volume: ${info.volumeM3 ?? 67.7} m³</li>
-      </ul>
+    if (isVessel) {
+      contentHtml += `
+  <div style="margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+    <div style="font-size: 0.65rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px;">Vessel Visit</div>
+    <h3 style="margin: 0; font-size: 1.1rem; color: #f1f5f9;">${info.id ?? "N/A"}</h3>
+    <div style="margin-top: 6px; font-size: 0.85rem; color: #38bdf8; font-weight: bold;">
+       ${vesselData.name?.entityID ?? "Unknown Vessel"}
+       <span style="color: #64748b; font-size: 0.75rem; font-weight: normal;">(IMO: ${vesselData.id?.entityID ?? "N/A"}) ${coords}</span>
+    </div>
+  </div>
+`;
+    } else if (isDock) {
+      contentHtml += `
+  <div style="margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+    <div style="font-size: 0.65rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px;">Berth Facility</div>
+    <h3 style="margin: 0; font-size: 1.1rem; color: #f1f5f9;">${info.id ?? "N/A"}</h3>
+    <div style="margin-top: 6px; font-size: 0.85rem; color: #38bdf8; font-weight: bold;">
+       ${info.name?.entityID ?? "Standard Dock"}
+    </div>
+       <span style="color: #64748b; font-size: 0.75rem; font-weight: normal;">(Terminal: ${info.location?.terminalName ?? "N/A"} • Code: ${info.location?.berthCode ?? "N/A"}) ${coords}</span>
+    </div>
+  </div>
+`;
+    } else if (isWarehouse) {
+      contentHtml += `
+  <div style="margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+    <div style="font-size: 0.65rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px;">Storage Facility</div>
+    <h3 style="margin: 0; font-size: 1.1rem; color: #f1f5f9;">${info.id ?? "N/A"}</h3>
+    <div style="margin-top: 6px; font-size: 0.85rem; color: #38bdf8; font-weight: bold;">
+       Warehouse ${size}
+    </div>
+    <div style="margin-top: 6px; font-size: 0.85rem; color: #38bdf8; font-weight: bold;">
+       <span style="color: #64748b; font-size: 0.75rem; font-weight: normal;">(Terminal: ${info.location?.terminalName ?? "N/A"} - Code: ${info.location?.berthCode ?? "N/A"}) ${coords}</span>
+    </div>
+  </div>
+`;
+    } else if (isCrane) {
+      contentHtml += `
+  <div style="margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+    <div style="font-size: 0.65rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px;">Port Resource</div>
+    <h3 style="margin: 0; font-size: 1.1rem; color: #f1f5f9;">${info.id ?? "N/A"}</h3>
+    <div style="margin-top: 6px; font-size: 0.85rem; color: #38bdf8; font-weight: bold;">
+       ${info.name ?? "Crane Unit"}
+       <span style="color: #64748b; font-size: 0.75rem; font-weight: normal;">(${info.resourceType?.replace('_', ' ') ?? "General"}) ${coords}</span>
+    </div>
+  </div>
+`;
+    } else {
+      contentHtml += `
+    <div style="margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+      <div style="font-size: 0.65rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px;">${headerLabel}</div>
+      <h3 style="margin: 0; font-size: 1.1rem; color: #f1f5f9;">${headerTitle}</h3>
+      <div style="margin-top: 6px; font-size: 0.85rem; color: #38bdf8; font-weight: bold;">${headerSub}</div>
+      <span style="color: #64748b; font-size: 0.75rem; font-weight: normal;">(40ft High Cube) ${coords}</span>
+    </div>
   `;
     }
 
+    if (isWarehouse) {
+      contentHtml += `
+    ${dataRow("Type", info.type ?? "Yard")}
+    ${dataRow("Berth Code", info.location?.berthCode ?? "N/A")}
+    ${dataRow("Status", info.status ?? "Active", true)}
+  `;
 
-    html += `
-        <button id="close-info-btn"
-            style="width:100%;padding:6px 8px;border:none;background:#444;color:white;border-radius:6px;cursor:pointer;">
-            Close
-        </button>
+      if (canView) {
+        const occupancy = info.currentOccupancy?.capacity ?? 0;
+        const max = info.maximumCapacity?.capacity ?? 0;
+        const occupancyPercent = max > 0 ? Math.round((occupancy / max) * 100) : 0;
+
+        contentHtml += `
+      <div style="margin: 12px 0; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 4px; border: 1px solid rgba(255,255,255,0.05);">
+        <b style="font-size: 0.7rem; color: #38bdf8; display: block; margin-bottom: 8px; text-transform: uppercase;">Capacity Usage</b>
+
+        <div style="width: 100%; height: 6px; background: #1e293b; border-radius: 3px; margin-bottom: 8px; overflow: hidden;">
+          <div style="width: ${occupancyPercent}%; height: 100%; background: ${occupancyPercent > 90 ? '#ef4444' : '#38bdf8'}; transition: width 0.3s;"></div>
+        </div>
+
+        ${dataRow("Current Load", occupancy.toLocaleString() + " TEU")}
+        ${dataRow("Max Capacity", max.toLocaleString() + " TEU")}
+        ${dataRow("Usage", occupancyPercent + "%")}
+      </div>
+
+      <div style="margin-top: 10px; border-top: 1px solid #334155; padding-top: 8px;">
+        <b style="font-size: 0.75rem; color: #38bdf8; display: block; margin-bottom: 5px;">LINKED DOCKS</b>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+          ${info.docks?.length ? info.docks.map(dock => `
+            <span style="font-size: 0.65rem; background: rgba(255, 255, 255, 0.05); color: #cbd5e1; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.1);">
+              ${dock.id}
+            </span>
+          `).join('') : '<span style="color: #64748b; font-size: 0.7rem;">No direct dock links</span>'}
+        </div>
+      </div>
+
+      <div style="margin-top: 12px; background: rgba(56, 189, 248, 0.05); padding: 8px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.1);">
+        <div style="font-size: 0.7rem; color: #64748b; text-transform: uppercase; font-weight: bold;">Notes:</div>
+        <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 3px; line-height: 1.2;">
+          ${info.complementaryInformation ?? "No additional operational notes listed."}
+        </div>
+      </div>
+    `;
+      }
+    } else if (isCrane) {
+      contentHtml += `
+    <div style="background: rgba(56, 189, 248, 0.05); padding: 8px; border-radius: 4px; margin-bottom: 12px; border: 1px solid rgba(56, 189, 248, 0.1);">
+      ${dataRow("Operational Status", info.availability ?? info.status ?? "N/A", true)}
+      ${dataRow("System Active", info.active ? "🟢 Yes" : "🔴 No")}
+      ${dataRow("Setup Duration", formatMinutes(info.setupMinutes ?? info.setupTime))}
+    </div>
+  `;
+
+      if (canView) {
+        contentHtml += `
+      <div style="margin-top: 10px;">
+        <b style="font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">Performance Metrics</b>
+        <div style="margin-top: 5px; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 4px;">
+          ${dataRow("Average Speed", (info.avgSpeedKmPerHour ?? "N/A") + " km/h")}
+          ${dataRow("Work Cycle", info.setupDescription ?? "Standard Operation")}
+        </div>
+      </div>
+
+      <div style="margin-top: 15px; border-top: 1px solid #334155; padding-top: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <b style="font-size: 0.75rem; color: #38bdf8; text-transform: uppercase;">Required Qualifications</b>
+          <span style="font-size: 0.65rem; color: #64748b;">${info.qualifications?.length ?? 0} listed</span>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          ${info.qualifications?.length ? info.qualifications.map(q => `
+            <div title="${q.description}" style="
+              font-size: 0.65rem;
+              background: rgba(56, 189, 248, 0.1);
+              color: #38bdf8;
+              padding: 4px 8px;
+              border-radius: 4px;
+              border: 1px solid rgba(56, 189, 248, 0.2);
+              cursor: help;
+            ">
+              <b>${q.id}</b>
+              <div style="font-size: 0.55rem; color: #94a3b8; margin-top: 1px;">${q.description}</div>
+            </div>
+          `).join('') : '<div style="font-size: 0.7rem; color: #64748b; font-style: italic;">No specific qualifications required</div>'}
+        </div>
+      </div>
+
+      <div style="margin-top: 15px; padding: 8px; border-left: 2px solid #334155; background: rgba(255,255,255,0.02);">
+        <div style="font-size: 0.65rem; color: #64748b; text-transform: uppercase;">Safety & Setup Notes:</div>
+        <div style="font-size: 0.75rem; color: #cbd5e1; margin-top: 4px; line-height: 1.3;">
+          ${info.setupDescription || "Equipment ready for standard port operations. Safety checks mandatory before shift start."}
+        </div>
+      </div>
+    `;
+      }
+    } else if (isDock) {
+      contentHtml += `
+    ${dataRow("ID", info.id ?? "N/A")}
+    ${dataRow("Length", (info.lengthM ?? "N/A") + " m")}
+    ${dataRow("Depth", (info.depthM ?? "N/A") + " m")}
+    ${dataRow("Status", info.availability ?? "N/A", true)}
+  `;
+
+      if (canView) {
+        contentHtml += `
+      ${dataRow("Max Draft", (info.maxDraftM ?? "N/A") + " m")}
+
+      <div style="margin-top: 15px; border-top: 1px solid #334155; padding-top: 8px;">
+        <b style="font-size: 0.75rem; color: #38bdf8; display: block; margin-bottom: 5px;">ASSIGNED RESOURCES (${info.resources?.length ?? 0})</b>
+        <div style="max-height: 100px; overflow-y: auto; background: rgba(0,0,0,0.2); padding: 4px; border-radius: 4px;">
+          ${info.resources?.length ? info.resources.map(res => `
+            <div style="font-size: 0.7rem; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: #cbd5e1;">
+              🏗️ <b>${res.name}</b> <small style="color: #64748b;">[${res.resourceType}]</small>
+              <div style="color: #94a3b8; padding-left: 15px;">Setup: ${res.setupMinutes}m • ${res.availability}</div>
+            </div>
+          `).join('') : '<div style="font-size: 0.7rem; color: #64748b;">No resources assigned</div>'}
+        </div>
+      </div>
+
+      <div style="margin-top: 10px; border-top: 1px solid #334155; padding-top: 8px;">
+        <b style="font-size: 0.75rem; color: #38bdf8; display: block; margin-bottom: 5px;">ALLOWED VESSEL TYPES</b>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+          ${info.allowedVesselTypes?.length ? info.allowedVesselTypes.map(v => `
+            <span style="font-size: 0.65rem; background: rgba(56, 189, 248, 0.15); color: #38bdf8; padding: 2px 6px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.3);">
+              ${v.id?.entityID ?? "N/A"}
+            </span>
+          `).join('') : '<span style="color: #64748b; font-size: 0.7rem;">None listed</span>'}
+        </div>
+      </div>
+    `;
+      }
+    } else if (isVessel) {
+      const manifests = info.manifests ?? [];
+      const crew = info.crewInfo ?? null;
+      const vessel = info.vessel;
+      const priorityColor = vessel?.priority === 'High' ? '#ef4444' : (vessel?.priority === 'Normal' ? '#38bdf8' : '#10b981');
+
+      contentHtml += `
+      <div style="background: rgba(56, 189, 248, 0.05); padding: 8px; border-radius: 4px; margin-bottom: 10px; border: 1px solid rgba(56, 189, 248, 0.1);">
+        ${dataRow("Vessel Name", vessel?.name?.entityID ?? "N/A", true)}
+        ${dataRow("Type", vessel?.vesselType?.id?.entityID ?? "N/A")}
+        ${dataRow("Dimensions", vessel?.vesselType ? `${vessel.vesselType.dimension.length}m x ${vessel.vesselType.dimension.width}m` : "N/A")}
+        ${dataRow("Capacity", vessel?.vesselType?.maxCapacity ? `${vessel.vesselType.maxCapacity.capacity.toLocaleString()} TEU` : "N/A")}
+        ${dataRow("Operator", vessel?.operator?.entityID ?? "N/A")}
+        ${dataRow("Priority", `<span style="color: ${priorityColor}; font-weight: bold;">${vessel?.priority ?? "Normal"}</span>`)}
+      </div>
     `;
 
-    panel.innerHTML = html;
+      contentHtml += `
+      ${dataRow("Vessel IMO", info.vesselId ?? "N/A")}
+      ${dataRow("Status", info.status ?? "N/A", true)}
+      ${canView ? `
+        ${dataRow("Visit ID", info.id ?? "N/A")}
+        ${dataRow("Shipping Agent ID", vessel.ownerId ?? "N/A")}
+        ${dataRow("ETA", formatDate(info.eta))}
+        ${dataRow("ETD", formatDate(info.etd))}
+        ${dataRow("Dock", info.dockId?.entityID ?? "N/A")}
+
+         <div style="display: flex; gap: 5px; margin-top: 8px;">
+           <div style="flex: 1; background: rgba(0,0,0,0.3); padding: 6px; border-radius: 4px; font-size: 0.75rem; color: #cbd5e1; text-align: center;">
+             Unload time: <b>${formatMinutes(info.unloadingMinutes)}</b>
+           </div>
+           <div style="flex: 1; background: rgba(0,0,0,0.3); padding: 6px; border-radius: 4px; font-size: 0.75rem; color: #cbd5e1; text-align: center;">
+             Load time: <b>${formatMinutes(info.loadingMinutes)}</b>
+           </div>
+        </div>
+
+        <div style="margin-top: 10px; border-top: 1px solid #334155; padding-top: 8px;">
+          <b style="font-size: 0.75rem; color: #38bdf8; display: block; margin-bottom: 4px;">CREW INFORMATION</b>
+          ${dataRow("Captain", crew?.captainName ?? "N/A")}
+          ${dataRow("Total Number", crew?.crewMembersNumber ?? "N/A")}
+          <div style="margin-top: 12px; margin-bottom: 4px; font-size: 0.85rem; color: #ffffff; font-weight: 600; border-bottom: 1px solid rgba(56, 189, 248, 0.3); padding-bottom: 4px;">
+                Crew Members:
+          </div>
+            <div style="max-height: 120px; overflow-y: auto; background: rgba(0,0,0,0.2); padding: 6px; border-radius: 4px;">
+                ${crew?.crewMembers?.length ? crew.crewMembers.map(member => `
+                <div style="padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                <div style="font-size: 0.9rem; color: #ffffff; font-weight: 500;">${member.name?.entityID}</div>
+                <div style="font-size: 0.75rem; color: #94a3b8;">
+                ${member.nationality} • <span style="color: #64748b;">ID: ${member.citizenId}</span>
+              </div>
+            </div>
+          `).join('') : '<div style="font-size: 0.8rem; color: #64748b; padding: 10px; text-align: center;">No individual records found</div>'}
+            </div>
+        </div>
+
+        <div style="margin-top: 10px; border-top: 1px solid #334155; padding-top: 8px; max-height: 200px; overflow-y: auto;">
+          <b style="font-size: 0.75rem; color: #38bdf8;">MANIFESTS (${manifests.length})</b>
+          ${manifests.map((m, i) => {
+        const isHazard = m.cargoType === "Hazmat" || m.cargoType === "Dangerous" || m.isDangerousOrHazardous;
+        return `
+              <div style="margin-top: 5px; padding: 5px; background: rgba(255,255,255,0.03); border-radius: 4px;">
+                <div style="font-size: 0.75rem; font-weight: bold; color: #f1f5f9;">#${i + 1} - ${m.description ?? "No description"}</div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.7rem; margin-bottom: 4px;">
+                  <span>Type: <b style="color: ${isHazard ? '#ef4444' : '#10b981'}">${m.cargoType}</b></span>
+                  <span>ID: ${m.id}</span>
+                </div>
+
+                <div style="padding-left: 5px; border-left: 2px solid rgba(56, 189, 248, 0.3);">
+                  ${m.containers?.map(c => `
+                    <div style="font-size: 0.65rem; color: #94a3b8;">
+                      📦 <b>Container ${c.id}</b>: ${c.description}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+      }).join('')}
+        </div>
+      ` : ''}
+    `;
+    } else {
+      contentHtml += `
+      <div style="margin-bottom: 12px; background: rgba(56, 189, 248, 0.05); padding: 8px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.1);">
+        <b style="font-size: 0.75rem; color: #38bdf8; display: block; margin-bottom: 5px; text-transform: uppercase;">Technical Dimensions</b>
+        ${dataRow("Length", (info.lengthM ?? getRandom(6, 12)) + " m")}
+        ${dataRow("Width", (info.widthM ?? getRandom(2.3, 2.5)) + " m")}
+        ${dataRow("Height", (info.heightM ?? getRandom(2.5, 2.9)) + " m")}
+      </div>
+
+      <div style="margin-top: 10px; border-top: 1px solid #334155; padding-top: 8px;">
+        <b style="font-size: 0.75rem; color: #38bdf8; display: block; margin-bottom: 5px; text-transform: uppercase;">Weight & Capacity</b>
+        <div style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 4px;">
+          ${dataRow("Max Gross", (info.maxWeightKg ?? getRandom(25000, 32000, 0)) + " kg")}
+          ${dataRow("Tare Weight", (info.tareWeightKg ?? getRandom(3000, 4500, 0)) + " kg")}
+          ${dataRow("Net Payload", (info.payloadKg ?? getRandom(20000, 28000, 0)) + " kg", true)}
+          ${dataRow("Internal Vol.", (info.volumeM3 ?? getRandom(33, 76, 1)) + " m³")}
+        </div>
+      </div>
+
+      ${canView ? `
+        <div style="margin-top: 12px; font-size: 0.7rem; color: #64748b; font-style: italic; text-align: center; border: 1px dashed rgba(255,255,255,0.1); padding: 5px;">
+          CSC Safety Approval: Certified • Last Inspection: ${new Date().toLocaleDateString('en-GB')}
+        </div>
+      ` : ''}
+    `;
+    }
+
+    // Inject content and show panel
+    panel.innerHTML = `
+    <div style="position: relative;">
+      <span id="close-x" style="position: absolute; top: -10px; right: -5px; cursor: pointer; color: #94a3b8; font-size: 1.4rem;">&times;</span>
+      ${contentHtml}
+      <button id="close-btn-bottom" style="width: 100%; margin-top: 15px; padding: 8px; background: #334155; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">Close</button>
+    </div>
+  `;
+
     panel.style.display = "block";
 
-    document.getElementById("close-info-btn").onclick = () => panel.style.display = "none";
+    const hidePanelOnly = (event) => {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      panel.style.display = "none";
+    };
+
+    document.getElementById("close-x").onclick = hidePanelOnly;
+    document.getElementById("close-btn-bottom").onclick = hidePanelOnly;
   }
 
   // ---------------- Simulation helpers for vessels ----------------
@@ -413,100 +651,45 @@ export class App {
 
   // ---------------- Light Focus helpers ----------------
   focusLightOn(targetObject) {
-    // If nothing selected, hide light
     if (!targetObject) {
       if (this.focusLight) this.focusLight.visible = false;
       return;
     }
 
-    // Only apply spotlight for groups with four or more mesh children
-    const groupMeshes = [];
-    targetObject.traverse(child => {
-      if (child.isMesh) groupMeshes.push(child);
-    });
-
-    if (groupMeshes.length < 4) {
-      if (this.focusLight) this.focusLight.visible = false;
-      return;
-    }
-
-    // Compute center of the selected object
     const box = new THREE.Box3().setFromObject(targetObject);
+    const size = new THREE.Vector3();
+    box.getSize(size);
     const center = box.getCenter(new THREE.Vector3());
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const objectRadius = sphere.radius;
 
-    // Smoothly move orbit controls target to the object
-    const newTarget = new THREE.Vector3(center.x, this.controls.target.y, center.z);
-    const currentTarget = this.controls.target.clone();
-
-    new TWEEN.Tween(currentTarget)
-      .to(newTarget, this.spotlightTransitionDuration)
-      .easing(TWEEN.Easing.Quadratic.InOut)
-      .onUpdate(() => this.controls.target.copy(currentTarget))
-      .start();
-
-    // Lazily create a spotlight and its target
     if (!this.focusLight) {
-      const light = new THREE.SpotLight(0xffffff, 100, 30000, Math.PI / 6, 0.6, 1.0);
-      light.castShadow = true;
-      light.shadow.mapSize.width = 2048;
-      light.shadow.mapSize.height = 2048;
-      light.shadow.camera.near = 5;
-      light.shadow.camera.far = 4000;
+      this.focusLight = new THREE.SpotLight(0xffffff, 200);
+      this.focusLight.castShadow = true;
+      this.focusLight.penumbra = 0.4;
+      this.focusLight.decay = 1;
 
-      // Penumbra already set via constructor, but keep explicit for clarity
-      light.penumbra = 0.6;
-
-      const target = new THREE.Object3D();
-      this.scene.add(target);
-      light.target = target;
-
-      // Light is independent in the scene; its position is synced with the camera each frame
-      this.scene.add(light);
-
-      this.focusLight = light;
-      this.focusLightTarget = target;
-
-      // Debug helper
-      this.focusLightHelper = new THREE.SpotLightHelper(this.focusLight);
-      this.scene.add(this.focusLightHelper);
+      this.focusLightTarget = new THREE.Object3D();
+      this.scene.add(this.focusLightTarget);
+      this.focusLight.target = this.focusLightTarget;
+      this.scene.add(this.focusLight);
     }
 
-    // Apply spotlight profile based on selected object type
-    const category = this.getSelectableCategory(targetObject);
-    const profile = this.getSpotlightProfile(category);
-    this.applySpotlightProfile(this.focusLight, profile);
+    const lightDistanceOffset = objectRadius * 2.5;
+    const invScale = 1 / this.scene.scale.x;
 
+    const targetAngle = Math.atan((objectRadius * 1.2) / lightDistanceOffset);
+    this.focusLight.angle = Math.min(targetAngle, Math.PI / 3);
 
-    // Light follows camera position, target aims at object center
-    const invScale = 1 / this.scene.scale.x; // 1 / 0.1 = 10
-    const desiredLightTargetPos = new THREE.Vector3(
+    this.focusLightTarget.position.set(
       center.x * invScale,
       center.y * invScale,
       center.z * invScale
     );
 
-    // If it is the first time, puts the target on the right place straight away
-    if (this.focusLightTarget.position.lengthSq() == 0) {
-      this.focusLightTarget.position.copy(desiredLightTargetPos);
-    }
-
-    // From there, animate smoothly  between the current position and the new one
-    const currentLightTargetPos = this.focusLightTarget.position.clone();
-
-    new TWEEN.Tween(currentLightTargetPos)
-      .to(desiredLightTargetPos, this.spotlightTransitionDuration)
-      .easing(TWEEN.Easing.Quadratic.InOut)
-      .onUpdate(() => {
-        this.focusLightTarget.position.copy(currentLightTargetPos);
-      })
-      .start();
-
-    // The focus position always follows the camera on the loop, to follow the view
+    this.focusLight.intensity = 150 + (objectRadius * 2);
+    this.focusLight.distance = lightDistanceOffset * 4;
     this.focusLight.visible = true;
-
-    if (this.focusLightHelper) {
-      this.focusLightHelper.update();
-    }
   }
 
   // ---------------- Spotlight config helpers ----------------
@@ -531,11 +714,11 @@ export class App {
     // These are good starting values, tune as needed
     // angle is in radians, smaller angle = tighter spot
     const profiles = {
-      Warehouse: { intensity: 200, distance: 55000, angle: Math.PI / 12, penumbra: 0.55, decay: 1.0 },
-      Container: { intensity: 200, distance: 45000, angle: Math.PI / 24, penumbra: 0.45, decay: 1.0 },
-      Crane:     { intensity: 200, distance: 65000, angle: Math.PI / 24, penumbra: 0.60, decay: 1.0 },
-      Vessel:    { intensity: 200, distance: 90000, angle: Math.PI / 7, penumbra: 0.60, decay: 1.0 },
-      Unknown:   { intensity: 200, distance: 30000, angle: Math.PI / 12, penumbra: 0.60, decay: 1.0 },
+      Warehouse: {intensity: 200, distance: 55000, angle: Math.PI / 12, penumbra: 0.55, decay: 1.0},
+      Container: {intensity: 200, distance: 45000, angle: Math.PI / 24, penumbra: 0.45, decay: 1.0},
+      Crane: {intensity: 200, distance: 65000, angle: Math.PI / 24, penumbra: 0.60, decay: 1.0},
+      Vessel: {intensity: 200, distance: 90000, angle: Math.PI / 7, penumbra: 0.60, decay: 1.0},
+      Unknown: {intensity: 200, distance: 30000, angle: Math.PI / 12, penumbra: 0.60, decay: 1.0},
     };
 
     return profiles[category] ?? profiles.Unknown;
@@ -557,20 +740,20 @@ export class App {
       light.shadow.camera.updateProjectionMatrix();
     }
 
-    if (this.focusLightHelper) this.focusLightHelper.update();
+    // if (this.focusLightHelper) this.focusLightHelper.update();
   }
 
   isIgnoredPickObject(obj) {
     // Ignore spotlight helper and its internals
     if (obj === this.focusLight) return true;
-    if (this.focusLightHelper && (obj === this.focusLightHelper || obj.parent === this.focusLightHelper)) return true;
+    // if (this.focusLightHelper && (obj === this.focusLightHelper || obj.parent === this.focusLightHelper)) return true;
 
     // Ignore dock ground tiles (from your DockManager)
     const t = obj?.userData?.type;
     if (t === 'Dock Tile Child') return true;
 
     // Optional: if you also want to prevent selecting the Dock Areas entirely, enable this
-    const IGNORE_DOCK_AREAS = true;
+    const IGNORE_DOCK_AREAS = false;
     if (IGNORE_DOCK_AREAS && (obj?.userData?.type === 'Dock Area' || (obj?.name ?? '').toLowerCase().includes('dock area'))) {
       return true;
     }
@@ -580,19 +763,31 @@ export class App {
 
   // ---------------- Camera helpers ----------------
   focusCameraOn(targetObject) {
+    if (!targetObject) return;
+
     const box = new THREE.Box3().setFromObject(targetObject);
     const center = box.getCenter(new THREE.Vector3());
-    const newTarget = new THREE.Vector3(center.x, this.controls.target.y, center.z);
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const objectRadius = sphere.radius;
+    const newTarget = new THREE.Vector3(center.x, center.y, center.z);
+
+    let distanceFactor = 2.2;
+    if (targetObject.userData.type === 'Vessel' || targetObject.userData.type?.includes('Dock')) {
+      distanceFactor = 1.8;
+    }
+
+    const targetDistance = objectRadius * distanceFactor;
+    const MIN_DIST = 25;
+    const MAX_DIST = 1000;
+    const finalDistance = THREE.MathUtils.clamp(targetDistance, MIN_DIST, MAX_DIST);
 
     const currentCameraPos = this.camera.position.clone();
     const currentTarget = this.controls.target.clone();
-    const currentDistance = this.controls.getDistance();
-    const MIN_DISTANCE = 100;
-    const targetDistance = Math.max(MIN_DISTANCE, currentDistance * 0.5);
-    const offset = currentCameraPos.clone().sub(currentTarget);
-    offset.setLength(targetDistance);
-    const finalCameraPos = newTarget.clone().add(offset);
-    if (finalCameraPos.y < 50) finalCameraPos.y = 50;
+
+    const direction = new THREE.Vector3().subVectors(currentCameraPos, currentTarget).normalize();
+    const finalCameraPos = newTarget.clone().add(direction.multiplyScalar(finalDistance));
+
+    if (finalCameraPos.y < 15) finalCameraPos.y = 15;
 
     new TWEEN.Tween(currentTarget)
       .to(newTarget, 800)
@@ -647,7 +842,6 @@ export class App {
   }
 
   checkHover() {
-    // Mantemos o hover mesmo com um objeto selecionado
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const intersects = this.raycaster.intersectObjects(this.scene.children, true);
     let foundHoverable = null;
@@ -657,7 +851,6 @@ export class App {
       while (currentObject) {
         if (currentObject.userData && currentObject.userData.selectable) {
 
-          // Ignorar o objeto que está atualmente selecionado
           if (currentObject !== this.SELECTED) {
             foundHoverable = currentObject;
           }
@@ -670,7 +863,6 @@ export class App {
     }
 
     if (foundHoverable !== this.INTERSECTED) {
-      // Limpar o hover anterior, mas não mexer no selecionado
       if (this.INTERSECTED && this.INTERSECTED !== this.SELECTED) {
         this.INTERSECTED.traverse(c => {
           if (c.isMesh && c.material) {
@@ -679,7 +871,6 @@ export class App {
         });
       }
 
-      // Aplicar hover ao novo, se não for o selecionado
       if (foundHoverable && foundHoverable !== this.SELECTED) {
         foundHoverable.traverse(c => {
           if (c.isMesh && c.material) {
@@ -692,14 +883,30 @@ export class App {
     }
   }
 
-
   // ---------------- Day/night helpers ----------------
-  setTimeOfDay(hours) { this.dayNight?.setTime(hours); }
-  setDayNightSpeed(speed) { this.dayNight?.setSpeed(speed); }
-  playDayNight() { this.dayNight?.setPlaying(true); }
-  pauseDayNight() { this.dayNight?.setPlaying(false); }
-  toggleDayNightPlay() { this.dayNight?.togglePlay(); }
-  getTimeOfDay() { return this.dayNight?.timeOfDay ?? 0; }
+  setTimeOfDay(hours) {
+    this.dayNight?.setTime(hours);
+  }
+
+  setDayNightSpeed(speed) {
+    this.dayNight?.setSpeed(speed);
+  }
+
+  playDayNight() {
+    this.dayNight?.setPlaying(true);
+  }
+
+  pauseDayNight() {
+    this.dayNight?.setPlaying(false);
+  }
+
+  toggleDayNightPlay() {
+    this.dayNight?.togglePlay();
+  }
+
+  getTimeOfDay() {
+    return this.dayNight?.timeOfDay ?? 0;
+  }
 
   // ---------------- Animation loop ----------------
   start() {
@@ -724,6 +931,8 @@ export class App {
           this.camera.position.z * invScale
         );
 
+        // Remova estas linhas:
+        /*
         this.focusLightHelper.position.set(
           this.camera.position.x * invScale,
           this.camera.position.y * invScale,
@@ -733,6 +942,7 @@ export class App {
         if (this.focusLightHelper) {
           this.focusLightHelper.update();
         }
+        */
       }
 
       if (this.camera.position.y < 2) this.camera.position.y = 5;

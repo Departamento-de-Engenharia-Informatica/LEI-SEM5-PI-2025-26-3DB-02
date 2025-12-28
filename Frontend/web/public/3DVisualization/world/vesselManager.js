@@ -43,7 +43,8 @@ export class VesselManager {
       yOffset = 0,
       rotationOffset = 0,
       scale = 1,
-      vesselVisits = []
+      vesselVisits = [],
+      vessels = []
     } = options;
 
     this.vesselVisits = vesselVisits;
@@ -83,7 +84,8 @@ export class VesselManager {
           rotationOffset,
           scale,
           halfCols,
-          halfRows
+          halfRows,
+          vessels
         },
         placedCount
       );
@@ -244,7 +246,7 @@ export class VesselManager {
 
   _placeShipAtBerth(berth, opts, index) {
     const { side, r0, c0, rows: bh, cols: bw } = berth;
-    const { cellSize, yOffset, rotationOffset, scale, halfCols, halfRows } = opts;
+    const { cellSize, yOffset, rotationOffset, scale, halfCols, halfRows, vessels } = opts;
 
     const centerRow = r0 + bh / 2 - 0.5;
     const centerCol = c0 + bw / 2 - 0.5;
@@ -313,7 +315,7 @@ export class VesselManager {
     ship.userData.approachPosition = approachPos;
     ship.userData.departPosition = departPos;
 
-    this._bindVisitToShip(ship, index);
+    this._bindVisitToShip(ship, index, vessels);
 
     this.scene.add(ship);
 
@@ -335,10 +337,11 @@ export class VesselManager {
     return ship;
   }
 
-  _bindVisitToShip(ship, index) {
+  _bindVisitToShip(ship, index, allVessels = []) {
     const visit = this.vesselVisits[index];
     if (!visit) return;
 
+    const vesselData = allVessels.find(v => v.id.entityID === visit.vesselId);
     const eta = visit.eta ? new Date(visit.eta) : null;
     const etd = visit.etd ? new Date(visit.etd) : null;
 
@@ -352,8 +355,11 @@ export class VesselManager {
       typeof visit.loadingMinutes === 'number' ? visit.loadingMinutes : null;
 
     ship.userData.id = visit.vesselId;
-    ship.userData.info = visit;
-    ship.name = visit.complementaryInformation ?? ship.name;
+    ship.userData.info = {
+      ...visit,
+      vessel: vesselData
+    };
+    ship.name = visit.vessel?.name ?? visit.complementaryInformation ?? ship.name;
 
     ship.userData.status = null;
     ship.userData.tooltip = '';

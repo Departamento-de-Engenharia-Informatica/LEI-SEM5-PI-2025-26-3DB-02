@@ -7,7 +7,7 @@ import { CraneManager } from './craneManager.js';
 import { VesselManager } from './vesselManager.js';
 
 export class PortScene {
-  constructor(app, layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color) {
+  constructor(app, layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color, vessels) {
     this.app = app;
 
     this.layout = layout;
@@ -18,6 +18,7 @@ export class PortScene {
     this.vesselVisits = vesselVisits;
     this.resources = resources;
     this.dock = dock;
+    this.vessels = vessels;
 
     const scene = app.scene;
 
@@ -28,7 +29,7 @@ export class PortScene {
     this.containerManager = new ContainerManager(scene);
     this.warehouseManager = new WarehouseManager(scene);
 
-    this.init(layout, texturesConfig, color, storageAreas, resources, vesselVisits, dock);
+    this.init(layout, texturesConfig, color, storageAreas, resources, vesselVisits, dock, vessels);
   }
 
   async init(layout, texturesConfig, color, storageAreas, resources, vesselVisits, dock) {
@@ -171,7 +172,8 @@ export class PortScene {
         yOffset: -80,
         rotationOffset: Math.PI,
         scale: 10,
-        vesselVisits: this.vesselVisits
+        vesselVisits: this.vesselVisits,
+        vessels: this.vessels
       },
       vesselVisits
     );

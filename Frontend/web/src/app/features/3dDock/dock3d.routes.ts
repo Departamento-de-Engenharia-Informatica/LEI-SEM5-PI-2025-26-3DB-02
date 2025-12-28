@@ -20,12 +20,7 @@ export const dock3dRoutes: Routes = [
         path: 'select',
         loadComponent: () =>
           import('./pages/select.component').then(m => m.Dock3dSelectComponent)
-      },
-      {
-        path: 'view',
-        loadComponent: () =>
-          import('./pages/view.component').then(m => m.Dock3dViewComponent)
-      },
+      }
     ]
   }
 ];

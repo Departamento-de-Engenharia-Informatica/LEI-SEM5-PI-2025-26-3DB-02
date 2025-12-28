@@ -2,12 +2,15 @@
 import { App } from './core/app.js';
 import { PortScene } from './world/portScene.js';
 
-/**
- * Called from Angular (iframe) when we have a layout to render.
- */
-window.initPortFromLayout = function (layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color) {
+window.initPortFromLayout = function (layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color, vessels) {
   const app = new App(user, storageAreas, vesselVisits, resources);
-  const port = new PortScene(app, layout, user, storageAreas, vesselVisits, resources, dock, texturesConfig, color);
+
+  const config = {
+    textures: texturesConfig,
+    colorTint: color
+  };
+
+  const port = new PortScene(app, layout, user, storageAreas, vesselVisits, resources, dock, config, color, vessels);
 
   app.port = port;
 
@@ -49,7 +52,6 @@ function clamp01(v) {
   return Math.min(1, Math.max(0, v));
 }
 
-/** Define tema visual para certa hora */
 function getTimeTheme(hours) {
   const h = ((hours % 24) + 24) % 24;
 
@@ -92,9 +94,6 @@ function getTimeTheme(hours) {
   };
 }
 
-/**
- * Wire HTML controls to the App.
- */
 function setupDayNightControls(app) {
   const controlsBar = document.getElementById('time-controls');
   const timeSlider = document.getElementById('time-of-day');

@@ -1,16 +1,17 @@
-﻿
-import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { DockService } from '../../docks/services/dock.service';
-import { StorageAreaService } from '../../storage-areas/services/storage-area.service';
-import { DockDto } from '../../docks/models/dock.dto';
-import { StorageAreaDto } from '../../storage-areas/models/storage-area.dto';
-import { VesselVisitService } from '../../vessel-visits/services/vessel-visit.service';
-import { CreatingResourceDTO } from '../../resources/models/resource.dto';
+﻿import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {FormsModule} from '@angular/forms';
+import {DockService} from '../../docks/services/dock.service';
+import {StorageAreaService} from '../../storage-areas/services/storage-area.service';
+import {DockDto} from '../../docks/models/dock.dto';
+import {StorageAreaDto} from '../../storage-areas/models/storage-area.dto';
+import {VesselVisitService} from '../../vessel-visits/services/vessel-visit.service';
+import {CreatingResourceDTO} from '../../resources/models/resource.dto';
 import {ResourceService} from '../../resources/services/resource.service';
-import { VesselVisitDto, CargoManifestDto } from '../../vessel-visits/models/vessel-visit.dto';
-import { MeService } from '../../../core/me.service' ;
+import {VesselVisitDto, CargoManifestDto} from '../../vessel-visits/models/vessel-visit.dto';
+import {MeService} from '../../../core/me.service' ;
+import {VesselDto} from '../../vessels/models/vessel.dto';
+import {VesselService} from '../../vessels/services/vessel.service';
 
 
 type LayoutCell = number | string;
@@ -46,12 +47,10 @@ export interface SceneMetadata {
 })
 
 
-export class Dock3dSelectComponent {
+export class Dock3dSelectComponent implements OnInit {
   rows = 16;
   cols = 33;
   grid: LayoutCell[][] = [];
-
-
 
   /**
    * dockArea[r][c] = dockId (string) or null if it doesn't belong to any dock.
@@ -85,7 +84,7 @@ export class Dock3dSelectComponent {
 
   /** TILE TYPES **/
   tileTypes = [
-    { id: 'clear', label: 'clear', value: 0 },
+    {id: 'clear', label: 'clear', value: 0},
     {
       id: 'ground',
       label: 'ground',
@@ -93,16 +92,16 @@ export class Dock3dSelectComponent {
       subGround: ['S', 'TUL', 'TUR', 'TDL', 'TDR'] as const
     },
     // DOCK painter: assigns cell to a specific dockId (color-coded)
-    { id: 'dock', label: 'dock', value: 'D' },
-    { id: 'crane', label: 'crane', value: 3 },
-    { id: 'container', label: 'container', value: '4R' },
+    {id: 'dock', label: 'dock', value: 'D'},
+    {id: 'crane', label: 'crane', value: 3},
+    {id: 'container', label: 'container', value: '4R'},
     {
       id: 'warehouse',
       label: 'warehouse',
       value: 2,
       subWarehouse: ['2x2', '3x5'] as const
     },
-    { id: 'vessel', label: 'vessel', value: 'v' }
+    {id: 'vessel', label: 'vessel', value: 'v'}
   ];
 
   selectedTileId = 'ground';
@@ -133,7 +132,7 @@ export class Dock3dSelectComponent {
   vesselVisits: VesselVisitDto[] = [];
   resources: CreatingResourceDTO[] = [];
   sceneMetadata: SceneMetadata = {};
-
+  vessels: VesselDto[] = [];
 
   // 🔹 UI popup error (for interactions: no cranes, outside dock, etc.)
   uiErrorMessage: string | null = null;
@@ -302,18 +301,19 @@ export class Dock3dSelectComponent {
     private storageAreaSvc: StorageAreaService,
     private vesselVisitSvc: VesselVisitService,
     private resourcesSvc: ResourceService,
-    private me: MeService
+    private me: MeService,
+    private vesselSvc: VesselService
   ) {
     this.buildInitialGrid();
   }
 
   private buildInitialGrid(): void {
-    this.grid = Array.from({ length: this.rows }, () =>
-      Array.from({ length: this.cols }, () => 0 as LayoutCell)
+    this.grid = Array.from({length: this.rows}, () =>
+      Array.from({length: this.cols}, () => 0 as LayoutCell)
     );
 
-    this.dockArea = Array.from({ length: this.rows }, () =>
-      Array.from({ length: this.cols }, () => null as string | null)
+    this.dockArea = Array.from({length: this.rows}, () =>
+      Array.from({length: this.cols}, () => null as string | null)
     );
   }
 
@@ -338,6 +338,17 @@ export class Dock3dSelectComponent {
 
   ngOnInit(): void {
     this.loadDocks();
+    this.loadAllVessels();
+  }
+
+  private loadAllVessels(): void {
+    this.vesselSvc.getAll().subscribe({
+      next: (vessels) => {
+        this.vessels = vessels ?? [];
+        console.log('Technical vessel data loaded:', this.vessels);
+      },
+      error: (err) => console.error('Error loading technical vessel data', err)
+    });
   }
 
   private loadDocks(): void {
@@ -420,7 +431,7 @@ export class Dock3dSelectComponent {
         description: `${resource.resourceType} assigned to dock`,
         data: {
           status: resource.active ?? null,
-          speed: resource.setupMinutes?? null
+          speed: resource.setupMinutes ?? null
         }
       };
     }
@@ -613,6 +624,7 @@ export class Dock3dSelectComponent {
       });
     }
   }
+
   private loadResources(): void {
     if (!this.selectedDock || !this.selectedDock.resources) return;
     this.resources = this.selectedDock.resources;
@@ -705,11 +717,11 @@ export class Dock3dSelectComponent {
 
   calculatePreviewCells(row: number, col: number): { row: number, col: number }[] {
     const cells: { row: number, col: number }[] = [];
-    const size = this.selectedWarehouseSize === '3x5' ? { rows: 3, cols: 5 } : { rows: 2, cols: 2 };
+    const size = this.selectedWarehouseSize === '3x5' ? {rows: 3, cols: 5} : {rows: 2, cols: 2};
 
     for (let r = row; r < row + size.rows && r < this.rows; r++) {
       for (let c = col; c < col + size.cols && c < this.cols; c++) {
-        cells.push({ row: r, col: c });
+        cells.push({row: r, col: c});
       }
     }
 
@@ -882,8 +894,8 @@ export class Dock3dSelectComponent {
     // 7) Place new item
     if (this.selectedTileId === 'warehouse') {
       const size = this.selectedWarehouseSize === '3x5'
-        ? { rows: 3, cols: 5 }
-        : { rows: 2, cols: 2 };
+        ? {rows: 3, cols: 5}
+        : {rows: 2, cols: 2};
 
       for (let rOffset = 0; rOffset < size.rows; rOffset++) {
         for (let cOffset = 0; cOffset < size.cols; cOffset++) {
@@ -986,7 +998,7 @@ export class Dock3dSelectComponent {
    */
   dockChipColor(dockId: string) {
     const color = this.dockColors[dockId] || '#4b5563';
-    return { backgroundColor: color };
+    return {backgroundColor: color};
   }
 
   startPan(event: MouseEvent) {
@@ -1009,11 +1021,21 @@ export class Dock3dSelectComponent {
     this.lastPanY = event.clientY;
   }
 
-  zoomIn() { this.gridScale = Math.min(2, this.gridScale + 0.1); }
-  zoomOut() { this.gridScale = Math.max(0.4, this.gridScale - 0.1); }
+  zoomIn() {
+    this.gridScale = Math.min(2, this.gridScale + 0.1);
+  }
 
-  growGrid() { this.resizeGrid(2, 2); }
-  shrinkGrid() { this.resizeGrid(-2, -2); }
+  zoomOut() {
+    this.gridScale = Math.max(0.4, this.gridScale - 0.1);
+  }
+
+  growGrid() {
+    this.resizeGrid(2, 2);
+  }
+
+  shrinkGrid() {
+    this.resizeGrid(-2, -2);
+  }
 
   private resizeGrid(dr: number, dc: number) {
     const oldR = this.rows, oldC = this.cols;
@@ -1023,12 +1045,12 @@ export class Dock3dSelectComponent {
     const rOff = Math.floor((newR - oldR) / 2);
     const cOff = Math.floor((newC - oldC) / 2);
 
-    const newGrid: LayoutCell[][] = Array.from({ length: newR }, () =>
-      Array.from({ length: newC }, () => 0 as LayoutCell)
+    const newGrid: LayoutCell[][] = Array.from({length: newR}, () =>
+      Array.from({length: newC}, () => 0 as LayoutCell)
     );
 
-    const newDockArea: (string | null)[][] = Array.from({ length: newR }, () =>
-      Array.from({ length: newC }, () => null as string | null)
+    const newDockArea: (string | null)[][] = Array.from({length: newR}, () =>
+      Array.from({length: newC}, () => null as string | null)
     );
 
     for (let r = 0; r < oldR; r++) {
@@ -1048,7 +1070,9 @@ export class Dock3dSelectComponent {
     this.dockArea = newDockArea;
   }
 
-  resetGrid() { this.buildInitialGrid(); }
+  resetGrid() {
+    this.buildInitialGrid();
+  }
 
   printLayout() {
     console.log('──────────── GRID LAYOUT ────────────');
@@ -1083,7 +1107,7 @@ export class Dock3dSelectComponent {
     console.log('──────────── DOCK AREAS ────────────');
     this.dockArea.forEach((row, rIdx) => {
       const line = row
-        .map(v => (v ? '#': '.'))
+        .map(v => (v ? '#' : '.'))
         .join(' ');
       console.log(rIdx.toString().padStart(2, '0') + ' | ' + line);
     });
@@ -1109,21 +1133,14 @@ export class Dock3dSelectComponent {
       this.me.getMe().subscribe(user => {
         console.log("Logged user:", user);
 
-      const win = iframe.contentWindow as any;
-      if (!win || typeof win.initPortFromLayout !== 'function') {
-        console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
-        return;
-      }
+        const win = iframe.contentWindow as any;
+        if (!win || typeof win.initPortFromLayout !== 'function') {
+          console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
+          return;
+        }
         win.currentUser = user;
-
-
-
-
-      win.initPortFromLayout(this.grid,  user, this.storageAreas,this.vesselVisits, this.resources, this.selectedDock, {
-        textures: texturesConfig,
-        colorTint
-        // you can later also pass dockArea & crane types if needed
-      });
+        win.initPortFromLayout(this.grid, user, this.storageAreas, this.vesselVisits, this.resources, this.selectedDock,
+          texturesConfig, colorTint, this.vessels);
       });
     };
   }
@@ -1136,7 +1153,7 @@ export class Dock3dSelectComponent {
           colorMap: 'textures/color/StoneBricks.jpg',
           roughnessMap: 'textures/roughness/StoneBricks.jpg',
           normalMap: 'textures/normal/StoneBricks.png',
-          material: { roughness: 0.9, metalness: 0.1 }
+          material: {roughness: 0.9, metalness: 0.1}
         }
       };
     }
@@ -1146,7 +1163,7 @@ export class Dock3dSelectComponent {
         colorMap: 'textures/color/Asphalt.png',
         roughnessMap: 'textures/roughness/Asphalt.png',
         normalMap: 'textures/normal/AsphaltGL.png',
-        material: { roughness: 0.9, metalness: 0.1 }
+        material: {roughness: 0.9, metalness: 0.1}
       }
     };
   }

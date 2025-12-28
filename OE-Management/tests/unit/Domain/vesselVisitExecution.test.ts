@@ -1,7 +1,7 @@
-import { VesselVisitExecution } from '../../../src/domain/vesselVisitExecution/VesselVisitExecution';
-import { ExecutionStatus } from '../../../src/domain/vesselVisitExecution/ExecutionStatus';
-import { AuditInfo } from '../../../src/domain/AuditInfo';
-import { UniqueEntityID } from '../../../src/core/domain/UniqueEntityID';
+import {VesselVisitExecution} from '../../../src/domain/vesselVisitExecution/VesselVisitExecution';
+import {ExecutionStatus} from '../../../src/domain/vesselVisitExecution/ExecutionStatus';
+import {AuditInfo} from '../../../src/domain/AuditInfo';
+import {UniqueEntityID} from '../../../src/core/domain/UniqueEntityID';
 
 describe('VesselVisitExecution Aggregate Root', () => {
 
@@ -137,5 +137,22 @@ describe('VesselVisitExecution Aggregate Root', () => {
                 vve.suspendExecution("Too late", 'user@test.com');
             }).toThrow("Cannot suspend a VVE that is already COMPLETED.");
         });
+
+        it('should strictly maintain the audit trail through multiple transitions', () => {
+            const vve = VesselVisitExecution.create(createBaseProps()).getValue();
+            const originalCreationDate = vve.props.audit.createdAt;
+            
+            vve.recordBerthing(new Date(), 'DOCK-2', 'user-alpha@port.com');
+            expect(vve.props.audit.updatedBy).toBe('user-alpha@port.com');
+            expect(vve.props.audit.reason).toContain('Actual berth time recorded');
+            
+            vve.suspendExecution('Mechanical Failure', 'user-beta@port.com');
+            
+            expect(vve.props.audit.updatedBy).toBe('user-beta@port.com');
+            expect(vve.props.audit.reason).toContain('Mechanical Failure');
+            expect(vve.props.audit.createdAt).toEqual(originalCreationDate);
+            expect(vve.props.audit.updatedAt.getTime()).toBeGreaterThanOrEqual(originalCreationDate.getTime());
+        });
+
     });
 });

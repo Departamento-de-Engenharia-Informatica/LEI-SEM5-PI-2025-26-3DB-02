@@ -1,7 +1,16 @@
-﻿import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { MeService } from '../../../core/me.service' ;
+﻿import {Component, ElementRef, HostListener, inject, OnInit, ViewChild} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {FormsModule} from '@angular/forms';
+import {MeService} from '../../../core/me.service';
+import {VesselService} from '../../vessels/services/vessel.service';
+import {VesselVisitService} from '../../vessel-visits/services/vessel-visit.service';
+import {ResourceService} from '../../resources/services/resource.service';
+import {DockService} from '../../docks/services/dock.service';
+import {StorageAreaService} from '../../storage-areas/services/storage-area.service';
+import {VesselDto} from '../../vessels/models/vessel.dto';
+import {StorageAreaDto} from '../../storage-areas/models/storage-area.dto';
+import {VesselVisitDto} from '../../vessel-visits/models/vessel-visit.dto';
+import {forkJoin} from 'rxjs';
 
 
 type LayoutCell = number | string;
@@ -13,7 +22,18 @@ type LayoutCell = number | string;
   templateUrl: './create.component.html',
   styleUrls: ['./create.component.scss']
 })
-export class Dock3dCreateComponent {
+export class Dock3dCreateComponent implements OnInit {
+  private vesselVisitSvc = inject(VesselVisitService);
+  private storageAreaSvc = inject(StorageAreaService);
+  private resourceSvc = inject(ResourceService);
+  private dockSvc = inject(DockService);
+  private vessels: VesselDto[] = [];
+  private storageAreas: StorageAreaDto[] = [];
+  private resources: any[] = [];
+  private vesselVisits: VesselVisitDto[] = [];
+  private me = inject(MeService);
+  private technicalVesselService = inject(VesselService);
+  private selectedDock: any = null;
 
   rows = 16;
   cols = 33;
@@ -40,17 +60,17 @@ export class Dock3dCreateComponent {
 
   /** TILE TYPES **/
   tileTypes = [
-    { id: 'clear',     label: 'clear',     value: 0   },
+    {id: 'clear', label: 'clear', value: 0},
     {
       id: 'ground',
       label: 'ground',
       value: 'S',
       sub: ['S', 'TUL', 'TUR', 'TDL', 'TDR'] as const
     },
-    { id: 'crane',     label: 'crane',     value: 3   },
-    { id: 'container', label: 'container', value: '4R'},
-    { id: 'warehouse', label: 'warehouse', value: 2  },
-    { id: 'vessel',    label: 'vessel',    value: 'v' }
+    {id: 'crane', label: 'crane', value: 3},
+    {id: 'container', label: 'container', value: '4R'},
+    {id: 'warehouse', label: 'warehouse', value: 2},
+    {id: 'vessel', label: 'vessel', value: 'v'}
   ];
 
   selectedTileId = 'ground';
@@ -62,13 +82,33 @@ export class Dock3dCreateComponent {
   useColorTint = false;
   colorHex = '#cccccc';
 
-  constructor( private me: MeService ) {
+  constructor() {
     this.buildInitialGrid();
   }
 
+  ngOnInit(): void {
+    forkJoin({
+      vessels: this.technicalVesselService.getAll(),
+      areas: this.storageAreaSvc.getAll(),
+      resources: this.resourceSvc.list(),
+      visits: this.vesselVisitSvc.getAll(),
+      docks: this.dockSvc.listAll()
+    }).subscribe({
+      next: (data) => {
+        this.vessels = data.vessels ?? [];
+        this.storageAreas = data.areas ?? [];
+        this.resources = data.resources ?? [];
+        this.vesselVisits = data.visits ?? [];
+        this.selectedDock = data.docks?.find(d => d.id === 'Dock-FDR-1') || null;
+        console.log('✅ Dados carregados para o modo Create');
+      },
+      error: (err) => console.error('Erro ao carregar dados:', err)
+    });
+  }
+
   private buildInitialGrid(): void {
-    this.grid = Array.from({ length: this.rows }, () =>
-      Array.from({ length: this.cols }, () => 0 as LayoutCell)
+    this.grid = Array.from({length: this.rows}, () =>
+      Array.from({length: this.cols}, () => 0 as LayoutCell)
     );
   }
 
@@ -140,8 +180,7 @@ export class Dock3dCreateComponent {
   }
 
   paintCell(r: number, c: number) {
-    const v = this.selectedTileValue;
-    this.grid[r][c] = v;
+    this.grid[r][c] = this.selectedTileValue;
   }
 
   /** ============================
@@ -170,14 +209,24 @@ export class Dock3dCreateComponent {
   /** ============================
    *            ZOOM
    *  ============================ */
-  zoomIn() { this.gridScale = Math.min(2, this.gridScale + 0.1); }
-  zoomOut() { this.gridScale = Math.max(0.4, this.gridScale - 0.1); }
+  zoomIn() {
+    this.gridScale = Math.min(2, this.gridScale + 0.1);
+  }
+
+  zoomOut() {
+    this.gridScale = Math.max(0.4, this.gridScale - 0.1);
+  }
 
   /** ============================
    *     GROW / SHRINK GRID
    *  ============================ */
-  growGrid() { this.resizeGrid(2, 2); }
-  shrinkGrid() { this.resizeGrid(-2, -2); }
+  growGrid() {
+    this.resizeGrid(2, 2);
+  }
+
+  shrinkGrid() {
+    this.resizeGrid(-2, -2);
+  }
 
   private resizeGrid(dr: number, dc: number) {
     const oldR = this.rows, oldC = this.cols;
@@ -187,8 +236,8 @@ export class Dock3dCreateComponent {
     const rOff = Math.floor((newR - oldR) / 2);
     const cOff = Math.floor((newC - oldC) / 2);
 
-    const newGrid: LayoutCell[][] = Array.from({ length: newR }, () =>
-      Array.from({ length: newC }, () => 0 as LayoutCell)
+    const newGrid: LayoutCell[][] = Array.from({length: newR}, () =>
+      Array.from({length: newC}, () => 0 as LayoutCell)
     );
 
     for (let r = 0; r < oldR; r++) {
@@ -209,7 +258,9 @@ export class Dock3dCreateComponent {
   /** ============================
    *            OTHER
    *  ============================ */
-  resetGrid() { this.buildInitialGrid(); }
+  resetGrid() {
+    this.buildInitialGrid();
+  }
 
   printLayout() {
     console.log('const layout = ', JSON.stringify(this.grid, null, 2));
@@ -245,7 +296,7 @@ export class Dock3dCreateComponent {
           colorMap: 'textures/color/StoneBricks.jpg',
           roughnessMap: 'textures/roughness/StoneBricks.jpg',
           normalMap: 'textures/normal/StoneBricks.png',
-          material: { roughness: 0.9, metalness: 0.1 }
+          material: {roughness: 0.9, metalness: 0.1}
         }
       };
     }
@@ -256,7 +307,7 @@ export class Dock3dCreateComponent {
         colorMap: 'textures/color/Asphalt.png',
         roughnessMap: 'textures/roughness/Asphalt.png',
         normalMap: 'textures/normal/AsphaltGL.png',
-        material: { roughness: 0.9, metalness: 0.1 }
+        material: {roughness: 0.9, metalness: 0.1}
       }
     };
   }
@@ -271,33 +322,31 @@ export class Dock3dCreateComponent {
    *  ============================ */
   sendLayoutTo3D() {
     const iframe = this.port3dIframe?.nativeElement;
-    if (!iframe) {
-      console.error('Iframe 3D ainda não está disponível');
-      return;
-    }
+    if (!iframe) return;
 
     const texturesConfig = this.buildTexturesConfig();
     const colorTint = this.useColorTint ? this.hexToNumber(this.colorHex) : null;
-    // Reload iframe
+
     iframe.src = iframe.src;
 
     iframe.onload = () => {
       this.me.getMe().subscribe(user => {
-        console.log("Logged user:", user);
-
         const win = iframe.contentWindow as any;
-        if (!win || typeof win.initPortFromLayout !== 'function') {
-          console.error('Função initPortFromLayout não encontrada no iframe (main.js carregou?)');
-          return;
-        }
-win.currentUser = user;
-        // Send layout + texturesConfig + colorTint
-        win.initPortFromLayout(this.grid, {
-          textures: texturesConfig,
-          colorTint, user
-        });
-      });
-    }
-  }
+        if (!win || typeof win.initPortFromLayout !== 'function') return;
 
+        win.currentUser = user;
+        win.initPortFromLayout(
+          this.grid,
+          user,
+          this.storageAreas,
+          this.vesselVisits,
+          this.resources,
+          this.selectedDock,
+          texturesConfig,
+          colorTint,
+          this.vessels
+        );
+      });
+    };
+  }
 }

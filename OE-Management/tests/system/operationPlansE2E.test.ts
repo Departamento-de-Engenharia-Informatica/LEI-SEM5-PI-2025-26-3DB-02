@@ -1,0 +1,157 @@
+import 'reflect-metadata';
+import request from 'supertest';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import express from 'express';
+import bodyParser from 'body-parser';
+import axios from 'axios';
+import OperationPlansController from '../../src/controllers/operationPlansController';
+import OperationPlansService from '../../src/services/operationPlansService';
+
+jest.mock('axios');
+const mockedAxios = axios as jest.Mocked<typeof axios>;
+
+jest.setTimeout(90000);
+
+describe('Operation Plans - Full Lifecycle E2E', () => {
+    let mongoServer: MongoMemoryServer;
+    let app: express.Application;
+
+    const mockRepo = {
+        findByDateAndAlgorithm: jest.fn(),
+        save: jest.fn(),
+        findByDateRange: jest.fn()
+    };
+
+    beforeAll(async () => {
+        mongoServer = await MongoMemoryServer.create();
+        if (mongoose.connection.readyState === 0) {
+            await mongoose.connect(mongoServer.getUri());
+        }
+
+        const service = new OperationPlansService(mockRepo as any);
+        const controller = new OperationPlansController(service as any);
+
+        app = express();
+        app.use(bodyParser.json());
+        
+        app.post('/api/operation-plans/generate', (req, res, next) => controller.generatePlans(req, res, next));
+        app.post('/api/operation-plans/save', (req, res, next) => controller.savePlans(req, res, next));
+        app.get('/api/operation-plans/utilization', (req, res, next) => controller.getResourceUtilization(req, res, next));
+    });
+
+    afterAll(async () => {
+        await mongoose.disconnect();
+        await mongoServer.stop();
+    });
+
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
+    
+    const setupExternalMocks = () => {
+        mockedAxios.mockResolvedValue({
+            data: {
+                totalDelayMinutes: 5,
+                scheduledVessels: 1,
+                assignments: [{ vesselId: 'Titanic', startHour: 10, endHour: 15, craneId: 'C1', dockId: 'D1' }],
+                warnings: []
+            }
+        });
+        
+        mockedAxios.get.mockImplementation((url: string) => {
+            if (url.includes('/api/Vessel/name/Titanic')) {
+                return Promise.resolve({ data: { id: { number: 'IMO-999' } } });
+            }
+            if (url.includes('/api/VesselVisit')) {
+                return Promise.resolve({ data: [{ id: 'VVN-MATCH-123', vesselId: 'IMO-999' }] });
+            }
+            return Promise.reject(new Error('URL Not Mocked: ' + url));
+        });
+    };
+
+    describe('POST /api/operation-plans/generate', () => {
+        it('should return a preview with resolved VVNIDs', async () => {
+            setupExternalMocks();
+            mockRepo.findByDateAndAlgorithm.mockResolvedValue(null);
+
+            const res = await request(app)
+                .post('/api/operation-plans/generate')
+                .send({ date: '2025-12-30', algorithm: 'daily' });
+
+            expect(res.status).toBe(200);
+            expect(res.body.plans[0].vvnId).toBe('VVN-MATCH-123');
+            expect(res.body.id).toBe("Without ID just for preview");
+        });
+    });
+
+    describe('POST /api/operation-plans/save', () => {
+        it('should generate and then persist the plan to the database', async () => {
+            setupExternalMocks();
+            mockRepo.findByDateAndAlgorithm.mockResolvedValue(null);
+            mockRepo.save.mockResolvedValue({
+                isSuccess: true,
+                isFailure: false,
+                getValue: () => ({})
+            });
+
+            const res = await request(app)
+                .post('/api/operation-plans/save')
+                .set('Authorization', 'user@port.com')
+                .send({ date: '2025-12-30', algorithm: 'daily' });
+
+            if (res.status !== 201) {
+                console.error('Save Test Failed:', res.body);
+            }
+
+            expect(res.status).toBe(201);
+            expect(mockRepo.save).toHaveBeenCalled();
+            expect(res.body.createdBy).toBe('user@port.com');
+        });
+
+        it('should return 409 Conflict if a plan already exists for that date', async () => {
+            mockRepo.findByDateAndAlgorithm.mockResolvedValue({ id: 'EXISTING' });
+
+            const res = await request(app)
+                .post('/api/operation-plans/save')
+                .send({ date: '2025-12-30', algorithm: 'daily' });
+
+            expect(res.status).toBe(409);
+            expect(res.body.error).toBe('Conflict');
+        });
+    });
+
+    describe('GET /api/operation-plans/utilization', () => {
+        it('should calculate resource metrics correctly', async () => {
+            const mockData = [{
+                operationPlansId: { value: 'OP-1' },
+                targetDay: new Date('2025-12-30'),
+                algorithm: 'daily',
+                plans: [{
+                    id: { toString: () => 'PLAN-1' },
+                    props: {
+                        craneId: 'CRANE-01',
+                        startHour: 8,
+                        endHour: 12,
+                        sequentialId: 1
+                    }
+                }]
+            }];
+
+            mockRepo.findByDateRange.mockResolvedValue(mockData);
+
+            const res = await request(app)
+                .get('/api/operation-plans/utilization')
+                .query({
+                    resourceId: 'CRANE-01',
+                    type: 'crane',
+                    startDate: '2025-12-01',
+                    endDate: '2025-12-31'
+                });
+
+            expect(res.status).toBe(200);
+            expect(res.body.totalAllocatedHours).toBe(4);
+            expect(res.body.resourceType).toBe('crane');
+        });
+    });
+});

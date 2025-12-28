@@ -91,4 +91,22 @@ describe('ComplementaryTaskCategory Aggregate Root', () => {
             expect(category.code.value).toBe('REPAIR01');
         });
     });
+
+    describe('integrity', () => {
+        it('should ensure the identity (UniqueEntityID) is exactly the CTCCode value', () => {
+            const codeString = 'IDENT99';
+            const code = getValidCode(codeString);
+            const props = {
+                name: 'Identity Test',
+                description: 'Verifying ID mapping',
+                duration: 10
+            };
+
+            const result = ComplementaryTaskCategory.create(props, code);
+            const category = result.getValue();
+            
+            expect(category.id.toString()).toBe(codeString);
+            expect(category.code.value).toBe(codeString);
+        });
+    });
 });

@@ -230,6 +230,7 @@ export class DockManager {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.userData.type = 'Dock Tile Child';
+        mesh.userData.selectable = false;
         mesh.position.set(x, y, z);
 
         dockGroup.add(mesh);
