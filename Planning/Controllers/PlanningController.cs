@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using APBA_PlanningAPI.DTOs;
 using APBA_PlanningAPI.Services;
@@ -10,16 +11,7 @@ namespace APBA_PlanningAPI.Controllers
 {
     /// <summary>
     /// Public API controller responsible for Planning and Scheduling endpoints.
-    ///
-    /// Endpoints exposed:
-    /// - POST api/planning/schedule/daily            -> automatic selection policy (US 4.3.2)
-    /// - POST api/planning/schedule/dailyHeuristics  -> dedicated heuristics execution
-    /// - POST api/planning/schedule/dailyGenetic     -> dedicated genetic execution
-    /// - POST api/planning/schedule/rebalance/docks  -> dock rebalancing proposal (US 4.3.3)
-    ///
-    /// Note:
-    /// - The public request contract only contains the date.
-    /// - Algorithm choice for /daily is performed inside the service layer.
+    /// Constraint: requests are only allowed for today (UTC) or future dates.
     /// </summary>
     [ApiController]
     [Route("api/planning/schedule")]
@@ -35,13 +27,22 @@ namespace APBA_PlanningAPI.Controllers
             _scheduling = scheduling;
         }
 
+        private static bool IsPastDayUtc(DateOnly date)
+        {
+            var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+            return date < todayUtc;
+        }
+
+        private ActionResult RejectPastDay(DateOnly date)
+        {
+            ModelState.AddModelError(nameof(ScheduleDailyRequestDto.Date),
+                $"Date must be today or a future day (UTC). Received: {date:yyyy-MM-dd}.");
+            return ValidationProblem(ModelState);
+        }
+
         /// <summary>
-        /// Computes the daily plan for the requested date using the automatic selection policy (US 4.3.2).
-        /// The client provides only the date.
-        ///
-        /// Traceability:
-        /// - The selected approach is returned in the plan warnings.
-        /// - The selected approach is also written to logs by the service.
+        /// Triggers the computation of the daily schedule for the requested date.
+        /// Client provides only the date, server applies automatic selection policy.
         /// </summary>
         [HttpPost("daily")]
         [Authorize(Roles = nameof(Role.LogisticsOperator))]
@@ -52,13 +53,16 @@ namespace APBA_PlanningAPI.Controllers
             if (!ModelState.IsValid)
                 return ValidationProblem(ModelState);
 
+            if (IsPastDayUtc(request.Date))
+                return RejectPastDay(request.Date);
+
             var result = await _scheduling.ComputeDailyAsync(request);
             return Ok(result);
         }
 
         /// <summary>
-        /// Computes the daily plan using the dedicated heuristics endpoint.
-        /// This endpoint always executes the heuristics approach and does not apply automatic selection.
+        /// Dedicated heuristic endpoint, unchanged behavior.
+        /// Still enforces: today or future dates only.
         /// </summary>
         [HttpPost("dailyHeuristics")]
         [Authorize(Roles = nameof(Role.LogisticsOperator))]
@@ -69,13 +73,16 @@ namespace APBA_PlanningAPI.Controllers
             if (!ModelState.IsValid)
                 return ValidationProblem(ModelState);
 
+            if (IsPastDayUtc(request.Date))
+                return RejectPastDay(request.Date);
+
             var result = await _scheduling.ComputeDailyAnotherAlgorithmAsync(request.Date);
             return Ok(result);
         }
 
         /// <summary>
-        /// Computes the daily plan using the dedicated genetic algorithm endpoint.
-        /// This endpoint always executes the genetic approach and does not apply automatic selection.
+        /// Dedicated genetic endpoint, unchanged behavior.
+        /// Still enforces: today or future dates only.
         /// </summary>
         [HttpPost("dailyGenetic")]
         [Authorize(Roles = nameof(Role.LogisticsOperator))]
@@ -86,13 +93,16 @@ namespace APBA_PlanningAPI.Controllers
             if (!ModelState.IsValid)
                 return ValidationProblem(ModelState);
 
+            if (IsPastDayUtc(request.Date))
+                return RejectPastDay(request.Date);
+
             var result = await _scheduling.ComputeDailyGeneticAsync(request.Date);
             return Ok(result);
         }
 
         /// <summary>
-        /// Retrieves a dock rebalancing proposal for the specified date (US 4.3.3).
-        /// The client provides only the date.
+        /// Retrieves a dock rebalancing proposal for the specified date.
+        /// Still enforces: today or future dates only.
         /// </summary>
         [HttpPost("rebalance/docks")]
         [Authorize(Roles = nameof(Role.PortAuthorityOfficer) + "," + nameof(Role.LogisticsOperator))]
@@ -102,6 +112,9 @@ namespace APBA_PlanningAPI.Controllers
         {
             if (!ModelState.IsValid)
                 return ValidationProblem(ModelState);
+
+            if (IsPastDayUtc(request.Date))
+                return RejectPastDay(request.Date);
 
             var result = await _scheduling.ComputeRebalanceDocksProposalAsync(request.Date);
             return Ok(result);
