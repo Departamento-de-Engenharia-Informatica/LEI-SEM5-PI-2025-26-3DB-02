@@ -145,4 +145,67 @@ export default class OperationPlansController implements IOperationPlansControll
             return next(e);
         }
     }
+
+    public async updateOperationPlan(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) {
+        try {
+            const { operationalPlanId, vvnId } = req.params;
+            const { reasonForChange, ...changes } = req.body;
+
+            // Replace with real auth extraction later
+            const author = req.headers['x-user-email'] as string || 'unknown';
+
+            console.log('=== Incoming Request ===');
+            console.log('Operational Plan ID:', operationalPlanId);
+            console.log('VVN ID:', vvnId);
+            console.log('Reason for Change:', reasonForChange);
+            console.log('Changes:', JSON.stringify(changes, null, 2));
+            console.log('Author:', author);
+
+            if (!operationalPlanId) {
+                return res.status(400).json({ error: 'Operational Plan ID is required' });
+            }
+
+            if (!vvnId) {
+                return res.status(400).json({ error: 'VVN ID is required' });
+            }
+
+            if (!reasonForChange || reasonForChange.trim() === '') {
+                return res.status(400).json({
+                    error: 'A reason for change is required for audit purposes'
+                });
+            }
+
+            if (!changes || Object.keys(changes).length === 0) {
+                return res.status(400).json({
+                    error: 'No changes provided'
+                });
+            }
+
+            const result = await this.operationPlansService.updateOperationPlan(
+                operationalPlanId,
+                vvnId,
+                changes,
+                reasonForChange,
+                author
+            );
+
+            console.log('=== Existing Items for VVN ===');
+            console.log(JSON.stringify(result, null, 2));
+
+            if (result.isFailure) {
+                return res.status(409).json({
+                    error: 'Update conflict',
+                    message: result.errorValue
+                });
+            }
+
+            return res.status(200).json(result.getValue());
+        } catch (e) {
+            next(e);
+        }
+    }
 }

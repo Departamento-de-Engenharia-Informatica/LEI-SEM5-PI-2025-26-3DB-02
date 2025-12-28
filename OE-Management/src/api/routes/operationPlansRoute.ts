@@ -138,4 +138,94 @@ export default (app: Router) => {
     route.get('/utilization',
         (req, res, next) => ctrl.getResourceUtilization(req, res, next)
     );
+
+    /**
+     * PUT /operation-plans/{operationalPlanId}/vvns/{vvnId}
+     *
+     * Updates a specific operation plan by Operational Plan ID and Vessel Visit Notification (VVN) ID.
+     * Requires audit info (`reasonForChange`) in the body for tracking changes.
+     *
+     * @openapi
+     * /operation-plans/{operationalPlanId}/vvns/{vvnId}:
+     *   put:
+     *     summary: Update operation plan by Operational Plan ID and VVN ID
+     *     tags:
+     *       - Operation Plans
+     *     parameters:
+     *       - in: path
+     *         name: operationalPlanId
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: Operational Plan identifier (OPL-XXXXXXXX)
+     *       - in: path
+     *         name: vvnId
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: Vessel Visit Notification ID (Visit-XXXX)
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             required:
+     *               - reasonForChange
+     *             properties:
+     *               reasonForChange:
+     *                 type: string
+     *                 description: Reason for the update (required for audit purposes)
+     *               sequentialId:
+     *                 type: integer
+     *                 description: New execution order of the vessel in the plan
+     *               startHour:
+     *                 type: integer
+     *                 description: Updated scheduled start hour
+     *               endHour:
+     *                 type: integer
+     *                 description: Updated scheduled end hour
+     *               arrivalHour:
+     *                 type: integer
+     *                 description: Updated vessel arrival hour
+     *               desiredDepartureHour:
+     *                 type: integer
+     *                 description: Updated desired departure hour
+     *               dockId:
+     *                 type: string
+     *                 description: Updated dock assignment
+     *               craneId:
+     *                 type: string
+     *                 description: Updated crane assignment
+     *               storageId:
+     *                 type: string
+     *                 description: Updated storage area assignment
+     *               staffIds:
+     *                 type: array
+     *                 items:
+     *                   type: string
+     *                 description: Updated list of staff assigned
+     *               status:
+     *                 type: string
+     *                 enum:
+     *                   - SCHEDULED
+     *                   - STARTED
+     *                   - COMPLETED
+     *                   - CANCELLED
+     *                 description: Updated execution status
+     *     responses:
+     *       200:
+     *         description: Operation plan updated successfully
+     *       400:
+     *         description: Missing parameters or invalid input
+     *       409:
+     *         description: Conflict when updating the plan
+     *       500:
+     *         description: Internal server error
+     */
+    route.put('/:operationalPlanId/vvns/:vvnId',
+        authMiddleware,
+        (req, res, next) => ctrl.updateOperationPlan(req, res, next)
+    );
+
 };

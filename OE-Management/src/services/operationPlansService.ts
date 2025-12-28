@@ -4,8 +4,9 @@ import { PlanningAlgorithm } from '../domain/operationPlan/PlanningAlgorithm';
 import IOperationPlansService from './IServices/IOperationPlansService';
 import { IOperationPlansRepo } from '../repos/IRepos/IOperationPlansRepo';
 import { IOperationPlansDTO } from '../dto/IOperationPlansDTO';
-import { OperationPlans } from '../domain/operationPlan/OperationPlans';
+import { IOperationPlanDTO } from '../dto/IOperationPlanDTO';
 import { OperationPlansMap } from '../mappers/OperationPlansMap';
+import { OperationPlanMap } from '../mappers/OperationPlanMap';
 import { Result } from '../core/logic/Result';
 import axios from 'axios';
 import https from 'https';
@@ -327,4 +328,82 @@ export default class OperationPlansService implements IOperationPlansService {
             return Result.fail<IResourceUtilizationDTO>(e.message || String(e));
         }
     }
+
+    public async updateOperationPlan(
+        operationalPlanId: string,
+        vvnId: string,
+        changes: Partial<IOperationPlanDTO>,
+        reasonForChange: string,
+        author: string
+    ): Promise<Result<IOperationPlanDTO>> {
+        try {
+            if (!operationalPlanId) {
+                return Result.fail("Operational Plan ID is required.");
+            }
+            
+            if (!vvnId) {
+                return Result.fail("VVN ID is required.");
+            }
+
+            if (!reasonForChange || reasonForChange.trim() === "") {
+                return Result.fail("A reason for change is required.");
+            }
+
+            // 1. Load the aggregate (correct scope)
+            const aggregate = await this.operationPlansRepo.findById(operationalPlanId);
+            if (!aggregate) {
+                return Result.fail(`Operational Plan '${operationalPlanId}' not found.`);
+            }
+            
+            console.log(aggregate);
+            
+            // 2. Find the specific plan item
+            const planItem = aggregate.plans.find(p => p.vvnId === vvnId);
+            if (!planItem) {
+                return Result.fail(`VVN '${vvnId}' not found in this Operational Plan.`);
+            }
+
+            console.log("I GOT INSIDE");
+            // 3. Apply reordering if needed
+            if (changes.sequentialId !== undefined) {
+                aggregate.reorderPlanItem(vvnId, changes.sequentialId);
+            }
+
+
+
+            // 3a. Convert existing plan to a raw persistence object
+            const rawPersistence = OperationPlanMap.toPersistence(planItem);
+
+            // 3b. Merge the incoming changes
+            const updatedRaw = { ...rawPersistence, ...changes };
+
+            // 3c. Create a new OperationPlan domain entity
+            const updatedPlan = OperationPlanMap.toDomain(updatedRaw);
+
+            // 3d. Replace the old plan in the aggregate
+            aggregate.replacePlan(planItem.vvnId, updatedPlan);
+
+            
+            aggregate.props.audit.updatedAt = new Date();
+            aggregate.props.audit.updatedBy = author;
+            aggregate.props.audit.reason = reasonForChange;
+
+            // 6. Recalculate derived data at aggregate level
+            //aggregate.recalculate();
+
+            console.log("I GOT INSIDE");
+
+            // 7. Persist
+            await this.operationPlansRepo.save(aggregate);
+
+            console.log("I GOT INSIDE");
+
+            return Result.ok(OperationPlanMap.toDTO(planItem));
+        } catch (e) {
+            return Result.fail(e.message ?? String(e));
+        }
+    }
+
+
+
 }
