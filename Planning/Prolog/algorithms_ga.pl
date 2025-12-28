@@ -2,7 +2,7 @@
 %  algorithms_ga.pl
 %  Genetic Algorithm based scheduler for vessel visits
 %
-%  Compatible with the normalized visit format used in Sprint B:
+%  Compatible with the normalized visit format:
 %    _{ name, eta, tdep, tload, tunload }
 %
 %  Public API:
@@ -35,27 +35,20 @@
 % Entry points
 % ------------------------------------------------
 
-%% compute_schedule_ga(+InputNorm, -SeqJson, -TotalDelay)
-%
-%  Use default GA parameters.
+% Use default GA parameters
 compute_schedule_ga(InputNorm, SeqJson, TotalDelay) :-
-    DefaultUserParams = _{},                 % empty dict, will be merged with defaults
+    DefaultUserParams = _{},
     compute_schedule_ga(InputNorm, DefaultUserParams, SeqJson, TotalDelay).
 
-%% compute_schedule_ga(+InputNorm, +Params, -SeqJson, -TotalDelay)
-%
-%  InputNorm is a list of dicts:
-%    _{ name, eta, tdep, tload, tunload }
+% InputNorm is a list of dicts:
+%   _{ name, eta, tdep, tload, tunload }
 compute_schedule_ga([], _UserParams, [], 0) :- !.
 compute_schedule_ga(InputNorm, UserParams, SeqJson, TotalDelay) :-
-    % merge user parameters with defaults
     default_params(Default),
     build_effective_params(Default, UserParams, Params),
 
-    % extract vessel names from normalized input
     extract_names(InputNorm, Names),
 
-    % assert dynamic vessel facts for evaluation
     setup_call_cleanup(
         ( cleanup_vessels,
           maplist(assert_vessel, InputNorm)
@@ -72,7 +65,7 @@ default_params(_{
     population_size: 40,
     generations: 150,
     mutation_rate: 0.05,
-    max_time: 10.0          % seconds
+    max_time: 10.0
 }).
 
 build_effective_params(Default, User, Params) :-
@@ -167,10 +160,8 @@ ga_generations(Gen, MaxGen, StartTime, MaxTime,
                BestSoFarOrder, BestSoFarDelay,
                FinalOrder, FinalDelay) :-
 
-    % avaliar população atual
     evaluate_population(Population, _Scored, GenBestOrder, GenBestDelay),
 
-    % escolher melhor global desta geração
     ( BestSoFarOrder == [] ->
         CurrBestOrder = GenBestOrder,
         CurrBestDelay = GenBestDelay
@@ -183,7 +174,6 @@ ga_generations(Gen, MaxGen, StartTime, MaxTime,
         CurrBestDelay = BestSoFarDelay
     ),
 
-    % verificar paragem
     get_time(Now),
     Elapsed is Now - StartTime,
     (   Gen >= MaxGen
@@ -198,10 +188,8 @@ ga_generations(Gen, MaxGen, StartTime, MaxTime,
                BestSoFarOrder, BestSoFarDelay,
                FinalOrder, FinalDelay) :-
 
-    % avaliar população atual
     evaluate_population(Population, Scored, GenBestOrder, GenBestDelay),
 
-    % escolher melhor global desta geração
     ( BestSoFarOrder == [] ->
         CurrBestOrder = GenBestOrder,
         CurrBestDelay = GenBestDelay
@@ -214,7 +202,6 @@ ga_generations(Gen, MaxGen, StartTime, MaxTime,
         CurrBestDelay = BestSoFarDelay
     ),
 
-    % gerar próxima população e continuar
     new_population(Scored, Params, CurrBestOrder, NextPopulation),
     NextGen is Gen + 1,
     ga_generations(NextGen, MaxGen, StartTime, MaxTime,
@@ -357,11 +344,9 @@ place_gene(G, [_ | Rest]) :-
     place_gene(G, Rest).
 
 % ------------------------------------------------
-% Scheduling core (same logic as brute force and heuristics)
+% Scheduling core (same style as brute force)
 % ------------------------------------------------
 
-% sequence_temporization(+Vessels, -Triplets)
-% Triplets is list of (Name, StartUnload, EndLoad)
 sequence_temporization(Vs, Triplets) :-
     sequence_temporization1(0, Vs, Triplets).
 
@@ -375,7 +360,6 @@ sequence_temporization1(EndPrev, [V | LV], [(V, StartU, EndL) | Out]) :-
     sequence_temporization1(EndL, LV, Out).
 sequence_temporization1(_, [], []).
 
-% sum_delays(+TemporizedSequence, -TotalDelay)
 sum_delays([], 0).
 sum_delays([(V, _, EndLoad) | LV], S) :-
     vessel(V, _ETA, TDep, _U, _L),
@@ -387,7 +371,7 @@ sum_delays([(V, _, EndLoad) | LV], S) :-
     sum_delays(LV, SLV),
     S is SV + SLV.
 
-% seq_to_json(+Triplets, -JsonList)
+% IMPORTANT: output key is arrivalHour to match algorithms_heuristics:seq_item_pretty/2
 seq_to_json([], []).
 seq_to_json([(Name, StartUnload, EndLoad) | Rest],
             [Dict | JsonRest]) :-
@@ -396,7 +380,7 @@ seq_to_json([(Name, StartUnload, EndLoad) | Rest],
         name: Name,
         startUnload: StartUnload,
         endLoad: EndLoad,
-        eta: Eta,
+        arrivalHour: Eta,
         desiredDeparture: TDep
     },
     seq_to_json(Rest, JsonRest).

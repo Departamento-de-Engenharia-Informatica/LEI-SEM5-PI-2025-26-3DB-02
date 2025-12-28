@@ -7,8 +7,16 @@
 /*
  * Base URL of your API.
  * Keep HTTPS; the tls_options/1 below will handle the dev certificate.
+ *
+ * Supports override via environment variable PLANNING_BASE_URL.
+ * If not set, defaults to https://localhost:7096.
  */
-base_url("https://localhost:7096").
+base_url(URL) :-
+    (   getenv('PLANNING_BASE_URL', URL),
+        URL \= ''
+    ->  true
+    ;   URL = "https://localhost:7096"
+    ).
 
 /*
  * Optional Authorization header value.
@@ -16,7 +24,6 @@ base_url("https://localhost:7096").
  * - For dev/anonymous calls: keep as the empty string ("")
  */
 default_auth("").
-
 
 /*
  * In development, ASP.NET uses a self-signed certificate.
