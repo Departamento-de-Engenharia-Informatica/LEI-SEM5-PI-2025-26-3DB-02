@@ -19,7 +19,7 @@ namespace APBA_PlanningAPI.Adapters
         /// totalDelayHours: total delay in hours (as produced by Prolog)
         /// </returns>
         Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunAsync(DateOnly date);
-        
+
         /// <summary>
         /// Runs the Prolog-based heuristic scheduler for the given date and
         /// returns the computed vessel sequence and the total delay (in hours).
@@ -36,7 +36,7 @@ namespace APBA_PlanningAPI.Adapters
         /// var (sequence, totalDelay) = await _prolog.RunHeuristicsAsync(new DateOnly(2025, 11, 12));
         /// </example>
         Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunHeuristicsAsync(DateOnly date);
-        
+
         /// <summary>
         /// Asynchronously runs the algorithm to compute the schedule with multiple resources and returns the sequence of assignments with total delay.
         /// </summary>
@@ -47,7 +47,7 @@ namespace APBA_PlanningAPI.Adapters
         /// - An integer representing the total delay in hours.
         /// </returns>
         Task<(IReadOnlyList<PrologSequenceItemMultipleResources> sequence, int totalDelayHours)> RunAlgorithmMultipleResourcesAsync(DateOnly date);
-        
+
         /// <summary>
         /// Asynchronously runs the genetic algorithm-based scheduler for the given date.
         /// This heuristic approach evolves permutations of vessel visits to minimize total delay.
@@ -70,7 +70,7 @@ namespace APBA_PlanningAPI.Adapters
         /// containing the performance metrics, movement justifications, and the new suggested assignments.
         /// </returns>
         /// <remarks>
-        /// This method invokes the 'rebalance_docks_on/1' Prolog predicate and expects a 
+        /// This method invokes the 'rebalance_docks_on/1' Prolog predicate and expects a
         /// complete JSON structure with performance reports and action logs.
         /// </remarks>
         Task<RebalanceResultDto> RunRebalanceAsync(DateOnly date);
@@ -117,7 +117,7 @@ namespace APBA_PlanningAPI.Adapters
         /// The end hour for loading the vessel.
         /// </summary>
         public int EndLoad { get; init; }
-        
+
         /// <summary>
         /// The desired departure hour of the vessel, if specified.
         /// </summary>
