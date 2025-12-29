@@ -135,17 +135,44 @@ export default (app: Router) => {
      *       500:
      *         description: Internal server error
      */
-    route.get('/utilization',
-        (req, res, next) => ctrl.getResourceUtilization(req, res, next)
-    );
+    route.get('/all', (req, res, next) => ctrl.listAllOperationPlans(req, res, next));
+
 
     /**
-     * GET /operation-plans
+     * GET /operation-plans/all
+     *
+     * Returns all operation plans, regardless of date.
+     *
+     * @openapi
+     * /operation-plans/all:
+     *   get:
+     *     summary: Retrieve all operation plans
+     *     tags:
+     *       - Operation Plans
+     *     security:
+     *       - bearerAuth: []
+     *     responses:
+     *       200:
+     *         description: List of all operation plans successfully retrieved
+     *       401:
+     *         description: Unauthorized – missing or invalid token
+     *       500:
+     *         description: Internal server error
+     */
+    route.get(
+        '/all',
+        authMiddleware,
+        (req, res, next) => ctrl.listAllOperationPlans(req, res, next)
+    );
+
+
+    /**
+     * GET /operation-plans/listOperationPlansByDate
      *
      * Lists all operation plans within a date range.
      *
      * @openapi
-     * /operation-plans:
+     * /operation-plans/listOperationPlansByDate:
      *   get:
      *     summary: List operation plans by date range
      *     tags:
@@ -173,9 +200,9 @@ export default (app: Router) => {
      *       500:
      *         description: Internal server error
      */
-    route.get('/',
+    route.get('/listOperationPlansByDate',
         authMiddleware,
-        (req, res, next) => ctrl.listOperationPlans(req, res, next)
+        (req, res, next) => ctrl.listOperationPlansByDate(req, res, next)
     );
 
 

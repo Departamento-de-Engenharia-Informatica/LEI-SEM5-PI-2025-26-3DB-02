@@ -1,0 +1,161 @@
+﻿/* =========================
+   VARIABLES
+========================= */
+$blue-100: #cfe2ff;
+$blue-200: #c7d2fe;
+$blue-300: #93c5fd;
+$blue-400: #60a5fa;
+$blue-500: #3b82f6;
+$blue-600: #2563eb;
+$red-400: #f87171;
+$red-500: #ef4444;
+$bg-dark-2: #0b1220;
+$bg-dark-3: #0f172a;
+$text-main: #e5e7eb;
+$text-muted: #cbd5e1;
+$text-dim: #9ca3af;
+$radius-md: 0.8rem;
+$radius-lg: 1rem;
+$radius-pill: 999px;
+
+/* =========================
+   PAGE WRAPPER
+========================= */
+.operation-update-page {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 1rem;
+  animation: fadeInUp 0.5s ease both;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================
+   CARD
+========================= */
+.card {
+  max-width: 520px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, $bg-dark-2, $bg-dark-3);
+  border-radius: $radius-lg;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.3);
+  overflow: hidden;
+}
+
+.card__header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.card__header h3 {
+  margin: 0;
+  font-weight: 900;
+  color: $text-main;
+}
+
+.card__body {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+/* =========================
+   FORM ROWS & LABELS
+========================= */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: $text-muted;
+}
+
+.input,
+textarea.input {
+  padding: 0.45rem 0.6rem;
+  font-size: 0.85rem;
+  border-radius: $radius-md;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: $text-main;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.input:focus,
+textarea.input:focus {
+  border-color: $blue-400;
+  box-shadow: 0 0 0 2px rgba($blue-400, 0.35);
+  resize: vertical;
+}
+
+/* =========================
+   TOOLBAR / BUTTONS
+========================= */
+.toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.2rem;
+}
+
+.btn {
+  padding: 0.5rem 1.05rem;
+  border-radius: $radius-pill;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  color: $text-main;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  background: rgba($blue-500, 0.18);
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: linear-gradient(90deg, $blue-600, $blue-500);
+  border-color: transparent;
+  font-weight: 700;
+  color: $text-main;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* =========================
+   FORM FOOTER / NOTES
+========================= */
+.form-footer-note {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  text-align: center;
+  color: $blue-300;
+}
+
+.required {
+  color: $red-400;
+  font-weight: 900;
+}

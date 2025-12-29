@@ -13,6 +13,12 @@ export interface IOperationPlansRepo extends Repo<OperationPlans> {
     save(operationPlans: OperationPlans): Promise<OperationPlans>;
 
     /**
+     * Retrieves all OperationPlans aggregates with their child plans.
+     * @returns A promise resolving to an array of fully populated OperationPlans.
+     */
+    findAll(): Promise<OperationPlans[]>;
+    
+    /**
      * Retrieves an OperationPlan by its unique identifier.
      * @param id The domain ID (string or OperationPlansId).
      */

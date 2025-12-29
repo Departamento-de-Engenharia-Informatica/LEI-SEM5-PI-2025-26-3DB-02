@@ -1,0 +1,155 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Operational Planning</div>
+    <h2 class="users__title">Operation Plans</h2>
+    <p class="users__sub">List and inspect operation plans generated within a date range.</p>
+  </header>
+
+  <div class="grid">
+    <!-- Filters -->
+    <section class="card">
+      <header class="card__header">
+        <h3>Date Filters</h3>
+        <p class="card__sub">Select a period to retrieve operation plans</p>
+      </header>
+
+      <div class="card__body">
+        <form (ngSubmit)="onSearch()">
+          <div class="row">
+            <label class="label">Start Date *</label>
+            <input
+              type="date"
+              class="input"
+              [(ngModel)]="startDate"
+              name="startDate"
+              required
+            />
+          </div>
+
+          <div class="row">
+            <label class="label">End Date *</label>
+            <input
+              type="date"
+              class="input"
+              [(ngModel)]="endDate"
+              name="endDate"
+              required
+            />
+          </div>
+
+          <div class="toolbar">
+            <button
+              class="btn btn-primary"
+              type="submit"
+              [disabled]="loading || !startDate || !endDate"
+            >
+              {{ loading ? 'Loading...' : 'Fetch Plans' }}
+            </button>
+            <button class="btn" type="button" (click)="reset()">Reset</button>
+          </div>
+
+          <p class="form-footer-note">
+            Fields marked <span class="required">*</span> are required.
+          </p>
+        </form>
+
+        <div *ngIf="loading" class="state">Retrieving operation plans...</div>
+      </div>
+    </section>
+
+    <!-- Results Separator -->
+    <div class="analysis-separator" *ngIf="plans.length && !loading">
+      <div class="separator-line"></div>
+      <div class="separator-content">
+        <span class="separator-icon">📋</span>
+        <h3 class="separator-title">Results</h3>
+        <span class="separator-badge">{{ plans.length }} Plans</span>
+      </div>
+      <div class="separator-line"></div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-container" *ngIf="plans.length && !loading">
+      <section class="card full-width" *ngFor="let plan of plans">
+        <header class="card__header">
+          <h3>{{ plan.id }}</h3>
+          <p class="card__sub">
+            {{ plan.targetDay }} · {{ plan.algorithm | uppercase }} ·
+            {{ plan.scheduledVessels }} vessels
+          </p>
+        </header>
+
+        <div class="card__body table-container">
+          <table class="utilization-table">
+            <thead>
+            <tr>
+              <th>Seq.</th>
+              <th>Operation</th>
+              <th>Vessel</th>
+              <th>Resources</th>
+              <th>Schedule</th>
+              <th>Status</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr
+              *ngFor="let op of plan.plans"
+              [class.row-delayed]="op.delayMinutes > 0"
+            >
+              <td class="muted">#{{ op.sequentialId }}</td>
+
+              <td>
+                <div class="operation-info">
+                  <strong>{{ op.id }}</strong>
+                  <small>{{ op.vvnId }}</small>
+                </div>
+              </td>
+
+              <td>
+                <div class="vessel-info">
+                  <span>{{ op.vesselId }}</span>
+                  <small>Arrives {{ op.arrivalHour }}h</small>
+                </div>
+              </td>
+
+              <td>
+                <div class="chip-row">
+                  <span class="mini-chip">Dock {{ op.dockId }}</span>
+                  <span class="mini-chip">Crane {{ op.craneId }}</span>
+                  <span
+                    class="mini-chip vessel"
+                    *ngFor="let staff of op.staffIds"
+                  >
+                      {{ staff }}
+                    </span>
+                </div>
+              </td>
+
+              <td>
+                <div class="schedule-box">
+                    <span class="time">
+                      {{ op.startHour }}h → {{ op.endHour }}h
+                    </span>
+                  <span class="duration-pill">
+                      {{ op.endHour - op.startHour }}h duration
+                    </span>
+                </div>
+              </td>
+
+              <td>
+                  <span [class]="getStatusClass(op.status)">
+                    {{ op.status }}
+                  </span>
+                <div *ngIf="op.delayMinutes > 0" class="delay-tag">
+                  ⚠️ +{{ formatDelay(op.delayMinutes) }}
+                </div>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>

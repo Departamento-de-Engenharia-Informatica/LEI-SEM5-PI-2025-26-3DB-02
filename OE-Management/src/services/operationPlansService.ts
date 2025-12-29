@@ -348,7 +348,23 @@ export default class OperationPlansService implements IOperationPlansService {
         }
     }
 
+    /**
+     * Returns all operation plans in the database, regardless of date.
+     */
+    public async listAllOperationPlans(): Promise<Result<IOperationPlansDTO[]>> {
+        try {
+            // Use the repository's new findAll() method
+            const plans = await this.operationPlansRepo.findAll();
 
+            // Map each aggregate to DTO
+            const dtoList = plans.map(plan => OperationPlansMap.toDTO(plan));
+
+            return Result.ok<IOperationPlansDTO[]>(dtoList);
+        } catch (e) {
+            console.error('Error listing all operation plans:', e);
+            return Result.fail<IOperationPlansDTO[]>(e.message || String(e));
+        }
+    }
 
     public async updateOperationPlan(
         operationalPlanId: string,

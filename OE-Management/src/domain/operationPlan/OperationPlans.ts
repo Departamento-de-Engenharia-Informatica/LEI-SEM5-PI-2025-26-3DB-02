@@ -81,10 +81,11 @@ export class OperationPlans extends AggregateRoot<OperationPlansProps> {
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-
-        if (planDate < today) {
+        
+        if ((!id || id.value === null) && planDate < today) {
             return Result.fail<OperationPlans>("Plan date must be today or a future date.");
         }
+
 
         // 3. Custom ID Generation (OPL-XXXXXXXX)
         // If id is null/undefined, OperationPlansId.create() generates the custom OPL prefix.

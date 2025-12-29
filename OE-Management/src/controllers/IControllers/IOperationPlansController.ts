@@ -31,6 +31,22 @@ export default interface IOperationPlansController {
     getResourceUtilization(req: Request, res: Response, next: NextFunction): Promise<any>;
 
     /**
+     * Lists operation plans filtered by date range.
+     * @param req Express request with startDate and endDate in query parameters.
+     * @param res Express response returning the list of plans or error.
+     * @param next Express next function for error handling.
+     */
+    listOperationPlansByDate(req: Request, res: Response, next: NextFunction): Promise<any>;
+
+    /**
+     * Returns all operation plans regardless of date.
+     * @param req Express request object.
+     * @param res Express response returning all plans or error.
+     * @param next Express next function for error handling.
+     */
+    listAllOperationPlans(req: Request, res: Response, next: NextFunction): Promise<any>;
+    
+    /**
      * Updates an existing operation plan for a given VVN ID.
      * Requires reasonForChange in the request body for audit purposes.
      * @param req Express request containing vvnId in params and update data in body.

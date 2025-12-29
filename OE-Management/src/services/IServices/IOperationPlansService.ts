@@ -35,6 +35,21 @@ export default interface IOperationPlansService {
     ): Promise<Result<IResourceUtilizationDTO>>;
 
     /**
+     * Retrieves all operation plans in the database, regardless of date.
+     */
+    listAllOperationPlans(): Promise<Result<IOperationPlansDTO[]>>;
+
+    /**
+     * Returns a list of operation plans in the given date range.
+     * @param startDate The starting date.
+     * @param endDate The ending date.
+     */
+    listOperationPlans(
+        startDate: Date,
+        endDate: Date
+    ): Promise<Result<IOperationPlansDTO[]>>;
+    
+    /**
      * Updates an existing operation plan by its VVN ID.
      * Requires a reason for change for audit purposes and a partial DTO of updated fields.
      *

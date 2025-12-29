@@ -72,6 +72,52 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
     }
 
     /**
+     * Retrieves all OperationPlans aggregates with their child plans.
+     */
+    public async findAll(): Promise<OperationPlans[]> {
+        // 1. Fetch all parent OperationPlans
+        const records = await this.operationPlansSchema.find();
+
+        // 2. Resolve the model for child plan items
+        const itemModel = mongoose.model('OperationPlanItems');
+
+        // 3. Attach child plans to each parent
+        const fullPlans = await Promise.all(records.map(async (record) => {
+            const raw = record.toObject();
+
+            // 3a. Fetch child plan items
+            const items = await itemModel.find({
+                parentOperationPlanId: raw.domainId
+            });
+
+            // 3b. Map each child plan
+            const mappedPlans = items
+                .map(p => OperationPlanMap.toDomain(p))
+                .filter(p => !!p); // Keep only successfully mapped plans
+
+            // 3c. Build raw aggregate
+            const rawAggregate = {
+                domainId: raw.domainId,
+                scheduledVessels: raw.scheduledVessels,
+                targetDay: raw.targetDay,
+                totalDelayMinutes: raw.totalDelayMinutes,
+                vvnIds: raw.vvnIds || [],
+                algorithm: raw.algorithm,
+                warnings: raw.warnings || [],
+                plans: mappedPlans,
+                audit: raw.audit
+            };
+
+            // 3d. Map to domain aggregate
+            return OperationPlansMap.toDomain(rawAggregate);
+        }));
+
+        // 4. Filter only valid domain objects
+        return fullPlans.filter(p => !!p);
+    }
+
+
+    /**
      * Retrieves an aggregate by its domain identifier.
      */
     public async findById(id: OperationPlansId | string): Promise<OperationPlans | null> {

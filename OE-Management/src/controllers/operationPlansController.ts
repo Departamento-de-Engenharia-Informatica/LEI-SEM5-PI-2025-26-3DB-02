@@ -149,7 +149,7 @@ export default class OperationPlansController implements IOperationPlansControll
     /**
      * Lists operation plans filtered by date range.
      */
-    public async listOperationPlans(req: Request, res: Response, next: NextFunction) {
+    public async listOperationPlansByDate(req: Request, res: Response, next: NextFunction) {
         try {
             const { startDate, endDate } = req.query;
 
@@ -176,6 +176,22 @@ export default class OperationPlansController implements IOperationPlansControll
         }
     }
 
+    /**
+     * Returns all operation plans regardless of date.
+     */
+    public async listAllOperationPlans(req: Request, res: Response, next: NextFunction) {
+        try {
+            const result = await this.operationPlansService.listAllOperationPlans();
+
+            if (result.isFailure) {
+                return res.status(500).json({ error: result.errorValue || result.error });
+            }
+
+            return res.status(200).json(result.getValue());
+        } catch (e) {
+            next(e);
+        }
+    }
 
 
     public async updateOperationPlan(
