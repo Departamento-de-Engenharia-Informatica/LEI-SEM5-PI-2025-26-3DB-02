@@ -117,4 +117,86 @@ export default class ComplementaryTaskCategoryService
             throw e;
         }
     }
+
+    public async getByCode(code: string): Promise<Result<IComplementaryTaskCategoryDTO>> {
+        try {
+            const codeOrError = CTCCode.create(code);
+            if (codeOrError.isFailure) {
+                return Result.fail<IComplementaryTaskCategoryDTO>(codeOrError.errorValue);
+            }
+
+            const category = await this.categoryRepo.findByCode(codeOrError.getValue());
+            if (!category) {
+                return Result.fail<IComplementaryTaskCategoryDTO>('Category not found');
+            }
+
+            return Result.ok<IComplementaryTaskCategoryDTO>(
+                ComplementaryTaskCategoryMap.toDTO(category)
+            );
+        } catch (e) {
+            throw e;
+        }
+    }
+
+    public async updateCategory(
+        code: string,
+        dto: IComplementaryTaskCategoryDTO
+    ): Promise<Result<IComplementaryTaskCategoryDTO>> {
+        try {
+            const codeOrError = CTCCode.create(code);
+            if (codeOrError.isFailure) {
+                return Result.fail<IComplementaryTaskCategoryDTO>(codeOrError.errorValue);
+            }
+
+            const existing = await this.categoryRepo.findByCode(codeOrError.getValue());
+            if (!existing) {
+                return Result.fail<IComplementaryTaskCategoryDTO>('Category not found');
+            }
+
+            if (dto.duration !== undefined && dto.duration <= 0) {
+                return Result.fail<IComplementaryTaskCategoryDTO>('Duration must be positive');
+            }
+
+            const updatedOrError = ComplementaryTaskCategory.create(
+                {
+                    name: dto.name ?? existing.name,
+                    description: dto.description ?? existing.description,
+                    duration: dto.duration ?? existing.duration
+                },
+                codeOrError.getValue()
+            );
+
+            if (updatedOrError.isFailure) {
+                return Result.fail<IComplementaryTaskCategoryDTO>(
+                    updatedOrError.errorValue
+                );
+            }
+
+            const saved = await this.categoryRepo.save(updatedOrError.getValue());
+
+            return Result.ok<IComplementaryTaskCategoryDTO>(
+                ComplementaryTaskCategoryMap.toDTO(saved)
+            );
+        } catch (e) {
+            throw e;
+        }
+    }
+
+    public async deleteCategory(code: string): Promise<Result<void>> {
+        try {
+            const codeOrError = CTCCode.create(code);
+            if (codeOrError.isFailure) {
+                return Result.fail<void>(codeOrError.errorValue);
+            }
+
+            const deleted = await this.categoryRepo.deleteByCode(codeOrError.getValue());
+            if (!deleted) {
+                return Result.fail<void>('Category not found');
+            }
+
+            return Result.ok<void>();
+        } catch (e) {
+            throw e;
+        }
+    }
 }

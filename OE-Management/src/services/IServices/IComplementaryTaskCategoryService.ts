@@ -15,4 +15,8 @@ export interface IComplementaryTaskCategoryService {
      * Retrieves all available complementary task categories.
      */
     listAll(): Promise<Result<IComplementaryTaskCategoryDTO[]>>;
+
+    getByCode(code: string): Promise<Result<IComplementaryTaskCategoryDTO>>;
+    updateCategory(code: string, dto: IComplementaryTaskCategoryDTO): Promise<Result<IComplementaryTaskCategoryDTO>>;
+    deleteCategory(code: string): Promise<Result<void>>;
 }

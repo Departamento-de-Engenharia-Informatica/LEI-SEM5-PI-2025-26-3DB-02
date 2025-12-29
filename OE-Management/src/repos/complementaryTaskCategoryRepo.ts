@@ -128,4 +128,12 @@ export default class ComplementaryTaskCategoryRepo
             .map(record => ComplementaryTaskCategoryMap.toDomain(record))
             .filter(category => category !== null) as ComplementaryTaskCategory[];
     }
+
+    public async deleteByCode(code: string | CTCCode): Promise<boolean> {
+        const value = code instanceof CTCCode ? code.value : code;
+
+        const result = await this.categorySchema.deleteOne({ domainId: value });
+        return result.deletedCount === 1;
+    }
+
 }
