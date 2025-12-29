@@ -31,8 +31,9 @@ describe('OperationPlansRepo', () => {
 
     describe('save', () => {
         it('should upsert the master record and replace child items', async () => {
+            const todayISO = new Date().toISOString();
             const opPlans = OperationPlans.create({
-                targetDay: new Date('2025-12-27'),
+                targetDay: todayISO,
                 algorithm: 'daily',
                 createdBy: 'user@test.com',
                 plans: [],
@@ -72,10 +73,13 @@ describe('OperationPlansRepo', () => {
             };
 
             mockMasterSchema.find.mockResolvedValue([mockMasterRecord]);
-            mockItemSchema.find.mockResolvedValue([
-                { vvnId: targetVvn, vesselId: 'V1', sequentialId: 1, status: 'SCHEDULED' },
-                { vvnId: 'VVN-OTHER', vesselId: 'V2', sequentialId: 2, status: 'SCHEDULED' }
-            ]);
+            mockItemSchema.find.mockImplementation((query) => {
+                const data = [
+                    { vvnId: 'VVN-MATCH', vesselId: 'V1', sequentialId: 1, status: 'SCHEDULED' },
+                    { vvnId: 'VVN-OTHER', vesselId: 'V2', sequentialId: 2, status: 'SCHEDULED' }
+                ];
+                return Promise.resolve(data.filter(d => d.vvnId === query.vvnId));
+            });
 
             const res = await repo.findAllItemsByVvnId(targetVvn);
 

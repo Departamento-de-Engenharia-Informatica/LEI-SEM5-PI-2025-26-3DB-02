@@ -188,7 +188,7 @@
                     <small>Target: <strong>{{ plan.desiredDepartureHour }}h</strong></small>
                   </div>
                   <div class="delay-tag" *ngIf="plan.delayMinutes > 0">
-                    ⚠️ +{{ plan.delayMinutes }}m delay
+                    ⚠️ +{{ formatDelay(plan.delayMinutes) }} delay
                   </div>
                 </div>
               </td>

@@ -6,7 +6,9 @@ import { OperationPlanStatus } from '../../../src/domain/operationPlan/Operation
 
 describe('OperationPlansMap', () => {
     
-    const targetDate = new Date('2025-12-27T00:00:00Z');
+    const targetDate = new Date();
+    targetDate.setDate(targetDate.getDate() + 1);
+    const expectedDateStr = targetDate.toISOString().split('T')[0];
 
     const mockPlanItem = OperationPlan.create({
         sequentialId: 'SEQ-1',
@@ -39,7 +41,7 @@ describe('OperationPlansMap', () => {
             const dto = OperationPlansMap.toDTO(aggregate);
 
             expect(dto.id).toBe('OP-AGG-123');
-            expect(dto.targetDay).toBe('2025-12-27'); 
+            expect(dto.targetDay).toBe(expectedDateStr);
             expect(dto.createdBy).toBe('admin@port.com');
             expect(dto.plans).toHaveLength(1);
             expect(dto.plans[0].vvnId).toBe('VVN-1');
@@ -73,9 +75,10 @@ describe('OperationPlansMap', () => {
 
     describe('toDomain', () => {
         it('should reconstruct aggregate from raw database record', () => {
+            const todayISO = new Date().toISOString();
             const raw = {
                 domainId: 'DB-ID-789',
-                targetDay: '2025-12-27T00:00:00Z',
+                targetDay: todayISO,
                 totalDelayMinutes: 10,
                 algorithm: 'daily',
                 createdBy: 'system-user',

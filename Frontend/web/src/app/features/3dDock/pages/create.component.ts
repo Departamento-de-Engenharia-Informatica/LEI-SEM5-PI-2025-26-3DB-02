@@ -180,7 +180,30 @@ export class Dock3dCreateComponent implements OnInit {
   }
 
   paintCell(r: number, c: number) {
-    this.grid[r][c] = this.selectedTileValue;
+    let valueToPaint = this.selectedTileValue;
+
+    if (this.selectedTileId === 'crane') {
+      valueToPaint = this.checkIfIsQuayCrane(r, c) ? 'QC' : 'YC';
+    }
+
+    this.grid[r][c] = valueToPaint;
+  }
+
+  private checkIfIsQuayCrane(r: number, c: number): boolean {
+    if (r === 0 || r === this.rows - 1 || c === 0 || c === this.cols - 1) {
+      return true;
+    }
+
+    const neighbors = [
+      [r-1, c-1], [r-1, c], [r-1, c+1],
+      [r, c-1],           [r, c+1],
+      [r+1, c-1], [r+1, c], [r+1, c+1]
+    ];
+
+    return neighbors.some(([nr, nc]) => {
+      const cell = this.grid[nr][nc];
+      return cell === 0 || cell === 'v' || cell === 'V';
+    });
   }
 
   /** ============================
@@ -272,6 +295,8 @@ export class Dock3dCreateComponent implements OnInit {
     if (typeof cell === 'string') {
       if (cell === 'v' || cell === 'V') return 'grid-cell--water';
       if (cell === 'S') return 'grid-cell--ground';
+      if (cell === 'QC') return 'grid-cell--crane'; // Usa a cor da grua
+      if (cell === 'YC') return 'grid-cell--crane'; // Usa a cor da grua
       if (cell === 'TUL') return 'grid-cell--ground-TUL';
       if (cell === 'TUR') return 'grid-cell--ground-TUR';
       if (cell === 'TDL') return 'grid-cell--ground-TDL';
@@ -280,7 +305,7 @@ export class Dock3dCreateComponent implements OnInit {
     }
 
     if (cell === 2) return 'grid-cell--warehouse';
-    if (cell === 3) return 'grid-cell--crane';
+    if (cell === 3 || cell === 'QC' || cell === 'YC') return 'grid-cell--crane';
     if (cell === 4) return 'grid-cell--container';
 
     return 'grid-cell--ground';
@@ -321,6 +346,15 @@ export class Dock3dCreateComponent implements OnInit {
    *   SEND TO 3D VIEWER
    *  ============================ */
   sendLayoutTo3D() {
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const cell = this.grid[r][c];
+        if (cell === 'QC' || cell === 'YC' || cell === 3) {
+          this.grid[r][c] = this.checkIfIsQuayCrane(r, c) ? 'QC' : 'YC';
+        }
+      }
+    }
+
     const iframe = this.port3dIframe?.nativeElement;
     if (!iframe) return;
 

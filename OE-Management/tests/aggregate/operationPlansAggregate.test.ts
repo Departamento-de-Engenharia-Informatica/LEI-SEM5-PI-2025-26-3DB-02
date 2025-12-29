@@ -58,7 +58,7 @@ describe('OperationPlans Aggregate Integration', () => {
     });
 
     it('should successfully resolve VVNID and create aggregate', async () => {
-        const result = await service.generateDailyPlans('2025-12-30', 'generic' as any, 'token');
+        const result = await service.generateDailyPlans('2025-12-30', 'genetic' as any, 'token');
 
         if (result.isFailure) console.error("Falha no Service:", result.error);
 
@@ -69,7 +69,7 @@ describe('OperationPlans Aggregate Integration', () => {
     });
 
     it('should persist the aggregate successfully', async () => {
-        const result = await service.saveOperationPlansFromPlanning('2025-12-30', 'generic' as any, 'author@port.com');
+        const result = await service.saveOperationPlansFromPlanning('2025-12-30', 'genetic' as any, 'author@port.com');
 
         expect(result.isSuccess).toBe(true);
         expect(mockRepo.save).toHaveBeenCalled();
@@ -84,7 +84,7 @@ describe('OperationPlans Aggregate Integration', () => {
                 return Promise.resolve({ data: {} });
             });
 
-            const result = await service.generateDailyPlans('2025-12-30', 'generic' as any, 'token');
+            const result = await service.generateDailyPlans('2025-12-30', 'genetic' as any, 'token');
 
             expect(result.isSuccess).toBe(true);
             const dto = result.getValue();
@@ -97,7 +97,7 @@ describe('OperationPlans Aggregate Integration', () => {
                 Promise.reject(new Error("External Planning Engine Offline"))
             );
 
-            const result = await service.generateDailyPlans('2025-12-30', 'generic' as any, 'token');
+            const result = await service.generateDailyPlans('2025-12-30', 'genetic' as any, 'token');
 
             expect(result.isFailure).toBe(true);
             expect(result.error).toContain("External Planning Engine Offline");
@@ -106,7 +106,7 @@ describe('OperationPlans Aggregate Integration', () => {
         it('should fail if the repository save operation fails during persistence', async () => {
             mockRepo.save.mockResolvedValue(Result.fail("Database connection timeout"));
 
-            const result = await service.saveOperationPlansFromPlanning('2025-12-30', 'generic' as any, 'admin@port.com');
+            const result = await service.saveOperationPlansFromPlanning('2025-12-30', 'genetic' as any, 'admin@port.com');
 
             expect(result.isFailure).toBe(true);
             const errorMsg = result.errorValue || (result as any).error;
@@ -116,7 +116,7 @@ describe('OperationPlans Aggregate Integration', () => {
         it('should prevent saving if a plan for that date/algorithm already exists', async () => {
             mockRepo.findByDateAndAlgorithm.mockResolvedValue({ id: 'EXISTING-PLAN' });
 
-            const result = await service.saveOperationPlansFromPlanning('2025-12-30', 'generic' as any, 'admin@port.com');
+            const result = await service.saveOperationPlansFromPlanning('2025-12-30', 'genetic' as any, 'admin@port.com');
 
             expect(result.isFailure).toBe(true);
             const errorMsg = result.errorValue || (result as any).error || "";

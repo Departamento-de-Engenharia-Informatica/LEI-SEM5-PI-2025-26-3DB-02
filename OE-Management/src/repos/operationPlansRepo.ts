@@ -218,11 +218,9 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
      */
     public async findAllItemsByVvnId(vvnId: string): Promise<OperationPlan[]> {
         const itemModel = mongoose.model('OperationPlanItems');
-
-        // Print all items (be careful if the collection is huge)
-        const allItems = await itemModel.find({});
+        
         // 1. Fetch all plan items where this VVN appears
-        const items = await itemModel.find({ vvnId });
+        const items = await itemModel.find({ vvnId: vvnId });
 
         if (!items || items.length === 0) {
             return [];
@@ -235,5 +233,4 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
         // 2. Map persistence objects directly to domain entities
         return mappedItems;
     }
-
 }

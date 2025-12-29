@@ -45,14 +45,14 @@ describe('Operation Plans API Endpoint', () => {
         });
 
         it('should return 200 and the plan preview on success', async () => {
-            const mockDto = {targetDay: '2025-12-30', algorithm: 'generic', plans: []};
+            const mockDto = {targetDay: '2025-12-30', algorithm: 'genetic', plans: []};
             mockService.generateDailyPlans.mockResolvedValue(Result.ok(mockDto));
 
             const response = await request(app)
                 .post('/api/plans/generate')
                 .send({
                     date: '2025-12-30',
-                    algorithm: 'generic'
+                    algorithm: 'genetic'
                 });
 
             expect(response.status).toBe(200);
@@ -66,7 +66,7 @@ describe('Operation Plans API Endpoint', () => {
                 .post('/api/plans/generate')
                 .send({
                     date: pastDate,
-                    algorithm: 'generic'
+                    algorithm: 'genetic'
                 });
 
             expect(response.status).toBe(400);
@@ -81,7 +81,7 @@ describe('Operation Plans API Endpoint', () => {
                 .post('/api/plans/generate')
                 .send({
                     date: '2025-12-30',
-                    algorithm: 'generic'
+                    algorithm: 'genetic'
                 });
 
             expect(response.status).toBe(500);
@@ -100,7 +100,7 @@ describe('Operation Plans API Endpoint', () => {
                 .set('Authorization', 'manager@port.com')
                 .send({
                     date: '2025-12-30',
-                    algorithm: 'generic'
+                    algorithm: 'genetic'
                 });
 
             expect(response.status).toBe(409);

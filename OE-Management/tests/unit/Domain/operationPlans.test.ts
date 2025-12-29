@@ -103,7 +103,7 @@ describe('OperationPlans Aggregate Root', () => {
 
             const result = OperationPlans.create({
                 targetDay: futureDate,
-                algorithm: 'generic',
+                algorithm: 'genetic',
                 totalDelayMinutes: 0,
                 plans: [planA, planB],
                 warnings: []
