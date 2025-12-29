@@ -162,4 +162,56 @@ export default class VVEController implements IVVEController {
             return next(e);
         }
     }
+
+    /**
+     * GET /vves/search
+     *
+     * Searches Vessel Visit Executions (VVEs) using optional filters and returns
+     * a list including calculated metrics required by US 4.1.10.
+     *
+     * Supported query params:
+     * - from: ISO date/time lower bound (inclusive), applied to actualArrivalTime
+     * - to: ISO date/time upper bound (inclusive), applied to actualArrivalTime
+     * - vesselId: filter by vessel identifier
+     * - status: filter by execution status (e.g. IN_PROGRESS, COMPLETED)
+     *
+     * @param req Express request with query params
+     * @param res Express response
+     * @param next Express middleware
+     */
+    public async searchVVEs(req: Request, res: Response, next: NextFunction) {
+        try {
+            const { from, to, vesselId, status } = req.query;
+
+            const fromDate = typeof from === 'string' ? new Date(from) : undefined;
+            const toDate = typeof to === 'string' ? new Date(to) : undefined;
+
+            // Validate date inputs when provided
+            if (fromDate && isNaN(fromDate.getTime())) {
+                return res.status(400).json({ error: "Invalid 'from' date format." });
+            }
+            if (toDate && isNaN(toDate.getTime())) {
+                return res.status(400).json({ error: "Invalid 'to' date format." });
+            }
+
+            const result = await this.vveService.searchVVEsWithMetrics({
+                from: fromDate,
+                to: toDate,
+                vesselId: typeof vesselId === 'string' ? vesselId : undefined,
+                status: typeof status === 'string' ? status : undefined
+            });
+
+            if (result.isFailure) {
+                if (result.error === "No vessel visit executions found.") {
+                    return res.status(200).json({ alert: result.error });
+                }
+                return res.status(400).json({ error: result.error });
+            }
+
+            return res.status(200).json(result.getValue());
+        } catch (error) {
+            return next(error);
+        }
+    }
+
 }
