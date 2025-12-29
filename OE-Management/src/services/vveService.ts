@@ -11,6 +11,7 @@ import { VVEMap } from '../mappers/VVEMap';
 import { Result } from '../core/logic/Result';
 import { AuditInfo } from '../domain/AuditInfo';
 import { UniqueEntityID } from "../core/domain/UniqueEntityID";
+import { IListVVEDTO } from '../dto/IListVVEDTO';
 
 @Service({ name: config.services.vve.name })
 export default class VVEService implements IVVEService {
@@ -215,4 +216,87 @@ export default class VVEService implements IVVEService {
             return Result.fail<IVVEDTO>(e.message);
         }
     }
+
+    /**
+     * Retrieves Vessel Visit Executions using optional filters and returns
+     * a list of summaries including computed metrics required by US 4.1.10.
+     *
+     * Supported filters:
+     * - from/to: date range applied to actualArrivalTime
+     * - vesselId: exact vessel match
+     * - status: execution status match
+     *
+     * Metrics returned (in minutes):
+     * - waitingForBerthingMinutes
+     * - berthOccupancyMinutes
+     * - turnaroundMinutes
+     *
+     * @param filters Search criteria.
+     * @returns Result.ok with list of IVVEListDTO or Result.fail if none are found.
+     */
+    public async searchVVEsWithMetrics(filters: {
+        from?: Date;
+        to?: Date;
+        vesselId?: string;
+        status?: string;
+    }): Promise<Result<IVVEListDTO[]>> {
+        try {
+            const vves = await this.vveRepo.findByFilters(filters);
+
+            if (!vves || vves.length === 0) {
+                return Result.fail<IVVEListDTO[]>("No vessel visit executions found.");
+            }
+
+            const dtos: IVVEListDTO[] = vves.map(vve => {
+                const dto = VVEMap.toDTO(vve);
+
+                const arrival = dto.actualArrivalTime ? new Date(dto.actualArrivalTime) : undefined;
+                const berth = dto.actualBerthTime ? new Date(dto.actualBerthTime) : undefined;
+                const unberth = dto.actualUnberthTime ? new Date(dto.actualUnberthTime) : undefined;
+                const departure = dto.actualDepartureTime ? new Date(dto.actualDepartureTime) : undefined;
+
+                return {
+                    id: dto.id,
+                    vvnId: dto.vvnId,
+                    vesselId: dto.vesselId,
+                    status: dto.status,
+                    actualArrivalTime: dto.actualArrivalTime,
+                    actualBerthTime: dto.actualBerthTime,
+                    actualUnberthTime: dto.actualUnberthTime,
+                    actualDepartureTime: dto.actualDepartureTime,
+                    actualDockId: dto.actualDockId,
+                    waitingForBerthingMinutes: this.diffMinutes(arrival, berth),
+                    berthOccupancyMinutes: this.diffMinutes(berth, unberth),
+                    turnaroundMinutes: this.diffMinutes(arrival, departure),
+                    createdAt: dto.createdAt,
+                    updatedAt: dto.updatedAt
+                };
+            });
+
+            return Result.ok<IVVEListDTO[]>(dtos);
+        } catch (e) {
+            return Result.fail<IVVEListDTO[]>(
+                e.message || "An error occurred while searching VVEs with metrics."
+            );
+        }
+    }
+
+    /**
+     * Computes the difference in minutes between two timestamps.
+     * Returns null if any date is missing or if chronology is invalid.
+     *
+     * @param start Start date.
+     * @param end End date.
+     * @returns Rounded minute difference or null.
+     */
+    private diffMinutes(start?: Date, end?: Date): number | null {
+        if (!start || !end) return null;
+
+        const ms = end.getTime() - start.getTime();
+        if (ms < 0) return null;
+
+        return Math.round(ms / 60000);
+    }
+
+
 }
