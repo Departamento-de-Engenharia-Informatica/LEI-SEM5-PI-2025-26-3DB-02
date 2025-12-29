@@ -27,6 +27,13 @@ export class OperationsPlansService {
   /** Base URL for the Resource Utilization endpoint. */
   private baseURLforResourceUtilization = `${environment.oemApiBaseUrl}/api/oem/operation-plans/utilization`;
 
+  private baseURLforAll = `${environment.oemApiBaseUrl}/api/oem/operation-plans/all`;
+  private baseURLforListByDate = `${environment.oemApiBaseUrl}/api/oem/operation-plans/listOperationPlansByDate`;
+
+  /** Base URL for updating an operation plan by VVN. */
+  private baseURLforUpdate = `${environment.oemApiBaseUrl}/api/oem/operation-plans`;
+
+
   /**
    * Generates daily operation plans for a target day and algorithm, without persisting them.
    * Useful to inspect schedules, delays, and assignments before committing them to OEM.
@@ -109,5 +116,55 @@ export class OperationsPlansService {
 
     // Execute the GET request to the calculated metrics endpoint
     return this.http.get<ResourceUtilizationResult>(this.baseURLforResourceUtilization, { params });
+  }
+
+  /**
+   * Retrieves operation plans filtered by a specific date range.
+   *
+   * Endpoint:
+   * - GET /api/oem/operation-plans/listOperationPlansByDate
+   *
+   * Query Parameters:
+   * - startDate: Start of the period (inclusive), in ISO format YYYY-MM-DD.
+   * - endDate: End of the period (inclusive), in ISO format YYYY-MM-DD.
+   *
+   * Response:
+   * - An array of {@link OperationPlans} objects representing all plans
+   *   that fall within the specified date range.
+   *
+   * @param startDate The starting date of the range to filter operation plans (YYYY-MM-DD).
+   * @param endDate The ending date of the range to filter operation plans (YYYY-MM-DD).
+   * @returns An Observable that emits an array of {@link OperationPlans}.
+   */
+  listOperationPlans(startDate: string, endDate: string): Observable<OperationPlans[]> {
+    const params = new HttpParams()
+      .set('startDate', startDate)
+      .set('endDate', endDate);
+
+    return this.http.get<OperationPlans[]>(this.baseURLforListByDate, { params });
+  }
+
+  /**
+   * Returns all operation plans regardless of date.
+   *
+   * Endpoint:
+   * - GET /api/oem/operation-plans/all
+   *
+   * @returns An Observable emitting an array of all {@link OperationPlans}.
+   */
+  listAllOperationPlans(): Observable<OperationPlans[]> {
+    return this.http.get<OperationPlans[]>(this.baseURLforAll);
+  }
+
+  updateOperationPlan(operationalPlanId: string, vvnId: string, body: any) {
+    return this.http.put(
+      `${this.baseURLforUpdate}/${operationalPlanId}/vvns/${vvnId}`,
+      body,
+      {
+        headers: {
+          'x-user-email': 'ui-user@example.com'
+        }
+      }
+    );
   }
 }

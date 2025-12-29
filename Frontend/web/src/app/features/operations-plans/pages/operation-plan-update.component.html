@@ -1,0 +1,87 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Operational Planning</div>
+    <h2 class="users__title">Update Operation Plan</h2>
+    <p class="users__sub">Apply controlled changes to an existing operation plan (audit required)</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Update Details</h3>
+      <p class="card__sub">All changes are logged for audit purposes</p>
+    </header>
+
+    <div class="card__body">
+      <form (ngSubmit)="submit()">
+
+        <!-- Operational Plan dropdown -->
+        <div class="row">
+          <label class="label">Operational Plan ID *</label>
+          <select class="input slim" [(ngModel)]="operationalPlanId" name="planId"
+                  (change)="onPlanChange($any($event.target).value)">
+            <option value="" disabled>Select an operation plan</option>
+            <option *ngFor="let planId of operationPlanIds" [value]="planId">
+              {{ planId }}
+            </option>
+          </select>
+        </div>
+
+        <!-- VVN ID dropdown -->
+        <div class="row">
+          <label class="label">VVN ID *</label>
+          <select class="input slim" [(ngModel)]="vvnId" name="vvnId">
+            <option value="" disabled>Select a VVN ID</option>
+            <option *ngFor="let vvn of vvnIds" [value]="vvn">{{ vvn }}</option>
+          </select>
+        </div>
+
+
+
+        <!-- Reason for change -->
+        <div class="row">
+          <label class="label">Reason for Change *</label>
+          <textarea
+            class="input"
+            rows="3"
+            [(ngModel)]="reasonForChange"
+            name="reason"
+            placeholder="Explain why this change is necessary"
+          ></textarea>
+        </div>
+
+        <!-- Editable fields -->
+        <div class="row">
+          <label class="label">Start Hour</label>
+          <input class="input slim" type="number" [(ngModel)]="changes.startHour" name="startHour" />
+        </div>
+
+        <div class="row">
+          <label class="label">End Hour</label>
+          <input class="input slim" type="number" [(ngModel)]="changes.endHour" name="endHour" />
+        </div>
+
+        <div class="row">
+          <label class="label">Dock ID</label>
+          <input class="input slim" [(ngModel)]="changes.dockId" name="dockId" />
+        </div>
+
+        <div class="row">
+          <label class="label">Crane ID</label>
+          <input class="input slim" [(ngModel)]="changes.craneId" name="craneId" />
+        </div>
+
+        <!-- Buttons -->
+        <div class="toolbar">
+          <button class="btn btn-primary" type="submit" [disabled]="loading">
+            {{ loading ? 'Updating…' : 'Apply Update' }}
+          </button>
+          <button class="btn" type="button" (click)="reset()">Reset</button>
+        </div>
+
+        <p class="form-footer-note">
+          <span class="required">*</span> Required fields · All updates are audited
+        </p>
+      </form>
+    </div>
+  </section>
+</section>

@@ -20,6 +20,16 @@ export const operationsPlansRoutes: Routes = [
           path: 'resource-utilization',
           loadComponent: () =>
             import('./pages/resource-utilization.component').then(m => m.ResourceUtilizationComponent)
+        },
+        {
+          path: 'list-OperationPlans',
+          loadComponent: () =>
+            import('./pages/operation-plans-list.component').then(m => m.OperationPlansListComponent)
+        },
+        {
+          path: 'update-OperationPlan',
+          loadComponent: () =>
+            import('./pages/operation-plan-update.component').then(m => m.OperationPlanUpdateComponent)
         }
       ]
     }
