@@ -1,0 +1,85 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - OEM Backend (US 4.1.10)
+
+autonumber
+
+participant ":Frontend" as SPA
+participant ":VVERoute" as Route
+participant ":IVVEController\n<<interface>>" as ICtrl
+participant ":VVEController" as Ctrl
+participant ":IVVEService\n<<interface>>" as ISvc
+participant ":VVEService" as Svc
+participant ":IVVERepo\n<<interface>>" as IRepo
+participant ":VVERepo" as Repo
+participant ":VVEMap" as Map
+participant ":VesselVisitExecution" as Domain
+database ":MongoDB" as DB
+
+[o-> Route : GET /vves/search?from&to&vesselId&status
+activate Route
+
+    Route -> ICtrl : searchVVEs(req, res, next)
+    activate ICtrl
+
+        ICtrl -> Ctrl : searchVVEs(req, res, next)
+        activate Ctrl
+
+            Ctrl -> Ctrl : parse filters and validate range
+
+            alt invalid filters
+                Ctrl --> ICtrl : res.status(400).json(error)
+            else valid filters
+
+                Ctrl -> ISvc : searchVVEs(filters)
+                activate ISvc
+
+                    ISvc -> Svc : searchVVEs(filters)
+                    activate Svc
+
+                        Svc -> IRepo : findByFilters(filters)
+                        activate IRepo
+                            IRepo -> Repo : findByFilters(filters)
+                            activate Repo
+                                Repo -> DB : find(query)
+                                activate DB
+                                DB --> Repo : rawVves[]
+                                deactivate DB
+                                Repo -> Map : toDomain(rawVves[])
+                                activate Map
+                                Map --> Repo : vveAggregates[]
+                                deactivate Map
+                                Repo --> IRepo : vveAggregates[]
+                            deactivate Repo
+                            IRepo --> Svc : vveAggregates[]
+                        deactivate IRepo
+
+                        Svc -> Svc : compute metrics per VVE
+                        note right: waiting = arrival->berth\noccupancy = berth->unberth\nturnaround = arrival->departure
+
+                        Svc -> Map : toListDTO(vvesWithMetrics)
+                        activate Map
+                        Map --> Svc : listDTO[]
+                        deactivate Map
+
+                        Svc --> ISvc : Result.ok(listDTO[])
+                    deactivate Svc
+
+                ISvc --> Ctrl : result
+                deactivate ISvc
+
+                Ctrl --> ICtrl : res.status(200).json(listDTO[])
+            end
+
+        deactivate Ctrl
+
+    ICtrl --> Route : json response
+    deactivate ICtrl
+
+[<-- Route : 200 OK / 400 Bad Request
+deactivate Route
+
+@enduml

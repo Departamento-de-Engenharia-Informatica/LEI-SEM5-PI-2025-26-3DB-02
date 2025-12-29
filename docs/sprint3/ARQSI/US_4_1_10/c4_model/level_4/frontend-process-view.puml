@@ -1,0 +1,65 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Frontend Component Detail (US 4.1.10)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":VveSearch\nHTML" as HTML
+participant ":VveSearch\nSCSS" as SCSS
+participant ":VveSearch\nComponent" as Comp
+participant ":VesselVisitExecution\nService" as Svc
+participant ":VVE List\nDTO/Model" as DTO
+participant "SweetAlert2\n(Library)" as Swal
+participant ":OEM Backend API" as API
+
+activate User
+
+User -> HTML : opens VVE search view
+activate HTML
+
+    HTML -> SCSS : load layout styles
+    activate SCSS
+    SCSS --> HTML : styles applied
+    deactivate SCSS
+
+    HTML -> Comp : ngOnInit()
+    activate Comp
+        Comp -> Comp : initialize form controls\n(from, to, vesselId, status)
+        Comp -> HTML : update bindings (filters + empty list)
+    deactivate Comp
+
+User -> HTML : enters filters and clicks "Search"
+
+HTML -> Comp : onSearch()
+activate Comp
+
+    Comp -> Comp : set loading = true
+
+    Comp -> Svc : search(filters)
+    activate Svc
+        Svc -> API : GET /api/oem/vves/search?...
+        activate API
+        API --> Svc : list of VVEs with metrics
+        deactivate API
+
+        loop for each item
+            Svc -> Svc : normalize(item)
+            note right: Ensures date parsing and null-safe metrics
+        end
+
+        Svc --> Comp : Observable<VVEListDto[]>
+    deactivate Svc
+
+    Comp -> Comp : set loading = false
+    Comp -> HTML : update results binding
+
+    Comp --> User : shows table/timeline with metrics
+deactivate Comp
+
+deactivate HTML
+deactivate User
+@enduml

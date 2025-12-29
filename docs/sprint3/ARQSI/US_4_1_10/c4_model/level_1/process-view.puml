@@ -1,0 +1,28 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) - US 4.1.10
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":Port Management System" as System
+
+activate User
+
+User -> System : requests to search and list VVEs\n(by period, vessel, or status)
+activate System
+
+System --> User : requests search filters (from, to, vesselId, status)
+deactivate System
+
+User -> System : provides filters (optional combination)
+activate System
+
+System --> User : returns matching VVEs with metrics\n(waiting, occupancy, turnaround, delays)
+deactivate System
+
+deactivate User
+@enduml

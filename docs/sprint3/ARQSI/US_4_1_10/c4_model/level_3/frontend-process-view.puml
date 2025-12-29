@@ -1,0 +1,72 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.10)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":VveSearch\nComponent" as Comp
+participant ":VesselVisitExecution\nService" as Service
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Alert
+participant ":OEM Backend API" as API #eeeeee
+
+activate User
+
+User -> Comp : navigates to "VVE History / Search"
+activate Comp
+
+Comp -> Comp : initialize filters (empty)
+Comp --> User : displays filter form and empty results
+
+User -> Comp : sets filters and clicks "Search"
+
+Comp -> Comp : onSearch()
+Comp -> Comp : set loading = true
+
+Comp -> Service : search(filters)
+activate Service
+
+    Service -> Http : get(url, params)
+    activate Http
+        Http -> API : GET /api/oem/vves/search?from&to&vesselId&status
+        activate API
+        API --> Http : 200 OK (list with metrics)
+        deactivate API
+    Http --> Service : Observable<VVEListDto[]>
+    deactivate Http
+
+Service --> Comp : Observable<VVEListDto[]>
+deactivate Service
+
+Comp -> Comp : set loading = false
+Comp -> Comp : update results list binding
+
+Comp --> User : displays VVEs in table/timeline
+deactivate Comp
+
+== Alternative Scenario: Invalid Filters ==
+
+User -> Comp : clicks "Search" with invalid date range
+activate Comp
+Comp -> Service : search(filters)
+activate Service
+Service -> API : GET ...
+activate API
+API --> Service : 400 Bad Request (Invalid query params)
+deactivate API
+Service --> Comp : Error Observable
+deactivate Service
+
+Comp -> Comp : set loading = false
+Comp -> Alert : fire(Error Message)
+activate Alert
+Alert --> Comp
+deactivate Alert
+deactivate Comp
+
+deactivate User
+@enduml

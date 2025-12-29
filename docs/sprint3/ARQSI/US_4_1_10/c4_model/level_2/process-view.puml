@@ -1,0 +1,40 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 2) - US 4.1.10
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":SPA Frontend" as SPA
+participant ":Operations and Execution Management" as OEM
+database ":MongoDB" as DB
+
+activate User
+
+User -> SPA : fills filters (from/to/vessel/status)\nand requests execution history
+activate SPA
+
+SPA -> OEM : GET /api/oem/vves/search?from&to&vesselId&status
+activate OEM
+
+    OEM -> DB : query VVEs matching filters
+    activate DB
+    DB --> OEM : returns VVE records
+    deactivate DB
+
+    OEM -> OEM : compute metrics per VVE\n(waiting, berth occupancy, turnaround)
+    note right: Metrics are null when timestamps are missing
+
+    OEM --> SPA : 200 OK (VVE list with metrics)
+
+deactivate OEM
+
+SPA -> SPA : render data in table/timeline
+SPA --> User : displays filtered VVEs and metrics
+deactivate SPA
+
+deactivate User
+@enduml

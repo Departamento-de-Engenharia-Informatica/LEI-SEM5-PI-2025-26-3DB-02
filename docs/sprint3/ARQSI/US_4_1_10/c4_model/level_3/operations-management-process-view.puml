@@ -1,0 +1,61 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - OEM Backend (US 4.1.10)
+
+autonumber
+
+participant ":VVERoute" as Route
+participant ":VVEController" as Ctrl
+participant ":VVEService" as Svc
+participant ":VVERepo" as VveRepo
+participant ":VVEMap" as Mapper
+database ":MongoDB" as DB
+
+[o-> Route : GET /vves/search?from&to&vesselId&status
+activate Route
+
+    Route -> Ctrl : searchVVEs(req, res, next)
+    activate Ctrl
+
+        Ctrl -> Ctrl : validate query params\n(parse from/to dates)
+        alt invalid filter values
+            Ctrl --> Route : res.status(400).json(error)
+        else valid filters
+            Ctrl -> Svc : searchVVEs(filters)
+            activate Svc
+
+                Svc -> VveRepo : findByFilters(filters)
+                activate VveRepo
+                    VveRepo -> DB : find(query)
+                    activate DB
+                    DB --> VveRepo : rawVves[]
+                    deactivate DB
+                    VveRepo -> Mapper : toDomain(rawVves[])
+                    activate Mapper
+                    Mapper --> VveRepo : vveAggregates[]
+                    deactivate Mapper
+                    VveRepo --> Svc : vveAggregates[]
+                deactivate VveRepo
+
+                Svc -> Svc : compute metrics per VVE\n(waiting, occupancy, turnaround)
+                note right: Returns null if timestamps are missing
+
+                Svc -> Mapper : toListDTO(vvesWithMetrics)
+                activate Mapper
+                Mapper --> Svc : listDTO[]
+                deactivate Mapper
+
+                Svc --> Ctrl : Result.ok(listDTO[])
+            deactivate Svc
+
+            Ctrl --> Route : res.status(200).json(listDTO[])
+        end
+    deactivate Ctrl
+
+[<-- Route : Response
+deactivate Route
+
+@enduml
