@@ -29,18 +29,30 @@ As a Logistics Operator, I want to mark a Vessel Visit Execution (VVE) as comple
 
 ### 1.4. Found out Dependencies
 
-* **US 4.1.7 / 4.1.8:** Dependency on the existence of a Vessel Visit Execution in progress and already berthed.
-* **US 4.1.10:** Dependency on the Cargo Operations (Tasks) subsystem to verify if all tasks are finished.
+* **US 4.1.7** – Register Vessel Visit Execution: Required to ensure that execution records exist before they can be queried. 
+* **US 4.1.8** – Register Berthing Information: Required to compute waiting and occupancy times. 
+* **US 4.1.11** – Complete Vessel Visit Execution: Required to calculate final turnaround times.
 
 ### 1.5. Input and Output Data
 
 **Input Data:**
-* `vveId`: Identifier of the execution record.
-* `actualUnberthTime`: ISO Datetime of dock departure.
-* `actualDepartureTime`: ISO Datetime of port exit.
+* from – Start date for filtering results. 
+* to – End date for filtering results. 
+* vesselId – Identifier of the vessel. 
+* status – Execution status (e.g., IN_PROGRESS, COMPLETED).
 
-**Output Data:**
-* `Updated VVE DTO`: Confirms the status change to `COMPLETED` and the updated audit trail.
+* **Output Data:**
+* id – Unique identifier of the VVE. 
+* vvnId – Vessel Visit reference. 
+* vesselId – Vessel identifier. 
+* status – Current execution status. 
+* actualArrivalTime – Timestamp of vessel arrival. 
+* actualBerthTime – Timestamp of berthing. 
+* actualUnberthTime – Timestamp of unberthing. 
+* actualDepartureTime – Timestamp of port departure. 
+* waitingForBerthingMinutes – Time between arrival and berthing. 
+* berthOccupancyMinutes – Time spent occupying the berth. 
+* turnaroundMinutes – Total time spent in port.
 
 ---
 
