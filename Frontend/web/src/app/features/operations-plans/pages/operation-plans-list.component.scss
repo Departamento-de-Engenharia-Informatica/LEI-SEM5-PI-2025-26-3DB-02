@@ -7,13 +7,17 @@ $blue-300: #93c5fd;
 $blue-400: #60a5fa;
 $blue-500: #3b82f6;
 $blue-600: #2563eb;
+$green-400: #4ade80;
+$green-500: #22c55e;
 $red-400: #f87171;
 $red-500: #ef4444;
+$bg-dark-1: #020617;
 $bg-dark-2: #0b1220;
 $bg-dark-3: #0f172a;
 $text-main: #e5e7eb;
 $text-muted: #cbd5e1;
 $text-dim: #9ca3af;
+$radius-sm: 0.6rem;
 $radius-md: 0.8rem;
 $radius-lg: 1rem;
 $radius-pill: 999px;
@@ -22,7 +26,7 @@ $radius-pill: 999px;
    PAGE WRAPPER
 ========================= */
 .operation-update-page {
-  max-width: 600px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 1rem;
   animation: fadeInUp 0.5s ease both;
@@ -40,16 +44,56 @@ $radius-pill: 999px;
 }
 
 /* =========================
-   CARD
+   HEADER
 ========================= */
-.card {
-  max-width: 520px;
+.users__head {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border-radius: $radius-pill;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: rgba($blue-500, 0.18);
+  color: $blue-100;
+}
+
+.users__title {
+  margin: 0.4rem 0 0.2rem;
+  font-weight: 900;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  color: $text-main;
+}
+
+.users__sub {
+  margin: 0;
+  color: $blue-200;
+}
+
+/* =========================
+   CARD / FILTERS / RESULTS
+========================= */
+.mainCard {
+  width: 100%;
+  max-width: 480px;
   margin: 0 auto;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, .3);
+  overflow: hidden;
+}
+
+.card {
   background: linear-gradient(180deg, $bg-dark-2, $bg-dark-3);
   border-radius: $radius-lg;
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: 0 18px 40px rgba(2, 6, 23, 0.3);
   overflow: hidden;
+  margin-bottom: 1rem;
 }
 
 .card__header {
@@ -63,8 +107,14 @@ $radius-pill: 999px;
   color: $text-main;
 }
 
+.card__sub {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: $text-dim;
+}
+
 .card__body {
-  padding: 1.25rem;
+  padding: 1rem 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -86,8 +136,7 @@ $radius-pill: 999px;
   color: $text-muted;
 }
 
-.input,
-textarea.input {
+.input {
   padding: 0.45rem 0.6rem;
   font-size: 0.85rem;
   border-radius: $radius-md;
@@ -102,7 +151,11 @@ textarea.input {
 textarea.input:focus {
   border-color: $blue-400;
   box-shadow: 0 0 0 2px rgba($blue-400, 0.35);
+}
+
+textarea.input {
   resize: vertical;
+  line-height: 1.4;
 }
 
 /* =========================
@@ -143,6 +196,123 @@ textarea.input:focus {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
+}
+
+/* =========================
+   RESULTS SEPARATOR / HEADER
+========================= */
+.analysis-separator {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.separator-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.separator-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.separator-icon {
+  font-size: 1.25rem;
+  color: $blue-300;
+}
+
+.separator-title {
+  font-weight: 900;
+  font-size: 1.1rem;
+  color: $text-main;
+}
+
+.separator-badge {
+  background: rgba($blue-500, 0.18);
+  color: $blue-100;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.5rem;
+  border-radius: $radius-pill;
+}
+
+
+/* =========================
+   RESULTS / TABLE
+========================= */
+.results-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.utilization-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  color: $text-main;
+}
+
+.utilization-table th,
+.utilization-table td {
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+}
+
+.utilization-table thead {
+  background: rgba($blue-500, 0.15);
+}
+
+.utilization-table th {
+  font-weight: 600;
+  color: $text-main;
+}
+
+.utilization-table tbody tr {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  transition: all 0.2s ease;
+}
+
+.utilization-table tbody tr.row-delayed {
+  background: rgba($red-500, 0.08);
+}
+
+.mini-chip {
+  display: inline-block;
+  padding: 0.15rem 0.4rem;
+  border-radius: $radius-pill;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: $text-main;
+  background: rgba($blue-400, 0.15);
+  margin-right: 0.25rem;
+  margin-bottom: 0.2rem;
+}
+
+.schedule-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.duration-pill {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: $text-main;
+  background: rgba($green-500, 0.25);
+  padding: 0.15rem 0.35rem;
+  border-radius: $radius-pill;
+}
+
+.delay-tag {
+  font-size: 0.75rem;
+  color: $red-400;
+  font-weight: 700;
 }
 
 /* =========================
