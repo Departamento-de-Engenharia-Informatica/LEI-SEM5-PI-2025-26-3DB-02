@@ -14,4 +14,19 @@ export default interface IComplementaryTaskCategoryController {
      * Handles requests to retrieve all available task categories.
      */
     listAll(req: Request, res: Response, next: NextFunction);
+
+    /**
+     * Retrieves a category by its code.
+     */
+    getByCode(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+    /**
+     * Updates an existing category.
+     */
+    updateCategory(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+    /**
+     * Deletes a category by code.
+     */
+    deleteCategory(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 }

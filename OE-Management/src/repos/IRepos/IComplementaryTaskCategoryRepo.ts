@@ -21,4 +21,6 @@ export interface IComplementaryTaskCategoryRepo extends Repo<ComplementaryTaskCa
      * Retrieves all complementary task categories from the database.
      */
     findAll(): Promise<ComplementaryTaskCategory[]>;
+
+    deleteByCode(code: string | CTCCode): Promise<boolean>;
 }
