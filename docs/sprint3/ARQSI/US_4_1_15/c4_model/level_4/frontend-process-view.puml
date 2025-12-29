@@ -1,0 +1,99 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Frontend Component Detail (US 4.1.15)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":ComplementaryTask\nHTML" as HTML
+participant ":ComplementaryTask\nSCSS" as SCSS
+participant ":TaskComponents\n(Create/List/Edit)" as Comp
+participant ":ComplementaryTasks\nService" as Svc
+participant ":IComplementaryTask\nDTO/Model" as DTO
+participant "SweetAlert2\n(Library)" as Swal
+participant ":OEM Backend API" as API
+
+activate User
+
+== Create Complementary Task ==
+
+User -> HTML : fills form and clicks "Submit"
+activate HTML
+    HTML -> Comp : onSubmit(form)
+    activate Comp
+        Comp -> Comp : set loading = true
+        Comp -> Svc : createTask(taskData)
+        activate Svc
+            Svc -> API : POST /api/oem/complementary-tasks
+            activate API
+            API --> Svc : created task record
+            deactivate API
+            Svc --> Comp : Observable
+        deactivate Svc
+        Comp -> Comp : set loading = false
+        Comp -> Swal : fire(Success Alert)
+        activate Swal
+        Swal --> Comp : modal closed
+        deactivate Swal
+        Comp -> Comp : resetForm(form)
+        Comp -> HTML : clear UI fields
+    deactivate Comp
+deactivate HTML
+
+== List & Filter Tasks ==
+
+User -> HTML : inputs filters (Vessel, Status)
+activate HTML
+    HTML -> SCSS : load list styles
+    activate SCSS
+    SCSS --> HTML : styles applied
+    deactivate SCSS
+
+    HTML -> Comp : onSearch()
+    activate Comp
+        Comp -> Comp : set loading = true
+        Comp -> Svc : listTasks(filters)
+        activate Svc
+            Svc -> API : GET /api/oem/complementary-tasks?params
+            activate API
+            API --> Svc : raw task list
+            deactivate API
+            Svc -> DTO : maps to IComplementaryTaskDTO[]
+            Svc --> Comp : Observable
+        deactivate Svc
+        Comp -> Comp : set loading = false
+        Comp -> Comp : getStatusClass(status)
+        Comp -> HTML : update table bindings
+    deactivate Comp
+deactivate HTML
+
+== Update Complementary Task ==
+
+User -> HTML : modifies task and clicks "Update"
+activate HTML
+    HTML -> Comp : onUpdate()
+    activate Comp
+        Comp -> Comp : set loading = true
+        Comp -> Svc : updateTask(task)
+        activate Svc
+            Svc -> API : PATCH /api/oem/complementary-tasks
+            activate API
+            API --> Svc : updated task record
+            deactivate API
+            Svc --> Comp : Observable
+        deactivate Svc
+        Comp -> Comp : set loading = false
+        Comp -> Swal : fire(Update Success)
+        activate Swal
+        Swal --> Comp : modal closed
+        deactivate Swal
+        Comp -> Comp : resetEdit()
+        Comp -> Comp : loadAllTasks()
+    deactivate Comp
+deactivate HTML
+
+deactivate User
+@enduml

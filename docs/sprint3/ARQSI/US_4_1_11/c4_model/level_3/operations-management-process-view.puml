@@ -1,0 +1,82 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - OEM Backend (US 4.1.11)
+
+autonumber
+
+participant ":VVERoute" as Route
+participant ":VVEController" as Ctrl
+participant ":VVEService" as Svc
+participant ":VVERepo" as VveRepo
+participant ":ComplementaryTaskRepo" as TaskRepo
+participant ":VVEMap" as Mapper
+database ":MongoDB" as DB
+
+[o-> Route : PATCH /vves/{id}/complete
+activate Route
+
+    Route -> Ctrl : completeVVE(req, res, next)
+    activate Ctrl
+    
+        Ctrl -> Svc : completeVVE(vveId, unberthTime, departureTime, userEmail)
+        activate Svc
+            
+            Svc -> VveRepo : findByDomainId(vveId)
+            activate VveRepo
+                VveRepo -> DB : findOne({domainId: vveId})
+                activate DB
+                DB --> VveRepo : rawVve
+                deactivate DB
+                VveRepo -> Mapper : toDomain(rawVve)
+                activate Mapper
+                Mapper --> VveRepo : vve aggregate
+                deactivate Mapper
+                VveRepo --> Svc : vve aggregate
+            deactivate VveRepo
+
+            Svc -> TaskRepo : findByVveId(vveId)
+            activate TaskRepo
+                TaskRepo -> DB : find({vveId: vveId})
+                activate DB
+                DB --> TaskRepo : rawTasks[]
+                deactivate DB
+                TaskRepo --> Svc : list of tasks
+            deactivate TaskRepo
+
+            Svc -> Svc : filter tasks (status !== 'completed')
+
+            alt has pending tasks
+                Svc --> Ctrl : Result.fail("Pending cargo operations")
+            else all tasks completed
+                
+                Svc -> Svc : vve.completeExecution(unberth, departure, user)
+                note right: Validates chronology and updates status to COMPLETED
+
+                Svc -> VveRepo : save(vve)
+                activate VveRepo
+                    VveRepo -> DB : updateOne({domainId: vveId}, updatedData)
+                    activate DB
+                    DB --> VveRepo : confirmation
+                    deactivate DB
+                    VveRepo --> Svc : updated vve aggregate
+                deactivate VveRepo
+
+                Svc -> Mapper : toDTO(vve)
+                activate Mapper
+                Mapper --> Svc : vveDTO
+                deactivate Mapper
+
+                Svc --> Ctrl : Result.ok(vveDTO)
+            end
+        deactivate Svc
+
+        Ctrl --> Route : res.status(200/400).json(...)
+    deactivate Ctrl
+
+[<-- Route : Response
+deactivate Route
+
+@enduml

@@ -1,0 +1,107 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.15)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":CreateTask\nComponent" as CreateComp
+participant ":EditTask\nComponent" as EditComp
+participant ":ComplementaryTasksList\nComponent" as ListComp
+participant ":ComplementaryTasks\nService" as Service
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Alert
+participant ":OEM Backend API" as API #eeeeee
+
+activate User
+
+== Create Complementary Task ==
+
+User -> CreateComp : fills form and clicks "Submit"
+activate CreateComp
+
+    CreateComp -> CreateComp : set loading = true
+    CreateComp -> Service : createTask(taskData)
+    activate Service
+        Service -> Http : post(url, taskData)
+        activate Http
+            Http -> API : POST /api/oem/complementary-tasks
+            activate API
+            API --> Http : 201 Created
+            deactivate API
+        Http --> Service : Observable<IComplementaryTaskDTO>
+        deactivate Http
+    Service --> CreateComp : Observable
+    deactivate Service
+
+    CreateComp -> CreateComp : set loading = false
+    CreateComp -> Alert : fire(Success Message)
+    activate Alert
+    Alert --> CreateComp
+    deactivate Alert
+    CreateComp -> CreateComp : resetForm(form)
+deactivate CreateComp
+
+== List & Filter Tasks ==
+
+User -> ListComp : inputs filters and clicks "Search"
+activate ListComp
+    ListComp -> ListComp : set loading = true
+    ListComp -> Service : listTasks(filters)
+    activate Service
+        Service -> Http : get(url, {params})
+        activate Http
+            Http -> API : GET /api/oem/complementary-tasks
+            activate API
+            API --> Http : 200 OK (Task List)
+            deactivate API
+        Http --> Service : Observable<IComplementaryTaskDTO[]>
+        deactivate Http
+    Service --> ListComp : Observable
+    deactivate Service
+
+    ListComp -> ListComp : set loading = false
+    ListComp -> ListComp : getStatusClass(status)
+    ListComp -> Alert : fire(Toast: "Found X tasks")
+    activate Alert
+    Alert --> ListComp
+    deactivate Alert
+deactivate ListComp
+
+== Update Complementary Task ==
+
+User -> ListComp : clicks "Edit" on a task
+activate ListComp
+    ListComp -> EditComp : navigate to /edit (state: {task})
+deactivate ListComp
+
+activate EditComp
+User -> EditComp : modifies details and clicks "Update"
+    EditComp -> EditComp : set loading = true
+    EditComp -> Service : updateTask(task)
+    activate Service
+        Service -> Http : patch(url, task)
+        activate Http
+            Http -> API : PATCH /api/oem/complementary-tasks
+            activate API
+            API --> Http : 200 OK
+            deactivate API
+        Http --> Service : Observable
+        deactivate Http
+    Service --> EditComp : Observable
+    deactivate Service
+
+    EditComp -> EditComp : set loading = false
+    EditComp -> Alert : fire(Success Alert)
+    activate Alert
+    Alert --> EditComp
+    deactivate Alert
+    EditComp -> EditComp : resetEdit()
+    EditComp -> EditComp : loadAllTasks()
+deactivate EditComp
+
+deactivate User
+@enduml

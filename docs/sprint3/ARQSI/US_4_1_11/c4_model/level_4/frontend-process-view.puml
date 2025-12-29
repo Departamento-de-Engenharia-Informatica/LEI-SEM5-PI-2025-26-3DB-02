@@ -1,0 +1,80 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Frontend Component Detail (US 4.1.11)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":VveComplete\nHTML" as HTML
+participant ":VveComplete\nSCSS" as SCSS
+participant ":VveComplete\nComponent" as Comp
+participant ":VesselVisitExecution\nService" as Svc
+participant ":VVE\nDTO/Model" as DTO
+participant "SweetAlert2\n(Library)" as Swal
+participant ":OEM Backend API" as API
+
+activate User
+
+User -> HTML : navigates to view
+activate HTML
+    HTML -> SCSS : load layout styles
+    activate SCSS
+    SCSS --> HTML : styles applied
+    deactivate SCSS
+    
+    HTML -> Comp : ngOnInit()
+    activate Comp
+        Comp -> Svc : listAll()
+        activate Svc
+            Svc -> API : GET /api/oem/vves
+            activate API
+            API --> Svc : raw VVE list
+            deactivate API
+            loop for each item
+                Svc -> Svc : normalize(item)
+                note right: Ensures ID & Status consistency
+            end
+            Svc --> Comp : Observable<VesselVisitExecutionDto[]>
+        deactivate Svc
+        Comp -> Comp : availableVves = list.filter(v => v.status !== 'completed')
+        Comp -> HTML : update availableVves binding
+    deactivate Comp
+
+User -> HTML : selects VVE ID, Unberth and Departure times
+User -> HTML : clicks "Finalize & Lock Record"
+
+    HTML -> Comp : onComplete()
+    activate Comp
+        Comp -> Comp : set loading = true
+        
+        Comp -> Svc : complete(vveId, payload)
+        activate Svc
+            Svc -> API : PATCH /api/oem/vves/{id}/complete
+            activate API
+            API --> Svc : returns updated VVE record
+            deactivate API
+            Svc -> Svc : normalize(response)
+            Svc --> Comp : Observable<VesselVisitExecutionDto>
+        deactivate Svc
+
+        Comp -> Comp : set loading = false
+        
+        Comp -> Swal : fire(Success Alert)
+        activate Swal
+        Swal --> Comp : modal closed
+        deactivate Swal
+
+        Comp -> Comp : resetForm()
+        Comp -> Comp : loadActiveExecutions()
+        
+        Comp -> HTML : update view state
+    deactivate Comp
+
+    HTML --> User : displays success notification and updates list
+deactivate HTML
+
+deactivate User
+@enduml

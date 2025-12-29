@@ -1,0 +1,120 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 2) - US 4.1.15
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":SPA Frontend" as SPA
+participant ":Operations and Execution Management" as OEM
+database ":MongoDB" as DB
+
+activate User
+
+== Create Complementary Task ==
+
+User -> SPA : fills task form and submits
+activate SPA
+
+SPA -> OEM : POST /api/oem/complementary-tasks
+activate OEM
+
+    OEM -> DB : check VVE status & existence
+    activate DB
+    DB --> OEM : returns VVE (ensure not COMPLETED)
+    deactivate DB
+
+    OEM -> DB : validate Category (CTCCode)
+    activate DB
+    DB --> OEM : returns category details (duration)
+    deactivate DB
+
+    OEM -> DB : check for team schedule conflicts (overlap)
+    activate DB
+    DB --> OEM : returns conflicting tasks (if any)
+    deactivate DB
+
+    alt no conflicts & valid data
+        OEM -> OEM : calculate endTime (startTime + duration)
+        OEM -> OEM : determine impactsOperations (based on VVE status)
+        
+        OEM -> DB : save ComplementaryTask
+        activate DB
+        DB --> OEM : confirmation & saved task
+        deactivate DB
+
+        OEM --> SPA : 201 Created (IComplementaryTaskDTO)
+    else validation error
+        OEM --> SPA : 400 Bad Request (Error message)
+    end
+deactivate OEM
+
+SPA --> User : displays success/error notification (Swal)
+deactivate SPA
+
+== List & Filter Tasks ==
+
+User -> SPA : applies filters (Vessel, Status, Period)
+activate SPA
+
+SPA -> OEM : GET /api/oem/complementary-tasks?vveId=X&status=Y...
+activate OEM
+    
+    OEM -> DB : find tasks matching filters
+    activate DB
+    DB --> OEM : returns tasks list
+    deactivate DB
+
+    OEM -> OEM : enrich tasks with Vessel Name (via VVE cross-ref)
+
+    OEM --> SPA : 200 OK (List<IComplementaryTaskDTO>)
+deactivate OEM
+
+SPA --> User : renders tasks list (highlighting impacting tasks)
+deactivate SPA
+
+== Update Complementary Task ==
+
+User -> SPA : modifies task details and submits
+activate SPA
+
+SPA -> OEM : PATCH /api/oem/complementary-tasks
+activate OEM
+
+    OEM -> DB : find existing task by ID
+    activate DB
+    DB --> OEM : returns ComplementaryTask
+    deactivate DB
+
+    OEM -> DB : validate new Category (if changed)
+    activate DB
+    DB --> OEM : returns category (duration)
+    deactivate DB
+
+    OEM -> DB : check for team conflicts (excluding current task)
+    activate DB
+    DB --> OEM : returns conflicts
+    deactivate DB
+
+    alt valid update
+        OEM -> OEM : re-calculate endTime and validate impact vs status
+        
+        OEM -> DB : save updated ComplementaryTask
+        activate DB
+        DB --> OEM : confirmation
+        deactivate DB
+
+        OEM --> SPA : 200 OK (updated IComplementaryTaskDTO)
+    else update error
+        OEM --> SPA : 404/400 Error (Task not found or validation fail)
+    end
+deactivate OEM
+
+SPA --> User : displays success/error notification (Swal)
+deactivate SPA
+
+deactivate User
+@enduml

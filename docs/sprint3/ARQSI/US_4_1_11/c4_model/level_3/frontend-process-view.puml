@@ -1,0 +1,88 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.11)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":VveComplete\nComponent" as Comp
+participant ":VesselVisitExecution\nService" as Service
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Alert
+participant ":OEM Backend API" as API #eeeeee
+
+activate User
+
+User -> Comp : navigates to "Complete VVE"
+activate Comp
+Comp -> Service : listAll()
+activate Service
+Service -> API : GET /api/oem/vves
+activate API
+API --> Service : returns all VVEs
+deactivate API
+Service --> Comp : returns normalized DTO list
+deactivate Service
+Comp -> Comp : filter(status !== 'completed')
+Comp --> User : displays active VVEs list
+deactivate Comp
+
+User -> Comp : selects VVE, inputs times\nand clicks "Finalize"
+activate Comp
+
+    Comp -> Comp : onComplete()
+    Comp -> Comp : set loading = true
+
+    Comp -> Service : complete(vveId, payload)
+    activate Service
+
+        Service -> Http : patch(url, dto)
+        activate Http
+            Http -> API : PATCH /api/oem/vves/{id}/complete
+            activate API
+            API --> Http : 200 OK (updated record)
+            deactivate API
+        Http --> Service : Observable<VesselVisitExecutionDto>
+        deactivate Http
+
+    Service --> Comp : Observable<VesselVisitExecutionDto>
+    deactivate Service
+
+    Comp -> Comp : set loading = false
+    
+    Comp -> Alert : fire(Success Message)
+    activate Alert
+    Alert --> Comp
+    deactivate Alert
+
+    Comp -> Comp : resetForm()
+    Comp -> Comp : loadActiveExecutions() (refresh list)
+
+    Comp --> User : displays success feedback and clears form
+deactivate Comp
+
+== Alternative Scenario: Business Rule Error ==
+
+User -> Comp : clicks "Finalize"
+activate Comp
+Comp -> Service : complete(...)
+activate Service
+Service -> API : PATCH ...
+activate API
+API --> Service : 400 Bad Request (Pending Tasks)
+deactivate API
+Service --> Comp : Error Observable
+deactivate Service
+
+Comp -> Comp : set loading = false
+Comp -> Alert : fire(Error Message: "Pending cargo operations")
+activate Alert
+Alert --> Comp
+deactivate Alert
+deactivate Comp
+
+deactivate User
+@enduml

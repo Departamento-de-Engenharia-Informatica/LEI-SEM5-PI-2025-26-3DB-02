@@ -1,0 +1,230 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam MaxMessageSize 250
+
+title System Sequence Diagram (Level 4) - OEM Backend (US 4.1.15)
+
+autonumber
+
+participant ":ComplementaryTaskRoute" as Route
+participant ":IComplementaryTaskController\n<<interface>>" as ICtrl
+participant ":ComplementaryTaskController" as Ctrl
+participant ":IComplementaryTaskService\n<<interface>>" as ISvc
+participant ":ComplementaryTaskService" as Svc
+participant ":IComplementaryTaskRepo\n<<interface>>" as IRepo
+participant ":ComplementaryTaskRepo" as Repo
+participant ":IComplementaryTaskCategoryRepo\n<<interface>>" as ICatRepo
+participant ":ComplementaryTaskCategoryRepo" as CatRepo
+participant ":IVesselVisitExecutionRepo\n<<interface>>" as IVVERepo
+participant ":VesselVisitExecutionRepo" as VVERepo
+participant ":ComplementaryTaskMap" as Map
+participant ":ComplementaryTask" as Domain
+database ":MongoDB" as DB
+
+== Create Complementary Task ==
+
+[o-> Route : POST /complementary-tasks (DTO)
+activate Route
+    Route -> ICtrl : createTask(req, res)
+    activate ICtrl
+        ICtrl -> Ctrl : createTask(req, res)
+        activate Ctrl
+            Ctrl -> ISvc : recordTask(taskDTO)
+            activate ISvc
+                ISvc -> Svc : recordTask(taskDTO)
+                activate Svc
+                    Svc -> IVVERepo : findByDomainId(vveId)
+                    activate IVVERepo
+                        IVVERepo -> VVERepo : findByDomainId(vveId)
+                        activate VVERepo
+                            VVERepo -> DB : findOne({domainId: vveId})
+                            activate DB
+                            DB --> VVERepo : rawVve
+                            deactivate DB
+                            VVERepo --> IVVERepo : vveAggregate
+                        deactivate VVERepo
+                        IVVERepo --> Svc : vveAggregate
+                    deactivate IVVERepo
+
+                    Svc -> ICatRepo : findByCode(catCode)
+                    activate ICatRepo
+                        ICatRepo -> CatRepo : findByCode(catCode)
+                        activate CatRepo
+                            CatRepo -> DB : findOne({domainId: code})
+                            activate DB
+                            DB --> CatRepo : rawCategory
+                            deactivate DB
+                            CatRepo --> ICatRepo : categoryAggregate
+                        deactivate CatRepo
+                        ICatRepo --> Svc : categoryAggregate
+                    deactivate ICatRepo
+
+                    Svc -> IRepo : findOverlappingForTeam(team, start, end)
+                    activate IRepo
+                        IRepo -> Repo : findOverlappingForTeam(...)
+                        activate Repo
+                            Repo -> DB : find({team, overlapQuery})
+                            activate DB
+                            DB --> Repo : conflictRecord?
+                            deactivate DB
+                            Repo --> IRepo : conflictTask?
+                        deactivate Repo
+                        IRepo --> Svc : conflictTask?
+                    deactivate IRepo
+
+                    alt no conflict
+                        Svc -> Domain : create(props)
+                        activate Domain
+                        Domain --> Svc : taskAggregate
+                        deactivate Domain
+                        Svc -> IRepo : save(task)
+                        activate IRepo
+                            IRepo -> Repo : save(task)
+                            activate Repo
+                                Repo -> Map : toPersistence(task)
+                                Repo -> DB : createOne(raw)
+                                activate DB
+                                DB --> Repo : ok
+                                deactivate DB
+                                Repo --> IRepo : savedTask
+                            deactivate Repo
+                            IRepo --> Svc : savedTask
+                        deactivate IRepo
+                        Svc --> ISvc : Result.ok(dto)
+                    else error
+                        Svc --> ISvc : Result.fail(err)
+                    end
+                deactivate Svc
+                ISvc --> Ctrl : result
+            deactivate ISvc
+            Ctrl --> ICtrl : res.status(201/400).json(result)
+        deactivate Ctrl
+        ICtrl --> Route : json
+    deactivate ICtrl
+[<-- Route : 201 Created / 400 Bad Request
+deactivate Route
+
+== List & Filter Tasks ==
+
+[o-> Route : GET /complementary-tasks?params
+activate Route
+    Route -> ICtrl : listTasks(req, res)
+    activate ICtrl
+        ICtrl -> Ctrl : listTasks(req, res)
+        activate Ctrl
+            Ctrl -> ISvc : listTasks(filters)
+            activate ISvc
+                ISvc -> Svc : listTasks(filters)
+                activate Svc
+                    opt filter by vesselName
+                        Svc -> IVVERepo : findAll()
+                        activate IVVERepo
+                            IVVERepo -> VVERepo : findAll()
+                            activate VVERepo
+                                VVERepo -> DB : find({})
+                                activate DB
+                                DB --> VVERepo : rawVves[]
+                                deactivate DB
+                                VVERepo --> IVVERepo : vveAggregates[]
+                            deactivate VVERepo
+                            IVVERepo --> Svc : vveAggregates[]
+                        deactivate IVVERepo
+                    end
+                    Svc -> IRepo : findAllWithFilters(filters)
+                    activate IRepo
+                        IRepo -> Repo : findAllWithFilters(...)
+                        activate Repo
+                            Repo -> DB : find(query)
+                            activate DB
+                            DB --> Repo : rawTasks[]
+                            deactivate DB
+                            Repo --> IRepo : tasks[]
+                        deactivate Repo
+                        IRepo --> Svc : tasks[]
+                    deactivate IRepo
+                    loop for each task
+                        Svc -> Map : toDTO(task)
+                        activate Map
+                        Map --> Svc : dto (enriched)
+                        deactivate Map
+                    end
+                    Svc --> ISvc : Result.ok(enrichedDTOs[])
+                deactivate Svc
+                ISvc --> Ctrl : result
+            deactivate ISvc
+            Ctrl --> ICtrl : res.status(200).json(result)
+        deactivate Ctrl
+    deactivate ICtrl
+[<-- Route : 200 OK
+deactivate Route
+
+== Update Complementary Task ==
+
+[o-> Route : PATCH /complementary-tasks (DTO)
+activate Route
+    Route -> ICtrl : updateTask(req, res)
+    activate ICtrl
+        ICtrl -> Ctrl : updateTask(req, res)
+        activate Ctrl
+            Ctrl -> ISvc : updateTask(taskDTO)
+            activate ISvc
+                ISvc -> Svc : updateTask(taskDTO)
+                activate Svc
+                    Svc -> IRepo : findById(taskDTO.id)
+                    activate IRepo
+                        IRepo -> Repo : findById(id)
+                        activate Repo
+                            Repo -> DB : findOne({domainId: id})
+                            activate DB
+                            DB --> Repo : rawTask
+                            deactivate DB
+                            Repo --> IRepo : taskAggregate
+                        deactivate Repo
+                        IRepo --> Svc : taskAggregate
+                    deactivate IRepo
+
+                    Svc -> IRepo : findOverlappingForTeamExcludingTask(...)
+                    activate IRepo
+                        IRepo -> Repo : findOverlappingForTeamExcludingTask(...)
+                        activate Repo
+                            Repo -> DB : find({team, overlap, id: {$ne: taskId}})
+                            activate DB
+                            DB --> Repo : conflictRecord?
+                            deactivate DB
+                            Repo --> IRepo : conflictTask?
+                        deactivate Repo
+                        IRepo --> Svc : conflictTask?
+                    deactivate IRepo
+
+                    alt no conflict
+                        Svc -> Domain : update(props)
+                        activate Domain
+                        Domain --> Svc : Result.ok()
+                        deactivate Domain
+                        Svc -> IRepo : save(task)
+                        activate IRepo
+                            IRepo -> Repo : save(task)
+                            activate Repo
+                                Repo -> DB : updateOne(id, raw)
+                                activate DB
+                                DB --> Repo : success
+                                deactivate DB
+                                Repo --> IRepo : updatedTask
+                            deactivate Repo
+                            IRepo --> Svc : updatedTask
+                        deactivate IRepo
+                        Svc --> ISvc : Result.ok(dto)
+                    else error
+                        Svc --> ISvc : Result.fail(err)
+                    end
+                deactivate Svc
+                ISvc --> Ctrl : result
+            deactivate ISvc
+            Ctrl --> ICtrl : res.status(200/404).json(result)
+        deactivate Ctrl
+    deactivate ICtrl
+[<-- Route : 200 OK / 404 Not Found
+deactivate Route
+@enduml

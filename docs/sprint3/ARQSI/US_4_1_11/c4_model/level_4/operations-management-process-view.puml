@@ -1,0 +1,121 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - OEM Backend (US 4.1.11)
+
+autonumber
+
+participant ":Frontend" as SPA
+participant ":VVERoute" as Route
+participant ":IVVEController\n<<interface>>" as ICtrl
+participant ":VVEController" as Ctrl
+participant ":IVVEService\n<<interface>>" as ISvc
+participant ":VVEService" as Svc
+participant ":IVVERepo\n<<interface>>" as IRepo
+participant ":VVERepo" as Repo
+participant ":IComplementaryTaskRepo\n<<interface>>" as ITaskRepo
+participant ":ComplementaryTaskRepo" as TaskRepo
+participant ":VVEMap" as Map
+participant ":VesselVisitExecution" as Domain
+database ":MongoDB" as DB
+
+[o-> Route : PATCH /vves/{id}/complete
+activate Route
+
+    Route -> ICtrl : completeVVE(req, res, next)
+    activate ICtrl
+
+        ICtrl -> Ctrl : completeVVE(req, res, next)
+        activate Ctrl
+
+            Ctrl -> ISvc : completeVVE(vveId, unberth, departure, email)
+            activate ISvc
+
+                ISvc -> Svc : completeVVE(...)
+                activate Svc
+
+                    Svc -> IRepo : findByDomainId(vveId)
+                    activate IRepo
+                        IRepo -> Repo : findByDomainId(vveId)
+                        activate Repo
+                            Repo -> DB : findOne({domainId: vveId})
+                            activate DB
+                            DB --> Repo : rawVve
+                            deactivate DB
+                            Repo -> Map : toDomain(rawVve)
+                            activate Map
+                            Map --> Repo : vveAggregate
+                            deactivate Map
+                            Repo --> IRepo : vveAggregate
+                        deactivate Repo
+                        IRepo --> Svc : vveAggregate
+                    deactivate IRepo
+
+                    Svc -> ITaskRepo : findByVveId(vveId)
+                    activate ITaskRepo
+                        ITaskRepo -> TaskRepo : findByVveId(vveId)
+                        activate TaskRepo
+                            TaskRepo -> DB : find({vveId: vveId})
+                            activate DB
+                            DB --> TaskRepo : rawTasks[]
+                            deactivate DB
+                            TaskRepo --> ITaskRepo : tasks[]
+                        deactivate TaskRepo
+                        ITaskRepo --> Svc : tasks[]
+                    deactivate ITaskRepo
+
+                    Svc -> Svc : filter tasks (status !== 'completed')
+
+                    alt pendingTasks.length == 0
+
+                        Svc -> Domain : completeExecution(unberth, departure, email)
+                        activate Domain
+                            note right: Validates chronology and updates status to COMPLETED
+                            Domain --> Svc : success
+                        deactivate Domain
+
+                        Svc -> IRepo : save(vve)
+                        activate IRepo
+                            IRepo -> Repo : save(vve)
+                            activate Repo
+                                Repo -> Map : toPersistence(vve)
+                                activate Map
+                                Map --> Repo : rawPersistence
+                                deactivate Map
+                                Repo -> DB : updateOne({domainId: vveId}, rawPersistence)
+                                activate DB
+                                DB --> Repo : confirmation
+                                deactivate DB
+                                Repo --> IRepo : updatedVve
+                            deactivate Repo
+                            IRepo --> Svc : updatedVve
+                        deactivate IRepo
+
+                        Svc -> Map : toDTO(vve)
+                        activate Map
+                        Map --> Svc : vveDTO
+                        deactivate Map
+
+                        Svc --> ISvc : Result.ok(vveDTO)
+                    else has pending tasks
+                        Svc --> ISvc : Result.fail("Pending cargo operations")
+                    end
+
+                Svc --> ISvc : result
+                deactivate Svc
+
+            ISvc --> Ctrl : result
+            deactivate ISvc
+
+        Ctrl --> ICtrl : res.status(200/400).json(...)
+        deactivate Ctrl
+
+    ICtrl --> Route : json response
+    deactivate ICtrl
+
+[<-- Route : 200 OK / 400 Bad Request
+deactivate Route
+
+@enduml

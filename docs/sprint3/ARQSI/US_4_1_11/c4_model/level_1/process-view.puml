@@ -1,0 +1,33 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) - US 4.1.11
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":Port Management System" as System
+
+activate User
+
+User -> System : asks to mark a Vessel Visit Execution (VVE) as completed
+activate System
+
+System --> User : requests completion details (unberth time, departure time)
+deactivate System
+
+User -> System : provides the required timestamps
+activate System
+
+alt all cargo operations finished
+    System --> User : confirms VVE completion and locks record
+else pending cargo operations
+    System --> User : informs that completion is not allowed due to pending tasks
+end
+
+deactivate System
+
+deactivate User
+@enduml

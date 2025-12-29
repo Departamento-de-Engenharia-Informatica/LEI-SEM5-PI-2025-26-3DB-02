@@ -1,0 +1,161 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - OEM Backend (US 4.1.15)
+
+autonumber
+
+participant ":ComplementaryTaskRoute" as Route
+participant ":ComplementaryTaskController" as Ctrl
+participant ":ComplementaryTaskService" as Svc
+participant ":ComplementaryTaskRepo" as TaskRepo
+participant ":ComplementaryTaskCategoryRepo" as CatRepo
+participant ":VVERepo" as VveRepo
+participant ":ComplementaryTaskMap" as Mapper
+database ":MongoDB" as DB
+
+== Create Complementary Task ==
+
+[o-> Route : POST /complementary-tasks
+activate Route
+    Route -> Ctrl : createTask(req, res, next)
+    activate Ctrl
+        Ctrl -> Svc : recordTask(taskDTO)
+        activate Svc
+            Svc -> VveRepo : findByDomainId(vveId)
+            activate VveRepo
+                VveRepo -> DB : find VVE record
+                activate DB
+                DB --> VveRepo : rawVve
+                deactivate DB
+                VveRepo --> Svc : vveAggregate
+            deactivate VveRepo
+
+            Svc -> CatRepo : findByCode(categoryCode)
+            activate CatRepo
+                CatRepo -> DB : find category record
+                activate DB
+                DB --> CatRepo : rawCategory
+                deactivate DB
+                CatRepo --> Svc : categoryAggregate
+            deactivate CatRepo
+            
+            Svc -> TaskRepo : findOverlappingForTeam(team, start, end)
+            activate TaskRepo
+                TaskRepo -> DB : query overlaps
+                activate DB
+                DB --> TaskRepo : conflictRecord?
+                deactivate DB
+                TaskRepo --> Svc : conflictTask?
+            deactivate TaskRepo
+            
+            alt No Conflict
+                Svc -> Svc : calculate endTime and derive impact
+                Svc -> TaskRepo : save(task)
+                activate TaskRepo
+                    TaskRepo -> DB : insert document
+                    activate DB
+                    DB --> TaskRepo : success
+                    deactivate DB
+                    TaskRepo --> Svc : savedTask
+                deactivate TaskRepo
+                Svc --> Ctrl : Result.ok(taskDTO)
+            else Conflict
+                Svc --> Ctrl : Result.fail("Task time conflict")
+            end
+        deactivate Svc
+        Ctrl --> Route : 201/400 Response
+    deactivate Ctrl
+deactivate Route
+
+== List & Filter Tasks ==
+
+[o-> Route : GET /complementary-tasks?vesselName=X
+activate Route
+    Route -> Ctrl : listTasks(filters)
+    activate Ctrl
+        Ctrl -> Svc : listTasks(filters)
+        activate Svc
+            Svc -> VveRepo : findAll()
+            activate VveRepo
+                VveRepo -> DB : find all VVEs
+                activate DB
+                DB --> VveRepo : rawVves[]
+                deactivate DB
+                VveRepo --> Svc : vveAggregates[]
+            deactivate VveRepo
+            
+            Svc -> Svc : filter VVE IDs by Vessel Name
+            
+            Svc -> TaskRepo : findAllWithFilters(vveIds, status)
+            activate TaskRepo
+                TaskRepo -> DB : find documents
+                activate DB
+                DB --> TaskRepo : rawTasks[]
+                deactivate DB
+                TaskRepo --> Svc : taskAggregates[]
+            deactivate TaskRepo
+            
+            Svc -> Svc : enrich DTOs with Vessel Name
+            Svc --> Ctrl : Result.ok(taskDTO[])
+        deactivate Svc
+        Ctrl --> Route : 200 Response
+    deactivate Ctrl
+deactivate Route
+
+== Update Complementary Task ==
+
+[o-> Route : PATCH /complementary-tasks
+activate Route
+    Route -> Ctrl : updateTask(req, res, next)
+    activate Ctrl
+        Ctrl -> Svc : updateTask(taskDTO)
+        activate Svc
+            Svc -> TaskRepo : findById(taskDTO.id)
+            activate TaskRepo
+                TaskRepo -> DB : find document
+                activate DB
+                DB --> TaskRepo : rawTask
+                deactivate DB
+                TaskRepo --> Svc : taskAggregate
+            deactivate TaskRepo
+
+            Svc -> CatRepo : findByCode(newCategoryCode)
+            activate CatRepo
+                CatRepo -> DB : find category record
+                activate DB
+                DB --> CatRepo : rawCategory
+                deactivate DB
+                CatRepo --> Svc : categoryAggregate
+            deactivate CatRepo
+            
+            Svc -> TaskRepo : findOverlappingForTeamExcludingTask(...)
+            activate TaskRepo
+                TaskRepo -> DB : query overlaps excluding current ID
+                activate DB
+                DB --> TaskRepo : conflictRecord?
+                deactivate DB
+                TaskRepo --> Svc : conflictTask?
+            deactivate TaskRepo
+
+            alt No Conflict & Valid Data
+                Svc -> Svc : task.update(newProps)
+                Svc -> TaskRepo : save(task)
+                activate TaskRepo
+                    TaskRepo -> DB : update document
+                    activate DB
+                    DB --> TaskRepo : success
+                    deactivate DB
+                    TaskRepo --> Svc : updatedTask
+                deactivate TaskRepo
+                Svc --> Ctrl : Result.ok(updatedDTO)
+            else Error
+                Svc --> Ctrl : Result.fail(error)
+            end
+        deactivate Svc
+        Ctrl --> Route : 200/404 Response
+    deactivate Ctrl
+deactivate Route
+@enduml

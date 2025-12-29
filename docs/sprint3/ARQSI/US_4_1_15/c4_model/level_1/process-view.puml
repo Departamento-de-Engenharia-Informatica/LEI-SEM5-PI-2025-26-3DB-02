@@ -1,0 +1,50 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) - US 4.1.15
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":Port Management System" as System
+
+activate User
+
+== Create Complementary Task ==
+
+User -> System : asks to record a new complementary task
+activate System
+
+System --> User : requests task details (VVE, category, team, start time, impact)
+deactivate System
+
+User -> System : provides task details
+activate System
+
+alt scheduling conflict or invalid data
+    System --> User : informs error (e.g., team already assigned, invalid VVE)
+else success
+    System --> User : confirms task creation and displays unique ID
+end
+deactivate System
+
+== List & Filter Tasks ==
+
+User -> System : asks to list complementary tasks with filters (vessel, date, status)
+activate System
+
+System --> User : displays filtered list of tasks (highlighting ongoing/impacting tasks)
+deactivate System
+
+== Update Complementary Task ==
+
+User -> System : selects a task and provides updated information
+activate System
+
+System --> User : confirms update and shows modified task details
+deactivate System
+
+deactivate User
+@enduml
