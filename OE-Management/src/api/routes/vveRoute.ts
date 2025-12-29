@@ -123,6 +123,70 @@ export default (app: Router) => {
     );
 
     /**
+     * GET /vves/search
+     *
+     * Searches Vessel Visit Executions (VVEs) using optional filters and returns
+     * a list including calculated operational metrics required by US 4.1.10.
+     *
+     * Supported query params:
+     * - from: ISO date or date-time lower bound (inclusive), applied to actualArrivalTime
+     * - to: ISO date or date-time upper bound (inclusive), applied to actualArrivalTime
+     * - vesselId: filter by vessel identifier
+     * - status: filter by execution status (e.g. IN_PROGRESS, COMPLETED)
+     *
+     * @openapi
+     * /vves/search:
+     *   get:
+     *     summary: Search vessel visit executions with metrics
+     *     tags:
+     *       - Vessel Visit Execution
+     *     parameters:
+     *       - in: query
+     *         name: from
+     *         required: false
+     *         description: Lower bound (inclusive) applied to actualArrivalTime
+     *         schema:
+     *           type: string
+     *           format: date-time
+     *           example: "2025-12-01T00:00:00Z"
+     *       - in: query
+     *         name: to
+     *         required: false
+     *         description: Upper bound (inclusive) applied to actualArrivalTime
+     *         schema:
+     *           type: string
+     *           format: date-time
+     *           example: "2025-12-31T23:59:59Z"
+     *       - in: query
+     *         name: vesselId
+     *         required: false
+     *         description: Filter by vessel identifier
+     *         schema:
+     *           type: string
+     *           example: "Feeder Alpha"
+     *       - in: query
+     *         name: status
+     *         required: false
+     *         description: Filter by execution status
+     *         schema:
+     *           type: string
+     *           example: "IN_PROGRESS"
+     *     responses:
+     *       200:
+     *         description: List of vessel visit executions with calculated metrics
+     *       400:
+     *         description: Invalid query parameters
+     *       401:
+     *         description: Unauthorized
+     */
+    route.get(
+        '/search',
+        authMiddleware,
+        (req, res, next) => ctrl.searchVVEs(req, res, next)
+    );
+
+
+    /**
      * PATCH /vves/{id}/complete
      *
      * Marks a Vessel Visit Execution as completed.
@@ -173,4 +237,6 @@ export default (app: Router) => {
         authMiddleware,
         (req, res, next) => ctrl.completeVVE(req, res, next)
     );
+    
+    
 };
