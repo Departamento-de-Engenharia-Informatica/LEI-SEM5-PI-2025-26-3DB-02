@@ -42,4 +42,32 @@ export default interface IVVEController {
      * @param next Express next middleware
      */
     getAllVVEs(req: Request, res: Response, next: NextFunction): Promise<any>;
+
+    /**
+     * Searches Vessel Visit Executions (VVEs) using optional filters and returns
+     * a list including calculated operational metrics required by US 4.1.10.
+     *
+     * This endpoint supports monitoring, reporting, and dashboards with filters such as:
+     * - date range (from / to)
+     * - vessel identifier
+     * - execution status
+     *
+     * @param req Express request containing optional query filters
+     * @param res Express response
+     * @param next Express next middleware
+     */
+    searchVVEs(req: Request, res: Response, next: NextFunction): Promise<any>;
+
+    /**
+     * Marks a Vessel Visit Execution (VVE) as completed.
+     *
+     * This operation finalizes the execution lifecycle by registering the actual
+     * unberthing and departure timestamps, and transitioning the status to COMPLETED.
+     *
+     * @param req Express request containing VVE ID and completion timestamps
+     * @param res Express response
+     * @param next Express next middleware
+     */
+    completeVVE(req: Request, res: Response, next: NextFunction): Promise<any>;
+
 }

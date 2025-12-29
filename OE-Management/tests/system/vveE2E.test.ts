@@ -62,6 +62,8 @@ describe('Vessel Visit Execution (VVE) - Full Lifecycle E2E', () => {
         app.post('/api/vves', (req, res, next) => controller.createVVE(req, res, next));
         app.patch('/api/vves/:id/berthing', (req, res, next) => controller.recordBerthing(req, res, next));
         app.patch('/api/vves/:id/complete', (req, res, next) => controller.completeVVE(req, res, next));
+        app.get('/api/vves/search', (req, res, next) => (controller as any).searchVVEs(req, res, next));
+
     });
 
     afterAll(async () => {
@@ -132,4 +134,61 @@ describe('Vessel Visit Execution (VVE) - Full Lifecycle E2E', () => {
         expect(res.status).toBe(400); 
         expect(res.body.error).toContain('not found');
     });
+
+    it('Should complete the VVE when all tasks are completed', async () => {
+        mockTaskRepo.findByVveId.mockResolvedValue([{ status: 'completed' }]);
+
+        const unberth = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+        const departure = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+
+        const res = await request(app)
+            .patch(`/api/vves/${vveId}/complete`)
+            .set(authHeader)
+            .send({ actualUnberthTime: unberth, actualDepartureTime: departure });
+
+        expect(res.status).toBe(200);
+        expect(res.body.status).toBe('COMPLETED');
+    });
+
+    it('Should search VVEs by date range', async () => {
+        const from = '2025-12-01T00:00:00Z';
+        const to = '2025-12-31T23:59:59Z';
+
+        const res = await request(app)
+            .get(`/api/vves/search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
+            .set(authHeader);
+
+        expect(res.status).toBe(200);
+        expect(Array.isArray(res.body)).toBe(true);
+        expect(res.body.length).toBeGreaterThan(0);
+    });
+
+    it('Should search VVEs by status', async () => {
+        const res = await request(app)
+            .get(`/api/vves/search?status=COMPLETED`)
+            .set(authHeader);
+
+        expect(res.status).toBe(200);
+        expect(res.body.every((x: any) => x.status === 'COMPLETED')).toBe(true);
+    });
+
+    it('Should search VVEs by vesselId', async () => {
+        const res = await request(app)
+            .get(`/api/vves/search?vesselId=SHIP-X`)
+            .set(authHeader);
+
+        expect(res.status).toBe(200);
+        expect(res.body.every((x: any) => x.vesselId === 'SHIP-X')).toBe(true);
+    });
+
+    it('Should reject invalid date filters', async () => {
+        const res = await request(app)
+            .get(`/api/vves/search?from=not-a-date&to=2025-12-31T23:59:59Z`)
+            .set(authHeader);
+
+        expect(res.status).toBe(400);
+        expect((res.body.error || '').toLowerCase()).toContain('date');
+    });
+
+
 });

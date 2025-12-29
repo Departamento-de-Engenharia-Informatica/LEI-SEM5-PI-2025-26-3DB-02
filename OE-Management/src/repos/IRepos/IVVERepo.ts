@@ -25,4 +25,26 @@ export interface IVVERepo {
 
     /** Retrieves all execution records stored in the system. */
     findAll(): Promise<VesselVisitExecution[]>;
+
+    /**
+     * Retrieves Vessel Visit Executions using optional filtering criteria.
+     *
+     * Supported filters:
+     * - Date range (from / to) applied to the actual arrival timestamp.
+     * - Vessel identifier.
+     * - Execution status.
+     *
+     * This method is used to support analytical queries and operational dashboards,
+     * including the requirements defined in US 4.1.10.
+     *
+     * @param filters Object containing optional filtering parameters.
+     * @returns A list of matching Vessel Visit Execution domain entities.
+     */
+    findByFilters(filters: {
+        from?: Date;
+        to?: Date;
+        vesselId?: string;
+        status?: string;
+    }): Promise<VesselVisitExecution[]>;
+
 }

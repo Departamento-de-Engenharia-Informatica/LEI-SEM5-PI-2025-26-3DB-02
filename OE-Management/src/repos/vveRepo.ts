@@ -106,4 +106,47 @@ export default class VVERepo implements IVVERepo {
         const vveRecords = await this.vveSchema.find();
         return vveRecords.map(record => VVEMap.toDomain(record));
     }
+
+    /**
+     * Retrieves VVE records matching optional search filters.
+     * * Supported filters:
+     * - Date range: from/to applied to actualArrivalTime
+     * - Vessel: vesselId exact match
+     * - Status: status exact match
+     *
+     * This method supports US 4.1.10 list/search requirements.
+     *
+     * @param filters Object containing optional search criteria.
+     * @returns A list of domain VVEs matching the provided filters.
+     */
+    public async findByFilters(filters: {
+        from?: Date;
+        to?: Date;
+        vesselId?: string;
+        status?: string;
+    }): Promise<VesselVisitExecution[]> {
+
+        const query: any = {};
+
+        // Date range filter: applied to actualArrivalTime
+        if (filters.from || filters.to) {
+            query.actualArrivalTime = {};
+            if (filters.from) query.actualArrivalTime.$gte = filters.from;
+            if (filters.to) query.actualArrivalTime.$lte = filters.to;
+        }
+
+        // Vessel filter
+        if (filters.vesselId) {
+            query.vesselId = filters.vesselId;
+        }
+
+        // Status filter
+        if (filters.status) {
+            query.status = filters.status;
+        }
+
+        const vveRecords = await this.vveSchema.find(query);
+        return vveRecords.map(record => VVEMap.toDomain(record));
+    }
+
 }

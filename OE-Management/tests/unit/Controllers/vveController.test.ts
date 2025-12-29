@@ -20,7 +20,8 @@ describe('VVEController', () => {
             createVVE: jest.fn(),
             recordBerthing: jest.fn(),
             getAllVVEs: jest.fn(),
-            completeVVE: jest.fn()
+            completeVVE: jest.fn(),
+            searchVVEs: jest.fn()
         };
 
         controller = new VVEController(mockService);
@@ -129,4 +130,111 @@ describe('VVEController', () => {
             expect(res.json).toHaveBeenCalledWith({ error: 'Departure must be after unberth' });
         });
     });
+
+    describe('searchVVEs (US 4.1.10)', () => {
+        const mockListDTO = [
+            {
+                id: 'Visit-ULCV-003-EXE-01',
+                vvnId: 'Visit-ULCV-003',
+                vesselId: 'Ever Summit',
+                status: 'IN_PROGRESS',
+                actualArrivalTime: '2025-12-25T08:30:00.000Z',
+                actualBerthTime: '2025-12-26T08:30:00.000Z',
+                actualDockId: 'Dock-PPX-1',
+                waitingForBerthingMinutes: 1440,
+                berthOccupancyMinutes: null,
+                turnaroundMinutes: null,
+                createdAt: '2025-12-29T15:04:10.723Z',
+                updatedAt: '2025-12-29T15:04:10.729Z'
+            }
+        ];
+
+        beforeEach(() => {
+            // Add the service method used by the US 4.1.10 controller endpoint.
+            mockService.searchVVEs = jest.fn();
+        });
+
+        it('should return 400 when date query params are invalid', async () => {
+            // Controller should validate invalid Date strings before calling service.
+            req.query = {
+                from: 'not-a-date',
+                to: '2025-12-31T23:59:59Z'
+            } as any;
+
+            // If your controller calls next(error) instead of responding, adjust expectations accordingly.
+            await (controller as any).searchVVEs(req as Request, res as Response, next);
+
+            expect(res.status).toHaveBeenCalledWith(400);
+            expect(res.json).toHaveBeenCalledWith({ error: expect.any(String) });
+            expect(mockService.searchVVEs).not.toHaveBeenCalled();
+        });
+
+        it('should return 400 when from is after to', async () => {
+            req.query = {
+                from: '2025-12-31T23:59:59Z',
+                to: '2025-12-01T00:00:00Z'
+            } as any;
+
+            await (controller as any).searchVVEs(req as Request, res as Response, next);
+
+            expect(res.status).toHaveBeenCalledWith(400);
+            expect(res.json).toHaveBeenCalledWith({ error: expect.any(String) });
+            expect(mockService.searchVVEs).not.toHaveBeenCalled();
+        });
+
+        it('should call service with parsed filters and return 200 on success', async () => {
+            req.query = {
+                from: '2025-12-01T00:00:00Z',
+                to: '2025-12-31T23:59:59Z',
+                vesselId: 'Ever Summit',
+                status: 'IN_PROGRESS'
+            } as any;
+
+            mockService.searchVVEs.mockResolvedValue(Result.ok(mockListDTO));
+
+            await (controller as any).searchVVEs(req as Request, res as Response, next);
+
+            // Verify service receives normalized filters.
+            expect(mockService.searchVVEs).toHaveBeenCalledWith({
+                from: expect.any(Date),
+                to: expect.any(Date),
+                vesselId: 'Ever Summit',
+                status: 'IN_PROGRESS'
+            });
+
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith(mockListDTO);
+        });
+
+        it('should allow searching with only status filter', async () => {
+            // AC says filters are optional, so status alone must be accepted.
+            req.query = { status: 'COMPLETED' } as any;
+
+            mockService.searchVVEs.mockResolvedValue(Result.ok(mockListDTO));
+
+            await (controller as any).searchVVEs(req as Request, res as Response, next);
+
+            expect(mockService.searchVVEs).toHaveBeenCalledWith({
+                from: undefined,
+                to: undefined,
+                vesselId: undefined,
+                status: 'COMPLETED'
+            });
+
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalled();
+        });
+
+        it('should return 400 when service returns failure', async () => {
+            req.query = { status: 'IN_PROGRESS' } as any;
+
+            mockService.searchVVEs.mockResolvedValue(Result.fail('Invalid filter combination'));
+
+            await (controller as any).searchVVEs(req as Request, res as Response, next);
+
+            expect(res.status).toHaveBeenCalledWith(400);
+            expect(res.json).toHaveBeenCalledWith({ error: 'Invalid filter combination' });
+        });
+    });
+
 });

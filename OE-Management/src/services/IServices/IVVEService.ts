@@ -27,4 +27,23 @@ export default interface IVVEService {
     getVVEById?(vveId: string): Promise<Result<IVVEDTO>>;
 
     cancelVVE(vveId: string, reason: string, userEmail: string): Promise<Result<IVVEDTO>>;
+
+    /**
+     * Retrieves Vessel Visit Executions using optional filtering criteria.
+     *
+     * This method supports the requirements of US 4.1.10 by allowing
+     * filtering by date range, vessel identifier and execution status.
+     * It also computes operational metrics such as waiting time,
+     * berth occupancy and turnaround time.
+     *
+     * @param filters Object containing optional filter parameters.
+     * @returns A list of VVE summary DTOs with calculated metrics.
+     */
+    searchVVEs(filters: {
+        from?: Date;
+        to?: Date;
+        vesselId?: string;
+        status?: string;
+    }): Promise<Result<IVVEDTO[]>>;
+
 }
