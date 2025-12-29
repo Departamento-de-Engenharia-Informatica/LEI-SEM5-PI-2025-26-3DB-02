@@ -1,0 +1,81 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Frontend Component Detail (US 4.1.6)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":ResourceUtilization\nHTML" as HTML
+participant ":ResourceUtilization\nSCSS" as SCSS
+participant ":ResourceUtilization\nComponent" as Comp
+participant ":OperationsPlans\nService" as Svc
+participant ":ResourceUtilization\nDTO/Model" as DTO
+participant "SweetAlert2\n(Library)" as Swal
+participant ":OEM Backend API" as API
+
+activate User
+
+User -> HTML : inputs query data\n(resourceId, type, dates)
+activate HTML
+
+    HTML -> SCSS : apply styles\n(badge-status, layout)
+    activate SCSS
+    SCSS --> HTML : styles applied
+    deactivate SCSS
+
+User -> HTML : clicks "Analyze" button
+    
+    HTML -> Comp : onAnalyze()
+    activate Comp
+        
+        Comp -> Comp : set loading = true
+        
+        Comp -> Svc : getUtilization(queryParameters)
+        activate Svc
+            
+            Svc -> API : HTTP GET /utilization
+            activate API
+            API --> Svc : returns raw utilization data
+            deactivate API
+            
+            Svc -> DTO : maps to ResourceUtilizationResult
+            activate DTO
+            DTO --> Svc : structured result object
+            deactivate DTO
+            
+            Svc --> Comp : Observable<ResourceUtilizationResult>
+        deactivate Svc
+
+        Comp -> Comp : subscribe(next)
+        
+        Comp -> Comp : set result = data
+        Comp -> Comp : set loading = false
+
+        Comp -> Swal : fire(success configuration)
+        activate Swal
+        Swal --> Comp : modal displayed
+        deactivate Swal
+
+        Comp -> HTML : update view bindings
+        
+        loop for each plan in result.associatedPlans
+            HTML -> Comp : formatSchedule(plan)
+            Comp --> HTML : returns formatted date string
+            
+            HTML -> Comp : getStatusClass(plan.status)
+            Comp --> HTML : returns CSS class string
+            
+            HTML -> Comp : formatDelay(plan.delayMinutes)
+            Comp --> HTML : returns "Xh Ym" string
+        end
+
+    HTML --> User : displays summary cards and \npopulated utilization table
+    deactivate Comp
+
+deactivate HTML
+
+deactivate User
+@enduml

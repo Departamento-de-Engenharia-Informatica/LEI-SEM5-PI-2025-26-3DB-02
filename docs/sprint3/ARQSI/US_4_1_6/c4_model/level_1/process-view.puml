@@ -1,0 +1,28 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) - US 4.1.6
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":Port Management System" as System
+
+activate User
+
+User -> System : asks to query resource utilization
+activate System
+
+System --> User : requests query parameters (resourceId, type, period)
+deactivate System
+
+User -> System : provides resource ID, type (crane/dock/staff) and date range
+activate System
+
+System --> User : displays resource utilization summary (total time, number of operations, etc.)
+deactivate System
+
+deactivate User
+@enduml

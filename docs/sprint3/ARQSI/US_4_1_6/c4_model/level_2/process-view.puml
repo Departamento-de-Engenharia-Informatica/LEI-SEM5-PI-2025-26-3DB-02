@@ -1,0 +1,46 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 2) - US 4.1.6
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":SPA Frontend" as SPA
+participant ":Operations and Execution Management" as OEM
+database ":MongoDB" as DB
+
+activate User
+
+User -> SPA : asks to query resource utilization
+activate SPA
+
+SPA --> User : requests parameters (resourceId, type, startDate, endDate)
+deactivate SPA
+
+User -> SPA : provides query parameters
+activate SPA
+
+SPA -> OEM : GET /operation-plans/utilization?resourceId=X&type=Y&startDate=Z&endDate=W
+activate OEM
+
+    OEM -> DB : queries persisted OperationPlans & Items (date range)
+    activate DB
+    DB --> OEM : returns raw operational data
+    deactivate DB
+
+    OEM -> OEM : filter data by resourceId & category (crane/dock/staff)
+    OEM -> OEM : calculate total time & number of operations
+    OEM -> OEM : generate utilization summary (DTO)
+
+    OEM --> SPA : returns 200 OK (IResourceUtilizationDTO)
+deactivate OEM
+
+SPA -> SPA : process data for table display
+SPA --> User : displays utilization summary table
+deactivate SPA
+
+deactivate User
+@enduml

@@ -1,0 +1,67 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - OEM Backend (US 4.1.6)
+
+autonumber
+
+participant ":OperationPlansRoute" as Route
+participant ":OperationPlansController" as Ctrl
+participant ":OperationPlansService" as Svc
+participant ":OperationPlansRepo" as Repo
+participant "OperationPlansMap" as Mapper
+database ":MongoDB" as DB
+
+[o-> Route : GET /operation-plans/utilization?resourceId=...
+activate Route
+
+    Route -> Ctrl : getResourceUtilization(req, res, next)
+    activate Ctrl
+    
+        Ctrl -> Svc : getResourceUtilization(resourceId, type, start, end)
+        activate Svc
+            
+            Svc -> Repo : findByDateRange(startDate, endDate)
+            activate Repo
+                
+                Repo -> DB : find({targetDay: {$gte: start, $lte: end}})
+                activate DB
+                DB --> Repo : returns raw parent records
+                deactivate DB
+                
+                loop for each record
+                    Repo -> DB : find items by parentOperationPlanId
+                    activate DB
+                    DB --> Repo : returns raw items
+                    deactivate DB
+                    Repo -> Mapper : toDomain(rawAggregateWithItems)
+                    activate Mapper
+                    Mapper --> Repo : operationPlans domain object
+                    deactivate Mapper
+                end
+                
+                Repo --> Svc : returns list of OperationPlans aggregates
+            deactivate Repo
+
+            loop for each aggregate in list
+                Svc -> Svc : filter plans matching resourceId and type
+                
+                loop for each matched plan
+                    Svc -> Svc : update totalAllocatedHours (end - start)
+                    Svc -> Svc : increment numberOfOperations
+                    Svc -> Svc : map to associatedPlans info
+                end
+            end
+
+            Svc --> Ctrl : Result.ok(utilizationDTO)
+        deactivate Svc
+
+        Ctrl --> Route : res.status(200).json(utilizationDTO)
+    deactivate Ctrl
+
+[<-- Route : 200 OK
+deactivate Route
+
+@enduml

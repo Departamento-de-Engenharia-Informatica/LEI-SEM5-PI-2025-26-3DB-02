@@ -1,0 +1,81 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.6)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":ResourceUtilization\nComponent" as Comp
+participant ":OperationsPlans\nService" as Service
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Alert
+participant ":OEM Backend API" as API #eeeeee
+
+activate User
+
+User -> Comp : inputs resourceId, type, dates\nand clicks "Analyze"
+activate Comp
+
+    Comp -> Comp : onAnalyze()
+    
+    Comp -> Comp : validate mandatory fields
+    
+    Comp -> Service : getUtilization(query)
+    activate Service
+
+        Service -> Http : get<ResourceUtilizationResult>(url, {params})
+        activate Http
+        
+            Http -> API : GET /utilization
+            activate API
+            API --> Http : 200 OK (JSON Data)
+            deactivate API
+
+        Http --> Service : Observable<ResourceUtilizationResult>
+        deactivate Http
+
+    Service --> Comp : Observable<ResourceUtilizationResult>
+    deactivate Service
+
+    Comp -> Comp : subscribe to observable
+    
+    Comp -> Alert : fire(Success Message)
+    activate Alert
+    Alert --> Comp
+    deactivate Alert
+
+    Comp -> Comp : update 'result' property with data
+    
+    loop for each AssociatedPlan in result
+        Comp -> Comp : formatSchedule(plan)
+        Comp -> Comp : formatDelay(plan.delayMinutes)
+        Comp -> Comp : getStatusClass(plan.status)
+    end
+
+    Comp --> User : displays summary and utilization table
+deactivate Comp
+
+== Alternative Scenario: Error ==
+
+User -> Comp : clicks "Analyze"
+activate Comp
+Comp -> Service : getUtilization(query)
+activate Service
+Service -> API : GET ...
+activate API
+API --> Service : 400/500 Error
+deactivate API
+Service --> Comp : Error Observable
+deactivate Service
+
+Comp -> Alert : fire(Error Message)
+activate Alert
+Alert --> Comp
+deactivate Alert
+deactivate Comp
+
+deactivate User
+@enduml
