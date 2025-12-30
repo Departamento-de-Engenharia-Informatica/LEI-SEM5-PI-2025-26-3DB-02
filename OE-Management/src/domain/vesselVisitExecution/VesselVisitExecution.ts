@@ -125,11 +125,11 @@ export class VesselVisitExecution extends AggregateRoot<VVEProps> {
      * @param dockId Actual dock identifier
      */
     public recordBerthing(berthTime: Date, dockId: string, userEmail: string): void {
-        // Chronological Validation
-        if (berthTime < this.props.actualArrivalTime) {
-            throw new Error("Berth time cannot be earlier than arrival time.");
+        // Status Validation
+       
+        if (status!= "IN_PROGRESS"){
+            throw new Error("Only allowed to change VVE's that are currently in progress.");
         }
-        
         // 1. Business Logic: Check for dock discrepancies
         if (this.props.actualDockId !== dockId) {
             this.props.discrepanciesNote = `Dock mismatch: Planned ${this.props.actualDockId} but birthed at ${dockId}`;
