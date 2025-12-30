@@ -6,8 +6,9 @@ export default {
     },
 
     db: {
-        // BD - OEM (Ligação ao Atlas caso necessite para deploy)
+        // BD - OEM (Ligação ao Localhost for development)
         mongoUri: process.env.MONGO_URI ?? 'mongodb://localhost:27017/oem',
+        // BD - OEM (Ligação ao Atlas if needed and for deploy)
         // mongoUri: 'mongodb+srv://user:gyQ1sQ933UP6JwWQ@oe-management-apba.wjd2i85.mongodb.net/oem?retryWrites=true&w=majority',
     },
 

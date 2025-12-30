@@ -9,6 +9,7 @@
  * Keep HTTPS; the tls_options/1 below will handle the dev certificate.
  * base_url("http://localhost:5000") - for ISEP Server (deploy)
  */
+% base_url("http://localhost:5000").
 base_url("https://localhost:7096").
 
 /*
