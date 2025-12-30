@@ -18,7 +18,7 @@
  *   - Persistence to Domain via `toDomain`
  */
 
-import { Service, Inject } from 'typedi';
+import { Service, Inject, Container } from 'typedi';
 import { Model, Document } from 'mongoose';
 import { IComplementaryTaskCategoryRepo } from "./IRepos/IComplementaryTaskCategoryRepo";
 import { ComplementaryTaskCategory } from "../domain/complementaryTask/ComplementaryTaskCategory";
@@ -32,14 +32,30 @@ export default class ComplementaryTaskCategoryRepo
     implements IComplementaryTaskCategoryRepo {
 
     /**
-     * Creates an instance of ComplementaryTaskCategoryRepo.
-     *
-     * @param categorySchema Mongoose model for ComplementaryTaskCategory documents
+     * Parameterless constructor.
+     * Prevents the repository from attempting to inject Mongoose models during
+     * the early bootstrap phase, ensuring the database connection and schema
+     * registration are finalized before the repository is utilized.
      */
-    constructor(
-        @Inject('complementaryTaskCategorySchema')
-        private categorySchema: Model<IComplementaryTaskCategoryPersistence & Document>
-    ) {}
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the Mongoose Persistence Model.
+     * * Instead of injecting the model via the constructor, this property resolves
+     * the 'complementaryTaskCategorySchema' directly from the TypeDI Container
+     * only when a database operation (CRUD) is triggered.
+     * * This is particularly important for Mongoose models because:
+     * 1. It ensures the Mongoose connection is established before model access.
+     * 2. It resolves timing issues where Repositories might be instantiated
+     * before Loaders have finished registering the Schemas.
+     * 3. It uses the specific string identifier 'complementaryTaskCategorySchema'
+     * as defined in the dependency injector loaders.
+     * * @returns {Model<IComplementaryTaskCategoryPersistence & Document>} The Mongoose model for Task Categories.
+     * @private
+     */
+    private get categorySchema(): Model<IComplementaryTaskCategoryPersistence & Document> {
+        return Container.get('complementaryTaskCategorySchema');
+    }
 
     /**
      * Checks whether a category already exists in persistence.

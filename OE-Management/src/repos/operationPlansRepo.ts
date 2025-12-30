@@ -1,4 +1,4 @@
-import {Service, Inject} from 'typedi';
+import { Service, Inject, Container } from 'typedi';
 import mongoose from 'mongoose';
 import {Model, Document} from 'mongoose';
 import {IOperationPlansRepo} from './IRepos/IOperationPlansRepo';
@@ -15,10 +15,32 @@ import config from '../config';
  */
 @Service({name: config.repos.operationPlans.name})
 export default class OperationPlansRepo implements IOperationPlansRepo {
-    constructor(
-        @Inject('operationPlansSchema')
-        private operationPlansSchema: Model<IOperationPlansPersistence & Document>
-    ) {
+
+    /**
+     * Parameterless constructor.
+     * Decouples the repository's instantiation from the Mongoose model lifecycle.
+     * This prevents the application from crashing if the repository is loaded
+     * before the database models have been fully registered in the DI container.
+     */
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the Master Operation Plans Mongoose Model.
+     * * Instead of eager constructor injection, this property resolves the
+     * 'operationPlansSchema' from the TypeDI Container only when a database
+     * operation is actually performed.
+     * * This approach is vital for the Operation Plans aggregate because:
+     * 1. Bootstrap Safety: Ensures the master schema is compiled and ready
+     * before the repository attempts to query it.
+     * 2. Timing Independence: Bypasses potential race conditions between
+     * the Mongoose connection loader and the Dependency Injection loader.
+     * 3. Scope Management: Provides a clean, type-safe interface for the
+     * Persistence layer while maintaining lazy-resolution benefits.
+     * * @returns {Model<IOperationPlansPersistence & Document>} The Mongoose model for the master plan.
+     * @private
+     */
+    private get operationPlansSchema(): Model<IOperationPlansPersistence & Document> {
+        return Container.get('operationPlansSchema');
     }
 
     /**

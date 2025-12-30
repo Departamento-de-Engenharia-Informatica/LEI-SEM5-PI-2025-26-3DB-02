@@ -1,4 +1,4 @@
-import { Service, Inject } from 'typedi';
+import { Service, Inject, Container } from 'typedi';
 import config from '../config';
 import { PlanningAlgorithm } from '../domain/operationPlan/PlanningAlgorithm';
 import IOperationPlansService from './IServices/IOperationPlansService';
@@ -17,9 +17,35 @@ import https from 'https';
  */
 @Service({ name: config.services.operationPlans.name })
 export default class OperationPlansService implements IOperationPlansService {
-    constructor(
-        @Inject(config.repos.operationPlans.name) private operationPlansRepo: IOperationPlansRepo
-    ) {}
+    
+    /**
+     * Parameterless constructor.
+     * By utilizing an empty constructor, the service defers the resolution of its
+     * dependencies. This is a strategic safeguard against circular dependency
+     * loops and "undefined" reference errors that can occur during the
+     * application's complex bootstrap sequence.
+     */
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the Operation Plans Repository.
+     * * Instead of traditional constructor-based injection, this property dynamically
+     * retrieves the repository instance from the TypeDI Container only when
+     * business logic is executed.
+     * * Key Advantages:
+     * 1. Startup Resilience: Guarantees the service remains functional even if
+     * the repository registration is delayed (e.g., waiting for database
+     * schema compilation).
+     * 2. Circularity Handling: Safely manages scenarios where the repository or
+     * its mappers might indirectly reference this service.
+     * 3. Scope Integrity: Ensures that the retrieved repository instance is
+     * always the one currently registered in the active container.
+     * * @returns {IOperationPlansRepo} The operation plans repository instance.
+     * @private
+     */
+    private get operationPlansRepo(): IOperationPlansRepo {
+        return Container.get(config.repos.operationPlans.name);
+    }
 
     /**
      * Resolves the VVNID by looking up the vessel IMO and matching it against active visits.

@@ -42,10 +42,7 @@ export default (app: Router) => {
      *       200:
      *         description: Daily operation plan successfully generated
      */
-    route.post('/preview',
-        authMiddleware,
-        (req, res, next)
-            => ctrl.generatePlans(req, res, next)
+    route.post('/preview', authMiddleware, (req, res, next) => ctrl.generatePlans(req, res, next)
     );
 
     /**
@@ -78,9 +75,7 @@ export default (app: Router) => {
      *       200:
      *        description: Operation plan(s) successfully persisted
      */
-    route.post('/save',
-        authMiddleware,
-        (req, res, next) => ctrl.savePlans(req, res, next));
+    route.post('/save', authMiddleware, (req, res, next) => ctrl.savePlans(req, res, next));
 
     /**
      * GET /operation-plans/utilization
@@ -135,7 +130,7 @@ export default (app: Router) => {
      *       500:
      *         description: Internal server error
      */
-    route.get('/all', (req, res, next) => ctrl.listAllOperationPlans(req, res, next));
+    route.get('/utilization', (req, res, next) => ctrl.getResourceUtilization(req, res, next));
 
 
     /**
@@ -159,12 +154,7 @@ export default (app: Router) => {
      *       500:
      *         description: Internal server error
      */
-    route.get(
-        '/all',
-        authMiddleware,
-        (req, res, next) => ctrl.listAllOperationPlans(req, res, next)
-    );
-
+    route.get('/all', authMiddleware, (req, res, next) => ctrl.listAllOperationPlans(req, res, next));
 
     /**
      * GET /operation-plans/listOperationPlansByDate
@@ -200,11 +190,7 @@ export default (app: Router) => {
      *       500:
      *         description: Internal server error
      */
-    route.get('/listOperationPlansByDate',
-        authMiddleware,
-        (req, res, next) => ctrl.listOperationPlansByDate(req, res, next)
-    );
-
+    route.get('/listOperationPlansByDate', authMiddleware, (req, res, next) => ctrl.listOperationPlansByDate(req, res, next));
 
     /**
      * PUT /operation-plans/{operationalPlanId}/vvns/{vvnId}
@@ -290,9 +276,5 @@ export default (app: Router) => {
      *       500:
      *         description: Internal server error
      */
-    route.put('/:operationalPlanId/vvns/:vvnId',
-        authMiddleware,
-        (req, res, next) => ctrl.updateOperationPlan(req, res, next)
-    );
-
+    route.put('/:operationalPlanId/vvns/:vvnId', authMiddleware, (req, res, next) => ctrl.updateOperationPlan(req, res, next));
 };

@@ -19,5 +19,5 @@ export interface IComplementaryTaskService {
     /**
      * Updates a task's status to completed.
      */
-    completeTask(id: string): Promise<Result<IComplementaryTaskDTO>>;
+    updateTask(taskDTO: IComplementaryTaskDTO): Promise<Result<IComplementaryTaskDTO>>;
 }

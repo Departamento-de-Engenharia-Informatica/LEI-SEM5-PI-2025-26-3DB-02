@@ -14,7 +14,7 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { Inject, Service } from 'typedi';
+import { Inject, Service, Container } from 'typedi';
 import config from '../config';
 
 import IComplementaryTaskController from './IControllers/IComplementaryTaskController';
@@ -24,12 +24,29 @@ import { Result } from '../core/logic/Result';
 
 @Service({ name: config.controllers.complementaryTask.name })
 export default class ComplementaryTaskController implements IComplementaryTaskController {
-    constructor(
-        // Injects the service instance using TypeDI
-        @Inject(config.services.complementaryTask.name)
-        private taskServiceInstance: IComplementaryTaskService
-    ) {}
+    
+    /**
+     * Parameterless constructor.
+     * By keeping the constructor empty, we bypass eager dependency injection.
+     * This prevents the "not a function" errors typically caused by circular
+     * dependencies or services being accessed before they are fully initialized
+     * during the application's startup sequence.
+     */
+    constructor() {}
 
+    /**
+     * Lazy-loaded getter for the Complementary Task Service.
+     * * This implementation resolves the dependency on-demand from the TypeDI Container
+     * only when a specific method is invoked. This ensures that:
+     * 1. The service instance is always fully hydrated before use.
+     * 2. Execution-time binding is used instead of instantiation-time binding.
+     * * @returns {IComplementaryTaskService} The service instance registered in the container.
+     * @private
+     */
+    private get taskService(): IComplementaryTaskService {
+        return Container.get(config.services.complementaryTask.name);
+    }
+    
     /**
      * Extracts the error payload from a Result instance in a safe way.
      *
@@ -45,9 +62,9 @@ export default class ComplementaryTaskController implements IComplementaryTaskCo
      * POST /complementary-tasks
      * Records a new task in the system.
      */
-    public async createTask(req: Request, res: Response, next: NextFunction) {
+    public createTask = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const taskOrError = (await this.taskServiceInstance.recordTask(
+            const taskOrError = (await this.taskService.recordTask(
                 req.body as IComplementaryTaskDTO
             )) as Result<IComplementaryTaskDTO>;
 
@@ -66,7 +83,7 @@ export default class ComplementaryTaskController implements IComplementaryTaskCo
      * GET /complementary-tasks
      * Lists tasks based on optional query filters (vveId, status, vesselName).
      */
-    public async listTasks(req: Request, res: Response, next: NextFunction) {
+    public listTasks = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const filters = {
                 vveId: req.query.vveId as string,
@@ -74,7 +91,7 @@ export default class ComplementaryTaskController implements IComplementaryTaskCo
                 vesselName: req.query.vesselName as string
             };
 
-            const tasksOrError = (await this.taskServiceInstance.listTasks(filters)) as Result<
+            const tasksOrError = (await this.taskService.listTasks(filters)) as Result<
                 IComplementaryTaskDTO[]
             >;
 
@@ -101,9 +118,9 @@ export default class ComplementaryTaskController implements IComplementaryTaskCo
      * PATCH /complementary-tasks
      * Updates an existing task.
      */
-    public async updateTask(req: Request, res: Response, next: NextFunction) {
+    public updateTask = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const taskOrError = (await this.taskServiceInstance.updateTask(
+            const taskOrError = (await this.taskService.updateTask(
                 req.body as IComplementaryTaskDTO
             )) as Result<IComplementaryTaskDTO>;
 

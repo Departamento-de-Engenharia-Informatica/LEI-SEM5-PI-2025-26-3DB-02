@@ -18,7 +18,7 @@
  * - Category validation is done via IComplementaryTaskCategoryRepo
  */
 
-import { Service, Inject } from 'typedi';
+import { Service, Inject, Container } from 'typedi';
 import { IComplementaryTaskService } from './IServices/IComplementaryTaskService';
 import { IComplementaryTaskRepo } from '../repos/IRepos/IComplementaryTaskRepo';
 import { IComplementaryTaskCategoryRepo } from '../repos/IRepos/IComplementaryTaskCategoryRepo';
@@ -33,17 +33,46 @@ import Logger from '../loaders/logger';
 
 @Service({ name: config.services.complementaryTask.name })
 export default class ComplementaryTaskService implements IComplementaryTaskService {
+    
     /**
-     * Creates an instance of ComplementaryTaskService.
-     *
-     * @param taskRepo Repository used to persist and query tasks
-     * @param categoryRepo Repository used to validate and resolve task categories
+     * Parameterless constructor.
+     * By using an empty constructor, the service bypasses eager dependency injection
+     * during the application's bootstrap phase. This effectively eliminates
+     * initialization-order conflicts and "circular dependency" deadlocks.
      */
-    constructor(
-        @Inject(config.repos.complementaryTask.name) private taskRepo: IComplementaryTaskRepo,
-        @Inject(config.repos.complementaryTaskCategory.name) private categoryRepo: IComplementaryTaskCategoryRepo,
-        @Inject(config.repos.vve.name) private vveRepo: IIVVERepo
-    ) {}
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the Task Repository.
+     * Resolves the IComplementaryTaskRepo instance on-demand from the TypeDI Container.
+     * Ensures the persistence layer for tasks is fully initialized before access.
+     * @private
+     */
+    private get taskRepo(): IComplementaryTaskRepo {
+        return Container.get(config.repos.complementaryTask.name);
+    }
+
+    /**
+     * Lazy-loaded getter for the Category Repository.
+     * Dynamically retrieves the repository responsible for task category
+     * validation and resolution. This "Just-In-Time" resolution ensures
+     * the repository is available even if its schema compilation was delayed.
+     * @private
+     */
+    private get categoryRepo(): IComplementaryTaskCategoryRepo {
+        return Container.get(config.repos.complementaryTaskCategory.name);
+    }
+
+    /**
+     * Lazy-loaded getter for the Vessel Visit Execution (VVE) Repository.
+     * Used to validate the execution context associated with a task.
+     * Resolving this via a getter prevents startup crashes in the event of
+     * complex cross-references between the Task and VVE modules.
+     * @private
+     */
+    private get vveRepo(): IVVERepo {
+        return Container.get(config.repos.vve.name);
+    }
 
     /**
      * Records a new complementary task.
@@ -66,7 +95,7 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
      * TRUE if VVE is 'IN_PROGRESS',
      * FALSE if VVE is 'COMPLETED' or 'SUSPENDED'.
      */
-    public async recordTask(taskDTO: IComplementaryTaskDTO): Promise<Result<IComplementaryTaskDTO>> {
+    public recordTask = async (taskDTO: IComplementaryTaskDTO): Promise<Result<IComplementaryTaskDTO>> => {
         try {
             // 1. Validate VVE existence and retrieve its current status
             const vve = await this.vveRepo.findByDomainId(taskDTO.vveId);
@@ -244,7 +273,7 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
      * @param filters.status - The current execution status of the task.
      * * @returns A Promise resolving to a Result object containing an array of enriched IComplementaryTaskDTOs.
      */
-    public async listTasks(filters: any): Promise<Result<IComplementaryTaskDTO[]>> {
+    public listTasks = async (filters: any): Promise<Result<IComplementaryTaskDTO[]>> => {
         let targetVveIds: string[] = [];
 
         // Step 1: Vessel Name Resolution
@@ -304,7 +333,7 @@ export default class ComplementaryTaskService implements IComplementaryTaskServi
      * @param taskDTO DTO containing the updated task fields
      * @returns Result.ok(updatedTaskDTO) when successful, Result.fail(message) otherwise
      */
-    public async updateTask(taskDTO: IComplementaryTaskDTO): Promise<Result<IComplementaryTaskDTO>> {
+    public updateTask = async (taskDTO: IComplementaryTaskDTO): Promise<Result<IComplementaryTaskDTO>> => {
         if (!taskDTO?.id || typeof taskDTO.id !== 'string' || taskDTO.id.trim().length === 0) {
             return Result.fail<IComplementaryTaskDTO>('Task id is required');
         }

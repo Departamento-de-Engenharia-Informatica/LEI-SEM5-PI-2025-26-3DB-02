@@ -4,10 +4,11 @@ export default {
     api: {
         prefix: '/api/oem',
     },
-    
+
     db: {
-        // BD - OEM
-        mongoUri: process.env.MONGO_URI ?? 'mongodb://localhost:27017/oem',
+        // BD - OEM (Ligação ao Atlas caso necessite para deploy)
+        // mongoUri: process.env.MONGO_URI ?? 'mongodb://localhost:27017/oem',
+        mongoUri: 'mongodb+srv://user:gyQ1sQ933UP6JwWQ@oe-management-apba.wjd2i85.mongodb.net/oem?retryWrites=true&w=majority',
     },
 
     portManagement: {

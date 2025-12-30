@@ -15,7 +15,7 @@
  *   This flags any intersection between two time windows
  */
 
-import { Service, Inject } from 'typedi';
+import { Service, Inject, Container } from 'typedi';
 import { IComplementaryTaskRepo } from './IRepos/IComplementaryTaskRepo';
 import { ComplementaryTask } from '../domain/complementaryTask/ComplementaryTask';
 import { ComplementaryTaskId } from '../domain/complementaryTask/ComplementaryTaskId';
@@ -26,16 +26,34 @@ import config from '../config';
 
 @Service({ name: config.repos.complementaryTask.name })
 export default class ComplementaryTaskRepo implements IComplementaryTaskRepo {
+    
     /**
-     * Creates an instance of ComplementaryTaskRepo.
-     *
-     * @param taskSchema Mongoose model for ComplementaryTask persistence documents
+     * Parameterless constructor.
+     * By using an empty constructor, the repository avoids eager dependency
+     * resolution at startup. This ensures that the repository remains
+     * lightweight during the initial application bootstrap and prevents
+     * errors if the database connection is still being established.
      */
-    constructor(
-        @Inject('complementaryTaskSchema')
-        private taskSchema: Model<IComplementaryTaskPersistence & Document>
-    ) {}
+    constructor() {}
 
+    /**
+     * Lazy-loaded getter for the Complementary Task Mongoose Model.
+     * * This property dynamically resolves the 'complementaryTaskSchema' from
+     * the TypeDI Container at runtime. This "Just-In-Time" resolution
+     * is a best practice for persistence layers because:
+     * * 1. Schema Availability: Guarantees the Mongoose schema is fully
+     * registered and compiled before any database query is attempted.
+     * 2. Connection Resilience: Prevents repository instantiation failures
+     * during the asynchronous MongoDB connection handshake.
+     * 3. Type Integrity: Maintains full TypeScript support for the persistence
+     * document interface and Mongoose query methods.
+     * * @returns {Model<IComplementaryTaskPersistence & Document>} The Mongoose model instance.
+     * @private
+     */
+    private get taskSchema(): Model<IComplementaryTaskPersistence & Document> {
+        return Container.get('complementaryTaskSchema');
+    }
+    
     /**
      * Checks whether a ComplementaryTask already exists in persistence.
      *

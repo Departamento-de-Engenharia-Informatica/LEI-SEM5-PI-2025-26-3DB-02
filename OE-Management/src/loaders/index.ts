@@ -4,121 +4,61 @@ import swaggerLoader from './swaggerLoader';
 import dependencyInjectorLoader from './dependencyInjectorLoader';
 import Logger from './logger';
 import config from '../config';
+import OperationPlansService from '../services/operationPlansService';
+import ComplementaryTaskService from '../services/complementaryTaskService';
+import ComplementaryTaskCategoryService from '../services/complementaryTaskCategoryService';
+import VVEService from '../services/vveService';
+import OperationPlansController from '../controllers/operationPlansController';
+import ComplementaryTaskController from '../controllers/complementaryTaskController';
+import ComplementaryTaskCategoryController from '../controllers/complementaryTaskCategoryController';
+import VVEController from '../controllers/vveController';
+import OperationPlansRepo from '../repos/operationPlansRepo';
+import ComplementaryTaskRepo from '../repos/complementaryTaskRepo';
+import ComplementaryTaskCategoryRepo from '../repos/complementaryTaskCategoryRepo';
+import VVERepo from '../repos/vveRepo';
 
 export default async function loaders({expressApp}: { expressApp: any }): Promise<void> {
     await mongooseLoader();
     Logger.info('OEM DB connected');
 
-    // 1. Schemas (Mongoose)
-    const operationPlansSchema = {
-        name: 'operationPlansSchema',
-        schema: '../persistence/schemas/operationPlansSchema',
-    };
-
-    const complementaryTaskSchema = {
-        name: 'complementaryTaskSchema',
-        schema: '../persistence/schemas/complementaryTaskSchema',
-    };
-
-    const complementaryTaskCategorySchema = {
-        name: 'complementaryTaskCategorySchema',
-        schema: '../persistence/schemas/complementaryTaskCategorySchema',
-    };
-
-    const vveSchema = {
-        name: 'vveSchema',
-        schema: '../persistence/schemas/vesselVisitExecutionSchema',
-    };
+    // 1. Schemas
+    const schemas = [
+        { name: 'operationPlansSchema', schema: '../persistence/schemas/operationPlansSchema' },
+        { name: 'complementaryTaskSchema', schema: '../persistence/schemas/complementaryTaskSchema' },
+        { name: 'complementaryTaskCategorySchema', schema: '../persistence/schemas/complementaryTaskCategorySchema' },
+        { name: 'vveSchema', schema: '../persistence/schemas/vesselVisitExecutionSchema' }
+    ];
 
     // 2. Repositories
-    const operationPlansRepo = {
-        name: config.repos.operationPlans.name,
-        path: '../repos/operationPlansRepo',
-    };
+    const repos = [
+        { name: config.repos.operationPlans.name, class: OperationPlansRepo },
+        { name: config.repos.complementaryTask.name, class: ComplementaryTaskRepo },
+        { name: config.repos.complementaryTaskCategory.name, class: ComplementaryTaskCategoryRepo },
+        { name: config.repos.vve.name, class: VVERepo }
+    ];
 
-    const complementaryTaskRepo = {
-        name: config.repos.complementaryTask.name,
-        path: '../repos/complementaryTaskRepo',
-    };
-
-    const complementaryTaskCategoryRepo = {
-        name: config.repos.complementaryTaskCategory.name,
-        path: '../repos/complementaryTaskCategoryRepo',
-    };
-
-    const vveRepo = {
-        name: config.repos.vve.name,
-        path: '../repos/vveRepo',
-    };
-
-    // 3. Services
-    const operationPlansService = {
-        name: config.services.operationPlans.name,
-        path: '../services/operationPlansService',
-    };
-
-    const complementaryTaskService = {
-        name: config.services.complementaryTask.name,
-        path: '../services/complementaryTaskService',
-    };
-
-    const complementaryTaskCategoryService = {
-        name: config.services.complementaryTaskCategory.name,
-        path: '../services/complementaryTaskCategoryService',
-    };
-
-    const vveService = {
-        name: config.services.vve.name,
-        path: '../services/vveService',
-    };
+    // 3. Service
+    const services = [
+        { name: config.services.operationPlans.name, class: OperationPlansService },
+        { name: config.services.complementaryTask.name, class: ComplementaryTaskService },
+        { name: config.services.complementaryTaskCategory.name, class: ComplementaryTaskCategoryService },
+        { name: config.services.vve.name, class: VVEService }
+    ];
 
     // 4. Controllers
-    const operationPlansController = {
-        name: config.controllers.operationPlans.name,
-        path: '../controllers/operationPlansController',
-    };
+    const controllers = [
+        { name: config.controllers.operationPlans.name, class: OperationPlansController },
+        { name: config.controllers.complementaryTask.name, class: ComplementaryTaskController },
+        { name: config.controllers.complementaryTaskCategory.name, class: ComplementaryTaskCategoryController },
+        { name: config.controllers.vve.name, class: VVEController }
+    ];
 
-    const complementaryTaskController = {
-        name: config.controllers.complementaryTask.name,
-        path: '../controllers/complementaryTaskController',
-    };
-
-    const complementaryTaskCategoryController = {
-        name: config.controllers.complementaryTaskCategory.name,
-        path: '../controllers/complementaryTaskCategoryController',
-    };
-
-    const vveController = {
-        name: config.controllers.vve.name,
-        path: '../controllers/vveController',
-    };
-
-    // 5. Dependency Injectores
+    // 5. Dependency Injector
     await dependencyInjectorLoader({
-        schemas: [
-            operationPlansSchema,
-            complementaryTaskSchema,
-            complementaryTaskCategorySchema,
-            vveSchema
-        ],
-        repos: [
-            operationPlansRepo,
-            complementaryTaskRepo,
-            complementaryTaskCategoryRepo,
-            vveRepo,
-        ],
-        services: [
-            operationPlansService,
-            complementaryTaskService,
-            complementaryTaskCategoryService,
-            vveService,
-        ],
-        controllers: [
-            operationPlansController,
-            complementaryTaskController,
-            complementaryTaskCategoryController,
-            vveController,
-        ]
+        schemas,
+        repos,
+        services,
+        controllers
     });
     Logger.info('DI container loaded');
 

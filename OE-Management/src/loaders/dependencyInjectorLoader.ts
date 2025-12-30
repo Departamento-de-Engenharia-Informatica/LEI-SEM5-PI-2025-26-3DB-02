@@ -31,9 +31,7 @@ export default ({ schemas, repos, services, controllers }: {
          * Dynamically requires the repo module and sets the instance in the container.
          */
         repos.forEach(m => {
-            const repoModule = require(m.path);
-            const repoClass = repoModule.default || repoModule;
-            Container.set(m.name, Container.get(repoClass));
+            Container.set(m.name, Container.get(m.class));
         });
 
         /**
@@ -41,9 +39,7 @@ export default ({ schemas, repos, services, controllers }: {
          * Dynamically requires the service module and sets the instance in the container.
          */
         services.forEach(m => {
-            const serviceModule = require(m.path);
-            const serviceClass = serviceModule.default || serviceModule;
-            Container.set(m.name, Container.get(serviceClass));
+            Container.set(m.name, Container.get(m.class));
         });
 
         /**
@@ -51,9 +47,7 @@ export default ({ schemas, repos, services, controllers }: {
          * Ensures controllers are initialized and mapped to their identifiers for routing.
          */
         controllers.forEach(m => {
-            const controllerModule = require(m.path);
-            const controllerClass = controllerModule.default || controllerModule;
-            Container.set(m.name, Container.get(controllerClass));
+            Container.set(m.name, Container.get(m.class));
         });
 
         Logger.info('All dependencies successfully injected into the container');

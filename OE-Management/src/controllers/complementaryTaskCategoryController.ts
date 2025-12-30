@@ -3,9 +3,8 @@
  * Manages HTTP endpoints for task category administration.
  */
 import { Request, Response, NextFunction } from 'express';
-import { Inject, Service } from 'typedi';
+import { Inject, Service, Container } from 'typedi';
 import config from '../config';
-
 import IComplementaryTaskCategoryController from './IControllers/IComplementaryTaskCategoryController';
 import IComplementaryTaskCategoryService from '../services/IServices/IComplementaryTaskCategoryService';
 import { IComplementaryTaskCategoryDTO } from '../dto/IComplementaryTaskCategoryDTO';
@@ -15,10 +14,23 @@ import { Result } from '../core/logic/Result';
 export default class ComplementaryTaskCategoryController
     implements IComplementaryTaskCategoryController {
 
-    constructor(
-        @Inject(config.services.complementaryTaskCategory.name)
-        private categoryServiceInstance: IComplementaryTaskCategoryService
-    ) {}
+    /**
+     * Parameterless constructor to prevent eager dependency injection during
+     * the application's initialization phase. This helps avoid circular
+     * dependencies and issues with undefined services at startup.
+     */
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the Category Service.
+     * Instead of injecting the service through the constructor, it is retrieved
+     * directly from the TypeDI Container at runtime only when accessed.
+     * * @returns {IComplementaryTaskCategoryService} The service instance resolved from the container.
+     * @private
+     */
+    private get categoryService(): IComplementaryTaskCategoryService {
+        return Container.get(config.services.complementaryTaskCategory.name);
+    }
 
     /**
      * POST /complementary-tasks/categories
@@ -31,7 +43,7 @@ export default class ComplementaryTaskCategoryController
     ) {
         try {
             const categoryOrError =
-                await this.categoryServiceInstance.createCategory(
+                await this.categoryService.createCategory(
                     req.body as IComplementaryTaskCategoryDTO
                 ) as Result<IComplementaryTaskCategoryDTO>;
 
@@ -58,7 +70,7 @@ export default class ComplementaryTaskCategoryController
     ) {
         try {
             const categoriesOrError =
-                await this.categoryServiceInstance.listAll() as Result<IComplementaryTaskCategoryDTO[]>;
+                await this.categoryService.listAll() as Result<IComplementaryTaskCategoryDTO[]>;
 
             if (categoriesOrError.isFailure) {
                 return res.status(404).json({
@@ -93,7 +105,7 @@ export default class ComplementaryTaskCategoryController
             const { code } = req.params;
 
             const result =
-                await this.categoryServiceInstance.getByCode(code) as Result<IComplementaryTaskCategoryDTO>;
+                await this.categoryService.getByCode(code) as Result<IComplementaryTaskCategoryDTO>;
 
             if (result.isFailure) {
                 return res.status(404).json({ error: result.errorValue });
@@ -118,7 +130,7 @@ export default class ComplementaryTaskCategoryController
             const { code } = req.params;
 
             const result =
-                await this.categoryServiceInstance.updateCategory(
+                await this.categoryService.updateCategory(
                     code,
                     req.body as IComplementaryTaskCategoryDTO
                 ) as Result<IComplementaryTaskCategoryDTO>;
@@ -146,7 +158,7 @@ export default class ComplementaryTaskCategoryController
             const { code } = req.params;
 
             const result =
-                await this.categoryServiceInstance.deleteCategory(code) as Result<void>;
+                await this.categoryService.deleteCategory(code) as Result<void>;
 
             if (result.isFailure) {
                 return res.status(404).json({ error: result.errorValue });

@@ -1,7 +1,8 @@
-# ---------------------------------------------------
+# -------------------------------------------------------------------
 # Script: reset-oem-db.ps1
-# Description: Drops the OEM MongoDB database using Node.js from the OEM service folder.
-# ---------------------------------------------------
+# Description: Drops the OEM MongoDB database using Node.js. 
+#              Tries Localhost first, then falls back to MongoDB Atlas.
+# -------------------------------------------------------------------
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $ProjectRoot = Join-Path $ScriptDir ".." | Resolve-Path
@@ -13,7 +14,9 @@ Set-Location $ProjectRoot
 $ErrorActionPreference = "Stop"
 $OriginalLocation = Get-Location
 
-$MongoUri = "mongodb://localhost:27017"
+# Connection Strings
+$LocalUri = "mongodb://localhost:27017"
+$AtlasUri = "mongodb+srv://user:gyQ1sQ933UP6JwWQ@oe-management-apba.wjd2i85.mongodb.net"
 $DatabaseName = "oem"
 
 function Run-Step($message, [scriptblock]$command) {
@@ -51,22 +54,42 @@ try {
         Write-Host "`nDependencies already present (node_modules). Skipping install." -ForegroundColor Gray
     }
 
-    # -------------------------------
-    # Step 3: Drop MongoDB database
-    # -------------------------------
+    # ------------------------------------------
+    # Step 3: Drop MongoDB database (Hybrid Logic)
+    # ------------------------------------------
     Run-Step "Dropping MongoDB database '$DatabaseName'..." {
         node -e "
         const { MongoClient } = require('mongodb');
+
+        async function tryDrop(uri, label) {
+            console.log('Checking ' + label + '...');
+            const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+            try {
+                await client.connect();
+                await client.db('$DatabaseName').dropDatabase();
+                console.log('SUCCESS: ' + label + ' database dropped.');
+                await client.close();
+                return true;
+            } catch (err) {
+                console.log('SKIP: ' + label + ' not available (Connection refused or Timeout).');
+                return false;
+            }
+        }
+
         (async () => {
-            const client = new MongoClient('$MongoUri');
-            await client.connect();
-            await client.db('$DatabaseName').dropDatabase();
-            console.log('MongoDB database dropped successfully');
-            await client.close();
-        })().catch(err => {
-            console.error(err);
-            process.exit(1);
-        });
+            // Try Localhost first
+            let success = await tryDrop('$LocalUri', 'LOCAL (localhost)');
+            
+            // Fallback to Atlas if local fails
+            if (!success) {
+                success = await tryDrop('$AtlasUri', 'REMOTE (MongoDB Atlas)');
+            }
+
+            if (!success) {
+                console.error('CRITICAL: Could not connect to any MongoDB instance.');
+                process.exit(1);
+            }
+        })();
         "
     }
 

@@ -1,4 +1,4 @@
-import { Service, Inject } from 'typedi';
+import { Service, Inject, Container } from 'typedi';
 import { IVVERepo } from './IRepos/IVVERepo';
 import { VesselVisitExecution } from "../domain/vesselVisitExecution/VesselVisitExecution";
 import { VVEMap } from '../mappers/VVEMap';
@@ -7,9 +7,36 @@ import { Document, Model } from 'mongoose';
 
 @Service()
 export default class VVERepo implements IVVERepo {
-    constructor(
-        @Inject('vveSchema') private vveSchema: Model<IVVEPersistence & Document>,
-    ) {}
+
+    /**
+     * Parameterless constructor.
+     * By utilizing an empty constructor, the repository defers the resolution
+     * of its dependencies. This ensures that the repository can be instantiated
+     * safely during the bootstrap process without triggering premature
+     * access to Mongoose models that may still be in the registration phase.
+     */
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the VVE (Vessel Visit Execution) Mongoose Model.
+     * * This property dynamically retrieves the 'vveSchema' from the TypeDI Container
+     * only when a database operation is actually invoked. This "Just-In-Time"
+     * resolution strategy provides several architectural benefits:
+     * * 1. Execution Stability: Guarantees that the Mongoose model is fully
+     * compiled and the database connection is ready before any CRUD
+     * operations are attempted.
+     * 2. Circular Dependency Mitigation: Prevents potential deadlocks if
+     * the VVE Schema registration depends on other components that
+     * reference this repository.
+     * 3. Environment Flexibility: Reliable across different runtimes
+     * (Local, Docker, or Production Servers) where module loading
+     * latencies may vary.
+     * * @returns {Model<IVVEPersistence & Document>} The Mongoose model instance.
+     * @private
+     */
+    private get vveSchema(): Model<IVVEPersistence & Document> {
+        return Container.get('vveSchema');
+    }
 
     /**
      * Persists the Vessel Visit Execution.

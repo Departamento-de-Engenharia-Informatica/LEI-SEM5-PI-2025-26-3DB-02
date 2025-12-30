@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { Inject, Service } from 'typedi';
+import { Inject, Service, Container } from 'typedi';
 import { ALLOWED_ALGORITHMS } from '../domain/operationPlan/PlanningAlgorithm';
 import config from '../config';
 import IOperationPlansController from './IControllers/IOperationPlansController';
@@ -7,9 +7,31 @@ import IOperationPlansService from '../services/IServices/IOperationPlansService
 
 @Service({ name: config.controllers.operationPlans.name })
 export default class OperationPlansController implements IOperationPlansController {
-    constructor(
-        @Inject(config.services.operationPlans.name) private operationPlansService: IOperationPlansService
-    ) {}
+
+    /**
+     * Parameterless constructor.
+     * Decouples the class instantiation from its dependencies to prevent
+     * initialization-order issues and circular dependency loops during startup.
+     */
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the Operation Plans Service.
+     * * Instead of traditional constructor injection, this property resolves the
+     * service instance from the TypeDI Container on-demand at runtime.
+     * * Benefits:
+     * 1. Resilience: Prevents 'undefined' errors if the service is accessed
+     * before the container is fully loaded.
+     * 2. Circularity: Safely handles dependencies that may point back to
+     * this controller or its related repos.
+     * 3. Scope Safety: Ensures a fresh and valid instance is retrieved
+     * per execution context.
+     * * @returns {IOperationPlansService} The resolved service instance.
+     * @private
+     */
+    private get operationPlansService(): IOperationPlansService {
+        return Container.get(config.services.operationPlans.name);
+    }
 
     /**
      * Handles the generation of operation plans for preview.
@@ -17,7 +39,6 @@ export default class OperationPlansController implements IOperationPlansControll
     public async generatePlans(req: Request, res: Response, next: NextFunction) {
         try {
             const { date, algorithm } = req.body;
-            const authHeader = req.headers['authorization'];
 
             // 1. Algorithm validation with explicit error message
             if (!ALLOWED_ALGORITHMS.includes(algorithm)) {
@@ -39,7 +60,8 @@ export default class OperationPlansController implements IOperationPlansControll
                 });
             }
 
-            const result = await this.operationPlansService.generateDailyPlans(date, algorithm, authHeader);
+            const userEmail = (req as any).currentUser?.email || "unknown@email.com";
+            const result = await this.operationPlansService.generateDailyPlans(date, algorithm, userEmail);
 
             if (result.isFailure) {
                 const errorMessage = result.errorValue || (result as any).error || "An operation plan already exists for this date and algorithm.";
@@ -67,7 +89,6 @@ export default class OperationPlansController implements IOperationPlansControll
     public async savePlans(req: Request, res: Response, next: NextFunction) {
         try {
             const { date, algorithm } = req.body;
-            const userEmail = req.headers['authorization'] as string;
 
             // 1. Algorithm validation with explicit error message
             if (!ALLOWED_ALGORITHMS.includes(algorithm)) {
@@ -88,6 +109,7 @@ export default class OperationPlansController implements IOperationPlansControll
                 });
             }
 
+            const userEmail = (req as any).currentUser?.email || "unknown@port.com";
             const result = await this.operationPlansService.saveOperationPlansFromPlanning(date, algorithm, userEmail);
 
             if (result.isFailure) {

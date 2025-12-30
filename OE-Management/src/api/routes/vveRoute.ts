@@ -47,10 +47,7 @@ export default (app: Router) => {
      *       401:
      *         description: Unauthorized
      */
-    route.post('/create',
-        authMiddleware,
-        (req, res, next) => ctrl.createVVE(req, res, next)
-    );
+    route.post('/create', authMiddleware, (req, res, next) => ctrl.createVVE(req, res, next));
 
     /**
      * PATCH /vves/:id/berthing
@@ -93,11 +90,7 @@ export default (app: Router) => {
      *       400:
      *         description: Invalid request payload
      */
-    route.patch(
-        '/:id/berthing',
-        authMiddleware,
-        (req, res, next) => ctrl.recordBerthing(req, res, next)
-    );
+    route.patch('/:id/berthing', authMiddleware, (req, res, next) => ctrl.recordBerthing(req, res, next));
 
     /**
      * GET /vves
@@ -117,10 +110,7 @@ export default (app: Router) => {
      *       500:
      *         description: Internal server error
      */
-    route.get(
-        '',
-        (req, res, next) => ctrl.getAllVVEs(req, res, next)
-    );
+    route.get('', (req, res, next) => ctrl.getAllVVEs(req, res, next));
 
     /**
      * GET /vves/search
@@ -179,13 +169,8 @@ export default (app: Router) => {
      *       401:
      *         description: Unauthorized
      */
-    route.get(
-        '/search',
-        authMiddleware,
-        (req, res, next) => ctrl.searchVVEs(req, res, next)
-    );
-
-
+    route.get('/search', authMiddleware, (req, res, next) => ctrl.searchVVEs(req, res, next));
+    
     /**
      * PATCH /vves/{id}/complete
      *
@@ -232,11 +217,5 @@ export default (app: Router) => {
      *       404:
      *         description: Vessel Visit Execution not found
      */
-    route.patch(
-        '/:id/complete',
-        authMiddleware,
-        (req, res, next) => ctrl.completeVVE(req, res, next)
-    );
-    
-    
+    route.patch('/:id/complete', authMiddleware, (req, res, next) => ctrl.completeVVE(req, res, next));
 };

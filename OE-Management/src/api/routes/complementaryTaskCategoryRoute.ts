@@ -55,9 +55,7 @@ export default (app: Router) => {
      *       409:
      *         description: Category code already exists
      */
-    route.post('', (req, res, next) =>
-        ctrl.createCategory(req, res, next)
-    );
+    route.post('', (req, res, next) => ctrl.createCategory(req, res, next));
 
     /**
      * GET /complementary-tasks-categories
@@ -76,9 +74,7 @@ export default (app: Router) => {
      *       404:
      *         description: No categories found
      */
-    route.get('', (req, res, next) =>
-        ctrl.listAll(req, res, next)
-    );
+    route.get('', (req, res, next) => ctrl.listAll(req, res, next));
 
     /**
      * GET /complementary-tasks-categories/{code}
@@ -104,9 +100,7 @@ export default (app: Router) => {
      *       404:
      *         description: Category not found
      */
-    route.get('/:code', (req, res, next) =>
-        ctrl.getByCode(req, res, next)
-    );
+    route.get('/:code', (req, res, next) => ctrl.getByCode(req, res, next));
 
     /**
      * PUT /complementary-tasks-categories/{code}
@@ -145,9 +139,7 @@ export default (app: Router) => {
      *       404:
      *         description: Category not found
      */
-    route.put('/:code', (req, res, next) =>
-        ctrl.updateCategory(req, res, next)
-    );
+    route.put('/:code', (req, res, next) => ctrl.updateCategory(req, res, next));
 
     /**
      * DELETE /complementary-tasks-categories/{code}
@@ -173,7 +165,5 @@ export default (app: Router) => {
      *       404:
      *         description: Category not found
      */
-    route.delete('/:code', (req, res, next) =>
-        ctrl.deleteCategory(req, res, next)
-    );
+    route.delete('/:code', (req, res, next) => ctrl.deleteCategory(req, res, next));
 };

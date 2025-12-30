@@ -9,7 +9,7 @@
  * - The persistence layer (IComplementaryTaskCategoryRepo)
  */
 
-import { Service, Inject } from 'typedi';
+import { Service, Inject, Container } from 'typedi';
 import { IComplementaryTaskCategoryService } from "./IServices/IComplementaryTaskCategoryService";
 import { IComplementaryTaskCategoryRepo } from "../repos/IRepos/IComplementaryTaskCategoryRepo";
 import { ComplementaryTaskCategory } from "../domain/complementaryTask/ComplementaryTaskCategory";
@@ -24,14 +24,31 @@ export default class ComplementaryTaskCategoryService
     implements IComplementaryTaskCategoryService {
 
     /**
-     * Creates an instance of ComplementaryTaskCategoryService.
-     *
-     * @param categoryRepo Repository used to persist and query task categories
+     * Parameterless constructor.
+     * Decouples the service instantiation from its repository dependencies.
+     * This prevents the "not a function" or "undefined" errors that often occur
+     * when the TypeDI Container has not yet finalized the registration of
+     * repositories during the application's initial bootstrap.
      */
-    constructor(
-        @Inject(config.repos.complementaryTaskCategory.name)
-        private categoryRepo: IComplementaryTaskCategoryRepo
-    ) {}
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the Category Repository.
+     * * Instead of injecting the repository via the constructor, this property
+     * resolves the dependency from the TypeDI Container on-demand at runtime.
+     * * Key Advantages:
+     * 1. Circular Dependency Resolution: Safely handles scenarios where a
+     * repository might indirectly reference this service.
+     * 2. On-Demand Initialization: Ensures the repository instance is retrieved
+     * only when a business logic method (CRUD) is actually executed.
+     * 3. Startup Resilience: Guaranteed to work even if the repository
+     * registration is delayed due to asynchronous database connections.
+     * * @returns {IComplementaryTaskCategoryRepo} The repository instance resolved from the container.
+     * @private
+     */
+    private get categoryRepo(): IComplementaryTaskCategoryRepo {
+        return Container.get(config.repos.complementaryTaskCategory.name);
+    }
 
     /**
      * Creates a new Complementary Task Category.

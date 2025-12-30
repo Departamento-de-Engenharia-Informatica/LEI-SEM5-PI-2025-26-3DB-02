@@ -1,4 +1,4 @@
-import { Service, Inject } from 'typedi';
+import { Service, Inject, Container } from 'typedi';
 import config from '../config';
 import IVVEService from './IServices/IVVEService';
 import { IVVERepo } from '../repos/IRepos/IVVERepo';
@@ -15,11 +15,52 @@ import { IListVVEDTO } from '../dto/IListVVEDTO';
 
 @Service({ name: config.services.vve.name })
 export default class VVEService implements IVVEService {
-    constructor(
-        @Inject(config.repos.vve.name) private vveRepo: IVVERepo,
-        @Inject(config.repos.operationPlans.name) private opPlanRepo: IOperationPlansRepo,
-        @Inject(config.repos.complementaryTask.name) private taskRepo: IComplementaryTaskRepo
-    ) {}
+
+    /**
+     * Parameterless constructor.
+     * By maintaining an empty constructor, the service bypasses eager dependency
+     * injection during the application's bootstrap phase. This architectural
+     * choice eliminates initialization-order conflicts and prevents "circular
+     * dependency" deadlocks between interrelated modules.
+     */
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the Vessel Visit Execution (VVE) Repository.
+     * Resolves the IVVERepo instance from the TypeDI Container on-demand.
+     * This ensures that the VVE persistence layer is fully initialized and
+     * its Mongoose schemas are compiled before any execution logic is performed.
+     * @private
+     * @returns {IVVERepo} The resolved VVE repository.
+     */
+    private get vveRepo(): IVVERepo {
+        return Container.get(config.repos.vve.name);
+    }
+
+    /**
+     * Lazy-loaded getter for the Operation Plans Repository.
+     * Dynamically retrieves the repository responsible for managing operational
+     * schedules. This "Just-In-Time" resolution allows the service to cross-validate
+     * execution data against master plans without risk of 'undefined' references
+     * during startup.
+     * @private
+     * @returns {IOperationPlansRepo} The resolved Operation Plans repository.
+     */
+    private get opPlanRepo(): IOperationPlansRepo {
+        return Container.get(config.repos.operationPlans.name);
+    }
+
+    /**
+     * Lazy-loaded getter for the Complementary Task Repository.
+     * Resolves the repository used to verify cargo operations and task status.
+     * Using a getter here is critical for the VVE lifecycle, as it prevents
+     * instantiation-time timing issues when checking for pending tasks.
+     * @private
+     * @returns {IComplementaryTaskRepo} The resolved Task repository.
+     */
+    private get taskRepo(): IComplementaryTaskRepo {
+        return Container.get(config.repos.complementaryTask.name);
+    }
 
     /**
      * Creates a VVE by matching arrival data against available operation plans.

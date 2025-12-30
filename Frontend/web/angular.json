@@ -135,7 +135,15 @@
             "devServerTarget": "web:serve",
             "watch": true,
             "headless": false,
-            "testingType": "component"
+            "testingType": "component",
+            "allowedCommonJsDependencies": [
+              "sweetalert2",
+              "jspdf",
+              "html2canvas",
+              "canvg",
+              "rgbcolor",
+              "raf"
+            ]
           },
           "configurations": {
             "development": {

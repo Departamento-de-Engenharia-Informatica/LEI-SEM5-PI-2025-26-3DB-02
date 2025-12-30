@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { Inject, Service } from 'typedi';
+import { Service, Inject, Container } from 'typedi';
 import config from '../config';
 import IVVEController from './IControllers/IVVEController';
 import IVVEService from '../services/IServices/IVVEService';
@@ -7,10 +7,32 @@ import IVVEService from '../services/IServices/IVVEService';
 @Service({ name: config.controllers.vve.name })
 export default class VVEController implements IVVEController {
 
-    constructor(
-        @Inject(config.services.vve.name)
-        private readonly vveService: IVVEService
-    ) {}
+    /**
+     * Parameterless constructor.
+     * Decouples class instantiation from dependency resolution to prevent
+     * circular dependency conflicts and "not a function" errors during the
+     * application's bootstrap sequence.
+     */
+    constructor() {}
+
+    /**
+     * Lazy-loaded getter for the Vessel Visit Execution (VVE) Service.
+     * * Instead of eager injection via the constructor, this property dynamically
+     * resolves the IVVEService instance from the TypeDI Container at runtime
+     * only when a method is explicitly called.
+     * * Key Advantages:
+     * 1. Dependency Stability: Ensures the service is only accessed after the
+     * DI Container has finished registering all providers.
+     * 2. Runtime Resolution: Bypasses initialization-time timing issues common
+     * in complex Node.js/TypeScript environments.
+     * 3. Memory Efficiency: References are held only when the service is
+     * required by an active request.
+     * * @returns {IVVEService} The service instance resolved from the container.
+     * @private
+     */
+    private get vveService(): IVVEService {
+        return Container.get(config.services.vve.name);
+    }
 
     /**
      * POST /vve
