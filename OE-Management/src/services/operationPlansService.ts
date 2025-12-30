@@ -32,19 +32,9 @@ export default class OperationPlansService implements IOperationPlansService {
 
     /**
      * Lazy-loaded getter for the Operation Plans Repository.
-     * * Instead of traditional constructor-based injection, this property dynamically
+     * Instead of traditional constructor-based injection, this property dynamically
      * retrieves the repository instance from the TypeDI Container only when
      * business logic is executed.
-     * * Key Advantages:
-     * 1. Startup Resilience: Guarantees the service remains functional even if
-     * the repository registration is delayed (e.g., waiting for database
-     * schema compilation).
-     * 2. Circularity Handling: Safely manages scenarios where the repository or
-     * its mappers might indirectly reference this service.
-     * 3. Scope Integrity: Ensures that the retrieved repository instance is
-     * always the one currently registered in the active container.
-     * * @returns {IOperationPlansRepo} The operation plans repository instance.
-     * @private
      */
     private get operationPlansRepo(): IOperationPlansRepo {
         return Container.get(config.repos.operationPlans.name);
@@ -52,42 +42,80 @@ export default class OperationPlansService implements IOperationPlansService {
 
     /**
      * Resolves the VVNID by looking up the vessel IMO and matching it against active visits.
-     * * @param vesselName The vessel name coming from the Planning module assignment.
+     * @param vesselName The vessel name coming from the Planning module assignment.
      * @returns The matching VVN id if found, otherwise a sentinel string.
-     * @private
      */
     private async resolveVvnId(vesselName: string): Promise<string> {
         try {
-            // Create an agent to ignore SSL issues in localhost development environments
             const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
-            // 1. Resolve the vessel IMO by vessel name (Port Management API)
             const vesselUrl = `${config.portManagement.baseUrl}${config.portManagement.endpoints.vessels}/name/${vesselName}`;
             const vesselRes = await axios.get(vesselUrl, { httpsAgent });
 
             if (!vesselRes.data || !vesselRes.data.id) return "VVN-NOT-FOUND";
             const imo = vesselRes.data.id.number;
 
-            // 2. Fetch all vessel visits (Port Management API)
             const visitsUrl = `${config.portManagement.baseUrl}${config.portManagement.endpoints.vesselVisits}`;
             const visitsRes = await axios.get(visitsUrl, { httpsAgent });
 
-            // 3. Find the visit that matches the resolved IMO
             const matchingVisit = visitsRes.data.find((v: any) => v.vesselId.toString() === imo.toString());
 
             return matchingVisit ? matchingVisit.id : "VVN-NOT-FOUND";
         } catch (error: any) {
-            // Log for debugging if the connection fails even with the agent
             console.error(`Error resolving VVN for ${vesselName}:`, error?.message ?? error);
             return "VVN-RESOLUTION-ERROR";
         }
     }
 
     /**
+     * Extracts the effective algorithm used by the Planning module from its warnings.
+     * Planning applies an automatic selection policy in the /daily endpoint.
+     * We persist the effective algorithm for audit and traceability.
+     */
+    private extractEffectiveAlgorithmFromWarnings(warnings: any): PlanningAlgorithm {
+        const lines: string[] = Array.isArray(warnings) ? warnings.map(String) : [];
+        const joined = lines.join(" ").toUpperCase();
+
+        if (joined.includes("SELECTED ALGORITHM: MULTIPLE_RESOURCES")) return "multiple_resources" as any;
+        if (joined.includes("SELECTED ALGORITHM: BRUTE_FORCE")) return "daily" as any;
+
+        if (joined.includes("GENETIC")) return "genetic" as any;
+        if (joined.includes("HEURISTICS") || joined.includes("ATC")) return "heuristics" as any;
+
+        return "daily" as any;
+    }
+
+    /**
+     * Normalizes a YYYY-MM-DD to a local Date at midnight, to avoid timezone drift.
+     */
+    private toLocalMidnight(date: string): Date {
+        return new Date(`${date}T00:00:00`);
+    }
+
+    /**
+     * Planning endpoint routing helper.
+     * If the client selects "auto", we call the Planning /daily endpoint, because that endpoint
+     * is the one that applies the automatic selection policy.
+     */
+    private normalizeAlgorithmForPlanningEndpoint(algorithm: PlanningAlgorithm): PlanningAlgorithm {
+        const a = String(algorithm || "").toLowerCase();
+        if (a === "auto") return "daily" as any;
+        return algorithm;
+    }
+
+    /**
+     * Resolves which Planning API endpoint should be called for a given algorithm.
+     * "auto" must call /daily because Planning will choose internally.
+     */
+    private getPlanningEndpointAlgorithm(algorithm: PlanningAlgorithm): PlanningAlgorithm {
+        return algorithm === ("auto" as any) ? ("daily" as any) : algorithm;
+    }
+
+    /**
      * Fetch data from the C# Planning API and transform it into a DTO for SPA preview.
-     * * This method does not persist anything to the database.
-     * * @param date Target day (YYYY-MM-DD).
-     * @param algorithm Selected scheduling algorithm.
+     * This method does not persist anything to the database.
+     * @param date Target day (YYYY-MM-DD).
+     * @param algorithm Selected scheduling algorithm, can be "auto".
      * @param authToken Current user identifier passed to Planning (usually email).
      * @returns A Result containing the preview DTO or an error message.
      */
@@ -97,13 +125,22 @@ export default class OperationPlansService implements IOperationPlansService {
         authToken: string
     ): Promise<Result<IOperationPlansDTO>> {
         try {
-            const existingPlan = await this.operationPlansRepo.findByDateAndAlgorithm(new Date(date), algorithm);
-            if (existingPlan) {
-                return Result.fail<IOperationPlansDTO>("An operation plan already exists for this date and algorithm.");
+            const algorithmForEndpoint = this.normalizeAlgorithmForPlanningEndpoint(algorithm);
+
+            /**
+             * If algorithm is "auto", the effective algorithm is only known after the Planning response.
+             * For preview generation we allow the call to happen first, then we compute the effective algorithm,
+             * and only then we check for conflicts using the effective algorithm.
+             */
+            if (String(algorithm || "").toLowerCase() !== "auto") {
+                const existingPlan = await this.operationPlansRepo.findByDateAndAlgorithm(new Date(date), algorithm);
+                if (existingPlan) {
+                    return Result.fail<IOperationPlansDTO>("An operation plan already exists for this date and algorithm.");
+                }
             }
 
             // 1. Determine the endpoint based on the selected algorithm
-            const algorithmKey = algorithm as PlanningAlgorithm;
+            const algorithmKey = algorithmForEndpoint as PlanningAlgorithm;
             const route = config.planning.endpoints[algorithmKey];
             const url = `${config.planning.baseUrl}${config.planning.scheduleRoute}${route}`;
 
@@ -114,13 +151,27 @@ export default class OperationPlansService implements IOperationPlansService {
                 data: { date },
                 httpsAgent: new https.Agent({ rejectUnauthorized: false }),
                 headers: {
-                    'Authorization': String(authToken),
+                    Authorization: String(authToken),
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json'
+                    Accept: 'application/json'
                 }
             });
 
             const rawData = response.data;
+
+            // 2.1 Compute effective algorithm for audit if "auto" was selected
+            const requestedIsAuto = String(algorithm || "").toLowerCase() === "auto";
+            const effectiveAlgorithm: PlanningAlgorithm = requestedIsAuto
+                ? this.extractEffectiveAlgorithmFromWarnings(rawData?.warnings)
+                : algorithm;
+
+            // 2.2 Conflict check for "auto", now that we know the effective algorithm
+            if (requestedIsAuto) {
+                const existingPlan = await this.operationPlansRepo.findByDateAndAlgorithm(new Date(date), effectiveAlgorithm);
+                if (existingPlan) {
+                    return Result.fail<IOperationPlansDTO>("An operation plan already exists for this date and algorithm.");
+                }
+            }
 
             // 3. Resolve VVN IDs for each assigned vessel
             const plans = await Promise.all(rawData.assignments.map(async (assignment: any, index: number) => {
@@ -140,7 +191,7 @@ export default class OperationPlansService implements IOperationPlansService {
                 targetDay: date,
                 totalDelayMinutes: rawData.totalDelayMinutes,
                 scheduledVessels: rawData.scheduledVessels,
-                algorithm,
+                algorithm: effectiveAlgorithm,
                 createdBy: authToken,
                 plans,
                 warnings: rawData.warnings
@@ -167,9 +218,9 @@ export default class OperationPlansService implements IOperationPlansService {
 
     /**
      * Generate and persist the plans into the OEM MongoDB database.
-     * * This method fetches data from Planning and then stores the aggregate locally.
-     * * @param date Target day (YYYY-MM-DD).
-     * @param algorithm Selected scheduling algorithm.
+     * This method fetches data from Planning and then stores the aggregate locally.
+     * @param date Target day (YYYY-MM-DD).
+     * @param algorithm Selected scheduling algorithm, can be "auto".
      * @param userEmail Current user identifier (used for audit trail).
      * @returns A Result containing the persisted DTO or an error message.
      */
@@ -203,7 +254,6 @@ export default class OperationPlansService implements IOperationPlansService {
             await this.operationPlansRepo.save(operationPlans);
 
             return Result.ok<IOperationPlansDTO>(OperationPlansMap.toDTO(operationPlans));
-
         } catch (e: any) {
             return Result.fail<IOperationPlansDTO>(e?.message || e?.toString());
         }
@@ -212,8 +262,6 @@ export default class OperationPlansService implements IOperationPlansService {
     /**
      * Persists a given OperationPlans DTO into the database, bootstrap version.
      * Forces the creation of a new aggregate even if one exists for the same date/algorithm.
-     * * @param plansDTO DTO payload to persist.
-     * @returns A Result containing the persisted DTO or an error message.
      */
     public async saveOperationPlans(plansDTO: IOperationPlansDTO): Promise<Result<IOperationPlansDTO>> {
         try {
@@ -239,11 +287,6 @@ export default class OperationPlansService implements IOperationPlansService {
     /**
      * Calculates the total utilization metrics for a specific resource within a given time period.
      * Aggregates data from all persisted Operation Plans to determine workload distribution.
-     * * @param resourceId The unique identifier of the resource (Crane ID, Dock ID, or Staff ID).
-     * @param resourceType The category of the resource to filter by.
-     * @param startDate The start date of the analysis window (YYYY-MM-DD).
-     * @param endDate The end date of the analysis window (YYYY-MM-DD).
-     * @returns A Result object containing the utilization DTO or an error message.
      */
     public async getResourceUtilization(
         resourceId: string,
@@ -252,7 +295,6 @@ export default class OperationPlansService implements IOperationPlansService {
         endDate: string
     ): Promise<Result<IResourceUtilizationDTO>> {
         try {
-            // 1. Validate that both dates are provided
             if (!startDate || !endDate) {
                 return Result.fail<IResourceUtilizationDTO>("Both startDate and endDate must be provided.");
             }
@@ -260,29 +302,23 @@ export default class OperationPlansService implements IOperationPlansService {
             const start = new Date(startDate);
             const end = new Date(endDate);
 
-            // 2. Validate date format validity
             if (isNaN(start.getTime()) || isNaN(end.getTime())) {
                 return Result.fail<IResourceUtilizationDTO>("Invalid date format. Please use YYYY-MM-DD.");
             }
 
-            // 3. Ensure chronological order of the period
             if (start > end) {
                 return Result.fail<IResourceUtilizationDTO>("The start date cannot be later than the end date.");
             }
 
-            // 4. Retrieve all persisted operation plans within the range
             const allPlans = await this.operationPlansRepo.findByDateRange(start, end);
 
-            // Flags to track resource identifier validity and category compatibility
             let idExistsInAnyType = false;
             let idMatchesCorrectType = false;
 
-            // Perform a deep scan across all retrieved aggregates and their child plans
             allPlans.forEach(aggregate => {
                 aggregate.plans.forEach(plan => {
                     if (!plan || !plan.props) return;
 
-                    // Condition A: Verify if the ID exists anywhere in the operational data
                     if (
                         plan.props.craneId === resourceId ||
                         plan.props.dockId === resourceId ||
@@ -291,21 +327,18 @@ export default class OperationPlansService implements IOperationPlansService {
                         idExistsInAnyType = true;
                     }
 
-                    // Condition B: Verify if the ID matches the specific Resource Type requested
                     if (resourceType === 'crane' && plan.props.craneId === resourceId) idMatchesCorrectType = true;
                     if (resourceType === 'dock' && plan.props.dockId === resourceId) idMatchesCorrectType = true;
                     if (resourceType === 'staff' && plan.props.staffIds && plan.props.staffIds.includes(resourceId)) idMatchesCorrectType = true;
                 });
             });
 
-            // Validation Result: Type mismatch
             if (idExistsInAnyType && !idMatchesCorrectType) {
                 return Result.fail<IResourceUtilizationDTO>(
                     `Incompatibility detected: The resource ID '${resourceId}' is not registered as a '${resourceType}'.`
                 );
             }
 
-            // Validation Result: No data found
             if (!idExistsInAnyType) {
                 return Result.fail<IResourceUtilizationDTO>(
                     `Resource '${resourceId}' not found in any operation plans for the selected period.`
@@ -318,7 +351,6 @@ export default class OperationPlansService implements IOperationPlansService {
             const globalParentIds = new Set<string>();
             const globalVvnIds = new Set<string>();
 
-            // 5. Aggregate metrics
             allPlans.forEach(aggregate => {
                 const parentId = aggregate.operationPlansId.value;
                 const parentTargetDay = aggregate.targetDay.toISOString().split('T')[0];
@@ -378,9 +410,6 @@ export default class OperationPlansService implements IOperationPlansService {
 
     /**
      * Returns a list of operation plans in the given date range.
-     * * @param startDate The starting date.
-     * @param endDate The ending date.
-     * @returns A Result containing the list of plan aggregates as DTOs.
      */
     public async listOperationPlans(startDate: Date, endDate: Date): Promise<Result<IOperationPlansDTO[]>> {
         try {
@@ -394,7 +423,6 @@ export default class OperationPlansService implements IOperationPlansService {
 
     /**
      * Returns all operation plans in the database, regardless of date.
-     * * @returns A Result containing all persisted plans as DTOs.
      */
     public async listAllOperationPlans(): Promise<Result<IOperationPlansDTO[]>> {
         try {
@@ -410,12 +438,6 @@ export default class OperationPlansService implements IOperationPlansService {
     /**
      * Updates an existing operation plan item inside a given OperationPlans aggregate.
      * Requires a reason for change for audit purposes.
-     * * @param operationalPlanId The parent OperationPlans aggregate identifier.
-     * @param vvnId The Vessel Visit Notification identifier of the child item to update.
-     * @param changes Partial set of fields to update on the plan item.
-     * @param reasonForChange Reason for the change, stored in the aggregate audit trail.
-     * @param author User identifier (email) performing the update.
-     * @returns A Result containing the updated plan item DTO or an error.
      */
     public async updateOperationPlan(
         operationalPlanId: string,
@@ -429,47 +451,36 @@ export default class OperationPlansService implements IOperationPlansService {
             if (!vvnId) return Result.fail("VVN ID is required.");
             if (!reasonForChange || reasonForChange.trim() === "") return Result.fail("A reason for change is required.");
 
-            // 1. Load the aggregate (correct scope)
             const aggregate = await this.operationPlansRepo.findById(operationalPlanId);
             if (!aggregate) {
                 return Result.fail(`Operational Plan '${operationalPlanId}' not found.`);
             }
 
-            // 2. Find the specific plan item
             const planItem = aggregate.plans.find(p => p.vvnId === vvnId);
             if (!planItem) {
                 return Result.fail(`VVN '${vvnId}' not found in this Operational Plan.`);
             }
 
-            // 3. Apply reordering if needed
             if (changes.sequentialId !== undefined) {
                 aggregate.reorderPlanItem(vvnId, changes.sequentialId);
             }
 
-            // 4. Convert existing plan to a raw persistence object
             const rawPersistence = OperationPlanMap.toPersistence(planItem);
-
-            // 5. Merge the incoming changes
             const updatedRaw = { ...rawPersistence, ...changes };
 
-            // 6. Create a new OperationPlan domain entity
             const updatedPlan = OperationPlanMap.toDomain(updatedRaw);
             if (!updatedPlan) {
                 return Result.fail("Invalid update payload for operation plan item.");
             }
 
-            // 7. Replace the old plan in the aggregate
             aggregate.replacePlan(planItem.vvnId, updatedPlan);
 
-            // 8. Update audit trail on the aggregate
             aggregate.props.audit.updatedAt = new Date();
             aggregate.props.audit.updatedBy = author;
             aggregate.props.audit.reason = reasonForChange;
 
-            // 9. Persist aggregate
             await this.operationPlansRepo.save(aggregate);
 
-            // 10. Return DTO for the updated plan item
             return Result.ok(OperationPlanMap.toDTO(updatedPlan));
         } catch (e: any) {
             return Result.fail(e?.message ?? String(e));
@@ -535,7 +546,8 @@ export default class OperationPlansService implements IOperationPlansService {
     }
 
     /**
-     * Regenerates all Operation Plans for a given day using the selected algorithm.
+     * Regenerates all Operation Plans for a given day.
+     * Supports explicit algorithms plus the "auto" option.
      * Overwrites any existing plans for that day.
      */
     public async regeneratePlans(
@@ -543,29 +555,142 @@ export default class OperationPlansService implements IOperationPlansService {
         userEmail: string
     ): Promise<Result<IRegeneratePlansResponseDTO>> {
         try {
-            const { date, algorithm } = req || ({} as any);
+            const { date } = req || ({} as any);
 
-            if (!date || !algorithm) {
-                return Result.fail<IRegeneratePlansResponseDTO>("date and algorithm are required.");
+            // NOTE: IRegeneratePlansRequestDTO may not declare "algorithm", but the endpoint accepts it.
+            const requestedAlgorithm = (((req as any)?.algorithm ?? ("auto" as any)) as PlanningAlgorithm);
+
+            if (!date) {
+                return Result.fail<IRegeneratePlansResponseDTO>("date is required.");
             }
+
+            // 1. Delete all existing plans for that day, regardless of algorithm
+            const start = new Date(`${date}T00:00:00`);
+            const end = new Date(`${date}T23:59:59.999`);
 
             const repoAny = this.operationPlansRepo as any;
-            if (typeof repoAny.deleteByDate === 'function') {
-                await repoAny.deleteByDate(new Date(`${date}T00:00:00`));
+
+            // Prefer the range deletion because it guarantees cleaning both parents and child items
+            if (typeof repoAny.deleteByDateRange === "function") {
+                await repoAny.deleteByDateRange(start, end);
+            } else if (typeof repoAny.deleteByDate === "function") {
+                await repoAny.deleteByDate(this.toLocalMidnight(date));
+            } else {
+                // If neither delete exists, regeneration cannot guarantee overwrite semantics
+                return Result.fail<IRegeneratePlansResponseDTO>(
+                    "Repository does not support deletion by date, cannot regenerate plans safely."
+                );
             }
 
-            const saved = await this.saveOperationPlansFromPlanning(date, algorithm, userEmail);
-            if (saved.isFailure) {
-                return Result.fail<IRegeneratePlansResponseDTO>(saved.errorValue || saved.error);
+            // 2. Generate preview using safe method that supports "auto"
+            const generationResult = await this.generateDailyPlansAllowAuto(date, requestedAlgorithm, userEmail);
+            if (generationResult.isFailure) {
+                return Result.fail<IRegeneratePlansResponseDTO>(generationResult.errorValue || generationResult.error);
             }
+
+            const plansDTO = generationResult.getValue();
+
+            // 3. Map to domain and persist
+            const operationPlans = OperationPlansMap.toDomain({
+                ...plansDTO,
+                id: undefined,
+                author: userEmail
+            });
+
+            if (!operationPlans) {
+                return Result.fail<IRegeneratePlansResponseDTO>("Domain mapping failed during persistence.");
+            }
+
+            await this.operationPlansRepo.save(operationPlans);
 
             return Result.ok<IRegeneratePlansResponseDTO>({
                 message: "Regenerated operation plans successfully.",
-                operationPlans: saved.getValue()
+                operationPlans: OperationPlansMap.toDTO(operationPlans)
             });
         } catch (e: any) {
             return Result.fail<IRegeneratePlansResponseDTO>(e?.message || String(e));
         }
     }
 
+
+    /**
+     * Generates a plan preview from Planning, supporting "auto".
+     * If algorithm is "auto", it calls Planning /daily and persists the effective algorithm
+     * extracted from warnings.
+     * If algorithm is not "auto", it behaves exactly like the existing flow.
+     */
+    private async generateDailyPlansAllowAuto(
+        date: string,
+        algorithm: PlanningAlgorithm,
+        authToken: string
+    ): Promise<Result<IOperationPlansDTO>> {
+        // If not auto, delegate to the current implementation to avoid regressions
+        if (String(algorithm || "").toLowerCase() !== "auto") {
+            return this.generateDailyPlans(date, algorithm, authToken);
+        }
+
+        try {
+            // 1. For "auto" we always call Planning /daily
+            const route = config.planning.endpoints["daily" as any];
+            const url = `${config.planning.baseUrl}${config.planning.scheduleRoute}${route}`;
+
+            const response = await axios({
+                method: "post",
+                url,
+                data: { date },
+                httpsAgent: new https.Agent({ rejectUnauthorized: false }),
+                headers: {
+                    Authorization: String(authToken),
+                    "Content-Type": "application/json",
+                    Accept: "application/json"
+                }
+            });
+
+            const rawData = response.data;
+
+            // 2. Resolve VVN IDs for each assigned vessel
+            const plans = await Promise.all(
+                rawData.assignments.map(async (assignment: any, index: number) => {
+                    const vvnId = await this.resolveVvnId(assignment.vesselId);
+                    return {
+                        ...assignment,
+                        id: "Without ID just for preview",
+                        sequentialId: index + 1,
+                        vvnId,
+                        status: "SCHEDULED"
+                    };
+                })
+            );
+
+            // 3. Persist the effective algorithm chosen by Planning
+            const effectiveAlgorithm = this.extractEffectiveAlgorithmFromWarnings(rawData.warnings);
+
+            // 4. Build domain aggregate for preview
+            const operationPlans = OperationPlansMap.toDomain({
+                id: "Without ID just for preview",
+                targetDay: date,
+                totalDelayMinutes: rawData.totalDelayMinutes,
+                scheduledVessels: rawData.scheduledVessels,
+                algorithm: effectiveAlgorithm,
+                createdBy: authToken,
+                plans,
+                warnings: rawData.warnings
+            });
+
+            if (!operationPlans) {
+                return Result.fail<IOperationPlansDTO>("Error processing plan for preview.");
+            }
+
+            const resultDTO = OperationPlansMap.toDTO(operationPlans);
+            resultDTO.id = "Without ID just for preview";
+            resultDTO.plans = resultDTO.plans.map(plan => ({
+                ...plan,
+                id: "Item without ID for preview"
+            }));
+
+            return Result.ok<IOperationPlansDTO>(resultDTO);
+        } catch (e: any) {
+            return Result.fail<IOperationPlansDTO>(e?.message || e?.toString());
+        }
+    }
 }

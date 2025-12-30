@@ -73,8 +73,11 @@ export default interface IOperationPlansService {
     getMissingPlanVVNs(date: string, userEmail: string): Promise<Result<IMissingPlanVVNDTO[]>>;
 
     /**
-     * Regenerates all Operation Plans for a given day using the selected algorithm.
+     * Regenerates all Operation Plans for a given day.
      * Overwrites any existing plans for that day.
+     * The request supports explicit algorithms plus the "auto" option.
+     * When "auto" is used, the Planning /daily endpoint applies its selection policy,
+     * and OEM persists the effective algorithm chosen for traceability.
      */
     regeneratePlans(
         req: IRegeneratePlansRequestDTO,

@@ -29,18 +29,9 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
 
     /**
      * Lazy-loaded getter for the Master Operation Plans Mongoose Model.
-     * * Instead of eager constructor injection, this property resolves the
+     * Instead of eager constructor injection, this property resolves the
      * 'operationPlansSchema' from the TypeDI Container only when a database
      * operation is actually performed.
-     * * This approach is vital for the Operation Plans aggregate because:
-     * 1. Bootstrap Safety: Ensures the master schema is compiled and ready
-     * before the repository attempts to query it.
-     * 2. Timing Independence: Bypasses potential race conditions between
-     * the Mongoose connection loader and the Dependency Injection loader.
-     * 3. Scope Management: Provides a clean, type-safe interface for the
-     * Persistence layer while maintaining lazy-resolution benefits.
-     * * @returns {Model<IOperationPlansPersistence & Document>} The Mongoose model for the master plan.
-     * @private
      */
     private get operationPlansSchema(): Model<IOperationPlansPersistence & Document> {
         return Container.get('operationPlansSchema');
@@ -48,7 +39,7 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
 
     /**
      * Checks if an OperationPlans aggregate already exists in the database.
-     * * @param operationPlans The aggregate to check for existence.
+     * @param operationPlans The aggregate to check for existence.
      * @returns True if a record exists, otherwise false.
      */
     public async exists(operationPlans: OperationPlans): Promise<boolean> {
@@ -63,7 +54,7 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
     /**
      * Saves or updates the OperationPlans Aggregate.
      * Uses an upsert logic for the master record and replaces child items to ensure consistency.
-     * * @param operationPlans The aggregate to persist.
+     * @param operationPlans The aggregate to persist.
      * @returns The persisted aggregate.
      */
     public async save(operationPlans: OperationPlans): Promise<OperationPlans> {
@@ -97,31 +88,71 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
     }
 
     /**
-     * Retrieves all OperationPlans aggregates with their child plans.
-     * * @returns A list of fully hydrated OperationPlans aggregates.
+     * Deletes a single OperationPlans aggregate by its domainId and cleans its child items.
+     * @param domainId The OperationPlans domainId.
      */
-    public async findAll(): Promise<OperationPlans[]> {
-        // 1. Fetch all parent OperationPlans
-        const records = await this.operationPlansSchema.find();
+    public async deleteById(domainId: string): Promise<void> {
+        if (!domainId) return;
 
-        // 2. Resolve the model for child plan items
         const itemModel = mongoose.model('OperationPlanItems');
 
-        // 3. Attach child plans to each parent
+        await this.operationPlansSchema.deleteOne({ domainId });
+        await itemModel.deleteMany({ parentOperationPlanId: domainId });
+    }
+
+    /**
+     * Deletes all OperationPlans aggregates within a date range and cleans their child items.
+     * @param start The start of the range.
+     * @param end The end of the range.
+     */
+    public async deleteByDateRange(start: Date, end: Date): Promise<void> {
+        const rangeStart = new Date(start);
+        rangeStart.setHours(0, 0, 0, 0);
+
+        const rangeEnd = new Date(end);
+        rangeEnd.setHours(23, 59, 59, 999);
+
+        // 1. Find the domainIds first, so we can also delete the children
+        const parents = await this.operationPlansSchema.find(
+            { targetDay: { $gte: rangeStart, $lte: rangeEnd } },
+            { domainId: 1 }
+        );
+
+        const ids = parents
+            .map(p => (p as any)?.domainId)
+            .filter((x: any) => !!x)
+            .map((x: any) => String(x));
+
+        if (ids.length === 0) return;
+
+        const itemModel = mongoose.model('OperationPlanItems');
+
+        // 2. Delete parents
+        await this.operationPlansSchema.deleteMany({ domainId: { $in: ids } });
+
+        // 3. Delete children
+        await itemModel.deleteMany({ parentOperationPlanId: { $in: ids } });
+    }
+
+    /**
+     * Retrieves all OperationPlans aggregates with their child plans.
+     * @returns A list of fully hydrated OperationPlans aggregates.
+     */
+    public async findAll(): Promise<OperationPlans[]> {
+        const records = await this.operationPlansSchema.find();
+        const itemModel = mongoose.model('OperationPlanItems');
+
         const fullPlans = await Promise.all(records.map(async (record) => {
             const raw = record.toObject();
 
-            // 3a. Fetch child plan items
             const items = await itemModel.find({
                 parentOperationPlanId: raw.domainId
             });
 
-            // 3b. Map each child plan
             const mappedPlans = items
                 .map(p => OperationPlanMap.toDomain(p))
                 .filter((p): p is OperationPlan => !!p);
 
-            // 3c. Build raw aggregate
             const rawAggregate = {
                 domainId: raw.domainId,
                 scheduledVessels: raw.scheduledVessels,
@@ -134,17 +165,15 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
                 audit: raw.audit
             };
 
-            // 3d. Map to domain aggregate
             return OperationPlansMap.toDomain(rawAggregate);
         }));
 
-        // 4. Filter only valid domain objects
         return fullPlans.filter((p): p is OperationPlans => !!p);
     }
 
     /**
      * Retrieves an aggregate by its domain identifier.
-     * * @param id The OperationPlansId or string domainId.
+     * @param id The OperationPlansId or string domainId.
      * @returns The hydrated OperationPlans aggregate if found, otherwise null.
      */
     public async findById(id: OperationPlansId | string): Promise<OperationPlans | null> {
@@ -152,7 +181,6 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
         const record = await this.operationPlansSchema.findOne({ domainId });
         if (!record) return null;
 
-        // Load child items from secondary collection
         const itemModel = mongoose.model('OperationPlanItems');
         const items = await itemModel.find({ parentOperationPlanId: domainId });
 
@@ -162,7 +190,7 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
 
     /**
      * Searches for a plan by an exact date by querying the range from 00:00 to 23:59.
-     * * @param date The day to search for.
+     * @param date The day to search for.
      * @returns The OperationPlans aggregate if found, otherwise null.
      */
     public async findByDate(date: Date): Promise<OperationPlans | null> {
@@ -181,7 +209,7 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
 
     /**
      * Retrieves all plans created by a specific user (Author).
-     * * @param author The author identifier (usually email).
+     * @param author The author identifier (usually email).
      * @returns A list of OperationPlans created by that author.
      */
     public async findByAuthor(author: string): Promise<OperationPlans[]> {
@@ -191,7 +219,7 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
 
     /**
      * Finds a plan that matches both the specific date and the algorithm used.
-     * * @param date The day to search for.
+     * @param date The day to search for.
      * @param algorithm The algorithm used to generate the plan.
      * @returns The OperationPlans aggregate if found, otherwise null.
      */
@@ -214,26 +242,23 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
      * Retrieves all OperationPlans aggregates within a specific date range.
      * This method ensures the aggregate is fully loaded by manually fetching
      * associated child plan items from the secondary collection.
-     * * @param startDate The starting date of the query period.
+     * @param startDate The starting date of the query period.
      * @param endDate The ending date of the query period.
      * @returns A promise that resolves to an array of fully populated OperationPlans aggregates.
      */
     public async findByDateRange(startDate: Date, endDate: Date): Promise<OperationPlans[]> {
         const start = new Date(startDate);
-        start.setUTCHours(0, 0, 0, 0);
+        start.setHours(0, 0, 0, 0);
 
         const end = new Date(endDate);
-        end.setUTCHours(23, 59, 59, 999);
+        end.setHours(23, 59, 59, 999);
 
-        // 1. Fetch all parent aggregate records within the targetDay range
         const records = await this.operationPlansSchema.find({
             targetDay: { $gte: start, $lte: end }
         });
 
-        // 2. Resolve the model for child plan items
         const itemModel = mongoose.model('OperationPlanItems');
 
-        // 3. Hydrate each aggregate record with its corresponding child plans
         const fullPlans = await Promise.all(records.map(async (record) => {
             const rawAggregate: any = record.toObject();
 
@@ -251,10 +276,7 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
 
     /**
      * Retrieves the parent OperationPlans aggregate for a specific Vessel Visit Notification (VVN) ID.
-     * This method first searches the child OperationPlanItems collection to locate any item with the
-     * given VVN ID. If found, it then fetches the corresponding parent OperationPlans aggregate from
-     * the main collection using the parentOperationPlanId as a reference.
-     * * @param vvnId The unique Vessel Visit Notification identifier to search for.
+     * @param vvnId The unique Vessel Visit Notification identifier to search for.
      * @returns The full OperationPlans aggregate if found, otherwise null.
      */
     public async findByVvnId(vvnId: string): Promise<OperationPlans | null> {
@@ -269,17 +291,14 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
     /**
      * Retrieves all individual Operation Plan items associated with a specific VVN
      * across all Operational Plans.
-     * * @param vvnId The Vessel Visit Notification identifier.
+     * @param vvnId The Vessel Visit Notification identifier.
      * @returns A promise resolving to all OperationPlan domain objects for that VVN.
      */
     public async findAllItemsByVvnId(vvnId: string): Promise<OperationPlan[]> {
         const itemModel = mongoose.model('OperationPlanItems');
-
         const items = await itemModel.find({ vvnId });
 
-        if (!items || items.length === 0) {
-            return [];
-        }
+        if (!items || items.length === 0) return [];
 
         return items
             .map(item => OperationPlanMap.toDomain(item))
@@ -289,25 +308,18 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
     /**
      * Returns VVNs that do not yet have an associated Operation Plan for a given day.
      * Supports the "Missing Plans" flow (US 4.1.5).
-     * * Implementation strategy:
-     * 1. Query the Port Management API for the VVNs scheduled on the given day.
-     * 2. Query the OEM database for any OperationPlanItems already persisted for that day.
-     * 3. Return the VVNs from Port Management that are not present in the persisted set.
-     * * @param date The day to inspect (Date normalized to day bounds).
+     * @param date The day to inspect (Date normalized to day bounds).
      * @returns A list of VVNs without a local Operation Plan.
      */
     public async findMissingVvnsByDate(date: Date): Promise<any[]> {
-        // Normalize day range (local day window)
         const start = new Date(date);
         start.setHours(0, 0, 0, 0);
 
         const end = new Date(date);
         end.setHours(23, 59, 59, 999);
 
-        // Agent to ignore SSL issues for local development environments
         const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
-        // 1. Fetch VVNs for that day from Port Management API
         const vvnsUrl = `${config.portManagement.baseUrl}${config.portManagement.endpoints.vesselVisits}`;
         const visitsRes = await axios.get(vvnsUrl, { httpsAgent });
 
@@ -317,12 +329,10 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
             return eta >= start && eta <= end;
         });
 
-        // 2. Fetch all OperationPlans aggregates for the same day range (any algorithm)
         const planRecords = await this.operationPlansSchema.find({
             targetDay: { $gte: start, $lte: end }
         });
 
-        // 3. Collect persisted VVNs from child items
         const itemModel = mongoose.model('OperationPlanItems');
         const persistedVvnIds = new Set<string>();
 
@@ -334,10 +344,8 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
             });
         }));
 
-        // 4. Filter VVNs that are missing plans
         const missing = vvnsForDay.filter((v: any) => !persistedVvnIds.has(String(v.id)));
 
-        // 5. Return a compact payload (you can expand fields if the SPA needs more)
         return missing.map((v: any) => ({
             id: v.id,
             eta: v.eta,
