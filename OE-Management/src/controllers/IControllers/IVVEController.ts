@@ -57,6 +57,7 @@ export default interface IVVEController {
      * @param next Express next middleware
      */
     searchVVEs(req: Request, res: Response, next: NextFunction): Promise<any>;
+    
 
     /**
      * Marks a Vessel Visit Execution (VVE) as completed.
