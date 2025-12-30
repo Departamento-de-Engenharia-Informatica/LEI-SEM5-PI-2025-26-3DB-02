@@ -7,6 +7,11 @@ export const vesselVisitsExecutionRoutes: Routes = [
         import('./vessel-visits-execution-page.component').then(m => m.VesselVisitExecutionPageComponent),
       children: [
         {
+          path: 'create',
+          loadComponent: () =>
+            import('./pages/vve-create.component').then(m => m.VveCreateComponent),
+        },
+        {
           path: 'complete',
           loadComponent: () =>
             import('./pages/vve-complete.component').then(m => m.VveCompleteComponent)

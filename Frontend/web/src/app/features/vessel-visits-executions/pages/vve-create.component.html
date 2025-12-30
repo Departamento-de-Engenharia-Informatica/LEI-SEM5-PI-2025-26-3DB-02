@@ -1,0 +1,120 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Vessel Visits Execution Management</div>
+    <h2 class="users__title">Create Execution</h2>
+    <p class="users__sub">
+      Register the arrival of a vessel using an approved operation plan.
+    </p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Create Vessel Visit Execution</h3>
+      <p class="card__sub">Execution starts immediately in progress</p>
+    </header>
+
+    <div class="card__body">
+      <form (ngSubmit)="onCreate()" #form="ngForm">
+
+        <!-- Operation Plan -->
+        <div class="row">
+          <label class="label">Operational Plan *</label>
+          <select
+            class="input slim"
+            [(ngModel)]="operationalPlanId"
+            name="planId"
+            (change)="onPlanChange($any($event.target).value)"
+            required
+          >
+            <option value="" disabled>Select an operation plan</option>
+            <option *ngFor="let id of operationPlanIds" [value]="id">
+              {{ id }}
+            </option>
+          </select>
+        </div>
+
+        <!-- VVN -->
+        <div class="row">
+          <label class="label">VVN ID *</label>
+          <select
+            class="input slim"
+            [(ngModel)]="vvnId"
+            name="vvnId"
+            (change)="onVvnChange($any($event.target).value)"
+            [disabled]="!vvnIds.length"
+            required
+          >
+            <option value="" disabled>Select a VVN</option>
+            <option *ngFor="let vvn of vvnIds" [value]="vvn">
+              {{ vvn }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Vessel -->
+        <div class="row">
+          <label class="label">Vessel Identifier *</label>
+          <input
+            class="input muted"
+            [value]="vesselId"
+            readonly
+          />
+        </div>
+
+        <!-- Dock -->
+        <div class="row">
+          <label class="label">Actual Dock ID *</label>
+          <input
+            class="input muted"
+            [value]="actualDockId"
+            readonly
+          />
+        </div>
+
+
+        <!-- Arrival -->
+        <div class="row">
+          <label class="label">Actual Arrival Time *</label>
+          <input
+            type="datetime-local"
+            class="input"
+            [(ngModel)]="arrivalTime"
+            name="arrivalTime"
+            required
+          />
+        </div>
+
+        <!-- Impacts operations -->
+        <div class="row checkbox-row">
+          <label class="label">
+            <input
+              type="checkbox"
+              [(ngModel)]="impactsOperations"
+              name="impactsOperations"
+            />
+            Impacts Operations
+          </label>
+        </div>
+
+        <!-- Actions -->
+        <div class="toolbar">
+          <button
+            class="btn btn-primary"
+            type="submit"
+            [disabled]="!form.valid || loading"
+          >
+            {{ loading ? 'Creating…' : 'Create Execution' }}
+          </button>
+
+          <button class="btn" type="button" (click)="resetForm()">
+            Reset
+          </button>
+        </div>
+
+        <p class="form-footer-note">
+          <span class="required">*</span> Required fields · Execution starts immediately
+        </p>
+      </form>
+    </div>
+  </section>
+</section>
