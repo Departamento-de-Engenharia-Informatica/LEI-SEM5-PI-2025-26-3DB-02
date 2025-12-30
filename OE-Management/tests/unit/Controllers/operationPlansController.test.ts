@@ -4,6 +4,7 @@ import OperationPlansController from '../../../src/controllers/operationPlansCon
 import { ALLOWED_ALGORITHMS } from '../../../src/domain/operationPlan/PlanningAlgorithm';
 import { Container } from 'typedi';
 import config from '../../../src/config';
+
 describe('OperationPlansController', () => {
     let mockService: any;
     let controller: OperationPlansController;
@@ -13,10 +14,11 @@ describe('OperationPlansController', () => {
 
     beforeEach(() => {
         Container.reset();
-        
+
         mockService = {
             generateDailyPlans: jest.fn(),
             saveOperationPlansFromPlanning: jest.fn(),
+            regeneratePlans: jest.fn(),
             getResourceUtilization: jest.fn()
         };
 
@@ -44,9 +46,11 @@ describe('OperationPlansController', () => {
             await controller.generatePlans(req as Request, res as Response, next);
 
             expect(res.status).toHaveBeenCalledWith(400);
-            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-                error: expect.stringContaining('Invalid algorithm')
-            }));
+            expect(res.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    error: expect.stringContaining('Invalid algorithm')
+                })
+            );
         });
 
         it('should fail (400) if date is in the past', async () => {
@@ -55,9 +59,11 @@ describe('OperationPlansController', () => {
             await controller.generatePlans(req as Request, res as Response, next);
 
             expect(res.status).toHaveBeenCalledWith(400);
-            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-                error: expect.stringContaining('is in the past')
-            }));
+            expect(res.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    error: expect.stringContaining('is in the past')
+                })
+            );
         });
 
         it('should return 409 (Conflict) if service returns failure', async () => {
@@ -67,9 +73,11 @@ describe('OperationPlansController', () => {
             await controller.generatePlans(req as Request, res as Response, next);
 
             expect(res.status).toHaveBeenCalledWith(409);
-            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-                error: "Conflict"
-            }));
+            expect(res.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    error: 'Conflict'
+                })
+            );
         });
 
         it('should return 200 and plans on success', async () => {
@@ -88,7 +96,7 @@ describe('OperationPlansController', () => {
         it('should return 201 when plans are saved successfully', async () => {
             const mockSaved = { id: 'OPL-123' };
             req.body = { date: '2025-12-30', algorithm: ALLOWED_ALGORITHMS[0] };
-            req.headers['authorization'] = 'user@port.com';
+            (req.headers as any)['authorization'] = 'user@port.com';
             mockService.saveOperationPlansFromPlanning.mockResolvedValue(Result.ok(mockSaved));
 
             await controller.savePlans(req as Request, res as Response, next);
@@ -107,16 +115,46 @@ describe('OperationPlansController', () => {
             await controller.savePlans(req as Request, res as Response, next);
 
             expect(res.status).toHaveBeenCalledWith(409);
-            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-                error: "Conflict"
-            }));
+            expect(res.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    error: 'Conflict'
+                })
+            );
+        });
+    });
+
+    describe('regeneratePlans', () => {
+        it('should return 200 when regeneration succeeds', async () => {
+            const payload = { message: 'ok', operationPlans: { id: 'OPL-1' } };
+            req.body = { date: '2025-12-30', algorithm: ALLOWED_ALGORITHMS[0] };
+            (req.headers as any)['authorization'] = 'user@port.com';
+
+            mockService.regeneratePlans.mockResolvedValue(Result.ok(payload));
+
+            await (controller as any).regeneratePlans(req as Request, res as Response, next);
+
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith(payload);
+        });
+
+        it('should return 400 when regeneration fails with validation error', async () => {
+            req.body = { date: '', algorithm: ALLOWED_ALGORITHMS[0] };
+            (req.headers as any)['authorization'] = 'user@port.com';
+
+            mockService.regeneratePlans.mockResolvedValue(Result.fail('date is required.'));
+
+            await (controller as any).regeneratePlans(req as Request, res as Response, next);
+
+            expect(res.status).toHaveBeenCalledWith(400);
+            expect(res.json).toHaveBeenCalledWith({ error: expect.stringContaining('date is required') });
+
         });
     });
 
     describe('getResourceUtilization', () => {
         it('should return utilization metrics with 200 OK', async () => {
             const mockUtilization = { resourceId: 'CRANE-1', value: 0.85 };
-            req.query = { resourceId: 'CRANE-1', type: 'crane', startDate: '2025-12-01', endDate: '2025-12-31' };
+            req.query = { resourceId: 'CRANE-1', type: 'crane', startDate: '2025-12-01', endDate: '2025-12-31' } as any;
             mockService.getResourceUtilization.mockResolvedValue(Result.ok(mockUtilization));
 
             await controller.getResourceUtilization(req as Request, res as Response, next);

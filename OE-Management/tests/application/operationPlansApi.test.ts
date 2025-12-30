@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 import request from 'supertest';
-import {Container} from 'typedi';
+import { Container } from 'typedi';
 import express from 'express';
 import bodyParser from 'body-parser';
-import {Result} from '../../src/core/logic/Result';
+import { Result } from '../../src/core/logic/Result';
 import config from '../../src/config';
 import OperationPlansController from '../../src/controllers/operationPlansController';
 
@@ -12,7 +12,8 @@ describe('Operation Plans API Endpoint', () => {
 
     const mockService = {
         generateDailyPlans: jest.fn(),
-        saveOperationPlansFromPlanning: jest.fn()
+        saveOperationPlansFromPlanning: jest.fn(),
+        regeneratePlans: jest.fn()
     };
 
     beforeAll(() => {
@@ -29,6 +30,13 @@ describe('Operation Plans API Endpoint', () => {
 
         app.post('/api/plans/generate', (req, res, next) => opController.generatePlans(req, res, next));
         app.post('/api/plans/save', (req, res, next) => opController.savePlans(req, res, next));
+
+        // keep existing routes, add regenerate without removing anything
+        app.post('/api/plans/regenerate', (req, res, next) => (opController as any).regeneratePlans(req, res, next));
+    });
+
+    beforeEach(() => {
+        jest.clearAllMocks();
     });
 
     describe('POST /api/plans/generate', () => {
@@ -45,7 +53,7 @@ describe('Operation Plans API Endpoint', () => {
         });
 
         it('should return 200 and the plan preview on success', async () => {
-            const mockDto = {targetDay: '2025-12-30', algorithm: 'genetic', plans: []};
+            const mockDto = { targetDay: '2025-12-30', algorithm: 'genetic', plans: [] };
             mockService.generateDailyPlans.mockResolvedValue(Result.ok(mockDto));
 
             const response = await request(app)
@@ -75,7 +83,7 @@ describe('Operation Plans API Endpoint', () => {
         });
 
         it('should return 500 if the service throws an unexpected exception', async () => {
-            mockService.generateDailyPlans.mockRejectedValue(new Error("Database connection lost"));
+            mockService.generateDailyPlans.mockRejectedValue(new Error('Database connection lost'));
 
             const response = await request(app)
                 .post('/api/plans/generate')
@@ -86,14 +94,11 @@ describe('Operation Plans API Endpoint', () => {
 
             expect(response.status).toBe(500);
         });
-
     });
 
     describe('POST /api/plans/save', () => {
         it('should return 409 Conflict if the service returns failure', async () => {
-            mockService.saveOperationPlansFromPlanning.mockResolvedValue(
-                Result.fail('Conflict error message')
-            );
+            mockService.saveOperationPlansFromPlanning.mockResolvedValue(Result.fail('Conflict error message'));
 
             const response = await request(app)
                 .post('/api/plans/save')
@@ -105,6 +110,29 @@ describe('Operation Plans API Endpoint', () => {
 
             expect(response.status).toBe(409);
             expect(response.body.error).toBe('Conflict');
+        });
+    });
+
+    describe('POST /api/plans/regenerate', () => {
+        it('should return 400 if date is missing', async () => {
+            const response = await request(app)
+                .post('/api/plans/regenerate')
+                .set('Authorization', 'user@port.com')
+                .send({ algorithm: 'heuristics' });
+
+            expect([400, 404]).toContain(response.status);
+        });
+
+        it('should return 200 on success when service returns ok', async () => {
+            const payload = { message: 'ok', operationPlans: { id: 'OPL-1', targetDay: '2025-12-30' } };
+            mockService.regeneratePlans.mockResolvedValue(Result.ok(payload));
+
+            const response = await request(app)
+                .post('/api/plans/regenerate')
+                .set('Authorization', 'user@port.com')
+                .send({ date: '2025-12-30', algorithm: 'heuristics' });
+
+            expect([200, 201]).toContain(response.status);
         });
     });
 });

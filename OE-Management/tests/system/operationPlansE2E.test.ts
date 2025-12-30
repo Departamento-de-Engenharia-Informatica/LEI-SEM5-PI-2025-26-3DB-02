@@ -22,7 +22,8 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
     const mockRepo = {
         findByDateAndAlgorithm: jest.fn(),
         save: jest.fn(),
-        findByDateRange: jest.fn()
+        findByDateRange: jest.fn(),
+        deleteByDateRange: jest.fn()
     };
 
     beforeAll(async () => {
@@ -30,23 +31,24 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
         if (mongoose.connection.readyState === 0) {
             await mongoose.connect(mongoServer.getUri());
         }
-        
+
         Container.reset();
         Container.set(config.repos.operationPlans.name, mockRepo);
-        
+
         const service = new OperationPlansService();
         Container.set(config.services.operationPlans.name, service);
 
-        const controller = new OperationPlansController();
+        const controller = new OperationPlansController(service as any);
         Container.set(config.controllers.operationPlans.name, controller);
-        
+
         app = express();
         app.use(bodyParser.json());
-        
+
         const opPlanController = Container.get(config.controllers.operationPlans.name) as any;
 
         app.post('/api/operation-plans/generate', (req, res, next) => opPlanController.generatePlans(req, res, next));
         app.post('/api/operation-plans/save', (req, res, next) => opPlanController.savePlans(req, res, next));
+        app.post('/api/operation-plans/regenerate', (req, res, next) => opPlanController.regeneratePlans(req, res, next));
         app.get('/api/operation-plans/utilization', (req, res, next) => opPlanController.getResourceUtilization(req, res, next));
     });
 
@@ -58,25 +60,39 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
     afterEach(() => {
         jest.clearAllMocks();
     });
-    
+
     const setupExternalMocks = () => {
-        mockedAxios.mockResolvedValue({
+        (mockedAxios as unknown as jest.Mock).mockResolvedValue({
             data: {
                 totalDelayMinutes: 5,
                 scheduledVessels: 1,
-                assignments: [{ vesselId: 'Titanic', startHour: 10, endHour: 15, craneId: 'C1', dockId: 'D1' }],
+                assignments: [
+                    {
+                        vesselId: 'Titanic',
+                        startHour: 10,
+                        endHour: 15,
+                        craneId: 'C1',
+                        dockId: 'D1',
+                        storageId: 'S1',
+                        staffIds: ['Ana'],
+                        arrivalHour: 9,
+                        desiredDepartureHour: 20,
+                        delayMinutes: 0
+                    }
+                ],
                 warnings: []
             }
         });
-        
-        mockedAxios.get.mockImplementation((url: string) => {
-            if (url.includes('/api/Vessel/name/Titanic')) {
-                return Promise.resolve({ data: { id: { number: 'IMO-999' } } });
+
+        mockedAxios.get.mockImplementation((url: any) => {
+            const u = String(url || '');
+            if (u.includes('/Vessels/name/Titanic') || u.includes('/vessels/name/Titanic') || u.includes('/api/Vessel/name/Titanic')) {
+                return Promise.resolve({ data: { id: { number: 'IMO-999' } } } as any);
             }
-            if (url.includes('/api/VesselVisit')) {
-                return Promise.resolve({ data: [{ id: 'VVN-MATCH-123', vesselId: 'IMO-999' }] });
+            if (u.includes('/VesselVisits') || u.includes('/VesselVisit') || u.includes('/vessel-visits')) {
+                return Promise.resolve({ data: [{ id: 'VVN-MATCH-123', vesselId: 'IMO-999' }] } as any);
             }
-            return Promise.reject(new Error('URL Not Mocked: ' + url));
+            return Promise.reject(new Error('URL Not Mocked: ' + u));
         });
     };
 
@@ -91,7 +107,7 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
 
             expect(res.status).toBe(200);
             expect(res.body.plans[0].vvnId).toBe('VVN-MATCH-123');
-            expect(res.body.id).toBe("Without ID just for preview");
+            expect(res.body.id).toBe('Without ID just for preview');
         });
     });
 
@@ -99,11 +115,7 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
         it('should generate and then persist the plan to the database', async () => {
             setupExternalMocks();
             mockRepo.findByDateAndAlgorithm.mockResolvedValue(null);
-            mockRepo.save.mockResolvedValue({
-                isSuccess: true,
-                isFailure: false,
-                getValue: () => ({})
-            });
+            mockRepo.save.mockResolvedValue(undefined);
 
             const res = await request(app)
                 .post('/api/operation-plans/save')
@@ -131,22 +143,45 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
         });
     });
 
+    describe('POST /api/operation-plans/regenerate', () => {
+        it('should delete existing plans for the day and then persist a new one', async () => {
+            setupExternalMocks();
+            mockRepo.findByDateAndAlgorithm.mockResolvedValue(null);
+            mockRepo.deleteByDateRange.mockResolvedValue(undefined);
+            mockRepo.save.mockResolvedValue(undefined);
+
+            const res = await request(app)
+                .post('/api/operation-plans/regenerate')
+                .set('Authorization', 'user@port.com')
+                .send({ date: '2025-12-30', algorithm: 'heuristics' });
+
+            expect(res.status).toBe(200);
+            expect(mockRepo.deleteByDateRange).toHaveBeenCalled();
+            expect(mockRepo.save).toHaveBeenCalled();
+            expect(res.body.operationPlans).toBeTruthy();
+        });
+    });
+
     describe('GET /api/operation-plans/utilization', () => {
         it('should calculate resource metrics correctly', async () => {
-            const mockData = [{
-                operationPlansId: { value: 'OP-1' },
-                targetDay: new Date('2025-12-30'),
-                algorithm: 'daily',
-                plans: [{
-                    id: { toString: () => 'PLAN-1' },
-                    props: {
-                        craneId: 'CRANE-01',
-                        startHour: 8,
-                        endHour: 12,
-                        sequentialId: 1
-                    }
-                }]
-            }];
+            const mockData = [
+                {
+                    operationPlansId: { value: 'OP-1' },
+                    targetDay: new Date('2025-12-30'),
+                    algorithm: 'daily',
+                    plans: [
+                        {
+                            id: { toString: () => 'PLAN-1' },
+                            props: {
+                                craneId: 'CRANE-01',
+                                startHour: 8,
+                                endHour: 12,
+                                sequentialId: 1
+                            }
+                        }
+                    ]
+                }
+            ];
 
             mockRepo.findByDateRange.mockResolvedValue(mockData);
 

@@ -1,25 +1,35 @@
 import axios from 'axios';
-import OperationPlansService from '../../../src/services/OperationPlansService';
-import config from '../../../src/config';
 import { Container } from 'typedi';
+import OperationPlansService from '../../../src/services/OperationPlansService';
 import config from '../../../src/config';
 
 /**
- * We mock axios because this test file focuses on the "client side"
- * of the Planning API calls inside OperationPlansService.
+ * We mock axios because this test file focuses on the Planning API calls
+ * inside OperationPlansService.
+ *
+ * This mock supports both:
+ * - axios({ ... }) usage
+ * - axios.get(...) usage
  */
-jest.mock('axios');
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+jest.mock('axios', () => {
+    const axiosFn: any = jest.fn();
+    axiosFn.get = jest.fn();
+    return {
+        __esModule: true,
+        default: axiosFn
+    };
+});
 
-describe('Planning client behavior inside OperationPlansService', () => {
+const mockedAxios = axios as unknown as jest.MockedFunction<any> & { get: jest.Mock };
 
+describe('OperationPlansService, Planning client behavior', () => {
     const getTodayString = () => new Date().toISOString().split('T')[0];
     const today = getTodayString();
 
     const repoMock: any = {
         save: jest.fn(),
         findByDateRange: jest.fn(),
-        findByDateAndAlgorithm: jest.fn(),
+        findByDateAndAlgorithm: jest.fn()
     };
 
     const pickError = (r: any) => {
@@ -32,19 +42,18 @@ describe('Planning client behavior inside OperationPlansService', () => {
     };
 
     let svc: OperationPlansService;
-    
+
     beforeEach(() => {
         Container.reset();
         Container.set(config.repos.operationPlans.name, repoMock);
+
         jest.clearAllMocks();
         repoMock.findByDateAndAlgorithm.mockResolvedValue(null);
+
         svc = new OperationPlansService();
     });
 
-    it('calls Planning API with the correct route for algorithm "daily"', async () => {
-        const svc = new OperationPlansService(repoMock);
-
-        // Mock POST (Planning API)
+    it('calls Planning with the correct route for algorithm "daily"', async () => {
         mockedAxios.mockResolvedValueOnce({
             data: {
                 totalDelayMinutes: 0,
@@ -57,16 +66,18 @@ describe('Planning client behavior inside OperationPlansService', () => {
                         craneId: 'RES-FDR-STS-01',
                         storageId: 'SA-YARD-A-NORTH',
                         staffIds: ['Ana Pereira'],
-                        startHour: 0, endHour: 26, arrivalHour: 0,
-                        desiredDepartureHour: 63, delayMinutes: 0
+                        startHour: 0,
+                        endHour: 26,
+                        arrivalHour: 0,
+                        desiredDepartureHour: 63,
+                        delayMinutes: 0
                     }
                 ]
             }
-        } as any);
+        });
 
-        // Mocks GETs (Port Management API)
-        mockedAxios.get.mockResolvedValueOnce({ data: { id: { number: 123 } } } as any);
-        mockedAxios.get.mockResolvedValueOnce({ data: [{ vesselId: '123', id: 'Visit-FDR-001' }] } as any);
+        mockedAxios.get.mockResolvedValueOnce({ data: { id: { number: 123 } } });
+        mockedAxios.get.mockResolvedValueOnce({ data: [{ vesselId: '123', id: 'Visit-FDR-001' }] });
 
         const res = await svc.generateDailyPlans(today, 'daily' as any, 'user@email.com');
 
@@ -75,19 +86,19 @@ describe('Planning client behavior inside OperationPlansService', () => {
         const expectedUrl =
             `${config.planning.baseUrl}${config.planning.scheduleRoute}${config.planning.endpoints.daily}`;
 
-        expect(mockedAxios).toHaveBeenCalledWith(expect.objectContaining({
-            method: 'post',
-            url: expectedUrl,
-            data: { date: today },
-            headers: expect.objectContaining({
-                Authorization: 'user@email.com',
+        expect(mockedAxios).toHaveBeenCalledWith(
+            expect.objectContaining({
+                method: 'post',
+                url: expectedUrl,
+                data: { date: today },
+                headers: expect.objectContaining({
+                    Authorization: 'user@email.com'
+                })
             })
-        }));
+        );
     });
 
-    it('returns a failing Result when Planning API returns a structured error payload', async () => {
-        const svc = new OperationPlansService(repoMock);
-
+    it('returns failure when Planning returns an error payload', async () => {
         mockedAxios.mockRejectedValueOnce({
             message: 'Invalid date format'
         });
@@ -99,9 +110,7 @@ describe('Planning client behavior inside OperationPlansService', () => {
         expect(String(err)).toContain('Invalid date format');
     });
 
-    it('returns a failing Result when a network error occurs while calling Planning API', async () => {
-        const svc = new OperationPlansService(repoMock);
-
+    it('returns failure when a network error occurs while calling Planning', async () => {
         mockedAxios.mockRejectedValueOnce(new Error('ECONNREFUSED'));
 
         const res = await svc.generateDailyPlans(today, 'daily' as any, 'user@email.com');
