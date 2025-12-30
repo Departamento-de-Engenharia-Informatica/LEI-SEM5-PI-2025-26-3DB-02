@@ -27,12 +27,12 @@ export interface IOperationPlansDTO {
      * Array containing the individual schedules for each vessel.
      */
     plans: IOperationPlanDTO[];
-    
+
     /** * Consolidated list of unique Vessel Visit Notification IDs (VVNIDs) involved in this plan.
      * This allows for high-level filtering and cross-referencing with the Port Management module.
      */
     vvnIds: string[];
-    
+
     /** Optional warnings or constraints flagged by the planning engine */
     warnings?: string[];
 }

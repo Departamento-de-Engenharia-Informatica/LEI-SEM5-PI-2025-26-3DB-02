@@ -278,6 +278,64 @@ export default class OperationPlansController implements IOperationPlansControll
             next(e);
         }
     }
-    
-    
+
+    /**
+     * Lists VVNs that do not yet have an Operation Plan for the selected day.
+     */
+    public async listMissingPlans(req: Request, res: Response, next: NextFunction) {
+        try {
+            const { date } = req.query;
+
+            if (!date) {
+                return res.status(400).json({ error: "date is required (YYYY-MM-DD)" });
+            }
+
+            const userEmail = (req as any).currentUser?.email || "unknown@port.com";
+
+            const result = await this.operationPlansService.getMissingPlanVVNs(String(date), userEmail);
+
+            if (result.isFailure) {
+                return res.status(400).json({ error: result.errorValue || result.error });
+            }
+
+            return res.status(200).json(result.getValue());
+        } catch (e) {
+            next(e);
+        }
+    }
+
+    /**
+     * Regenerates all Operation Plans for a given day using a selected algorithm.
+     */
+    public async regeneratePlans(req: Request, res: Response, next: NextFunction) {
+        try {
+            const { date, algorithm } = req.body;
+
+            if (!date || !algorithm) {
+                return res.status(400).json({ error: "date and algorithm are required" });
+            }
+
+            if (!ALLOWED_ALGORITHMS.includes(algorithm)) {
+                return res.status(400).json({
+                    error: `Invalid algorithm '${algorithm}'. Allowed: ${ALLOWED_ALGORITHMS.join(', ')}`
+                });
+            }
+
+            const userEmail = (req as any).currentUser?.email || "unknown@port.com";
+
+            const result = await this.operationPlansService.regeneratePlans({ date, algorithm }, userEmail);
+
+            if (result.isFailure) {
+                return res.status(400).json({ error: result.errorValue || result.error });
+            }
+
+            return res.status(200).json(result.getValue());
+        } catch (e) {
+            next(e);
+        }
+    }
+
+
+
+
 }

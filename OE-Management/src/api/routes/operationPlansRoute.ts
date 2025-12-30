@@ -154,7 +154,7 @@ export default (app: Router) => {
      *       500:
      *         description: Internal server error
      */
-    route.get('/all', authMiddleware, (req, res, next) => ctrl.listAllOperationPlans(req, res, next));
+    route.get('/all', (req, res, next) => ctrl.listAllOperationPlans(req, res, next));
 
     /**
      * GET /operation-plans/listOperationPlansByDate
@@ -277,4 +277,72 @@ export default (app: Router) => {
      *         description: Internal server error
      */
     route.put('/:operationalPlanId/vvns/:vvnId', authMiddleware, (req, res, next) => ctrl.updateOperationPlan(req, res, next));
+
+    /**
+     * GET /operation-plans/missing?date=YYYY-MM-DD
+     *
+     * Returns VVNs that do not have an associated Operation Plan in OEM for that day.
+     *
+     * @openapi
+     * /operation-plans/missing:
+     *   get:
+     *     summary: List VVNs that have no Operation Plan (Missing Plans)
+     *     tags:
+     *       - Operation Plans
+     *     parameters:
+     *       - in: query
+     *         name: date
+     *         required: true
+     *         schema:
+     *           type: string
+     *           example: "2025-12-30"
+     *     responses:
+     *       200:
+     *         description: List of VVNs without an Operation Plan for the given day
+     *       400:
+     *         description: Missing or invalid query parameters
+     */
+    route.get('/missing', authMiddleware, (req, res, next) =>
+        ctrl.listMissingPlans(req, res, next)
+    );
+
+    /**
+     * POST /operation-plans/regenerate
+     *
+     * Regenerates all Operation Plans for a given day using the selected algorithm.
+     * This overwrites any existing plans for that day.
+     *
+     * @openapi
+     * /operation-plans/regenerate:
+     *   post:
+     *     summary: Regenerate all Operation Plans for a given day
+     *     tags:
+     *       - Operation Plans
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             required:
+     *               - date
+     *               - algorithm
+     *             properties:
+     *               date:
+     *                 type: string
+     *                 example: "2025-12-30"
+     *               algorithm:
+     *                 type: string
+     *                 example: heuristics
+     *     responses:
+     *       200:
+     *         description: Plans successfully regenerated, with overwrite applied
+     *       400:
+     *         description: Validation error
+     */
+    route.post('/regenerate', authMiddleware, (req, res, next) =>
+        ctrl.regeneratePlans(req, res, next)
+    );
+
+
 };
