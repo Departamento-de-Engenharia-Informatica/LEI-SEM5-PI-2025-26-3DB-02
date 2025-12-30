@@ -1,0 +1,107 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Frontend Component Detail (US 4.1.5)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":MissingPlans\nHTML" as HTML
+participant ":MissingPlans\nSCSS" as SCSS
+participant ":MissingPlans\nComponent" as Comp
+participant ":OperationPlans\nService" as Svc
+participant ":MissingVVN\nDTO/Model" as DTO
+participant "SweetAlert2\n(Library)" as Swal
+participant ":OEM Backend API" as API
+
+activate User
+
+User -> HTML : navigates to "Missing Plans" tab
+activate HTML
+
+    HTML -> SCSS : load layout styles
+    activate SCSS
+    SCSS --> HTML : styles applied
+    deactivate SCSS
+
+    HTML -> Comp : ngOnInit()
+    activate Comp
+        Comp -> Comp : set default date = today
+        Comp -> Comp : set loading = true
+
+        Comp -> Svc : getMissingPlans(date)
+        activate Svc
+            Svc -> API : GET /api/oem/operation-plans/missing?date=YYYY-MM-DD
+            activate API
+            API --> Svc : raw missing VVNs list
+            deactivate API
+
+            loop for each item
+                Svc -> Svc : normalize(item)
+                note right: Ensures consistent id, eta, etd, vesselId
+            end
+
+            Svc --> Comp : Observable<MissingVVNDto[]>
+        deactivate Svc
+
+        Comp -> Comp : set loading = false
+        Comp -> Comp : missingVvns = list
+        Comp -> HTML : update missingVvns binding
+    deactivate Comp
+
+User -> HTML : selects algorithm and clicks "Regenerate Plans"
+activate HTML
+
+    HTML -> Comp : onRegenerate()
+    activate Comp
+        Comp -> Swal : fire(Warning confirm overwrite)
+        activate Swal
+        Swal --> Comp : user confirms or cancels
+        deactivate Swal
+
+        alt user cancels
+            Comp -> Swal : fire(Info: cancelled)
+            activate Swal
+            Swal --> Comp
+            deactivate Swal
+        else user confirms
+            Comp -> Comp : set regenerating = true
+
+            Comp -> Svc : regeneratePlans(date, algorithm)
+            activate Svc
+                Svc -> API : POST /api/oem/operation-plans/regenerate
+                activate API
+                API --> Svc : 200 OK (Regenerated OperationPlans DTO)
+                deactivate API
+
+                Svc -> Svc : normalize(response)
+                Svc --> Comp : Observable<OperationPlansDto>
+            deactivate Svc
+
+            Comp -> Comp : set regenerating = false
+            Comp -> Swal : fire(Success: plans regenerated)
+            activate Swal
+            Swal --> Comp
+            deactivate Swal
+
+            Comp -> Comp : refreshMissingPlans()
+            Comp -> Svc : getMissingPlans(date)
+            activate Svc
+                Svc -> API : GET /api/oem/operation-plans/missing?date=YYYY-MM-DD
+                activate API
+                API --> Svc : updated missing list
+                deactivate API
+                Svc --> Comp : Observable<MissingVVNDto[]>
+            deactivate Svc
+
+            Comp -> HTML : update missingVvns binding
+        end
+    deactivate Comp
+
+HTML --> User : displays refreshed missing list and feedback
+deactivate HTML
+
+deactivate User
+@enduml

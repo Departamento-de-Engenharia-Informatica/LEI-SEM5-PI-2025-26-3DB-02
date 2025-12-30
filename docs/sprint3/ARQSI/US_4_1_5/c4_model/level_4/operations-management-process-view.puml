@@ -1,0 +1,91 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - OEM Backend (US 4.1.5)
+
+autonumber
+
+participant ":Frontend" as SPA
+participant ":OperationPlansRoute" as Route
+
+participant ":IOperationPlansController\n<<interface>>" as ICtrl
+participant ":OperationPlansController" as Ctrl
+
+participant ":IOperationPlansService\n<<interface>>" as ISvc
+participant ":OperationPlansService" as Svc
+
+participant ":IOperationPlansRepo\n<<interface>>" as IRepo
+participant ":OperationPlansRepo" as Repo
+
+participant ":OperationPlansMap" as Map
+database ":MongoDB" as DB
+
+participant ":Port Management API" as PM
+participant "axios\n(HTTP Client)" as Http
+
+[o-> Route : GET /operation-plans/missing?date=YYYY-MM-DD
+activate Route
+
+    Route -> ICtrl : getMissingPlans(req, res, next)
+    activate ICtrl
+
+        ICtrl -> Ctrl : getMissingPlans(req, res, next)
+        activate Ctrl
+
+            Ctrl -> ISvc : getMissingPlans(date, userEmail)
+            activate ISvc
+
+                ISvc -> Svc : getMissingPlans(...)
+                activate Svc
+
+                    Svc -> IRepo : findMissingVvnsByDate(date)
+                    activate IRepo
+
+                        IRepo -> Repo : findMissingVvnsByDate(date)
+                        activate Repo
+
+                            Repo -> Http : get(PM /vessel-visits)
+                            activate Http
+                                Http -> PM : GET vessel visits list
+                                activate PM
+                                PM --> Http : vvns[]
+                                deactivate PM
+                            Http --> Repo : vvns[]
+                            deactivate Http
+
+                            Repo -> DB : find({ targetDay in date window })
+                            activate DB
+                            DB --> Repo : operationPlans[]
+                            deactivate DB
+
+                            Repo -> Repo : collect persisted vvnIds from OperationPlanItems
+                            note right: Reads child items and builds a Set of vvnIds
+
+                            Repo --> IRepo : missingVvnsDTO[]
+                        deactivate Repo
+
+                        IRepo --> Svc : missingVvnsDTO[]
+                    deactivate IRepo
+
+                    Svc --> ISvc : Result.ok(missingVvnsDTO[])
+                deactivate Svc
+
+            ISvc --> Ctrl : result
+            deactivate ISvc
+
+            alt result is success
+                Ctrl --> ICtrl : res.status(200).json(missingVvnsDTO[])
+            else validation or external error
+                Ctrl --> ICtrl : res.status(400/500).json({ error: message })
+            end
+        deactivate Ctrl
+
+    ICtrl --> Route : json response
+    deactivate ICtrl
+
+[<-- Route : 200 OK / 400 Bad Request / 500 Internal Server Error
+deactivate Route
+
+@enduml

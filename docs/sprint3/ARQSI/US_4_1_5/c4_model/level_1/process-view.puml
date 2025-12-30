@@ -1,0 +1,32 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) – US 4.1.5
+
+actor "Logistics Operator" as User
+participant ":Operation Management System" as System
+
+activate User
+
+User -> System : request list of missing Operation Plans
+activate System
+
+System -> System : identify VVNs without associated Operation Plans
+
+System --> User : return list of missing VVNs
+
+deactivate System
+
+User -> System : request generation of Operation Plans
+activate System
+
+System -> System : validate selected date and algorithm
+System -> System : generate Operation Plans for missing VVNs
+System --> User : return generated Operation Plans
+
+deactivate System
+deactivate User
+
+@enduml

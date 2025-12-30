@@ -1,0 +1,54 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 2) – US 4.1.5
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":SPA Frontend" as SPA
+participant ":OEM Backend" as OEM
+database ":MongoDB" as DB
+
+activate User
+
+User -> SPA : selects date and requests missing Operation Plans
+activate SPA
+
+SPA -> OEM : GET /api/oem/operation-plans/missing?date=YYYY-MM-DD
+activate OEM
+
+    OEM -> DB : query Operation Plans for given date
+    activate DB
+    DB --> OEM : existing plans (if any)
+    deactivate DB
+
+    OEM -> OEM : compute VVNs without associated Operation Plans
+
+    OEM --> SPA : list of missing VVNs
+    deactivate OEM
+
+SPA -> User : display missing plans list
+
+User -> SPA : trigger regeneration for selected date
+activate SPA
+
+SPA -> OEM : POST /api/oem/operation-plans/regenerate
+activate OEM
+
+    OEM -> OEM : validate date and selected algorithm
+    OEM -> OEM : regenerate Operation Plans
+    OEM -> DB : persist new Operation Plans
+    activate DB
+    DB --> OEM : confirmation
+    deactivate DB
+
+    OEM --> SPA : 200 OK (newly generated plans)
+
+deactivate OEM
+deactivate SPA
+deactivate User
+
+@enduml

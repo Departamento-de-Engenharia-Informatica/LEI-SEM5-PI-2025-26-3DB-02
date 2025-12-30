@@ -1,0 +1,118 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.5)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":MissingPlans\nComponent" as Comp
+participant ":OperationPlans\nService" as Service
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Alert
+participant ":OEM Backend API" as API #eeeeee
+
+activate User
+
+User -> Comp : navigates to "Missing Plans"
+activate Comp
+
+Comp -> Comp : ngOnInit()
+Comp -> Comp : set loading = true
+
+Comp -> Service : getMissingPlans(date)
+activate Service
+
+    Service -> Http : get(url, params)
+    activate Http
+        Http -> API : GET /api/oem/operation-plans/missing?date=YYYY-MM-DD
+        activate API
+        API --> Http : 200 OK (missingVVNs[])
+        deactivate API
+    Http --> Service : Observable<MissingVVNDto[]>
+    deactivate Http
+
+Service --> Comp : Observable<MissingVVNDto[]>
+deactivate Service
+
+Comp -> Comp : set loading = false
+Comp -> Comp : bind missingVVNs[] to table
+Comp --> User : displays missing VVNs list
+
+alt missingVVNs.length > 0
+    User -> Comp : selects algorithm and clicks "Regenerate Day Plans"
+    activate Comp
+
+        Comp -> Alert : fire(Warning Confirm)
+        activate Alert
+        Alert --> Comp : confirmed (yes/no)
+        deactivate Alert
+
+        alt user confirmed overwrite
+            Comp -> Comp : set regenerating = true
+
+            Comp -> Service : regeneratePlans(date, algorithm)
+            activate Service
+
+                Service -> Http : post(url, body)
+                activate Http
+                    Http -> API : POST /api/oem/operation-plans/regenerate
+                    activate API
+                    API --> Http : 200 OK (RegeneratePlansResponseDto)
+                    deactivate API
+                Http --> Service : Observable<RegeneratePlansResponseDto>
+                deactivate Http
+
+            Service --> Comp : Observable<RegeneratePlansResponseDto>
+            deactivate Service
+
+            Comp -> Comp : set regenerating = false
+            Comp -> Alert : fire(Success Message)
+            activate Alert
+            Alert --> Comp
+            deactivate Alert
+
+            Comp -> Service : getMissingPlans(date) (refresh list)
+            activate Service
+                Service -> API : GET /api/oem/operation-plans/missing?date=YYYY-MM-DD
+                activate API
+                API --> Service : 200 OK (missingVVNs[])
+                deactivate API
+            Service --> Comp : refreshed list
+            deactivate Service
+
+            Comp --> User : updates list (should be empty or reduced)
+        else user cancelled
+            Comp --> User : keeps list unchanged
+        end
+    deactivate Comp
+else no missing plans
+    Comp --> User : displays "No missing plans for this day"
+end
+
+== Alternative Scenario: API Error ==
+
+User -> Comp : clicks "Regenerate Day Plans"
+activate Comp
+Comp -> Service : regeneratePlans(...)
+activate Service
+Service -> API : POST ...
+activate API
+API --> Service : 400/409/500 (error payload)
+deactivate API
+Service --> Comp : Error Observable
+deactivate Service
+
+Comp -> Comp : set regenerating = false
+Comp -> Alert : fire(Error Message)
+activate Alert
+Alert --> Comp
+deactivate Alert
+deactivate Comp
+
+deactivate Comp
+deactivate User
+
+@enduml

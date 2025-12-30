@@ -1,0 +1,124 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - OEM Backend (US 4.1.5)
+
+autonumber
+
+participant ":OperationPlansRoute" as Route
+participant ":OperationPlansController" as Ctrl
+participant ":OperationPlansService" as Svc
+participant ":OperationPlansRepo" as Repo
+database ":MongoDB" as DB
+participant ":Port Management API" as PM #eeeeee
+participant "axios" as Axios
+participant ":OperationPlansMap" as Mapper
+
+[o-> Route : GET /operation-plans/missing?date=YYYY-MM-DD
+activate Route
+
+    Route -> Ctrl : getMissingPlans(req, res, next)
+    activate Ctrl
+
+        Ctrl -> Svc : listMissingPlans(date, userEmail)
+        activate Svc
+
+            Svc -> Svc : normalize day bounds (00:00 to 23:59)
+
+            Svc -> Repo : findMissingVvnsByDate(date)
+            activate Repo
+
+                Repo -> Axios : GET {PM}/vessel-visits
+                activate Axios
+                    Axios -> PM : GET /vessel-visits
+                    activate PM
+                    PM --> Axios : vvns[]
+                    deactivate PM
+                Axios --> Repo : vvns[]
+                deactivate Axios
+
+                Repo -> DB : find({ targetDay in day window })
+                activate DB
+                DB --> Repo : operationPlans[]
+                deactivate DB
+
+                Repo -> Repo : collect persisted vvnIds from OperationPlanItems
+                note right: Builds a Set of VVN IDs already planned\nfor that day, across any algorithm
+
+                Repo -> Repo : filter vvns not in persisted set
+                Repo --> Svc : missingVVNs[]
+            deactivate Repo
+
+            Svc -> Mapper : toMissingVVNsDTO(missingVVNs)
+            activate Mapper
+            Mapper --> Svc : missingVVNsDTO[]
+            deactivate Mapper
+
+            Svc --> Ctrl : Result.ok(missingVVNsDTO[])
+        deactivate Svc
+
+        Ctrl --> Route : res.status(200).json(missingVVNsDTO[])
+    deactivate Ctrl
+
+[<-- Route : 200 OK (missing VVNs list)
+deactivate Route
+
+
+== Regeneration Flow (Overwrite Warning Happens in SPA) ==
+
+[o-> Route : POST /operation-plans/regenerate
+activate Route
+
+    Route -> Ctrl : regeneratePlans(req, res, next)
+    activate Ctrl
+
+        Ctrl -> Svc : regeneratePlans({date, algorithm}, userEmail)
+        activate Svc
+
+            Svc -> Svc : validate date present and not past
+            alt invalid input
+                Svc --> Ctrl : Result.fail("date is required.")
+            else valid input
+
+                Svc -> Repo : delete existing plans for day (all algorithms)
+                activate Repo
+                    Repo -> DB : deleteMany({ targetDay in day window })
+                    activate DB
+                    DB --> Repo : confirmation
+                    deactivate DB
+
+                    Repo -> DB : deleteMany(OperationPlanItems by parent ids)
+                    activate DB
+                    DB --> Repo : confirmation
+                    deactivate DB
+                deactivate Repo
+
+                Svc -> Svc : generateDailyPlansAllowAuto(date, algorithm, userEmail)
+                note right: Calls Planning module to obtain new assignments\nthen resolves VVN IDs via Port Management
+
+                Svc -> Mapper : toDomain(plansDTO + audit metadata)
+                activate Mapper
+                Mapper --> Svc : operationPlansAggregate
+                deactivate Mapper
+
+                Svc -> Repo : save(operationPlansAggregate)
+                activate Repo
+                    Repo -> DB : upsert master + replace child items
+                    activate DB
+                    DB --> Repo : confirmation
+                    deactivate DB
+                deactivate Repo
+
+                Svc --> Ctrl : Result.ok(RegeneratePlansResponseDTO)
+            end
+        deactivate Svc
+
+        Ctrl --> Route : res.status(200/400/409).json(...)
+    deactivate Ctrl
+
+[<-- Route : Response
+deactivate Route
+
+@enduml
