@@ -140,14 +140,9 @@ export default class VVEService implements IVVEService {
             }
 
             // Update domain properties including discrepancy logic
-            vve.recordBerthing(berthTime, dockId);
+            vve.recordBerthing(berthTime, dockId, userEmail);
 
-            // Update audit information using the immutable update pattern
-            vve.props.audit = vve.props.audit.update(
-                userEmail,
-                `Recorded actual berth time at ${dockId}`
-            );
-
+          
             await this.vveRepo.save(vve);
 
             return Result.ok<IVVEDTO>(VVEMap.toDTO(vve));
@@ -340,4 +335,6 @@ export default class VVEService implements IVVEService {
     }
 
 
+  
+    
 }
