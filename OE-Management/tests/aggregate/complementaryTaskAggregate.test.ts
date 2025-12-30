@@ -3,7 +3,8 @@ import ComplementaryTaskService from '../../src/services/complementaryTaskServic
 import { ComplementaryTask } from '../../src/domain/complementaryTask/ComplementaryTask';
 import { TaskStatus } from '../../src/domain/complementaryTask/TaskStatus';
 import { UniqueEntityID } from '../../src/core/domain/UniqueEntityID';
-
+import { Container } from 'typedi';
+import config from '../../src/config';
 describe('ComplementaryTask Aggregate Integration', () => {
     let mockTaskRepo: any;
     let mockCategoryRepo: any;
@@ -26,6 +27,8 @@ describe('ComplementaryTask Aggregate Integration', () => {
     };
 
     beforeEach(() => {
+        Container.reset();
+        
         jest.clearAllMocks();
 
         mockTaskRepo = {
@@ -44,7 +47,11 @@ describe('ComplementaryTask Aggregate Integration', () => {
             findAll: jest.fn().mockResolvedValue([mockVveInProgress])
         };
 
-        service = new ComplementaryTaskService(mockTaskRepo, mockCategoryRepo, mockVveRepo);
+        Container.set(config.repos.complementaryTask.name, mockTaskRepo);
+        Container.set(config.repos.complementaryTaskCategory.name, mockCategoryRepo);
+        Container.set(config.repos.vve.name, mockVveRepo);
+        
+        service = new ComplementaryTaskService();
     });
 
     describe('recordTask (Creation Logic)', () => {

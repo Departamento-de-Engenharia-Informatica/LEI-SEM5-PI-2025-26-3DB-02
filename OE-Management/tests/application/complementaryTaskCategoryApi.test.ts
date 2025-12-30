@@ -18,8 +18,7 @@ describe('Complementary Task Category API Endpoint', () => {
     beforeAll(() => {
         Container.reset();
         Container.set(config.services.complementaryTaskCategory.name, mockService);
-
-        const controller = new ComplementaryTaskCategoryController(mockService as any);
+        const controller = new ComplementaryTaskCategoryController();
         Container.set(config.controllers.complementaryTaskCategory.name, controller);
 
         app = express();
@@ -35,37 +34,38 @@ describe('Complementary Task Category API Endpoint', () => {
     });
 
     describe('POST /api/tasks/categories', () => {
-        it('should return 200/201 when category is created successfully', async () => {
+        it('should return 201 when category is created successfully', async () => {
             const mockDto = { code: 'CLEAN', name: 'Cleaning', duration: 60 };
             mockService.createCategory.mockResolvedValue(Result.ok(mockDto));
 
             const response = await request(app)
                 .post('/api/tasks/categories')
                 .send(mockDto);
-
-            expect(response.status).toBe(200);
+            
+            expect(response.status).toBe(201);
             expect(response.body.code).toBe('CLEAN');
         });
-        
-        it('should return 402 if validation fails (e.g., negative duration)', async () => {
-            mockService.createCategory.mockResolvedValue(Result.fail('Duration must be a positive number.'));
+
+        it('should return 400 if validation fails (e.g., negative duration)', async () => {
+            const errorMsg = 'Duration must be a positive number.';
+            mockService.createCategory.mockResolvedValue(Result.fail(errorMsg));
 
             const response = await request(app)
                 .post('/api/tasks/categories')
                 .send({ code: 'INVALID', duration: -10 });
 
-            expect(response.status).toBe(402);
-            expect(response.body.error).toContain('positive number');
+            expect(response.status).toBe(400);
+            expect(response.body.error).toBe(errorMsg);
         });
-
-        it('should return 402 if category code already exists', async () => {
+        
+        it('should return 400 if category code already exists', async () => {
             mockService.createCategory.mockResolvedValue(Result.fail('Category code already exists'));
 
             const response = await request(app)
                 .post('/api/tasks/categories')
                 .send({ code: 'DUPLICATE', name: 'Test', duration: 30 });
-
-            expect(response.status).toBe(402);
+            
+            expect(response.status).toBe(400);
             expect(response.body.error).toBe('Category code already exists');
         });
     });

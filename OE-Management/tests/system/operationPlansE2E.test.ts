@@ -7,6 +7,8 @@ import bodyParser from 'body-parser';
 import axios from 'axios';
 import OperationPlansController from '../../src/controllers/operationPlansController';
 import OperationPlansService from '../../src/services/operationPlansService';
+import { Container } from 'typedi';
+import config from '../../src/config';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
@@ -28,16 +30,24 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
         if (mongoose.connection.readyState === 0) {
             await mongoose.connect(mongoServer.getUri());
         }
+        
+        Container.reset();
+        Container.set(config.repos.operationPlans.name, mockRepo);
+        
+        const service = new OperationPlansService();
+        Container.set(config.services.operationPlans.name, service);
 
-        const service = new OperationPlansService(mockRepo as any);
-        const controller = new OperationPlansController(service as any);
-
+        const controller = new OperationPlansController();
+        Container.set(config.controllers.operationPlans.name, controller);
+        
         app = express();
         app.use(bodyParser.json());
         
-        app.post('/api/operation-plans/generate', (req, res, next) => controller.generatePlans(req, res, next));
-        app.post('/api/operation-plans/save', (req, res, next) => controller.savePlans(req, res, next));
-        app.get('/api/operation-plans/utilization', (req, res, next) => controller.getResourceUtilization(req, res, next));
+        const opPlanController = Container.get(config.controllers.operationPlans.name) as any;
+
+        app.post('/api/operation-plans/generate', (req, res, next) => opPlanController.generatePlans(req, res, next));
+        app.post('/api/operation-plans/save', (req, res, next) => opPlanController.savePlans(req, res, next));
+        app.get('/api/operation-plans/utilization', (req, res, next) => opPlanController.getResourceUtilization(req, res, next));
     });
 
     afterAll(async () => {
@@ -97,7 +107,7 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
 
             const res = await request(app)
                 .post('/api/operation-plans/save')
-                .set('Authorization', 'user@port.com')
+                .set('Authorization', 'unknown@port.com')
                 .send({ date: '2025-12-30', algorithm: 'daily' });
 
             if (res.status !== 201) {
@@ -106,7 +116,7 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
 
             expect(res.status).toBe(201);
             expect(mockRepo.save).toHaveBeenCalled();
-            expect(res.body.createdBy).toBe('user@port.com');
+            expect(res.body.createdBy).toBe('unknown@port.com');
         });
 
         it('should return 409 Conflict if a plan already exists for that date', async () => {

@@ -2,12 +2,15 @@ import { Result } from '../../src/core/logic/Result';
 import ComplementaryTaskCategoryService from '../../src/services/complementaryTaskCategoryService';
 import { ComplementaryTaskCategory } from '../../src/domain/complementaryTask/ComplementaryTaskCategory';
 import { CTCCode } from '../../src/domain/complementaryTask/CTCCode';
-
+import { Container } from 'typedi';
+import config from '../../src/config';
 describe('ComplementaryTaskCategory Aggregate Integration', () => {
     let mockRepo: any;
     let service: ComplementaryTaskCategoryService;
 
     beforeEach(() => {
+        Container.reset();
+        
         jest.clearAllMocks();
 
         mockRepo = {
@@ -15,8 +18,9 @@ describe('ComplementaryTaskCategory Aggregate Integration', () => {
             save: jest.fn().mockResolvedValue(Result.ok()),
             findAll: jest.fn().mockResolvedValue([])
         };
-
-        service = new ComplementaryTaskCategoryService(mockRepo);
+        
+        Container.set(config.repos.complementaryTaskCategory.name, mockRepo);
+        service = new ComplementaryTaskCategoryService();
     });
 
     describe('createCategory', () => {

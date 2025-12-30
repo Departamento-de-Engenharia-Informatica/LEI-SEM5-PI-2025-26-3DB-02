@@ -7,6 +7,8 @@ import bodyParser from 'body-parser';
 import ComplementaryTaskCategoryController from '../../src/controllers/complementaryTaskCategoryController';
 import ComplementaryTaskCategoryService from '../../src/services/complementaryTaskCategoryService';
 import ComplementaryTaskCategoryRepo from '../../src/repos/complementaryTaskCategoryRepo';
+import { Container } from 'typedi';
+import config from '../../src/config';
 
 jest.setTimeout(90000);
 
@@ -34,14 +36,24 @@ describe('Complementary Task Category - Full Lifecycle E2E', () => {
                 duration: Number
             }));
         }
+        
+        Container.reset();
+        Container.set('complementaryTaskCategorySchema', model);
 
-        const repo = new ComplementaryTaskCategoryRepo(model as any);
-        const service = new ComplementaryTaskCategoryService(repo as any);
-        const controller = new ComplementaryTaskCategoryController(service as any);
+        const repo = new ComplementaryTaskCategoryRepo();
+        Container.set(config.repos.complementaryTaskCategory.name, repo);
+
+        const service = new ComplementaryTaskCategoryService();
+        Container.set(config.services.complementaryTaskCategory.name, service);
+
+        const controller = new ComplementaryTaskCategoryController();
+        Container.set(config.controllers.complementaryTaskCategory.name, controller);
 
         app = express();
         app.use(bodyParser.json());
 
+        const categoryController = Container.get(config.controllers.complementaryTaskCategory.name) as any;
+        
         app.post('/api/categories', (req, res, next) => controller.createCategory(req, res, next));
         app.get('/api/categories', (req, res, next) => controller.listAll(req, res, next));
     });
@@ -77,38 +89,25 @@ describe('Complementary Task Category - Full Lifecycle E2E', () => {
     });
 
     it('should fail to create a category with a duplicate code (Uniqueness Rule)', async () => {
-        const payload = {
-            code: 'DUP-01',
-            name: 'First Category',
-            duration: 30
-        };
-
+        const payload = { code: 'DUP-01', name: 'First', duration: 30 };
         await request(app).post('/api/categories').send(payload);
 
         const res = await request(app)
             .post('/api/categories')
-            .send({
-                code: 'DUP-01',
-                name: 'Second Category',
-                duration: 60
-            });
+            .send({ code: 'DUP-01', name: 'Second', duration: 60 });
 
-        expect(res.status).toBe(402);
+        expect(res.status).toBe(400);
         expect(res.body.error).toContain('already exists');
     });
 
     it('should fail if duration is invalid (Domain Invariant)', async () => {
-        const payload = {
-            code: 'INVALID-DUR',
-            name: 'Negative Duration',
-            duration: -10
-        };
+        const payload = { code: 'INVALID-DUR', name: 'Negative', duration: -10 };
 
         const res = await request(app)
             .post('/api/categories')
             .send(payload);
-
-        expect(res.status).toBe(402);
+        
+        expect(res.status).toBe(400);
         expect(res.body.error).toContain('positive number');
     });
 

@@ -2,7 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { Result } from '../../../src/core/logic/Result';
 import ComplementaryTaskCategoryController from '../../../src/controllers/complementaryTaskCategoryController';
 import { IComplementaryTaskCategoryDTO } from '../../../src/dto/IComplementaryTaskCategoryDTO';
-
+import { Container } from 'typedi';
+import config from '../../../src/config';
 describe('ComplementaryTaskCategoryController', () => {
     let mockService: any;
     let controller: ComplementaryTaskCategoryController;
@@ -11,11 +12,14 @@ describe('ComplementaryTaskCategoryController', () => {
     let next: NextFunction;
 
     beforeEach(() => {
+        Container.reset();
+        
         mockService = {
             createCategory: jest.fn(),
             listAll: jest.fn()
         };
-
+        
+        Container.set(config.services.complementaryTaskCategory.name, mockService);
         controller = new ComplementaryTaskCategoryController(mockService);
         
         req = {
@@ -46,13 +50,13 @@ describe('ComplementaryTaskCategoryController', () => {
             expect(res.status).toHaveBeenCalledWith(201);
         });
 
-        it('should return 402 if service fails with business error', async () => {
+        it('should return 400 if service fails with business error', async () => {
             const errorMsg = "Category name is too short.";
             mockService.createCategory.mockResolvedValue(Result.fail<any>(errorMsg));
 
             await controller.createCategory(req as Request, res as Response, next);
 
-            expect(res.status).toHaveBeenCalledWith(402);
+            expect(res.status).toHaveBeenCalledWith(400);
             expect(res.json).toHaveBeenCalledWith({ error: errorMsg });
         });
 

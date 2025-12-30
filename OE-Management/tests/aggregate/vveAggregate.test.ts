@@ -3,7 +3,8 @@ import VVEService from '../../src/services/vveService';
 import { VesselVisitExecution } from '../../src/domain/vesselVisitExecution/VesselVisitExecution';
 import { UniqueEntityID } from '../../src/core/domain/UniqueEntityID';
 import { AuditInfo } from '../../src/domain/AuditInfo';
-
+import { Container } from 'typedi';
+import config from '../../src/config';
 describe('VVE Aggregate - Advanced Scenarios', () => {
     let mockVveRepo: any;
     let mockOpPlanRepo: any;
@@ -30,10 +31,14 @@ describe('VVE Aggregate - Advanced Scenarios', () => {
     };
 
     beforeEach(() => {
+        Container.reset();
         mockOpPlanRepo = { findAllItemsByVvnId: jest.fn(), findById: jest.fn() };
         mockVveRepo = { findAllByVvnId: jest.fn(), findByDomainId: jest.fn(), save: jest.fn() };
         mockTaskRepo = { findByVveId: jest.fn() };
-        service = new VVEService(mockVveRepo, mockOpPlanRepo, mockTaskRepo);
+        Container.set(config.repos.vve.name, mockVveRepo);
+        Container.set(config.repos.operationPlans.name, mockOpPlanRepo);
+        Container.set(config.repos.complementaryTask.name, mockTaskRepo);
+        service = new VVEService();
     });
 
     it('should fail to complete VVE if departure time is before unberth time', async () => {

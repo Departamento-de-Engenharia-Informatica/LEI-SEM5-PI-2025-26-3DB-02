@@ -6,6 +6,8 @@ import express from 'express';
 import bodyParser from 'body-parser';
 import ComplementaryTaskController from '../../src/controllers/complementaryTaskController';
 import ComplementaryTaskService from '../../src/services/complementaryTaskService';
+import { Container } from 'typedi';
+import config from '../../src/config';
 
 jest.setTimeout(90000);
 
@@ -17,7 +19,8 @@ describe('Complementary Task - Full Lifecycle E2E', () => {
         save: jest.fn(),
         findById: jest.fn(),
         findAllWithFilters: jest.fn(),
-        findOverlappingForTeam: jest.fn()
+        findOverlappingForTeam: jest.fn(),
+        findByVveId: jest.fn()
     };
 
     const mockCategoryRepo = {
@@ -34,22 +37,26 @@ describe('Complementary Task - Full Lifecycle E2E', () => {
         if (mongoose.connection.readyState === 0) {
             await mongoose.connect(mongoServer.getUri());
         }
+        Container.reset();
 
-        const service = new ComplementaryTaskService(
-            mockTaskRepo as any,
-            mockCategoryRepo as any,
-            mockVveRepo as any
-        );
+        Container.set(config.repos.complementaryTask.name, mockTaskRepo);
+        Container.set(config.repos.complementaryTaskCategory.name, mockCategoryRepo);
+        Container.set(config.repos.vve.name, mockVveRepo);
 
-        const controller = new ComplementaryTaskController(service as any);
+        const service = new ComplementaryTaskService();
+        Container.set(config.services.complementaryTask.name, service);
+        
+        const controller = new ComplementaryTaskController();
+        Container.set(config.controllers.complementaryTask.name, controller);
 
         app = express();
         app.use(bodyParser.json());
 
-        // Routes
-        app.post('/api/complementary-tasks', (req, res, next) => controller.createTask(req, res, next));
-        app.get('/api/complementary-tasks', (req, res, next) => controller.listTasks(req, res, next));
-        app.patch('/api/complementary-tasks', (req, res, next) => controller.updateTask(req, res, next));
+        const taskController = Container.get(config.controllers.complementaryTask.name) as any;
+
+        app.post('/api/complementary-tasks', (req, res, next) => taskController.createTask(req, res, next));
+        app.get('/api/complementary-tasks', (req, res, next) => taskController.listTasks(req, res, next));
+        app.patch('/api/complementary-tasks', (req, res, next) => taskController.updateTask(req, res, next));
     });
 
     afterAll(async () => {

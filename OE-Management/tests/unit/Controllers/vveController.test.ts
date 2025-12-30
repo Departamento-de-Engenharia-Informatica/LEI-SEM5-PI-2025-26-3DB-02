@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { Result } from '../../../src/core/logic/Result';
 import VVEController from '../../../src/controllers/vveController';
+import { Container } from 'typedi';
+import config from '../../../src/config';
 
 describe('VVEController', () => {
     let mockService: any;
@@ -16,6 +18,8 @@ describe('VVEController', () => {
     };
 
     beforeEach(() => {
+        Container.reset();
+        
         mockService = {
             createVVE: jest.fn(),
             recordBerthing: jest.fn(),
@@ -24,6 +28,7 @@ describe('VVEController', () => {
             searchVVEs: jest.fn()
         };
 
+        Container.set(config.services.vve.name, mockService);
         controller = new VVEController(mockService);
 
         req = {

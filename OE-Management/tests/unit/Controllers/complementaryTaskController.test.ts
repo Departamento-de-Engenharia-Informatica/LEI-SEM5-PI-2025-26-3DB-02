@@ -2,7 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { Result } from '../../../src/core/logic/Result';
 import ComplementaryTaskController from '../../../src/controllers/complementaryTaskController';
 import { IComplementaryTaskDTO } from '../../../src/dto/IComplementaryTaskDTO';
-
+import { Container } from 'typedi';
+import config from '../../../src/config';
 describe('ComplementaryTaskController', () => {
     let mockService: any;
     let controller: ComplementaryTaskController;
@@ -21,12 +22,15 @@ describe('ComplementaryTaskController', () => {
     };
 
     beforeEach(() => {
+        Container.reset();
+        
         mockService = {
             recordTask: jest.fn(),
             listTasks: jest.fn(),
             updateTask: jest.fn()
         };
 
+        Container.set(config.services.complementaryTask.name, mockService);
         controller = new ComplementaryTaskController(mockService);
 
         req = {

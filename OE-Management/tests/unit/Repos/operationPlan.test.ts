@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import OperationPlansRepo from '../../../src/repos/operationPlansRepo';
 import { OperationPlans } from '../../../src/domain/operationPlan/OperationPlans';
 import { UniqueEntityID } from '../../../src/core/domain/UniqueEntityID';
-
+import { Container } from 'typedi';
 jest.mock('mongoose', () => ({
     model: jest.fn()
 }));
@@ -24,9 +24,11 @@ describe('OperationPlansRepo', () => {
     let repo: OperationPlansRepo;
 
     beforeEach(() => {
+        Container.reset();
+        Container.set('operationPlansSchema', mockMasterSchema);
         jest.clearAllMocks();
         (mongoose.model as jest.Mock).mockReturnValue(mockItemSchema);
-        repo = new OperationPlansRepo(mockMasterSchema);
+        repo = new OperationPlansRepo();
     });
 
     describe('save', () => {

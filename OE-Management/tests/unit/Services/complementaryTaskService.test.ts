@@ -3,6 +3,8 @@ import ComplementaryTaskService from '../../../src/services/complementaryTaskSer
 import { Result } from '../../../src/core/logic/Result';
 import { UniqueEntityID } from '../../../src/core/domain/UniqueEntityID';
 import { TaskStatus } from '../../../src/domain/complementaryTask/TaskStatus';
+import { Container } from 'typedi';
+import config from '../../../src/config';
 
 describe('ComplementaryTaskService', () => {
     const taskRepoMock: any = { save: jest.fn(), findOverlappingForTeam: jest.fn(), findAllWithFilters: jest.fn(), findById: jest.fn() };
@@ -15,8 +17,12 @@ describe('ComplementaryTaskService', () => {
     const futureDateStr = today.toISOString();
 
     beforeEach(() => {
+        Container.reset();
+        Container.set(config.repos.complementaryTask.name, taskRepoMock);
+        Container.set(config.repos.complementaryTaskCategory.name, categoryRepoMock);
+        Container.set(config.repos.vve.name, vveRepoMock);
         jest.clearAllMocks();
-        service = new ComplementaryTaskService(taskRepoMock, categoryRepoMock, vveRepoMock);
+        service = new ComplementaryTaskService();
     });
 
     describe('recordTask', () => {

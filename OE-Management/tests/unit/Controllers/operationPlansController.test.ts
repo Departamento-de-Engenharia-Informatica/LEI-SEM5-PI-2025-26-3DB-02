@@ -2,7 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { Result } from '../../../src/core/logic/Result';
 import OperationPlansController from '../../../src/controllers/operationPlansController';
 import { ALLOWED_ALGORITHMS } from '../../../src/domain/operationPlan/PlanningAlgorithm';
-
+import { Container } from 'typedi';
+import config from '../../../src/config';
 describe('OperationPlansController', () => {
     let mockService: any;
     let controller: OperationPlansController;
@@ -11,12 +12,15 @@ describe('OperationPlansController', () => {
     let next: NextFunction;
 
     beforeEach(() => {
+        Container.reset();
+        
         mockService = {
             generateDailyPlans: jest.fn(),
             saveOperationPlansFromPlanning: jest.fn(),
             getResourceUtilization: jest.fn()
         };
 
+        Container.set(config.services.operationPlans.name, mockService);
         controller = new OperationPlansController(mockService);
 
         req = {

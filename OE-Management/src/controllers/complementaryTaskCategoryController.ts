@@ -49,7 +49,7 @@ export default class ComplementaryTaskCategoryController
 
             if (categoryOrError.isFailure) {
                 return res.status(400).json({
-                    error: categoryOrError.errorValue
+                    error: categoryOrError.error
                 });
             }
 

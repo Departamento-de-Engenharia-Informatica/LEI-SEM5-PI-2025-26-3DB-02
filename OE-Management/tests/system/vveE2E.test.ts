@@ -7,6 +7,8 @@ import bodyParser from 'body-parser';
 import VVEController from '../../src/controllers/VVEController';
 import VVEService from '../../src/services/VVEService';
 import VVERepo from '../../src/repos/VVERepo';
+import { Container } from 'typedi';
+import config from '../../src/config';
 
 jest.setTimeout(90000);
 
@@ -30,40 +32,47 @@ describe('Vessel Visit Execution (VVE) - Full Lifecycle E2E', () => {
         if (mongoose.connection.readyState === 0) {
             await mongoose.connect(mongoServer.getUri());
         }
-
-        let vveModel;
+        
         const modelName = 'VVE';
-        if (mongoose.models[modelName]) {
-            vveModel = mongoose.model(modelName);
-        } else {
-            vveModel = mongoose.model(modelName, new mongoose.Schema({
-                domainId: { type: String, unique: true },
-                vvnId: String,
-                vesselId: String,
-                operationPlanId: String,
-                parentOperationPlanId: String,
-                status: String,
-                actualArrivalTime: Date,
-                actualBerthTime: Date,
-                actualDockId: String,
-                actualUnberthTime: Date,
-                actualDepartureTime: Date,
-                audit: { type: Object }
-            }, { strict: false }));
-        }
+        const schema = new mongoose.Schema({
+            domainId: { type: String, unique: true },
+            vvnId: String,
+            vesselId: String,
+            operationPlanId: String,
+            parentOperationPlanId: String,
+            status: String,
+            actualArrivalTime: Date,
+            actualBerthTime: Date,
+            actualDockId: String,
+            actualUnberthTime: Date,
+            actualDepartureTime: Date,
+            audit: { type: Object }
+        }, { strict: false });
+        const vveModel = mongoose.models[modelName] || mongoose.model(modelName, schema);
 
-        const vveRepo = new VVERepo(vveModel as any);
-        const service = new VVEService(vveRepo as any, mockOpPlanRepo as any, mockTaskRepo as any);
-        const controller = new VVEController(service as any);
+        Container.reset();
+        Container.set('vveSchema', vveModel);
 
+        const vveRepo = new VVERepo();
+        Container.set(config.repos.vve.name, vveRepo);
+        Container.set(config.repos.operationPlans.name, mockOpPlanRepo);
+        Container.set(config.repos.complementaryTask.name, mockTaskRepo);
+
+        const service = new VVEService();
+        Container.set(config.services.vve.name, service);
+
+        const controller = new VVEController();
+        Container.set(config.controllers.vve.name, controller);
+        
         app = express();
         app.use(bodyParser.json());
+        
+        const vveController = Container.get(config.controllers.vve.name) as any;
 
-        app.post('/api/vves', (req, res, next) => controller.createVVE(req, res, next));
-        app.patch('/api/vves/:id/berthing', (req, res, next) => controller.recordBerthing(req, res, next));
-        app.patch('/api/vves/:id/complete', (req, res, next) => controller.completeVVE(req, res, next));
-        app.get('/api/vves/search', (req, res, next) => (controller as any).searchVVEs(req, res, next));
-
+        app.post('/api/vves', (req, res, next) => vveController.createVVE(req, res, next));
+        app.patch('/api/vves/:id/berthing', (req, res, next) => vveController.recordBerthing(req, res, next));
+        app.patch('/api/vves/:id/complete', (req, res, next) => vveController.completeVVE(req, res, next));
+        app.get('/api/vves/search', (req, res, next) => vveController.searchVVEs(req, res, next));
     });
 
     afterAll(async () => {

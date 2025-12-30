@@ -1,6 +1,8 @@
 import axios from 'axios';
 import OperationPlansService from '../../../src/services/OperationPlansService';
 import config from '../../../src/config';
+import { Container } from 'typedi';
+import config from '../../../src/config';
 
 /**
  * We mock axios because this test file focuses on the "client side"
@@ -29,9 +31,14 @@ describe('Planning client behavior inside OperationPlansService', () => {
         return undefined;
     };
 
+    let svc: OperationPlansService;
+    
     beforeEach(() => {
+        Container.reset();
+        Container.set(config.repos.operationPlans.name, repoMock);
         jest.clearAllMocks();
         repoMock.findByDateAndAlgorithm.mockResolvedValue(null);
+        svc = new OperationPlansService();
     });
 
     it('calls Planning API with the correct route for algorithm "daily"', async () => {

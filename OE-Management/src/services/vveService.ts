@@ -270,13 +270,17 @@ export default class VVEService implements IVVEService {
      * @param filters Search criteria.
      * @returns Result.ok with list of IVVEListDTO or Result.fail if none are found.
      */
-    public async searchVVEsWithMetrics(filters: {
+    public async searchVVEs(filters: {
         from?: Date;
         to?: Date;
         vesselId?: string;
         status?: string;
     }): Promise<Result<IVVEListDTO[]>> {
         try {
+            if (filters.from && filters.to && filters.from > filters.to) {
+                return Result.fail<IVVEListDTO[]>("The 'from' date cannot be after the 'to' date.");
+            }
+            
             const vves = await this.vveRepo.findByFilters(filters);
 
             if (!vves || vves.length === 0) {

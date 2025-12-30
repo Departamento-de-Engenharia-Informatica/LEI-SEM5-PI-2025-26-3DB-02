@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import VVERepo from '../../../src/repos/vveRepo';
 import { VesselVisitExecution } from '../../../src/domain/vesselVisitExecution/VesselVisitExecution';
 import { UniqueEntityID } from '../../../src/core/domain/UniqueEntityID';
-
+import { Container } from 'typedi';
 describe('VVERepo Unit Tests', () => {
     const mockVveSchema: any = {
         findOne: jest.fn(),
@@ -28,8 +28,10 @@ describe('VVERepo Unit Tests', () => {
     };
 
     beforeEach(() => {
+        Container.reset();
+        Container.set('vveSchema', mockVveSchema);
         jest.clearAllMocks();
-        repo = new VVERepo(mockVveSchema);
+        repo = new VVERepo();
     });
 
     describe('save', () => {

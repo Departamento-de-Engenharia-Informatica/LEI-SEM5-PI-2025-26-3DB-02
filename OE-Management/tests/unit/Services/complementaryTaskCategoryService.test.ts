@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { Result } from '../../../src/core/logic/Result';
 import ComplementaryTaskCategoryService from '../../../src/services/complementaryTaskCategoryService';
 import { UniqueEntityID } from '../../../src/core/domain/UniqueEntityID';
+import { Container } from 'typedi';
+import config from '../../../src/config';
 
 describe('ComplementaryTaskCategoryService', () => {
     const categoryRepoMock: any = {
@@ -13,8 +15,10 @@ describe('ComplementaryTaskCategoryService', () => {
     let service: ComplementaryTaskCategoryService;
 
     beforeEach(() => {
+        Container.reset();
+        Container.set(config.repos.complementaryTaskCategory.name, categoryRepoMock);
         jest.clearAllMocks();
-        service = new ComplementaryTaskCategoryService(categoryRepoMock);
+        service = new ComplementaryTaskCategoryService();
     });
 
     describe('createCategory', () => {

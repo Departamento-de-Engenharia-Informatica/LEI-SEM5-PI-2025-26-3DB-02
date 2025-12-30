@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import ComplementaryTaskCategoryRepo from '../../../src/repos/complementaryTaskCategoryRepo';
 import { ComplementaryTaskCategory } from '../../../src/domain/complementaryTask/ComplementaryTaskCategory';
 import { CTCCode } from '../../../src/domain/complementaryTask/CTCCode';
-
+import { Container } from 'typedi';
 describe('ComplementaryTaskCategoryRepo', () => {
     const mockCategorySchema: any = {
         findOne: jest.fn(),
@@ -20,8 +20,10 @@ describe('ComplementaryTaskCategoryRepo', () => {
     };
 
     beforeEach(() => {
+        Container.reset();
+        Container.set('complementaryTaskCategorySchema', mockCategorySchema);
         jest.clearAllMocks();
-        repo = new ComplementaryTaskCategoryRepo(mockCategorySchema);
+        repo = new ComplementaryTaskCategoryRepo();
     });
 
     describe('save', () => {

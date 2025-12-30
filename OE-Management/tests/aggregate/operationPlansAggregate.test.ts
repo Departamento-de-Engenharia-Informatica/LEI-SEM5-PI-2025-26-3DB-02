@@ -1,7 +1,8 @@
 import axios from 'axios';
 import OperationPlansService from '../../src/services/operationPlansService';
 import { Result } from '../../src/core/logic/Result';
-
+import { Container } from 'typedi';
+import config from '../../src/config';
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
@@ -10,8 +11,17 @@ describe('OperationPlans Aggregate Integration', () => {
     let service: OperationPlansService;
 
     beforeEach(() => {
+        Container.reset();
+        
         jest.clearAllMocks();
 
+        mockRepo = {
+            findByDateAndAlgorithm: jest.fn().mockResolvedValue(null),
+            save: jest.fn().mockResolvedValue(Result.ok())
+        };
+
+        Container.set(config.repos.operationPlans.name, mockRepo);
+        
         const SHARED_IMO = "1234567";
         const SHARED_VVN = "VVN-001";
         const VESSEL_NAME = "Queen Mary";
@@ -48,13 +58,8 @@ describe('OperationPlans Aggregate Integration', () => {
             }
             return Promise.resolve({ data: {} });
         });
-
-        mockRepo = {
-            findByDateAndAlgorithm: jest.fn().mockResolvedValue(null),
-            save: jest.fn().mockResolvedValue(Result.ok())
-        };
-
-        service = new OperationPlansService(mockRepo);
+        
+        service = new OperationPlansService();
     });
 
     it('should successfully resolve VVNID and create aggregate', async () => {

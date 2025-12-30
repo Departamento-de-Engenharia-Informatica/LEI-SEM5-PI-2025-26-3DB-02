@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import ComplementaryTaskRepo from '../../../src/repos/complementaryTaskRepo';
 import {ComplementaryTask} from '../../../src/domain/complementaryTask/ComplementaryTask';
 import {UniqueEntityID} from '../../../src/core/domain/UniqueEntityID';
-
+import { Container } from 'typedi';
 describe('ComplementaryTaskRepo', () => {
     const mockTaskSchema: any = {
         findOne: jest.fn(),
@@ -28,8 +28,10 @@ describe('ComplementaryTaskRepo', () => {
     };
 
     beforeEach(() => {
+        Container.reset();
+        Container.set('complementaryTaskSchema', mockTaskSchema);
         jest.clearAllMocks();
-        repo = new ComplementaryTaskRepo(mockTaskSchema);
+        repo = new ComplementaryTaskRepo();
     });
 
     describe('save', () => {

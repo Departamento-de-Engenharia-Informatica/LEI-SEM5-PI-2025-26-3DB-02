@@ -208,7 +208,7 @@ export default class VVEController implements IVVEController {
             const fromDate = typeof from === 'string' ? new Date(from) : undefined;
             const toDate = typeof to === 'string' ? new Date(to) : undefined;
 
-            // Validate date inputs when provided
+            // 1. Validate date formats
             if (fromDate && isNaN(fromDate.getTime())) {
                 return res.status(400).json({ error: "Invalid 'from' date format." });
             }
@@ -216,7 +216,14 @@ export default class VVEController implements IVVEController {
                 return res.status(400).json({ error: "Invalid 'to' date format." });
             }
 
-            const result = await this.vveService.searchVVEsWithMetrics({
+            // 2. NEW VALIDATION: Check chronological order (US 4.1.10)
+            if (fromDate && toDate && fromDate > toDate) {
+                return res.status(400).json({
+                    error: "The 'from' date cannot be later than the 'to' date."
+                });
+            }
+
+            const result = await this.vveService.searchVVEs({
                 from: fromDate,
                 to: toDate,
                 vesselId: typeof vesselId === 'string' ? vesselId : undefined,

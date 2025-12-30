@@ -3,6 +3,8 @@ import {Result} from '../../../src/core/logic/Result';
 import VVEService from '../../../src/services/VVEService';
 import {VesselVisitExecution} from '../../../src/domain/vesselVisitExecution/VesselVisitExecution';
 import {UniqueEntityID} from '../../../src/core/domain/UniqueEntityID';
+import { Container } from 'typedi';
+import config from '../../../src/config';
 
 describe('VVEService Unit Tests', () => {
     const vveRepoMock: any = {
@@ -24,8 +26,12 @@ describe('VVEService Unit Tests', () => {
     let service: VVEService;
 
     beforeEach(() => {
+        Container.reset();
+        Container.set(config.repos.vve.name, vveRepoMock);
+        Container.set(config.repos.operationPlans.name, opPlanRepoMock);
+        Container.set(config.repos.complementaryTask.name, taskRepoMock);
         jest.clearAllMocks();
-        service = new VVEService(vveRepoMock, opPlanRepoMock, taskRepoMock);
+        service = new VVEService();
     });
 
     describe('createVVE', () => {
