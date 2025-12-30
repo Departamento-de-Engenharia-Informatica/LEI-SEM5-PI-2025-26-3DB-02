@@ -111,6 +111,9 @@ export default class ComplementaryTaskCategoryService
             );
 
         } catch (e) {
+            if (e.message === 'Category code already exists') {
+                return Result.fail<IComplementaryTaskCategoryDTO>(e.message);
+            }
             // Propagate unexpected errors to the global error handler
             throw e;
         }

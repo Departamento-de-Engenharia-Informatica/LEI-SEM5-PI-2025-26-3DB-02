@@ -82,27 +82,27 @@ export default class ComplementaryTaskCategoryRepo
      * @param category Domain category aggregate to persist
      * @returns The persisted category mapped back to a domain aggregate
      */
-    public async save(
-        category: ComplementaryTaskCategory
-    ): Promise<ComplementaryTaskCategory> {
+    public async save(category: ComplementaryTaskCategory): Promise<ComplementaryTaskCategory> {
+        try {
+            const query = { domainId: category.code.value };
+            const rawCategory = ComplementaryTaskCategoryMap.toPersistence(category);
+            const categoryDocument = await this.categorySchema.findOne(query);
 
-        const query = { domainId: category.code.value };
-        const rawCategory = ComplementaryTaskCategoryMap.toPersistence(category);
-
-        const categoryDocument = await this.categorySchema.findOne(query);
-
-        if (categoryDocument) {
-            // Update existing category fields
-            categoryDocument.name = rawCategory.name;
-            categoryDocument.description = rawCategory.description;
-            categoryDocument.duration = rawCategory.duration;
-
-            await categoryDocument.save();
-            return ComplementaryTaskCategoryMap.toDomain(categoryDocument);
-        } else {
-            // Create new category document
-            const created = await this.categorySchema.create(rawCategory);
-            return ComplementaryTaskCategoryMap.toDomain(created);
+            if (categoryDocument) {
+                categoryDocument.name = rawCategory.name;
+                categoryDocument.description = rawCategory.description;
+                categoryDocument.duration = rawCategory.duration;
+                await categoryDocument.save();
+                return ComplementaryTaskCategoryMap.toDomain(categoryDocument);
+            } else {
+                const created = await this.categorySchema.create(rawCategory);
+                return ComplementaryTaskCategoryMap.toDomain(created);
+            }
+        } catch (err) {
+            if (err.code === 11000) {
+                throw new Error('Category code already exists');
+            }
+            throw err;
         }
     }
 
