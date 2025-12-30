@@ -69,6 +69,8 @@ interface VVEProps {
 
     /** Audit information for creation and update tracking. */
     audit: AuditInfo;
+    
+    executedPlans: OperationPlans[];
 }
 
 /**
@@ -261,4 +263,24 @@ export class VesselVisitExecution extends AggregateRoot<VVEProps> {
             `VVE status changed to SUSPENDED. Reason: ${reason}`
         );
     }
+
+    public addExecutedOperation(
+        executedOperation: ExecutedOperation,
+        userEmail: string
+    ): void {
+
+        if (this.props.status !== ExecutionStatus.IN_PROGRESS) {
+            throw new Error("Cannot add executed operations unless VVE is IN_PROGRESS.");
+        }
+
+        this.props.executedOperations.push(executedOperation);
+
+        this.props.audit = this.props.audit.update(
+            userEmail,
+            executedOperation.isUnplanned
+                ? "Unplanned executed operation added"
+                : `Executed operation added for operationPlan ${executedOperation.operationPlanId}`
+        );
+    }
+
 }

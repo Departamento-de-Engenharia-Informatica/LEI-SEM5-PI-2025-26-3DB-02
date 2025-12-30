@@ -12,6 +12,11 @@ import { Result } from '../core/logic/Result';
 import { AuditInfo } from '../domain/AuditInfo';
 import { UniqueEntityID } from "../core/domain/UniqueEntityID";
 import { IListVVEDTO } from '../dto/IListVVEDTO';
+import { ExecutedOperation } from "../domain/vesselVisitExecution/ExecutedOperation";
+import {OperationPlan} from "../domain/operationPlan/OperationPlan"
+import {OperationPlans} from "../domain/operationPlan/OperationPlans"
+
+
 
 @Service({ name: config.services.vve.name })
 export default class VVEService implements IVVEService {
@@ -339,6 +344,65 @@ export default class VVEService implements IVVEService {
     }
 
 
-  
+    public async getParentOperationPlanFromVVE(
+        vveId: string
+    ): Promise<Result<OperationPlans>> {
+
+        const vve = await this.vveRepo.findByDomainId(vveId);
+        if (!vve) return Result.fail("VVE not found.");
+
+        const parentId = vve.props.parentOperationPlanId;
+
+        const parentPlan = await this.opPlanRepo.findById(parentId);
+        if (!parentPlan) {
+            return Result.fail("Parent OperationPlan not found.");
+        }
+
+        return Result.ok(parentPlan);
+    }
     
+    public async addExecutedOperationToVVE(
+        vveId: string,
+        operationPlanId: string,
+        overrides: ExecutedOperationOverrides | undefined,
+        unplannedData: {
+            dockId: string;
+            craneId: string;
+            storageId?: string;
+            staffIds: string[];
+            executionNotes?: string;
+        },
+        userEmail: string
+    ): Promise<Result<IVVEDTO>> {
+
+        const vve = await this.vveRepo.findByDomainId(vveId);
+        if (!vve) return Result.fail("VVE not found.");
+
+        let executedOperation: ExecutedOperation;
+
+
+        const operationPlan = await this.opPlanRepo.findById(operationPlanId) as OperationPlan;
+
+        if (operationPlan) {
+            // Planned execution
+            executedOperation = ExecutedOperation.createFromOperationPlan(
+                operationPlan,
+                overrides
+            );
+
+            operationPlan.markAsExecuted(userEmail);
+            await this.opPlanRepo.save(operationPlan);
+
+        } else {
+            // Unplanned execution
+            executedOperation = ExecutedOperation.createUnplanned(unplannedData);
+        }
+
+        vve.addExecutedOperation(executedOperation, userEmail);
+        await this.vveRepo.save(vve);
+
+        return Result.ok(VVEMap.toDTO(vve));
+    }
+
+
 }
