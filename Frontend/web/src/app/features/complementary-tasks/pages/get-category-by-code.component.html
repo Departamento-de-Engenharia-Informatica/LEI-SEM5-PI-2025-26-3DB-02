@@ -1,0 +1,33 @@
+﻿<section class="users">
+  <header class="users__head">
+  <div class="eyebrow">Complementary Tasks Management</div>
+  <h2 class="users__title">Find Category</h2>
+  <p class="users__sub">Retrieve a complementary task category by code.</p>
+  </header>
+
+  <section class="card">
+  <header class="card__header">
+  <h3>Search Category</h3>
+  <p class="card__sub">Enter the category code to retrieve its details.</p>
+  </header>
+
+  <div class="card__body">
+  <div class="row">
+  <label class="label">Category Code <span class="required">*</span></label>
+  <input class="input" [(ngModel)]="code" placeholder="Ex: MAINT" />
+  </div>
+
+  <div class="toolbar">
+  <button class="btn btn-primary" (click)="onSearch()" [disabled]="loading">
+{{ loading ? 'Searching...' : 'Search' }}
+</button>
+  </div>
+
+  <div *ngIf="category" class="state">
+  <strong>{{ category.name }}</strong><br />
+{{ category.description }}<br />
+  <span class="badge active">Duration: {{ category.duration || 'N/A' }}</span>
+  </div>
+  </div>
+  </section>
+  </section>

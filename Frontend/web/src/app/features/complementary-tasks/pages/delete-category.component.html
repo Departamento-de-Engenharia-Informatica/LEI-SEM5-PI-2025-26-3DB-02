@@ -1,0 +1,25 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Complementary Tasks Management</div>
+    <h2 class="users__title">Delete Category</h2>
+    <p class="users__sub">Remove a category permanently.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Delete Category</h3>
+      <p class="card__sub">This action cannot be undone.</p>
+    </header>
+
+    <div class="card__body">
+      <div class="row">
+        <label class="label">Category Code</label>
+        <input class="input" [(ngModel)]="code" placeholder="Ex: CLEAN" />
+      </div>
+
+      <div class="toolbar">
+        <button class="btn btn-primary" (click)="onDelete()">Delete</button>
+      </div>
+    </div>
+  </section>
+</section>

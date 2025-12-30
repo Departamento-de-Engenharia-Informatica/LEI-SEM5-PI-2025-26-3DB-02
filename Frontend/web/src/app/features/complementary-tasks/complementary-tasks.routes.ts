@@ -20,6 +20,23 @@ export const complementaryTasksRoutes: Routes = [
           path: 'edit',
           loadComponent: () =>
             import('./pages/edit.component').then(m => m.EditTaskComponent)
+        },
+
+        /** ===================== CATEGORIES ===================== */
+        {
+          path: 'categories/getCategories',
+          loadComponent: () =>
+            import('./pages/get-category-by-code.component').then(m => m.GetCategoryByCodeComponent)
+        },
+        {
+          path: 'categories/update',
+          loadComponent: () =>
+            import('./pages/update-category.component').then(m => m.UpdateCategoryComponent)
+        },
+        {
+          path: 'categories/delete',
+          loadComponent: () =>
+            import('./pages/delete-category.component').then(m => m.DeleteCategoryComponent)
         }
       ]
     }

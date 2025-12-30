@@ -1,0 +1,45 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Complementary Tasks Management</div>
+    <h2 class="users__title">Edit Category</h2>
+    <p class="users__sub">Update an existing task category.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Category Editor</h3>
+      <p class="card__sub">Modify category information.</p>
+    </header>
+
+    <div class="card__body">
+      <form (ngSubmit)="onUpdate()" #form="ngForm">
+
+        <div class="row">
+          <label class="label">Category Code</label>
+          <input class="input" [(ngModel)]="category.code" name="code" required/>
+        </div>
+
+        <div class="row">
+          <label class="label">Name <span class="required">*</span></label>
+          <input class="input" [(ngModel)]="category.name" name="name" required />
+        </div>
+
+        <div class="row">
+          <label class="label">Description <span class="required">*</span></label>
+          <textarea class="input" [(ngModel)]="category.description" name="desc" required></textarea>
+        </div>
+
+        <div class="row">
+          <label class="label">Duration</label>
+          <input class="input" type="number" [(ngModel)]="category.duration" name="duration" />
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-primary" type="submit" [disabled]="!form.valid || loading">
+            {{ loading ? 'Updating...' : 'Save Changes' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</section>

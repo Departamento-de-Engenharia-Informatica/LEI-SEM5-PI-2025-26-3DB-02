@@ -1,0 +1,117 @@
+﻿.users {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem;
+  animation: fadeInUp .6s ease both;
+}
+
+.users__head {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  background: rgba(59,130,246,.18);
+  color: #cfe2ff;
+}
+
+.users__title {
+  font-size: 2rem;
+  font-weight: 900;
+  color: #eaf2ff;
+  margin: .4rem 0;
+}
+
+.users__sub {
+  color: #c7d2fe;
+}
+
+.card {
+  max-width: 460px;
+  margin: 0 auto;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  border: 1px solid rgba(255,255,255,.06);
+  box-shadow: 0 18px 40px rgba(2,6,23,.3);
+}
+
+.card__header {
+  text-align: center;
+  padding: 1.2rem;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.card__header h3 {
+  color: #eaf2ff;
+  margin: 0;
+}
+
+.card__sub {
+  color: #93c5fd;
+  font-size: .9rem;
+}
+
+.card__body {
+  padding: 2rem;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+}
+
+.label {
+  color: #cfe2ff;
+  font-weight: 600;
+}
+
+.input {
+  padding: .6rem .8rem;
+  border-radius: 10px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  color: #eaf2ff;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.4rem;
+}
+
+.btn {
+  padding: .6rem 1.2rem;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.state {
+  margin-top: 1.2rem;
+  text-align: center;
+  color: #cfe2ff;
+}
+
+.badge {
+  display: inline-block;
+  margin-top: .5rem;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  background: rgba(255,255,255,.12);
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
