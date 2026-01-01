@@ -171,8 +171,6 @@ export default (app: Router) => {
      */
     route.get('/search', authMiddleware, (req, res, next) => ctrl.searchVVEs(req, res, next));
 
-
-
     /**
      * GET /vves/{id}/parent-operation-plan
      *
@@ -200,12 +198,7 @@ export default (app: Router) => {
      *       401:
      *         description: Unauthorized
      */
-    route.get(
-        '/:id/parent-operation-plan',
-        authMiddleware,
-        (req, res, next) =>
-            ctrl.getParentOperationPlanFromVVE(req, res, next)
-    );
+    route.get('/:id/parent-operation-plan', authMiddleware, (req, res, next) => ctrl.getParentOperationPlanFromVVE(req, res, next));
 
     /**
      * PATCH /vves/{id}/complete
@@ -254,6 +247,7 @@ export default (app: Router) => {
      *         description: Vessel Visit Execution not found
      */
     route.patch('/:id/complete', authMiddleware, (req, res, next) => ctrl.completeVVE(req, res, next));
+    
     /**
      * POST /vves/{id}/executed-operations
      *
@@ -313,11 +307,5 @@ export default (app: Router) => {
      *       401:
      *         description: Unauthorized
      */
-    route.post(
-        '/:id/executed-operations',
-        authMiddleware,
-        (req, res, next) =>
-            ctrl.addExecutedOperation(req, res, next)
-    );
-
+    route.post('/:id/executed-operations', authMiddleware, (req, res, next) => ctrl.addExecutedOperation(req, res, next));
 };

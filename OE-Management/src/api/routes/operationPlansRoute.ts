@@ -302,9 +302,7 @@ export default (app: Router) => {
      *       400:
      *         description: Missing or invalid query parameters
      */
-    route.get('/missing', authMiddleware, (req, res, next) =>
-        ctrl.listMissingPlans(req, res, next)
-    );
+    route.get('/missing', authMiddleware, (req, res, next) => ctrl.listMissingPlans(req, res, next));
 
     /**
      * POST /operation-plans/regenerate
@@ -340,9 +338,5 @@ export default (app: Router) => {
      *       400:
      *         description: Validation error
      */
-    route.post('/regenerate', authMiddleware, (req, res, next) =>
-        ctrl.regeneratePlans(req, res, next)
-    );
-
-
+    route.post('/regenerate', authMiddleware, (req, res, next) => ctrl.regeneratePlans(req, res, next));
 };

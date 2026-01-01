@@ -120,4 +120,68 @@ describe('PlanningService', () => {
     );
     req.flush(errorMessage, { status: 500, statusText: 'Server Error' });
   });
+
+  it('should send the correct headers for computeDailyMultipleResources', () => {
+    const mockResponse: DailyPlanDto = {
+      date: '2026-01-01',
+      totalDelayMinutes: 0,
+      scheduledVessels: 5,
+      assignments: [],
+      warnings: []
+    };
+
+    const requestBody: ScheduleDailyRequestDto = { date: '2026-01-01' };
+
+    service.computeDailyMultipleResources('2026-01-01').subscribe((data) => {
+      expect(data).toEqual(mockResponse);
+    });
+
+    const req = httpMock.expectOne(
+      `${environment.planningApiBaseUrl}/api/planning/schedule/dailyMultipleResources`
+    );
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(requestBody);
+    expect(req.request.headers.has('Authorization')).toBeTrue();
+    req.flush(mockResponse);
+  });
+
+  it('should send the correct headers for computeDailyGenetic', () => {
+    const mockResponse: DailyPlanDto = {
+      date: '2026-01-01',
+      totalDelayMinutes: 10,
+      scheduledVessels: 8,
+      assignments: [],
+      warnings: []
+    };
+
+    const requestBody: ScheduleDailyRequestDto = { date: '2026-01-01' };
+
+    service.computeDailyGenetic('2026-01-01').subscribe((data) => {
+      expect(data).toEqual(mockResponse);
+    });
+
+    const req = httpMock.expectOne(
+      `${environment.planningApiBaseUrl}/api/planning/schedule/dailyGenetic`
+    );
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(requestBody);
+    expect(req.request.headers.has('Authorization')).toBeTrue();
+    req.flush(mockResponse);
+  });
+
+  it('should handle errors for new algorithms', () => {
+    const errorMessage = 'Error calculating schedule.';
+
+    service.computeDailyGenetic('2026-01-01').subscribe({
+      next: () => fail('should have failed'),
+      error: (error) => {
+        expect(error.status).toBe(400);
+      }
+    });
+
+    const req = httpMock.expectOne(
+      `${environment.planningApiBaseUrl}/api/planning/schedule/dailyGenetic`
+    );
+    req.flush(errorMessage, { status: 400, statusText: 'Bad Request' });
+  });
 });

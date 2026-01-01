@@ -50,4 +50,24 @@ export class PlanningService {
       )
     );
   }
+
+  // POST: api/planning/dailyMultipleResources
+  computeDailyMultipleResources(date: string): Observable<DailyPlanDto> {
+    const requestBody: ScheduleDailyRequestDto = { date };
+    return this.getAuthHeaders().pipe(
+      switchMap((headers) =>
+        this.http.post<DailyPlanDto>(`${this.planningBase}/api/planning/schedule/dailyMultipleResources`, requestBody, { headers })
+      )
+    );
+  }
+
+  // POST: api/planning/dailyGenetic
+  computeDailyGenetic(date: string): Observable<DailyPlanDto> {
+    const requestBody: ScheduleDailyRequestDto = { date };
+    return this.getAuthHeaders().pipe(
+      switchMap((headers) =>
+        this.http.post<DailyPlanDto>(`${this.planningBase}/api/planning/schedule/dailyGenetic`, requestBody, { headers })
+      )
+    );
+  }
 }

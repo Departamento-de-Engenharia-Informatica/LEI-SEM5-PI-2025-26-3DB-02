@@ -160,8 +160,16 @@ describe('Vessel Visit Execution (VVE) - Full Lifecycle E2E', () => {
     });
 
     it('Should search VVEs by date range', async () => {
-        const from = '2025-12-01T00:00:00Z';
-        const to = '2025-12-31T23:59:59Z';
+        const now = new Date();
+        
+        const fromDate = new Date(now);
+        fromDate.setDate(now.getDate() - 1);
+
+        const toDate = new Date(now);
+        toDate.setDate(now.getDate() + 1);
+
+        const from = fromDate.toISOString();
+        const to = toDate.toISOString();
 
         const res = await request(app)
             .get(`/api/vves/search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)

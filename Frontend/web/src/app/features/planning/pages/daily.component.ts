@@ -25,6 +25,10 @@ export class DailyScheduleComponent {
     });
   }
 
+  public formatWarning(text: string): string {
+    return text.replace(/-/g, '').trim();
+  }
+
   submit() {
     if (this.form.invalid) {
       this.error = 'Please provide a valid date.';

@@ -9,6 +9,7 @@ import OperationPlansController from '../../src/controllers/operationPlansContro
 
 describe('Operation Plans API Endpoint', () => {
     let app: express.Application;
+    let todayStr: string;
 
     const mockService = {
         generateDailyPlans: jest.fn(),
@@ -20,6 +21,8 @@ describe('Operation Plans API Endpoint', () => {
         Container.reset();
         Container.set(config.services.operationPlans.name, mockService);
 
+        todayStr = new Date().toISOString().split('T')[0];
+        
         const controller = new OperationPlansController(mockService as any);
         Container.set(config.controllers.operationPlans.name, controller);
 
@@ -44,7 +47,7 @@ describe('Operation Plans API Endpoint', () => {
             const response = await request(app)
                 .post('/api/plans/generate')
                 .send({
-                    date: '2025-12-30',
+                    date: todayStr,
                     algorithm: 'INVALID_ALGO'
                 });
 
@@ -53,13 +56,13 @@ describe('Operation Plans API Endpoint', () => {
         });
 
         it('should return 200 and the plan preview on success', async () => {
-            const mockDto = { targetDay: '2025-12-30', algorithm: 'genetic', plans: [] };
+            const mockDto = { targetDay: todayStr, algorithm: 'genetic', plans: [] };
             mockService.generateDailyPlans.mockResolvedValue(Result.ok(mockDto));
 
             const response = await request(app)
                 .post('/api/plans/generate')
                 .send({
-                    date: '2025-12-30',
+                    date: todayStr,
                     algorithm: 'genetic'
                 });
 
@@ -88,7 +91,7 @@ describe('Operation Plans API Endpoint', () => {
             const response = await request(app)
                 .post('/api/plans/generate')
                 .send({
-                    date: '2025-12-30',
+                    date: todayStr,
                     algorithm: 'genetic'
                 });
 
@@ -104,7 +107,7 @@ describe('Operation Plans API Endpoint', () => {
                 .post('/api/plans/save')
                 .set('Authorization', 'manager@port.com')
                 .send({
-                    date: '2025-12-30',
+                    date: todayStr,
                     algorithm: 'genetic'
                 });
 
@@ -130,7 +133,7 @@ describe('Operation Plans API Endpoint', () => {
             const response = await request(app)
                 .post('/api/plans/regenerate')
                 .set('Authorization', 'user@port.com')
-                .send({ date: '2025-12-30', algorithm: 'heuristics' });
+                .send({ date: todayStr, algorithm: 'heuristics' });
 
             expect([200, 201]).toContain(response.status);
         });

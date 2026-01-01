@@ -1,45 +1,50 @@
 <section class="plan">
   <header class="plan__head">
     <div class="eyebrow">Scheduling and Planning</div>
-    <h2 class="plan__title">Daily Schedule Heuristics</h2>
+    <h2 class="plan__title">Daily Plan: {{ selectedAlgoInfo.label }}</h2>
     <p class="plan__sub">
-      Generate the heuristic daily schedule for vessel operations based on the selected date.
+      Generate and optimize vessel operations using <strong>{{ selectedAlgoInfo.label }}</strong>.
     </p>
   </header>
 
   <section class="card">
     <header class="card__header">
-      <h3>Compute Heuristic Daily Schedule</h3>
-      <p class="card__sub">
-        Select a date to compute the heuristic schedule.
-      </p>
+      <h3>Compute {{ selectedAlgoInfo.label }} Schedule</h3>
+      <p class="card__sub">{{ selectedAlgoInfo.desc }}</p>
     </header>
 
     <div class="card__body">
       <form [formGroup]="form" (ngSubmit)="submit()" class="form">
         <div class="row">
-          <label class="label" for="date">Date</label>
-          <input
-            id="date"
-            class="input"
-            type="date"
-            formControlName="date"
-            placeholder="dd/mm/yyyy"
-          />
+          <div class="field-group">
+            <label class="label" for="date">Target Date</label>
+            <input id="date" class="input" type="date" formControlName="date" />
+          </div>
+
+          <div class="field-group">
+            <label class="label" for="algorithm">Algorithm Strategy</label>
+            <select id="algorithm" class="input" formControlName="algorithm">
+              <option value="heuristics">Heuristics (Apparent Tardiness Cost)</option>
+              <option value="multiple">Multiple Resources</option>
+              <option value="genetic">Genetic Optimization</option>
+            </select>
+          </div>
         </div>
+
+        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
+          {{ loading ? 'Processing Strategy...' : 'Execute ' + selectedAlgoInfo.label }}
+        </button>
 
         <div *ngIf="error" class="state state--error">{{ error }}</div>
         <div *ngIf="success" class="state state--success">{{ success }}</div>
-
-        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
-          {{ loading ? 'Generating…' : 'Generate Schedule' }}
-        </button>
       </form>
     </div>
   </section>
 
-  <div *ngIf="dailyPlan">
-    <h3 class="schedule__header">Heuristic Daily Plan for {{ dailyPlan.date }}</h3>
+  <div *ngIf="dailyPlan" class="results-container">
+    <h3 class="schedule__header">
+      Results for {{ dailyPlan.date }} ({{ lastExecutedAlgo }})
+    </h3>
     <div class="plan-summary">
       <div><strong>Total Delay:</strong> {{ dailyPlan.totalDelayMinutes }} minutes</div>
       <div><strong>Scheduled Vessels:</strong> {{ dailyPlan.scheduledVessels }}</div>

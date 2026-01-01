@@ -105,16 +105,16 @@ describe('VVEMap', () => {
             expect(result.id.toString()).toBe('VVE-DB-999');
         });
 
-        it('should return null if domain validation fails during rehydration', () => {
+        it('should return error if domain validation fails during rehydration', () => {
             const rawInvalid = {
                 domainId: 'VVE-FAIL',
-                vvnId: '', 
+                vvnId: "VVN-XYZ",
                 audit: { createdBy: 'system', createdAt: new Date() }
             };
 
-            const result = VVEMap.toDomain(rawInvalid);
-
-            expect(result).toBeNull();
+            expect(() => {
+                VVEMap.toDomain(rawInvalid);
+            }).toThrow();
         });
     });
 });

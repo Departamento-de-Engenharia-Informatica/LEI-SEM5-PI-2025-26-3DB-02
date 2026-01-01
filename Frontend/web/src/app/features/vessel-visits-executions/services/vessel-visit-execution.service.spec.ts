@@ -65,9 +65,9 @@ describe('VesselVisitExecutionService', () => {
 
   it('should handle different ID formats during normalization', () => {
     const mockComplexData = [
-      { id: { entityID: 'Visit-ID-01' }, status: 'ONGOING' },
-      { id: { asString: 'Visit-ID-02' }, status: 'ONGOING' },
-      { id: 'Visit-ID-03', status: 'ONGOING' }
+      { id: { entityID: 'Visit-ID-01' }, status: 'IN_PROGRESS' },
+      { id: { asString: 'Visit-ID-02' }, status: 'IN_PROGRESS' },
+      { id: 'Visit-ID-03', status: 'IN_PROGRESS' }
     ];
 
     service.listAll().subscribe(res => {
@@ -87,8 +87,8 @@ describe('VesselVisitExecutionService', () => {
     ];
 
     service.listAll().subscribe(res => {
-      expect(res[0].status).toBe('ongoing');
-      expect(res[1].status).toBe('ongoing');
+      expect(res[0].status).toBe('in_progress');
+      expect(res[1].status).toBe('in_progress');
     });
 
     const req = httpMock.expectOne(baseUrl);

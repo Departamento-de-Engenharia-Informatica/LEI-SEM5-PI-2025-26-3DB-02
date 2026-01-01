@@ -1,24 +1,24 @@
 <section class="plan">
   <header class="plan__head">
     <div class="eyebrow">Scheduling and Planning</div>
-    <h2 class="plan__title">Daily Schedule</h2>
+    <h2 class="plan__title">Automatic Daily Scheduling</h2>
     <p class="plan__sub">
-      Generate the daily schedule for vessel operations based on the selected date.
+      Generate the daily schedule based on the selected date and utilize the system's automated engine to optimize vessel operations for the selected date.
     </p>
   </header>
 
   <section class="card">
     <header class="card__header">
-      <h3>Compute Daily Schedule</h3>
+      <h3>Compute Daily Schedule with Automated Computation</h3>
       <p class="card__sub">
-        Select a date to compute the schedule.
+        Select a date to compute the schedule and The system will automatically assign docks, cranes, and staff.
       </p>
     </header>
 
     <div class="card__body">
       <form [formGroup]="form" (ngSubmit)="submit()" class="form">
         <div class="row">
-          <label class="label" for="date">Date</label>
+          <label class="label" for="date">Operation Date</label>
           <input
             id="date"
             class="input"
@@ -85,10 +85,27 @@
 
     <div *ngIf="dailyPlan.warnings?.length">
       <div class="assignments-header">
-        <h4>Warnings</h4>
+        <h4>Execution Report & System Insights</h4>
       </div>
-      <div class="warnings-list">
-        <div *ngFor="let warning of dailyPlan.warnings" class="warning-item">{{ warning }}</div>
+
+      <div class="report-container">
+        <div class="report-terminal">
+          <div *ngFor="let warning of dailyPlan.warnings"
+               class="report-line"
+               [ngClass]="{'report-line--highlight': warning.includes('Execution Mode') || warning.includes('Decision') || warning.includes('Computational Budget')}">
+
+            <ng-container *ngIf="warning.startsWith('---')">
+              <div class="report-separator">{{ formatWarning(warning) }}</div>
+            </ng-container>
+
+            <ng-container *ngIf="!warning.startsWith('---')">
+              <span class="report-icon">
+                {{ warning.includes('Selected') || warning.includes('Metrics') ? 'ℹ️' : '⚠️' }}
+              </span>
+              <span class="report-text">{{ warning }}</span>
+            </ng-container>
+          </div>
+        </div>
       </div>
     </div>
   </div>

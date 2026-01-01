@@ -9,6 +9,7 @@ const mockedAxios = axios as jest.Mocked<typeof axios>;
 describe('OperationPlans Aggregate Integration', () => {
     let mockRepo: any;
     let service: OperationPlansService;
+    let todayStr: string;
 
     const SHARED_IMO = '1234567';
     const SHARED_VVN = 'VVN-001';
@@ -52,6 +53,8 @@ describe('OperationPlans Aggregate Integration', () => {
         Container.reset();
         jest.clearAllMocks();
 
+        todayStr = new Date().toISOString().split('T')[0];
+        
         mockRepo = {
             findByDateAndAlgorithm: jest.fn().mockResolvedValue(null),
             save: jest.fn().mockResolvedValue(undefined),
@@ -67,7 +70,7 @@ describe('OperationPlans Aggregate Integration', () => {
     it('should successfully resolve VVNID and create aggregate', async () => {
         setupHappyPathExternalMocks();
 
-        const result = await service.generateDailyPlans('2025-12-30', 'genetic' as any, 'token');
+        const result = await service.generateDailyPlans(todayStr, 'genetic' as any, 'token');
 
         if (result.isFailure) console.error('Falha no Service:', result.error);
 
@@ -81,7 +84,7 @@ describe('OperationPlans Aggregate Integration', () => {
     it('should persist the aggregate successfully', async () => {
         setupHappyPathExternalMocks();
 
-        const result = await service.saveOperationPlansFromPlanning('2025-12-30', 'genetic' as any, 'author@port.com');
+        const result = await service.saveOperationPlansFromPlanning(todayStr, 'genetic' as any, 'author@port.com');
 
         expect(result.isSuccess).toBe(true);
         expect(mockRepo.save).toHaveBeenCalled();
@@ -98,7 +101,7 @@ describe('OperationPlans Aggregate Integration', () => {
             // GET VesselVisits returns empty list, so no match, must be VVN-NOT-FOUND
             mockedAxios.get.mockResolvedValueOnce({ data: [] } as any);
 
-            const result = await service.generateDailyPlans('2025-12-30', 'genetic' as any, 'token');
+            const result = await service.generateDailyPlans(todayStr, 'genetic' as any, 'token');
 
             expect(result.isSuccess).toBe(true);
             const dto = result.getValue();
@@ -110,7 +113,7 @@ describe('OperationPlans Aggregate Integration', () => {
             // Make the Planning POST fail immediately
             (axios as unknown as jest.Mock).mockRejectedValueOnce(new Error('External Planning Engine Offline'));
 
-            const result = await service.generateDailyPlans('2025-12-30', 'genetic' as any, 'token');
+            const result = await service.generateDailyPlans(todayStr, 'genetic' as any, 'token');
 
             expect(result.isFailure).toBe(true);
             expect(String(result.error)).toContain('External Planning Engine Offline');
@@ -121,7 +124,7 @@ describe('OperationPlans Aggregate Integration', () => {
 
             mockRepo.save.mockRejectedValueOnce(new Error('Database connection timeout'));
 
-            const result = await service.saveOperationPlansFromPlanning('2025-12-30', 'genetic' as any, 'admin@port.com');
+            const result = await service.saveOperationPlansFromPlanning(todayStr, 'genetic' as any, 'admin@port.com');
 
             expect(result.isFailure).toBe(true);
             expect(String(result.error)).toContain('Database connection timeout');
@@ -130,7 +133,7 @@ describe('OperationPlans Aggregate Integration', () => {
         it('should prevent saving if a plan for that date/algorithm already exists', async () => {
             mockRepo.findByDateAndAlgorithm.mockResolvedValueOnce({ id: 'EXISTING-PLAN' });
 
-            const result = await service.saveOperationPlansFromPlanning('2025-12-30', 'genetic' as any, 'admin@port.com');
+            const result = await service.saveOperationPlansFromPlanning(todayStr, 'genetic' as any, 'admin@port.com');
 
             expect(result.isFailure).toBe(true);
             const errorMsg = (result as any).errorValue || (result as any).error || '';

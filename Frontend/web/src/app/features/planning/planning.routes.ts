@@ -12,9 +12,9 @@ export const planningRoutes: Routes = [
             import('./pages/daily.component').then(m => m.DailyScheduleComponent)
         },
         {
-          path: 'daily-heuristics',
+          path: 'daily-other-algorithms',
           loadComponent: () =>
-            import('./pages/daily-heuristics.component').then(m => m.DailyScheduleHeuristicsComponent)
+            import('./pages/daily-other-algorithms.component').then(m => m.DailyOtherAlgorithmsComponent)
         },
         {
           path: 'rebalance-docks',

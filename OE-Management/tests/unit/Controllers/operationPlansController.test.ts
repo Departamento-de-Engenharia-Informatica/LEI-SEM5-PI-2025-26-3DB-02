@@ -11,10 +11,13 @@ describe('OperationPlansController', () => {
     let req: Partial<Request>;
     let res: Partial<Response>;
     let next: NextFunction;
+    let todayStr: string;
 
     beforeEach(() => {
         Container.reset();
 
+        todayStr = new Date().toISOString().split('T')[0];
+        
         mockService = {
             generateDailyPlans: jest.fn(),
             saveOperationPlansFromPlanning: jest.fn(),
@@ -41,7 +44,7 @@ describe('OperationPlansController', () => {
 
     describe('generatePlans', () => {
         it('should fail (400) if algorithm is not allowed', async () => {
-            req.body = { date: '2025-12-30', algorithm: 'INVALID_ALGO' };
+            req.body = { date: todayStr, algorithm: 'INVALID_ALGO' };
 
             await controller.generatePlans(req as Request, res as Response, next);
 
@@ -67,7 +70,7 @@ describe('OperationPlansController', () => {
         });
 
         it('should return 409 (Conflict) if service returns failure', async () => {
-            req.body = { date: '2025-12-30', algorithm: ALLOWED_ALGORITHMS[0] };
+            req.body = { date: todayStr, algorithm: ALLOWED_ALGORITHMS[0] };
             mockService.generateDailyPlans.mockResolvedValue(Result.fail('Already exists'));
 
             await controller.generatePlans(req as Request, res as Response, next);
@@ -81,8 +84,8 @@ describe('OperationPlansController', () => {
         });
 
         it('should return 200 and plans on success', async () => {
-            const mockPlans = { date: '2025-12-30', plans: [] };
-            req.body = { date: '2025-12-30', algorithm: ALLOWED_ALGORITHMS[0] };
+            const mockPlans = { date: todayStr, plans: [] };
+            req.body = { date: todayStr, algorithm: ALLOWED_ALGORITHMS[0] };
             mockService.generateDailyPlans.mockResolvedValue(Result.ok(mockPlans));
 
             await controller.generatePlans(req as Request, res as Response, next);
@@ -95,7 +98,7 @@ describe('OperationPlansController', () => {
     describe('savePlans', () => {
         it('should return 201 when plans are saved successfully', async () => {
             const mockSaved = { id: 'OPL-123' };
-            req.body = { date: '2025-12-30', algorithm: ALLOWED_ALGORITHMS[0] };
+            req.body = { date: todayStr, algorithm: ALLOWED_ALGORITHMS[0] };
             (req.headers as any)['authorization'] = 'user@port.com';
             mockService.saveOperationPlansFromPlanning.mockResolvedValue(Result.ok(mockSaved));
 
@@ -106,7 +109,7 @@ describe('OperationPlansController', () => {
         });
 
         it('should handle MongoDB duplicate key error (11000) and return 409', async () => {
-            req.body = { date: '2025-12-30', algorithm: ALLOWED_ALGORITHMS[0] };
+            req.body = { date: todayStr, algorithm: ALLOWED_ALGORITHMS[0] };
             const mongoError = new Error('E11000 duplicate key error collection');
             (mongoError as any).code = 11000;
 
@@ -126,7 +129,7 @@ describe('OperationPlansController', () => {
     describe('regeneratePlans', () => {
         it('should return 200 when regeneration succeeds', async () => {
             const payload = { message: 'ok', operationPlans: { id: 'OPL-1' } };
-            req.body = { date: '2025-12-30', algorithm: ALLOWED_ALGORITHMS[0] };
+            req.body = { date: todayStr, algorithm: ALLOWED_ALGORITHMS[0] };
             (req.headers as any)['authorization'] = 'user@port.com';
 
             mockService.regeneratePlans.mockResolvedValue(Result.ok(payload));

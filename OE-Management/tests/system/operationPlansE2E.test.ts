@@ -18,7 +18,8 @@ jest.setTimeout(90000);
 describe('Operation Plans - Full Lifecycle E2E', () => {
     let mongoServer: MongoMemoryServer;
     let app: express.Application;
-
+    let todayStr: string;
+    
     const mockRepo = {
         findByDateAndAlgorithm: jest.fn(),
         save: jest.fn(),
@@ -35,6 +36,8 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
         Container.reset();
         Container.set(config.repos.operationPlans.name, mockRepo);
 
+        todayStr = new Date().toISOString().split('T')[0];
+        
         const service = new OperationPlansService();
         Container.set(config.services.operationPlans.name, service);
 
@@ -103,7 +106,7 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
 
             const res = await request(app)
                 .post('/api/operation-plans/generate')
-                .send({ date: '2025-12-30', algorithm: 'daily' });
+                .send({ date: todayStr, algorithm: 'daily' });
 
             expect(res.status).toBe(200);
             expect(res.body.plans[0].vvnId).toBe('VVN-MATCH-123');
@@ -120,7 +123,7 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
             const res = await request(app)
                 .post('/api/operation-plans/save')
                 .set('Authorization', 'unknown@port.com')
-                .send({ date: '2025-12-30', algorithm: 'daily' });
+                .send({ date: todayStr, algorithm: 'daily' });
 
             if (res.status !== 201) {
                 console.error('Save Test Failed:', res.body);
@@ -136,7 +139,7 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
 
             const res = await request(app)
                 .post('/api/operation-plans/save')
-                .send({ date: '2025-12-30', algorithm: 'daily' });
+                .send({ date: todayStr, algorithm: 'daily' });
 
             expect(res.status).toBe(409);
             expect(res.body.error).toBe('Conflict');
@@ -153,7 +156,7 @@ describe('Operation Plans - Full Lifecycle E2E', () => {
             const res = await request(app)
                 .post('/api/operation-plans/regenerate')
                 .set('Authorization', 'user@port.com')
-                .send({ date: '2025-12-30', algorithm: 'heuristics' });
+                .send({ date: todayStr, algorithm: 'heuristics' });
 
             expect(res.status).toBe(200);
             expect(mockRepo.deleteByDateRange).toHaveBeenCalled();
