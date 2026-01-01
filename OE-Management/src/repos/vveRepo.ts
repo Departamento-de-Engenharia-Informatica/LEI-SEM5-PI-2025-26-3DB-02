@@ -49,21 +49,25 @@ export default class VVERepo implements IVVERepo {
         const vveDocument = await this.vveSchema.findOne(query);
 
         try {
+            const rawVVE = VVEMap.toPersistence(vve); // convert domain to persistence format
+
             if (vveDocument === null) {
-                const rawVVE = VVEMap.toPersistence(vve);
+                // Create new VVE document
                 const vveCreated = await this.vveSchema.create(rawVVE);
                 return VVEMap.toDomain(vveCreated);
             } else {
-                const rawVVE = VVEMap.toPersistence(vve);
-
-                // Update specific fields allowed for modification
+                // Update existing VVE document
                 vveDocument.actualBerthTime = rawVVE.actualBerthTime;
                 vveDocument.actualUnberthTime = rawVVE.actualUnberthTime;
                 vveDocument.actualDepartureTime = rawVVE.actualDepartureTime;
                 vveDocument.actualDockId = rawVVE.actualDockId;
+                vveDocument.actualCraneId = rawVVE.actualCraneId;
+                vveDocument.actualStorageId = rawVVE.actualStorageId;
+                vveDocument.actualStaffIds = rawVVE.actualStaffIds;
                 vveDocument.status = rawVVE.status;
                 vveDocument.discrepanciesNote = rawVVE.discrepanciesNote;
                 vveDocument.audit = rawVVE.audit;
+                vveDocument.executedOperations = rawVVE.executedOperations ?? []; // ✅ add this line
 
                 await vveDocument.save();
                 return VVEMap.toDomain(vveDocument);

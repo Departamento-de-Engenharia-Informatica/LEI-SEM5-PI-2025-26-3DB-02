@@ -243,4 +243,102 @@ export default class VVEController implements IVVEController {
         }
     }
 
+    /**
+     * GET /vve/:id/parent-operation-plan
+     *
+     * Retrieves the parent Operation Plan associated with a given
+     * Vessel Visit Execution (VVE).
+     *
+     * @param req Express request containing VVE ID in params
+     * @param res Express response
+     * @param next Express middleware
+     */
+    public async getParentOperationPlanFromVVE(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) {
+        try {
+            const vveId = req.params.id;
+
+            if (!vveId) {
+                return res.status(400).json({
+                    error: "VVE id is required."
+                });
+            }
+
+            const result = await this.vveService.getParentOperationPlanFromVVE(vveId);
+
+            if (result.isFailure) {
+                return res.status(404).json({
+                    error: result.error
+                });
+            }
+
+            return res.status(200).json(result.getValue());
+        } catch (error) {
+            return next(error);
+        }
+    }
+    /**
+     * POST /vves/:id/executed-operations
+     *
+     * Adds an Executed Operation to a Vessel Visit Execution (VVE).
+     * The operation can be:
+     * - Planned: linked to an existing Operation Plan
+     * - Unplanned: created ad-hoc when no plan exists
+     *
+     * @param req Express request
+     * @param res Express response
+     * @param next Express middleware
+     */
+    public async addExecutedOperation(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) {
+        try {
+            const vveId = req.params.id;
+            const {
+                operationPlanId,
+                overrides,
+                unplannedData
+            } = req.body;
+
+            const userEmail = req.headers['authorization'] as string;
+
+            if (!vveId) {
+                return res.status(400).json({
+                    error: "VVE id is required."
+                });
+            }
+
+            // At least one execution source must exist
+            if (!operationPlanId && !unplannedData) {
+                return res.status(400).json({
+                    error: "Either operationPlanId or unplannedData must be provided."
+                });
+            }
+
+            const result = await this.vveService.addExecutedOperationToVVE(
+                vveId,
+                operationPlanId,
+                overrides,
+                unplannedData,
+                userEmail
+            );
+
+            if (result.isFailure) {
+                return res.status(400).json({
+                    error: result.error
+                });
+            }
+
+            return res.status(200).json(result.getValue());
+        } catch (error) {
+            return next(error);
+        }
+    }
+
+
 }

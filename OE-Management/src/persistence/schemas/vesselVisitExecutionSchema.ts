@@ -53,7 +53,23 @@ const VesselVisitExecutionSchema = new mongoose.Schema(
             updatedAt: { type: Date },
             updatedBy: { type: String },
             reason: { type: String }
-        }
+        },
+
+        executedOperations: [
+            {
+                operationPlanId: { type: String },
+                dockId: { type: String },
+                craneId: { type: String },
+                storageId: { type: String },
+                staffIds: [{ type: String }],
+                startHour: { type: Number },
+                endHour: { type: Number },
+                executionNotes: { type: String },
+                isUnplanned: { type: Boolean, required: true }
+            }
+        ]
+    
+        
     },
     {
         // Maintains automatic createdAt/updatedAt for the document itself

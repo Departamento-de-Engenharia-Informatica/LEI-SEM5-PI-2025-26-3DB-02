@@ -86,4 +86,6 @@ export interface IOperationPlansRepo extends Repo<OperationPlans> {
      * @param domainId The OperationPlans domainId.
      */
     deleteById(domainId: string): Promise<void>;
+
+    findChildById(operationPlanId: string): Promise<OperationPlan | null>;
 }

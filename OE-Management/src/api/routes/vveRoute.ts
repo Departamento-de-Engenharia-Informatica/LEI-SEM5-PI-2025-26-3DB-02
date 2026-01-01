@@ -170,7 +170,43 @@ export default (app: Router) => {
      *         description: Unauthorized
      */
     route.get('/search', authMiddleware, (req, res, next) => ctrl.searchVVEs(req, res, next));
-    
+
+
+
+    /**
+     * GET /vves/{id}/parent-operation-plan
+     *
+     * Retrieves the parent Operation Plan associated with
+     * a specific Vessel Visit Execution (VVE).
+     *
+     * @openapi
+     * /vves/{id}/parent-operation-plan:
+     *   get:
+     *     summary: Get parent operation plan from a VVE
+     *     tags:
+     *       - Vessel Visit Execution
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         description: Identifier of the Vessel Visit Execution
+     *         schema:
+     *           type: string
+     *     responses:
+     *       200:
+     *         description: Parent operation plan retrieved successfully
+     *       404:
+     *         description: VVE or parent operation plan not found
+     *       401:
+     *         description: Unauthorized
+     */
+    route.get(
+        '/:id/parent-operation-plan',
+        authMiddleware,
+        (req, res, next) =>
+            ctrl.getParentOperationPlanFromVVE(req, res, next)
+    );
+
     /**
      * PATCH /vves/{id}/complete
      *
@@ -218,4 +254,70 @@ export default (app: Router) => {
      *         description: Vessel Visit Execution not found
      */
     route.patch('/:id/complete', authMiddleware, (req, res, next) => ctrl.completeVVE(req, res, next));
+    /**
+     * POST /vves/{id}/executed-operations
+     *
+     * Adds an executed operation to a Vessel Visit Execution.
+     * Supports both planned and unplanned executions.
+     *
+     * @openapi
+     * /vves/{id}/executed-operations:
+     *   post:
+     *     summary: Add an executed operation to a VVE
+     *     tags:
+     *       - Vessel Visit Execution
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         description: Identifier of the Vessel Visit Execution
+     *         schema:
+     *           type: string
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               operationPlanId:
+     *                 type: string
+     *                 description: Existing operation plan ID (for planned execution)
+     *                 example: "OPL-ITEM-001"
+     *               overrides:
+     *                 type: object
+     *                 description: Optional overrides for planned execution
+     *               unplannedData:
+     *                 type: object
+     *                 description: Data for unplanned execution
+     *                 properties:
+     *                   dockId:
+     *                     type: string
+     *                   craneId:
+     *                     type: string
+     *                   storageId:
+     *                     type: string
+     *                   staffIds:
+     *                     type: array
+     *                     items:
+     *                       type: string
+     *                   executionNotes:
+     *                     type: string
+     *     responses:
+     *       200:
+     *         description: Executed operation successfully added
+     *       400:
+     *         description: Validation error
+     *       404:
+     *         description: VVE not found
+     *       401:
+     *         description: Unauthorized
+     */
+    route.post(
+        '/:id/executed-operations',
+        authMiddleware,
+        (req, res, next) =>
+            ctrl.addExecutedOperation(req, res, next)
+    );
+
 };

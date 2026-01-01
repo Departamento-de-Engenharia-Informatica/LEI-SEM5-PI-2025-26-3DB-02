@@ -78,4 +78,24 @@ export interface IVVEPersistence {
         /** Contextual reason for updates or discrepancy logs. */
         reason?: string;
     };
+
+    /** * List of executed operations associated with this VVE.
+     * Each object represents either a planned or unplanned operation executed during this vessel visit.
+     */
+    executedOperations?: {
+        /** Optional reference to the original operation plan ID if it was planned. */
+        operationPlanId?: string;
+        /** Actual dock used for this executed operation. */
+        dockId: string;
+        /** Actual crane used for this executed operation. */
+        craneId: string;
+        /** Optional storage area used for this executed operation. */
+        storageId?: string;
+        /** List of staff identifiers who executed this operation. */
+        staffIds: string[];
+        /** Optional notes about the execution. */
+        executionNotes?: string;
+        /** Flag indicating if this operation was unplanned (true) or planned (false). */
+        isUnplanned: boolean;
+    }[];
 }

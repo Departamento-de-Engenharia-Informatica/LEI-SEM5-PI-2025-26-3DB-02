@@ -4,6 +4,7 @@ import { Result } from "../../core/logic/Result";
 import { ExecutionId } from "./ExecutionId";
 import { ExecutionStatus } from "./ExecutionStatus";
 import { AuditInfo } from "../AuditInfo";
+import {ExecutedOperation} from "../vesselVisitExecution/ExecutedOperation"
 
 /**
  * Properties of the Vessel Visit Execution aggregate.
@@ -69,8 +70,8 @@ interface VVEProps {
 
     /** Audit information for creation and update tracking. */
     audit: AuditInfo;
+    executedOperations: ExecutedOperation[];
     
-    executedPlans: OperationPlans[];
 }
 
 /**
@@ -112,6 +113,8 @@ export class VesselVisitExecution extends AggregateRoot<VVEProps> {
 
     private constructor(props: VVEProps, id?: UniqueEntityID) {
         super(props, id);
+        this.props.executedOperations = this.props.executedOperations ?? [];
+
     }
 
     /**
@@ -191,6 +194,8 @@ export class VesselVisitExecution extends AggregateRoot<VVEProps> {
             const vve = new VesselVisitExecution({
                 ...props,
                 actualStaffIds: props.actualStaffIds || [],
+                executedOperations: props.executedOperations ?? [], 
+
                 status: props.status ?? ExecutionStatus.IN_PROGRESS,
                 discrepanciesNote: props.discrepanciesNote ?? "Not Provided"
             }, id);

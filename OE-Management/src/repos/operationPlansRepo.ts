@@ -353,4 +353,18 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
             vesselId: v.vesselId
         }));
     }
+    public async findChildById(
+        operationPlanId: string
+    ): Promise<OperationPlan | null> {
+
+        const itemModel = mongoose.model('OperationPlanItems');
+
+        const record = await itemModel.findOne({
+            domainId: operationPlanId   // ✅ IMPORTANT CHANGE
+        });
+
+        if (!record) return null;
+
+        return OperationPlanMap.toDomain(record.toObject());
+    }
 }

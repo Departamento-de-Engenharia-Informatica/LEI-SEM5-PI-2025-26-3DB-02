@@ -360,10 +360,10 @@ export default class VVEService implements IVVEService {
 
         return Result.ok(parentPlan);
     }
-    
+
     public async addExecutedOperationToVVE(
         vveId: string,
-        operationPlanId: string,
+        operationPlanId: string | undefined,
         overrides: ExecutedOperationOverrides | undefined,
         unplannedData: {
             dockId: string;
@@ -371,7 +371,7 @@ export default class VVEService implements IVVEService {
             storageId?: string;
             staffIds: string[];
             executionNotes?: string;
-        },
+        } | undefined,
         userEmail: string
     ): Promise<Result<IVVEDTO>> {
 
@@ -380,29 +380,50 @@ export default class VVEService implements IVVEService {
 
         let executedOperation: ExecutedOperation;
 
-
-        const operationPlan = await this.opPlanRepo.findById(operationPlanId) as OperationPlan;
-
-        if (operationPlan) {
-            // Planned execution
-            executedOperation = ExecutedOperation.createFromOperationPlan(
-                operationPlan,
-                overrides
+        /** ✅ Guard clauses first */
+        if (operationPlanId && unplannedData) {
+            return Result.fail(
+                "Provide either operationPlanId OR unplannedData, not both."
             );
-
-            operationPlan.markAsExecuted(userEmail);
-            await this.opPlanRepo.save(operationPlan);
-
-        } else {
-            // Unplanned execution
-            executedOperation = ExecutedOperation.createUnplanned(unplannedData);
         }
+
+        if (!operationPlanId && !unplannedData) {
+            return Result.fail(
+                "Either operationPlanId or unplannedData must be provided."
+            );
+        }
+
+        if (operationPlanId) {
+            const parentPlanResult = await this.getParentOperationPlanFromVVE(vveId);
+            if (parentPlanResult.isFailure) return Result.fail(parentPlanResult.error);
+
+            const parentPlan = parentPlanResult.getValue();
+
+            // Search child inside parent
+            const operationPlan = this.findChildInParent(parentPlan, operationPlanId);
+            if (!operationPlan) return Result.fail("OperationPlan not found inside parent.");
+
+            // Mark as executed
+            operationPlan.markAsExecuted(userEmail);
+
+            // Save parent (with updated child)
+            await this.opPlanRepo.save(parentPlan);
+
+            // Create executed operation for VVE
+            executedOperation = ExecutedOperation.createFromOperationPlan(operationPlan, overrides);
+        } else {
+            executedOperation = ExecutedOperation.createUnplanned(unplannedData!);
+        }
+
 
         vve.addExecutedOperation(executedOperation, userEmail);
         await this.vveRepo.save(vve);
 
         return Result.ok(VVEMap.toDTO(vve));
     }
-
+// In your service or repo
+    private findChildInParent(parent: OperationPlans, childId: string): OperationPlan | null {
+        return parent.plans.find(p => p.operationPlanId.value === childId) || null;
+    }
 
 }

@@ -26,6 +26,9 @@ interface OperationPlansProps {
  */
 export class OperationPlans extends AggregateRoot<OperationPlansProps> {
 
+
+    
+    
     get operationPlansId(): OperationPlansId {
         return OperationPlansId.create(this.id);
     }
@@ -66,7 +69,7 @@ export class OperationPlans extends AggregateRoot<OperationPlansProps> {
         props: Omit<OperationPlansProps, 'scheduledVessels' | 'audit'>,
         createdBy: string,
         id?: UniqueEntityID
-    ): Result<OperationPlans> {
+      ): Result<OperationPlans> {
 
         // 1. Algorithm Validation
         if (!ALLOWED_ALGORITHMS.includes(props.algorithm as PlanningAlgorithm)) {
@@ -86,7 +89,7 @@ export class OperationPlans extends AggregateRoot<OperationPlansProps> {
             return Result.fail<OperationPlans>("Plan date must be today or a future date.");
         }
 
-
+        
         // 3. Custom ID Generation (OPL-XXXXXXXX)
         // If id is null/undefined, OperationPlansId.create() generates the custom OPL prefix.
         const opIdValue = OperationPlansId.create(id).value;
@@ -97,9 +100,10 @@ export class OperationPlans extends AggregateRoot<OperationPlansProps> {
         const hasCraneConflict = props.plans.some(planA =>
             props.plans.some(planB =>
                 planA !== planB &&
-                planA.props.craneId === planB.props.craneId &&
-                planA.props.startHour < planB.props.endHour &&
-                planA.props.endHour > planB.props.startHour
+                planA.craneId === planB.craneId &&
+                planA.startHour < planB.endHour &&
+                planA.endHour > planB.startHour
+
             )
         );
 
