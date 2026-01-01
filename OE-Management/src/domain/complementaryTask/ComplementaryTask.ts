@@ -27,6 +27,7 @@ import {UniqueEntityID} from "../../core/domain/UniqueEntityID";
 import {Result} from "../../core/logic/Result";
 import {TaskStatus} from "./TaskStatus";
 import {ComplementaryTaskId} from "./ComplementaryTaskId";
+import {ComplementaryTaskCategory} from "./ComplementaryTaskCategory";
 
 interface ComplementaryTaskProps {
     category: ComplementaryTaskCategory;

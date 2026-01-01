@@ -4,7 +4,7 @@ import { ALLOWED_ALGORITHMS } from '../domain/operationPlan/PlanningAlgorithm';
 import { PlanningAlgorithm } from '../domain/operationPlan/PlanningAlgorithm';
 import config from '../config';
 import IOperationPlansController from './IControllers/IOperationPlansController';
-import IOperationPlansService from '../services/IServices/IOperationPlansService';
+import {IOperationPlansService} from '../services/IServices/IOperationPlansService';
 
 @Service({ name: config.controllers.operationPlans.name })
 export default class OperationPlansController implements IOperationPlansController {

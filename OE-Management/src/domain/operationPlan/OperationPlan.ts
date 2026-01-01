@@ -21,6 +21,7 @@ interface OperationPlanProps {
     desiredDepartureHour: number;
     delayMinutes: number;
     status: OperationPlanStatus;
+
 }
 
 /**
@@ -49,7 +50,7 @@ export class OperationPlan extends Entity<OperationPlanProps> {
      * @param id - Optional existing UniqueEntityID.
      * @returns A new OperationPlan entity instance.
      */
-    public static create(props: OperationPlanProps, id?: UniqueEntityID): OperationPlan {
+    public static create(props: OperationPlanProps, id?: UniqueEntityID): OperationPlan | null {
         if (!props.vvnId || props.vvnId.trim() === "") {
             return null;
         }
@@ -69,4 +70,26 @@ export class OperationPlan extends Entity<OperationPlanProps> {
 
         return new OperationPlan(props, new UniqueEntityID(customIdValue));
     }
+
+    get craneId(): string {
+        return this.props.craneId;
+    }
+
+    get startHour(): number {
+        return this.props.startHour;
+    }
+
+    get endHour(): number {
+        return this.props.endHour;
+    }
+    
+    public markAsExecuted(userEmail: string): void {
+        if (this.props.status === OperationPlanStatus.COMPLETED) {
+            throw new Error("OperationPlan already completed.");
+        }
+
+        this.props.status = OperationPlanStatus.COMPLETED;
+        
+    }
+
 }

@@ -14,7 +14,7 @@
  */
 
 import 'reflect-metadata';
-import express from 'express';
+import express from 'express'; 
 import config from './config';
 import Logger from './loaders/logger';
 import loaders from './loaders';

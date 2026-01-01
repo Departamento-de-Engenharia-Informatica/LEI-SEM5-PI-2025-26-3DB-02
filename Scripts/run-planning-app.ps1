@@ -34,4 +34,7 @@ $planningProject = "Planning\APBA_PlanningAPI.csproj"
 # ---------------------------------------------------
 Run-Step "Cleaning Planning project..." { dotnet clean $planningProject }
 Run-Step "Building Planning project..." { dotnet build $planningProject }
-Run-Step "Starting Planning API..." { dotnet run --project $planningProject }
+$env:ASPNETCORE_URLS = "https://localhost:7124"
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+
+Run-Step "Starting Planning API..." { dotnet run --project $planningProject --launch-profile https }

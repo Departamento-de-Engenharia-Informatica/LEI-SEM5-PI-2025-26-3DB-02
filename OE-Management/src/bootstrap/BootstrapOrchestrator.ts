@@ -19,12 +19,17 @@ import config from '../config';
 import Logger from '../loaders/logger';
 import mongoose from 'mongoose';
 
-import IComplementaryTaskCategoryService from '../services/IServices/IComplementaryTaskCategoryService';
-import IComplementaryTaskService from '../services/IServices/IComplementaryTaskService';
+import {IComplementaryTaskCategoryService} from '../services/IServices/IComplementaryTaskCategoryService';
+import {IComplementaryTaskService} from '../services/IServices/IComplementaryTaskService';
 
 import { IComplementaryTaskCategoryDTO } from '../dto/IComplementaryTaskCategoryDTO';
 import { IComplementaryTaskDTO } from '../dto/IComplementaryTaskDTO';
 import { Result } from '../core/logic/Result';
+import {IOperationPlanDTO} from '../dto/IOperationPlanDTO';
+import {IOperationPlansDTO} from '../dto/IOperationPlansDTO';
+import {IVVEService} from '../services/IServices/IVVEService'
+import {IOperationPlansService} from '../services/IServices/IOperationPlansService';
+import {ICreateVVEDTO} from '../dto/ICreateVVEDTO';
 
 export const bootstrapOrchestrator = {
     /**
@@ -180,18 +185,29 @@ export const bootstrapOrchestrator = {
         Logger.info('Bootstrap, seeding operation plans');
 
         const planSvc = this.getOperationPlansService();
-        const getOffsetDate = (days: number) => {
+        const getOffsetDate = (days: number): string => {
             const date = new Date();
             date.setDate(date.getDate() + days);
-            return date.toISOString().split('T')[0];
+            return date.toISOString().slice(0, 10);
         };
+
+
 
         const today = getOffsetDate(0);
         const tomorrow = getOffsetDate(1);
         const nextDay = getOffsetDate(2);
         const postDay = getOffsetDate(3);
 
-        const rawPlans: Partial<IOperationPlansDTO>[] = [
+        type IRawOperationPlan = Omit<IOperationPlanDTO, 'vvnId'> & { vvnId?: string };
+
+// 2. Define the raw parent plan
+// Required<Pick<...>> forces the picked fields to be non-optional strings
+        type IRawOperationPlans = Required<Pick<IOperationPlansDTO, 'id' | 'targetDay' | 'totalDelayMinutes' | 'scheduledVessels' | 'algorithm' | 'createdBy' | 'createdAt'>> & {
+            plans: IRawOperationPlan[];
+            vvnIds?: string[];
+            warnings?: string[];
+        };
+        const rawPlans: IRawOperationPlans[] = [      
             {
                 // 1. Standard Plan (2 Vessels) - Today
                 id: "OPL-89F835DC",
@@ -454,7 +470,11 @@ export const bootstrapOrchestrator = {
                     }
                 }
             } catch (e) {
-                Logger.error(`Bootstrap VVE unexpected error: ${e.message}`);
+                if (e instanceof Error) {
+                    Logger.error(`Bootstrap VVE unexpected error: ${e.message}`);
+                } else {
+                    Logger.error(`Bootstrap VVE unexpected error: ${String(e)}`);
+                }
             }
         }
 

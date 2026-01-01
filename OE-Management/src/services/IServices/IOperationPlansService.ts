@@ -10,7 +10,7 @@ import { IRegeneratePlansRequestDTO, IRegeneratePlansResponseDTO } from "../../d
  * Service interface for managing Operation Plans.
  * Coordinates the communication between the external Planning API and the internal OEM database.
  */
-export default interface IOperationPlansService {
+export interface IOperationPlansService {
     /**
      * Generates operation plans by calling the external Planning API for preview purposes.
      */

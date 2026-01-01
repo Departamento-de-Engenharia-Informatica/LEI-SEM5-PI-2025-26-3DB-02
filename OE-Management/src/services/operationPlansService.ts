@@ -1,7 +1,7 @@
 import { Service, Container } from 'typedi';
 import config from '../config';
 import { PlanningAlgorithm } from '../domain/operationPlan/PlanningAlgorithm';
-import IOperationPlansService from './IServices/IOperationPlansService';
+import {IOperationPlansService } from './IServices/IOperationPlansService';
 import { IOperationPlansRepo } from '../repos/IRepos/IOperationPlansRepo';
 import { IOperationPlansDTO } from '../dto/IOperationPlansDTO';
 import { IOperationPlanDTO } from '../dto/IOperationPlanDTO';
@@ -283,6 +283,46 @@ export default class OperationPlansService implements IOperationPlansService {
             return Result.fail<IOperationPlansDTO>(e?.message || String(e));
         }
     }
+    public async getPlansByVvn(vvnId: string, authToken: string): Promise<Result<IOperationPlansDTO[]>> {
+        try {
+            // 1. Use the repository method to find all items for this VVN
+            const planItems = await this.operationPlansRepo.
+
+            if (!planItems || planItems.length === 0); {
+                return Result.fail<IOperationPlansDTO[]>(`No plans found for VVN: ${vvnId}`);
+            }
+
+            // 2. Group plan items by parent OperationPlans aggregate (if needed)
+            //    or just wrap each individual item in a "mini-plan" DTO
+            const plansDTOs: IOperationPlansDTO[] = planItems.map(item => {
+                const dto = OperationPlansMap.toDTO({
+                    id: item.parentOperationPlanId || "Without ID",
+                    targetDay: item.targetDay,
+                    totalDelayMinutes: item.totalDelayMinutes || 0,
+                    scheduledVessels: 1, // this could be just 1 for this item
+                    algorithm: item.algorithm || "unknown",
+                    createdBy: authToken,
+                    plans: [item], // only include the single plan item
+                    warnings: []
+                });
+                // Optional: override IDs for preview
+                dto.id = "Without ID just for preview";
+                dto.plans = dto.plans.map(p => ({
+                    ...p,
+                    id: "Item without ID for preview"
+                }));
+                return dto;
+            });
+
+            return Result.ok<IOperationPlansDTO[]>(plansDTOs);
+
+        } catch (e) {
+            return Result.fail<IOperationPlansDTO[]>(e.message || e.toString());
+        }
+    }
+    
+    public async updatePlans (vvnId: string, authToken: string)
+
 
     /**
      * Calculates the total utilization metrics for a specific resource within a given time period.
