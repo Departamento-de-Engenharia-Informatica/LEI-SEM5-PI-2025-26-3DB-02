@@ -230,6 +230,7 @@ function printAppStartBanner(): void {
 }
 
 main().catch(err => {
-    Logger.error('Fatal error starting OEM service', { err });
+    Logger.error('Fatal error starting OEM service');
+    Logger.error(err);
     process.exit(1);
 });

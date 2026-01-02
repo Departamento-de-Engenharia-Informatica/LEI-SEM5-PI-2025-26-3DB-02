@@ -9,6 +9,8 @@ import operationPlansRoute from './routes/operationPlansRoute';
 import complementaryTaskRoute from './routes/complementaryTaskRoute';
 import complementaryTaskCategoryRoute from './routes/complementaryTaskCategoryRoute';
 import vveRoute from './routes/vveRoute';
+import incidentTypesRoute from './routes/incidentTypesRoute';
+import incidentsRoute from './routes/incidentsRoute';
 
 /**
  * Initializes and returns the master Express Router.
@@ -32,6 +34,12 @@ export default () => {
 
     // Real-time vessel visit execution tracking
     vveRoute(app);
+
+    // Classification and types of incidents (Safety, Equipment, etc.)
+    incidentTypesRoute(app);
+
+    // Operational incident records and resolution tracking
+    incidentsRoute(app);
 
     return app;
 }

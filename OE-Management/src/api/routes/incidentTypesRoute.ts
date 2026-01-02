@@ -55,9 +55,7 @@ export default (app: Router) => {
      *       400:
      *         description: Invalid input data
      */
-    route.post('/', (req, res, next) =>
-        controller.createIncidentType(req, res, next)
-    );
+    route.post('/', (req, res, next) => controller.createIncidentType(req, res, next));
 
     /**
      * GET /incident-types
@@ -74,9 +72,7 @@ export default (app: Router) => {
      *       200:
      *         description: List of incident types
      */
-    route.get('/', (req, res, next) =>
-        controller.listAll(req, res, next)
-    );
+    route.get('/', (req, res, next) => controller.listAll(req, res, next));
 
     /**
      * GET /incident-types/{code}
@@ -101,9 +97,7 @@ export default (app: Router) => {
      *       404:
      *         description: Incident type not found
      */
-    route.get('/:code', (req, res, next) =>
-        controller.getByCode(req, res, next)
-    );
+    route.get('/:code', (req, res, next) => controller.getByCode(req, res, next));
 
     /**
      * PUT /incident-types/{code}
@@ -132,9 +126,7 @@ export default (app: Router) => {
      *       200:
      *         description: Incident type updated
      */
-    route.put('/:code', (req, res, next) =>
-        controller.updateIncidentType(req, res, next)
-    );
+    route.put('/:code', (req, res, next) => controller.updateIncidentType(req, res, next));
 
     /**
      * DELETE /incident-types/{code}
@@ -151,7 +143,5 @@ export default (app: Router) => {
      *       204:
      *         description: Incident type deleted
      */
-    route.delete('/:code', (req, res, next) =>
-        controller.deleteIncidentType(req, res, next)
-    );
+    route.delete('/:code', (req, res, next) => controller.deleteIncidentType(req, res, next));
 };

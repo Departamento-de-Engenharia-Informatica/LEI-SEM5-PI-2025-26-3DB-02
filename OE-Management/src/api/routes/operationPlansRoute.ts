@@ -42,8 +42,7 @@ export default (app: Router) => {
      *       200:
      *         description: Daily operation plan successfully generated
      */
-    route.post('/preview', authMiddleware, (req, res, next) => ctrl.generatePlans(req, res, next)
-    );
+    route.post('/preview', authMiddleware, (req, res, next) => ctrl.generatePlans(req, res, next));
 
     /**
      * POST /operation-plans
@@ -131,7 +130,6 @@ export default (app: Router) => {
      *         description: Internal server error
      */
     route.get('/utilization', (req, res, next) => ctrl.getResourceUtilization(req, res, next));
-
 
     /**
      * GET /operation-plans/all

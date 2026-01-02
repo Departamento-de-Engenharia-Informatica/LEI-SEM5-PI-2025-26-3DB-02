@@ -62,9 +62,7 @@ export default (app: Router) => {
      *       400:
      *         description: Invalid request data
      */
-    route.post('/', (req, res, next) =>
-        controller.createIncident(req, res, next)
-    );
+    route.post('/', (req, res, next) => controller.createIncident(req, res, next));
 
     /**
      * GET /incidents
@@ -100,9 +98,7 @@ export default (app: Router) => {
      *       200:
      *         description: List of incidents
      */
-    route.get('/', (req, res, next) =>
-        controller.listIncidents(req, res, next)
-    );
+    route.get('/', (req, res, next) => controller.listIncidents(req, res, next));
 
     /**
      * GET /incidents/{id}
@@ -127,9 +123,7 @@ export default (app: Router) => {
      *       404:
      *         description: Incident not found
      */
-    route.get('/:id', (req, res, next) =>
-        controller.getById(req, res, next)
-    );
+    route.get('/:id', (req, res, next) => controller.getById(req, res, next));
 
     /**
      * PATCH /incidents/{id}
@@ -167,9 +161,7 @@ export default (app: Router) => {
      *       200:
      *         description: Incident updated
      */
-    route.patch('/:id', (req, res, next) =>
-        controller.updateIncident(req, res, next)
-    );
+    route.patch('/:id', (req, res, next) => controller.updateIncident(req, res, next));
 
     /**
      * PATCH /incidents/{id}/resolve
@@ -186,9 +178,7 @@ export default (app: Router) => {
      *       200:
      *         description: Incident resolved
      */
-    route.patch('/:id/resolve', (req, res, next) =>
-        controller.resolveIncident(req, res, next)
-    );
+    route.patch('/:id/resolve', (req, res, next) => controller.resolveIncident(req, res, next));
 
     /**
      * POST /incidents/{id}/attach-vve
@@ -214,7 +204,5 @@ export default (app: Router) => {
      *       200:
      *         description: VVE successfully attached
      */
-    route.post('/:id/attach-vve', (req, res, next) =>
-        controller.attachVve(req, res, next)
-    );
+    route.post('/:id/attach-vve', (req, res, next) => controller.attachVve(req, res, next));
 };
