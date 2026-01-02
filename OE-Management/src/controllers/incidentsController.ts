@@ -9,7 +9,7 @@ import { Service, Container } from "typedi";
 import config from "../config";
 import IIncidentsController from "./IControllers/IIncidentsController";
 import IIncidentsService from "../services/IServices/IIncidentsService";
-import { IIncidentsDTO } from "../dto/IIncidentTypeDTO";
+import { IIncidentsDTO } from "../dto/IIncidentDTO";
 import { Result } from "../core/logic/Result";
 
 @Service({ name: config.controllers.incidents.name })

@@ -27,8 +27,33 @@ export default class IncidentTypesService implements IIncidentTypesService {
         return Container.get(config.repos.incidentTypes.name);
     }
 
+    /**
+     * Supports both styles coming from API:
+     * - { id: "T-INC0001", ... }
+     * - { code: "T-INC0001", ... }
+     */
     private normalizeId(dto: any): string {
         return (dto?.id ?? dto?.code ?? "").toString().trim();
+    }
+
+    /**
+     * DTO uses parentTypeCode (not parentTypeId).
+     */
+    private normalizeParent(dto: any): string | null {
+        const raw = (dto?.parentTypeCode ?? "").toString().trim();
+        return raw.length > 0 ? raw : null;
+    }
+
+    private normalizeName(dto: any): string {
+        return (dto?.name ?? "").toString().trim();
+    }
+
+    private normalizeDescription(dto: any): string {
+        return (dto?.description ?? "").toString().trim();
+    }
+
+    private normalizeSeverity(dto: any): string {
+        return (dto?.severity ?? "").toString().trim().toUpperCase();
     }
 
     public async createType(dto: IIncidentTypeDTO): Promise<Result<IIncidentTypeDTO>> {
@@ -38,19 +63,23 @@ export default class IncidentTypesService implements IIncidentTypesService {
             const rawId = this.normalizeId(dto);
             if (!rawId) return Result.fail<IIncidentTypeDTO>("Incident type id is required.");
 
-            if (!dto.name || dto.name.trim().length < 3) {
+            const name = this.normalizeName(dto);
+            if (!name || name.length < 3) {
                 return Result.fail<IIncidentTypeDTO>("Incident type name is too short.");
             }
 
-            if (!dto.description || dto.description.trim().length === 0) {
+            const description = this.normalizeDescription(dto);
+            if (!description) {
                 return Result.fail<IIncidentTypeDTO>("Incident type description is required.");
             }
 
             const allowedSev = Object.values(IncidentsSeverity);
-            const sev = String(dto.severity ?? "").trim();
-            if (!allowedSev.includes(sev as any)) {
-                return Result.fail<IIncidentTypeDTO>(`Invalid severity '${sev}'. Allowed: ${allowedSev.join(", ")}`);
+            const severity = this.normalizeSeverity(dto);
+            if (!allowedSev.includes(severity as any)) {
+                return Result.fail<IIncidentTypeDTO>(`Invalid severity '${severity}'. Allowed: ${allowedSev.join(", ")}`);
             }
+
+            const parentTypeCode = this.normalizeParent(dto);
 
             const idObj = IncidentsTypeId.create(rawId);
             const codeValue = idObj.value;
@@ -60,10 +89,10 @@ export default class IncidentTypesService implements IIncidentTypesService {
 
             const typeOrError = IncidentTypes.create(
                 {
-                    name: dto.name.trim(),
-                    description: dto.description.trim(),
-                    severity: sev as any,
-                    parentTypeCode: dto.parentTypeId ?? null
+                    name,
+                    description,
+                    severity: severity as any,
+                    parentTypeCode
                 },
                 idObj
             );
@@ -83,10 +112,20 @@ export default class IncidentTypesService implements IIncidentTypesService {
         }
     }
 
-    public async listAll(filters?: { parentTypeCode?: string; severity?: string; name?: string; }): Promise<Result<IIncidentTypeDTO[]>> {
+    public async listAll(filters?: { parentTypeCode?: string; severity?: string; name?: string }): Promise<Result<IIncidentTypeDTO[]>> {
         try {
-            const items = filters
-                ? await this.typeRepo.findAllWithFilters(filters)
+            const f = filters ?? {};
+
+            const norm = {
+                parentTypeCode: (f.parentTypeCode ?? "").toString().trim() || undefined,
+                severity: (f.severity ?? "").toString().trim().toUpperCase() || undefined,
+                name: (f.name ?? "").toString().trim() || undefined
+            };
+
+            const hasAnyFilter = !!(norm.parentTypeCode || norm.severity || norm.name);
+
+            const items = hasAnyFilter
+                ? await this.typeRepo.findAllWithFilters(norm)
                 : await this.typeRepo.findAll();
 
             const dtos = (items || []).map(t => IncidentTypesMap.toDTO(t));
@@ -118,15 +157,19 @@ export default class IncidentTypesService implements IIncidentTypesService {
             const existing = await this.typeRepo.findByCode(raw);
             if (!existing) return Result.fail<IIncidentTypeDTO>("Incident type not found");
 
-            const finalName = (dto?.name ?? existing.name) as any;
-            const finalDesc = (dto?.description ?? existing.description) as any;
-            const finalSeverity = String(dto?.severity ?? existing.severity).trim() as any;
-            const finalParent = dto?.parentTypeId ?? existing.parentTypeCode ?? null;
+            const finalName = (dto?.name !== undefined ? this.normalizeName(dto) : existing.name) as any;
+            const finalDesc = (dto?.description !== undefined ? this.normalizeDescription(dto) : existing.description) as any;
+
+            const finalSeverityRaw =
+                dto?.severity !== undefined ? this.normalizeSeverity(dto) : String(existing.severity).trim().toUpperCase();
 
             const allowedSev = Object.values(IncidentsSeverity);
-            if (!allowedSev.includes(finalSeverity)) {
-                return Result.fail<IIncidentTypeDTO>(`Invalid severity '${finalSeverity}'. Allowed: ${allowedSev.join(", ")}`);
+            if (!allowedSev.includes(finalSeverityRaw as any)) {
+                return Result.fail<IIncidentTypeDTO>(`Invalid severity '${finalSeverityRaw}'. Allowed: ${allowedSev.join(", ")}`);
             }
+
+            const finalParent =
+                (dto as any)?.parentTypeCode !== undefined ? this.normalizeParent(dto) : (existing.parentTypeCode ?? null);
 
             const idObj = IncidentsTypeId.create(raw);
 
@@ -134,7 +177,7 @@ export default class IncidentTypesService implements IIncidentTypesService {
                 {
                     name: finalName,
                     description: finalDesc,
-                    severity: finalSeverity,
+                    severity: finalSeverityRaw as any,
                     parentTypeCode: finalParent
                 },
                 idObj

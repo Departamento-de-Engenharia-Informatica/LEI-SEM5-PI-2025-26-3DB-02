@@ -2,14 +2,10 @@
  * IncidentsRepo
  *
  * Mongoose-based repository for the Incidents entity.
- * This class is the persistence adapter responsible for storing and retrieving
- * incident data from MongoDB using a Mongoose model.
- *
- * Notes:
- * - The persistence identifier is stored in MongoDB as `domainId`
- * - Mapping between layers is performed by IncidentsMap:
- *   - Domain to Persistence via `toPersistence`
- *   - Persistence to Domain via `toDomain`
+ * Persistence identifier is stored in MongoDB as `domainId`.
+ * Mapping between layers is performed by IncidentsMap:
+ * - Domain to Persistence via `toPersistence`
+ * - Persistence to Domain via `toDomain`
  */
 
 import { Service, Container } from "typedi";
@@ -29,21 +25,52 @@ export default class IncidentsRepo implements IIncidentsRepo {
         return Container.get("incidentsSchema");
     }
 
-    public async exists(incident: Incidents): Promise<boolean> {
-        const idX = incident.id.toString();
-        const res = await this.incidentsSchema.findOne({ domainId: idX });
+    /**
+     * Checks existence by a raw id string or IncidentsId.
+     * Use this in services to enforce:
+     * - POST: 409 if already exists
+     * - PUT/PATCH: 404 if not found
+     */
+    public async existsById(id: IncidentsId | string): Promise<boolean> {
+        const domainId = (id instanceof IncidentsId ? id.value : id)?.toString().trim();
+        if (!domainId) return false;
+
+        const res = await this.incidentsSchema.exists({ domainId });
         return !!res;
     }
 
+    /**
+     * Legacy signature, kept for compatibility.
+     * Prefer existsById in services.
+     */
+    public async exists(incident: Incidents): Promise<boolean> {
+        const domainId = incident?.id?.toString().trim();
+        if (!domainId) return false;
+
+        const res = await this.incidentsSchema.exists({ domainId });
+        return !!res;
+    }
+
+    /**
+     * Upsert save:
+     * - If domainId exists, updates the document
+     * - Otherwise, creates a new document
+     *
+     * This is fine as long as the service enforces the create vs update rules.
+     */
     public async save(incident: Incidents): Promise<Incidents> {
-        const query = { domainId: incident.id.toString() };
+        const domainId = incident?.id?.toString().trim();
+        if (!domainId) throw new Error("Cannot save Incident without a valid domain id");
+
         const raw = IncidentsMap.toPersistence(incident);
 
-        const doc = await this.incidentsSchema.findOne(query);
+        // Ensure persistence id is consistent
+        raw.domainId = domainId;
+
+        const doc = await this.incidentsSchema.findOne({ domainId });
 
         if (doc) {
             doc.incidentTypeId = raw.incidentTypeId;
-            doc.incidentType = raw.incidentType;
 
             doc.startTime = raw.startTime;
             doc.endTime = raw.endTime;
@@ -62,14 +89,16 @@ export default class IncidentsRepo implements IIncidentsRepo {
 
             await doc.save();
             return IncidentsMap.toDomain(doc);
-        } else {
-            const created = await this.incidentsSchema.create(raw);
-            return IncidentsMap.toDomain(created);
         }
+
+        const created = await this.incidentsSchema.create(raw);
+        return IncidentsMap.toDomain(created);
     }
 
     public async findById(id: IncidentsId | string): Promise<Incidents | null> {
-        const domainId = id instanceof IncidentsId ? id.value : id;
+        const domainId = (id instanceof IncidentsId ? id.value : id)?.toString().trim();
+        if (!domainId) return null;
+
         const record = await this.incidentsSchema.findOne({ domainId });
         return record ? IncidentsMap.toDomain(record) : null;
     }
@@ -92,6 +121,7 @@ export default class IncidentsRepo implements IIncidentsRepo {
         dateFrom?: Date;
         dateTo?: Date;
         createdBy?: string;
+        vveIds?: string[];
     }): Promise<Incidents[]> {
         const query: any = {};
 
@@ -106,13 +136,9 @@ export default class IncidentsRepo implements IIncidentsRepo {
             if (filters.dateTo) query.startTime.$lte = filters.dateTo;
         }
 
-        // vesselId is not part of the incident persistence by default.
-        // If you want this filter, you must either:
-        // - store vesselId inside incident documents, or
-        // - resolve vesselId -> vveIds externally and pass vveIds as filter.
-        if (filters.vesselId) {
-            // Keep placeholder behavior, do not apply unless your schema contains vesselId.
-            query.vesselId = filters.vesselId;
+        // Filter by vessel via vveIds (resolved in service layer)
+        if (Array.isArray(filters.vveIds) && filters.vveIds.length > 0) {
+            query.affectedVveIds = { $in: filters.vveIds };
         }
 
         const records = await this.incidentsSchema.find(query);
@@ -120,22 +146,26 @@ export default class IncidentsRepo implements IIncidentsRepo {
     }
 
     public async attachVve(incidentId: IncidentsId | string, vveId: string): Promise<boolean> {
-        const domainId = incidentId instanceof IncidentsId ? incidentId.value : incidentId;
+        const domainId = (incidentId instanceof IncidentsId ? incidentId.value : incidentId)?.toString().trim();
+        const vve = (vveId ?? "").trim();
+        if (!domainId || !vve) return false;
 
         const result = await this.incidentsSchema.updateOne(
             { domainId },
-            { $addToSet: { affectedVveIds: vveId } }
+            { $addToSet: { affectedVveIds: vve } }
         );
 
         return (result as any).modifiedCount > 0;
     }
 
     public async detachVve(incidentId: IncidentsId | string, vveId: string): Promise<boolean> {
-        const domainId = incidentId instanceof IncidentsId ? incidentId.value : incidentId;
+        const domainId = (incidentId instanceof IncidentsId ? incidentId.value : incidentId)?.toString().trim();
+        const vve = (vveId ?? "").trim();
+        if (!domainId || !vve) return false;
 
         const result = await this.incidentsSchema.updateOne(
             { domainId },
-            { $pull: { affectedVveIds: vveId } }
+            { $pull: { affectedVveIds: vve } }
         );
 
         return (result as any).modifiedCount > 0;

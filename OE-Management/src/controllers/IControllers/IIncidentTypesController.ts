@@ -1,33 +1,54 @@
 ﻿/**
  * Interface for the IncidentTypes Controller.
- * Defines the contract for administrative operations related to incident types.
+ * Defines the contract for all Incident Type endpoints.
  */
+
 import { Request, Response, NextFunction } from "express";
 
 export default interface IIncidentTypesController {
-    /**
-     * Handles the creation of a new incident type (e.g., Environmental Conditions, Fog).
-     */
-    createType(req: Request, res: Response, next: NextFunction);
 
     /**
-     * Handles requests to retrieve all available incident types.
-     * Supports optional filtering via query parameters.
+     * Creates a new incident type.
      */
-    listAll(req: Request, res: Response, next: NextFunction);
+    createIncidentType(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void>;
 
     /**
-     * Retrieves an incident type by its code.
+     * Retrieves all incident types, optionally filtered.
      */
-    getByCode(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+    listAll(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void>;
 
     /**
-     * Updates an existing incident type by code.
+     * Retrieves a single incident type by its code.
      */
-    updateType(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+    getByCode(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void>;
 
     /**
-     * Deletes an incident type by code.
+     * Updates an existing incident type.
      */
-    deleteType(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+    updateIncidentType(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void>;
+
+    /**
+     * Deletes an incident type by its code.
+     */
+    deleteIncidentType(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void>;
 }

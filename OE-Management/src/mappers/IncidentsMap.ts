@@ -1,20 +1,20 @@
 ﻿/**
  * IncidentsMap
  * Transforms Incidents between Domain, DTO, and Persistence.
- * Uses an embedded IncidentTypes object for snapshotting.
+ * Stores only incidentTypeId (no embedded IncidentTypes snapshot).
  */
 
 import { Mapper } from "../core/infra/Mapper";
 import { Incidents } from "../domain/Incidents/Incidents";
 import { IIncidentDTO } from "../dto/IIncidentDTO";
-import { IncidentTypesMap } from "./IncidentTypesMap";
 import { UniqueEntityID } from "../core/domain/UniqueEntityID";
 
 export class IncidentsMap extends Mapper<Incidents> {
     public static toDTO(incident: Incidents): IIncidentDTO {
+        const anyIncident = incident as any;
+
         return {
             id: incident.id.toString(),
-            incidentType: incident.incidentType ? IncidentTypesMap.toDTO(incident.incidentType) : undefined,
             incidentTypeId: incident.incidentTypeId,
 
             startTime: incident.startTime.toISOString(),
@@ -26,8 +26,12 @@ export class IncidentsMap extends Mapper<Incidents> {
             scope: String(incident.scope),
             affectedVveIds: incident.affectedVveIds,
 
-            upcomingFrom: (incident as any).props?.upcomingFrom ? (incident as any).props.upcomingFrom.toISOString() : undefined,
-            upcomingTo: (incident as any).props?.upcomingTo ? (incident as any).props.upcomingTo.toISOString() : undefined,
+            upcomingFrom: anyIncident?.props?.upcomingFrom
+                ? anyIncident.props.upcomingFrom.toISOString()
+                : undefined,
+            upcomingTo: anyIncident?.props?.upcomingTo
+                ? anyIncident.props.upcomingTo.toISOString()
+                : undefined,
 
             status: String(incident.status),
             durationMinutes: incident.durationMinutes ?? undefined
@@ -35,58 +39,73 @@ export class IncidentsMap extends Mapper<Incidents> {
     }
 
     public static toDomain(raw: any): Incidents {
-        const incidentType = raw.incidentType ? IncidentTypesMap.toDomain(raw.incidentType) : null;
+        const incidentTypeId =
+            String(
+                raw?.incidentTypeId ??
+                raw?.incidentType?.code ??
+                raw?.incidentType?.domainId ??
+                raw?.incidentType?.id ??
+                ""
+            ).trim();
+
+        const start = raw?.startTime ? new Date(raw.startTime) : null;
+        const end = raw?.endTime ? new Date(raw.endTime) : undefined;
+
+        const upcomingFrom = raw?.upcomingFrom ? new Date(raw.upcomingFrom) : undefined;
+        const upcomingTo = raw?.upcomingTo ? new Date(raw.upcomingTo) : undefined;
+
+        const idValue = raw?.domainId || raw?._id;
+        const uid = idValue ? new UniqueEntityID(String(idValue)) : undefined;
 
         const incident = Incidents.create(
             {
-                incidentTypeId: raw.incidentTypeId || raw.incidentType?.code || raw.incidentType?.domainId || raw.incidentType?.id,
-                incidentType: incidentType,
+                incidentTypeId,
 
-                startTime: new Date(raw.startTime),
-                endTime: raw.endTime ? new Date(raw.endTime) : undefined,
+                startTime: start as any,
+                endTime: end,
 
-                description: raw.description,
-                createdBy: raw.createdBy,
+                description: raw?.description,
+                createdBy: raw?.createdBy,
 
-                scope: raw.scope,
-                affectedVveIds: raw.affectedVveIds ?? [],
+                scope: raw?.scope,
+                affectedVveIds: raw?.affectedVveIds ?? [],
 
-                upcomingFrom: raw.upcomingFrom ? new Date(raw.upcomingFrom) : undefined,
-                upcomingTo: raw.upcomingTo ? new Date(raw.upcomingTo) : undefined,
-                
-                status: raw.status,
-                durationMinutes: raw.durationMinutes ?? undefined
+                upcomingFrom,
+                upcomingTo,
+
+                status: raw?.status,
+                durationMinutes: raw?.durationMinutes ?? undefined
             },
-            new UniqueEntityID(raw.domainId || raw._id)
+            uid as any
         );
 
         return incident ? incident : null;
     }
 
     public static toPersistence(incident: Incidents): any {
-        const upcomingFrom = (incident as any).props?.upcomingFrom;
-        const upcomingTo = (incident as any).props?.upcomingTo;
+        const anyIncident = incident as any;
+        const upcomingFrom = anyIncident?.props?.upcomingFrom ?? undefined;
+        const upcomingTo = anyIncident?.props?.upcomingTo ?? undefined;
 
         return {
             domainId: incident.id.toString(),
-            
+
             incidentTypeId: incident.incidentTypeId,
-            incidentType: incident.incidentType ? IncidentTypesMap.toPersistence(incident.incidentType) : undefined,
-            
+
             startTime: incident.startTime,
-            endTime: incident.endTime ?? undefined,
-            
+            endTime: incident.endTime ?? null,
+
             description: incident.description,
             createdBy: incident.createdBy,
-            
+
             scope: String(incident.scope),
             affectedVveIds: incident.affectedVveIds,
-            
-            upcomingFrom: upcomingFrom ?? undefined,
-            upcomingTo: upcomingTo ?? undefined,
-            
+
+            upcomingFrom: upcomingFrom ?? null,
+            upcomingTo: upcomingTo ?? null,
+
             status: String(incident.status),
-            durationMinutes: incident.durationMinutes ?? undefined
+            durationMinutes: incident.durationMinutes ?? null
         };
     }
 }

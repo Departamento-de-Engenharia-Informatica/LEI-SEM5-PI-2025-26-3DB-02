@@ -1,6 +1,6 @@
 ﻿/**
  * Interface for Incidents Repository.
- * Defines the data access contract for specific Incidents.
+ * Defines the data access contract for Incidents aggregate.
  */
 
 import { Repo } from "../../core/infra/Repo";
@@ -11,52 +11,55 @@ import { IncidentsScope } from "../../domain/Incidents/IncidentsScope";
 
 export interface IIncidentsRepo extends Repo<Incidents> {
     /**
-     * Persists an incident entity to the database.
+     * Persists an Incident aggregate.
+     * Can be used as upsert (create or update).
      */
     save(incident: Incidents): Promise<Incidents>;
 
     /**
-     * Retrieves an incident by its unique identifier.
+     * Checks if an Incident exists by its domain identifier.
+     */
+    existsById(id: IncidentsId | string): Promise<boolean>;
+
+    /**
+     * Retrieves an Incident by its domain identifier.
      */
     findById(id: IncidentsId | string): Promise<Incidents | null>;
 
     /**
-     * Retrieves all incidents in the system.
+     * Retrieves all Incidents.
      */
     findAll(): Promise<Incidents[]>;
 
     /**
-     * Finds incidents that are currently active (not resolved).
+     * Retrieves all active (non-resolved) Incidents.
      */
     findActive(): Promise<Incidents[]>;
 
     /**
-     * Retrieves incidents that match the given optional filters.
+     * Retrieves Incidents that match the given optional filters.
      *
-     * @param filters Filtering criteria
-     * @param filters.vesselId Optional vessel identifier to filter incidents
-     * @param filters.severity Optional severity filter (derived from IncidentType)
-     * @param filters.status Optional incident status (ACTIVE, RESOLVED)
-     * @param filters.dateFrom Optional start date to filter incidents
-     * @param filters.dateTo Optional end date to filter incidents
+     * Note:
+     * - dateFrom / dateTo are applied to startTime
+     * - vveIds is used to filter incidents affecting specific VVEs
      */
     findAllWithFilters(filters: {
-        vesselId?: string;
         incidentTypeId?: string;
-        status?: string | IncidentsStatus;
-        scope?: string | IncidentsScope;
+        status?: IncidentsStatus | string;
+        scope?: IncidentsScope | string;
         dateFrom?: Date;
         dateTo?: Date;
         createdBy?: string;
+        vveIds?: string[];
     }): Promise<Incidents[]>;
 
     /**
-     * Associates a VVE with an incident by its domain identifier.
+     * Associates a VVE with an Incident.
      */
     attachVve(incidentId: IncidentsId | string, vveId: string): Promise<boolean>;
 
     /**
-     * Detaches a VVE from an incident by its domain identifier.
+     * Detaches a VVE from an Incident.
      */
     detachVve(incidentId: IncidentsId | string, vveId: string): Promise<boolean>;
 }

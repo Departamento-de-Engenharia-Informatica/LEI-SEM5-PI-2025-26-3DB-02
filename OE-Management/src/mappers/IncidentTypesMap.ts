@@ -9,7 +9,7 @@ export class IncidentTypesMap extends Mapper<any> {
             name: type.name,
             description: type.description,
             severity: String(type.severity),
-            parentTypeId: type.parentTypeCode ?? undefined
+            parentTypeCode: type.parentTypeCode ?? undefined
         };
     }
 
@@ -44,6 +44,7 @@ export class IncidentTypesMap extends Mapper<any> {
 
     public static toPersistence(type: any): any {
         const code = type.code.value;
+
         return {
             domainId: code,
             code: code,
