@@ -1,0 +1,39 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Incidents Management</div>
+    <h2 class="users__title">Resolve Incident</h2>
+    <p class="users__sub">Mark an incident as resolved by providing the end time.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Resolve</h3>
+      <p class="card__sub">
+        This uses PATCH /incidents/{{ '{' }}id{{ '}' }}/resolve.
+      </p>
+    </header>
+
+    <div class="card__body">
+      <form (ngSubmit)="onResolve()">
+        <div class="row">
+          <label class="label" for="id">Incident ID *</label>
+          <input id="id" class="input" [(ngModel)]="id" name="id" placeholder="INC-001" required />
+        </div>
+
+        <div class="row">
+          <label class="label" for="end">End Time *</label>
+          <input id="end" type="datetime-local" class="input" [(ngModel)]="endTime" name="endTime" required />
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-primary" type="submit" [disabled]="loading || !id.trim() || !endTime">
+            Resolve
+          </button>
+          <button class="btn" type="button" (click)="reset()" [disabled]="loading">Reset</button>
+        </div>
+
+        <div *ngIf="loading" class="state">Resolving incident...</div>
+      </form>
+    </div>
+  </section>
+</section>

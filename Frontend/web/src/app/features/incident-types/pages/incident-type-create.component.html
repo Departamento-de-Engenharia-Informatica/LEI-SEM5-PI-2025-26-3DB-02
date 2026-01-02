@@ -1,0 +1,57 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Incident Types Management</div>
+    <h2 class="users__title">Create Incident Type</h2>
+    <p class="users__sub">Add a new type to classify incidents by severity.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>New Type</h3>
+        <p class="card__sub">Fill in the required fields to create an Incident Type.</p>
+      </header>
+
+      <div class="card__body">
+        <form (ngSubmit)="onCreate()">
+          <div class="row">
+            <label class="label" for="id">Type ID *</label>
+            <input id="id" class="input" [(ngModel)]="id" name="id" placeholder="T-INC0004" required />
+          </div>
+
+          <div class="row">
+            <label class="label" for="name">Name *</label>
+            <input id="name" class="input" [(ngModel)]="name" name="name" placeholder="Safety Incident" required />
+          </div>
+
+          <div class="row">
+            <label class="label" for="desc">Description *</label>
+            <textarea id="desc" class="input" [(ngModel)]="description" name="description" rows="3"
+                      placeholder="Incidents related to safety" required></textarea>
+          </div>
+
+          <div class="row">
+            <label class="label" for="severity">Severity *</label>
+            <select id="severity" class="input" [(ngModel)]="severity" name="severity" required>
+              <option *ngFor="let s of severities" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit"
+                    [disabled]="loading || !id.trim() || !name.trim() || !description.trim()">
+              Create
+            </button>
+            <button class="btn" type="button" (click)="reset()" [disabled]="loading">Reset</button>
+          </div>
+
+          <p class="form-footer-note">
+            Fields marked <span class="required">*</span> are required.
+          </p>
+
+          <div *ngIf="loading" class="state">Creating incident type...</div>
+        </form>
+      </div>
+    </section>
+  </div>
+</section>

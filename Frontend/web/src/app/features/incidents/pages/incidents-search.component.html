@@ -1,0 +1,110 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Incidents Management</div>
+    <h2 class="users__title">Search and List</h2>
+    <p class="users__sub">Use filters to find incidents and review details.</p>
+  </header>
+
+  <section class="card wide">
+    <header class="card__header">
+      <h3>Filters</h3>
+      <p class="card__sub">All filters are optional.</p>
+    </header>
+
+    <div class="card__body">
+      <form (ngSubmit)="onSearch()">
+        <div class="grid2">
+          <div class="row">
+            <label class="label">Vessel Name</label>
+            <input class="input" [(ngModel)]="vesselName" name="vesselName" placeholder="Ever Summit" />
+          </div>
+
+          <div class="row">
+            <label class="label">Incident Type</label>
+            <select class="input" [(ngModel)]="incidentTypeId" name="incidentTypeId">
+              <option value="">Any</option>
+              <option *ngFor="let t of types" [value]="t.id">{{ t.id }} - {{ t.name }}</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="label">Severity</label>
+            <select class="input" [(ngModel)]="severity" name="severity">
+              <option value="">Any</option>
+              <option *ngFor="let s of severities" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="label">Status</label>
+            <select class="input" [(ngModel)]="status" name="status">
+              <option value="">Any</option>
+              <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="label">Scope</label>
+            <select class="input" [(ngModel)]="scope" name="scope">
+              <option value="">Any</option>
+              <option *ngFor="let s of scopes" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="label">Created By</label>
+            <input class="input" [(ngModel)]="createdBy" name="createdBy" placeholder="user@email.com" />
+          </div>
+
+          <div class="row">
+            <label class="label">Date From</label>
+            <input type="datetime-local" class="input" [(ngModel)]="dateFrom" name="dateFrom" />
+          </div>
+
+          <div class="row">
+            <label class="label">Date To</label>
+            <input type="datetime-local" class="input" [(ngModel)]="dateTo" name="dateTo" />
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-primary" type="submit" [disabled]="loading">Search</button>
+          <button class="btn" type="button" (click)="reset()" [disabled]="loading">Reset</button>
+        </div>
+
+        <div *ngIf="loading" class="state">Searching...</div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card wide" *ngIf="!loading">
+    <header class="card__header">
+      <h3>Results</h3>
+      <p class="card__sub" *ngIf="emptyMessage">{{ emptyMessage }}</p>
+    </header>
+
+    <div class="card__body">
+      <div *ngIf="results.length > 0" class="table">
+        <div class="tr th">
+          <div>ID</div>
+          <div>Type</div>
+          <div>Status</div>
+          <div>Scope</div>
+          <div>Start</div>
+        </div>
+
+        <div class="tr" *ngFor="let r of results; trackBy: trackById">
+          <div class="mono">{{ r.id }}</div>
+          <div class="mono">{{ r.incidentTypeId }}</div>
+          <div><span class="badge">{{ r.status }}</span></div>
+          <div class="mono">{{ r.scope }}</div>
+          <div class="mono">{{ r.startTime }}</div>
+        </div>
+      </div>
+
+      <div *ngIf="results.length > 0" class="details">
+        <p class="hint">Tip: open the Update tab to change a specific incident using its id.</p>
+      </div>
+    </div>
+  </section>
+</section>

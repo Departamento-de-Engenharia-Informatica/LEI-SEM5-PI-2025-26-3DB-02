@@ -1,0 +1,83 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Incidents Management</div>
+    <h2 class="users__title">Update Incident</h2>
+    <p class="users__sub">Update incident details using the incident id.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Update</h3>
+      <p class="card__sub">Only fill the fields you want to change.</p>
+    </header>
+
+    <div class="card__body">
+      <form (ngSubmit)="onUpdate()">
+        <div class="row">
+          <label class="label" for="id">Incident ID *</label>
+          <input id="id" class="input" [(ngModel)]="id" name="id" placeholder="INC-001" required />
+        </div>
+
+        <div class="row">
+          <label class="label" for="desc">Description</label>
+          <textarea id="desc" class="input" [(ngModel)]="description" name="description" rows="3"></textarea>
+        </div>
+
+        <div class="row">
+          <label class="label" for="type">Incident Type</label>
+          <select id="type" class="input" [(ngModel)]="incidentTypeId" name="incidentTypeId">
+            <option value="">No change</option>
+            <option *ngFor="let t of types" [value]="t.id">
+              {{ t.id }} - {{ t.name }} ({{ t.severity }})
+            </option>
+          </select>
+        </div>
+
+        <div class="row">
+          <label class="label" for="scope">Scope</label>
+          <select id="scope" class="input" [(ngModel)]="scope" name="scope">
+            <option value="">No change</option>
+            <option *ngFor="let s of scopes" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <label class="label" for="vves">Affected VVE IDs</label>
+          <input id="vves" class="input" [(ngModel)]="affectedVveIdsText" name="affectedVveIdsText"
+                 placeholder="Visit-ULCV-003-EXE-01, Visit-PMX-002-EXE-02" />
+          <small class="hint">Comma separated list, leave empty for no change.</small>
+        </div>
+
+        <div class="row">
+          <label class="label" for="status">Status</label>
+          <select id="status" class="input" [(ngModel)]="status" name="status">
+            <option value="">No change</option>
+            <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <label class="label" for="end">End Time</label>
+          <input id="end" type="datetime-local" class="input" [(ngModel)]="endTime" name="endTime" />
+        </div>
+
+        <div class="row">
+          <label class="label" for="ufrom">Upcoming From</label>
+          <input id="ufrom" type="datetime-local" class="input" [(ngModel)]="upcomingFrom" name="upcomingFrom" />
+        </div>
+
+        <div class="row">
+          <label class="label" for="uto">Upcoming To</label>
+          <input id="uto" type="datetime-local" class="input" [(ngModel)]="upcomingTo" name="upcomingTo" />
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-primary" type="submit" [disabled]="loading || !id.trim()">Update</button>
+          <button class="btn" type="button" (click)="reset()" [disabled]="loading">Reset</button>
+        </div>
+
+        <div *ngIf="loading" class="state">Updating incident...</div>
+      </form>
+    </div>
+  </section>
+</section>

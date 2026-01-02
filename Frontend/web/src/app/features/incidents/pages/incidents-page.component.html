@@ -1,0 +1,21 @@
+﻿<header class="page-header">
+  <div class="header-inner">
+    <h1 class="page-title">
+      <span class="icon">🚨</span>
+      Incidents
+    </h1>
+    <p class="page-subtitle">Record, update, resolve, and link incidents to vessel executions.</p>
+  </div>
+
+  <nav class="subnav">
+    <a routerLink="./create" routerLinkActive="active">Create</a>
+    <a routerLink="./update" routerLinkActive="active">Update</a>
+    <a routerLink="./resolve" routerLinkActive="active">Resolve</a>
+    <a routerLink="./vve-links" routerLinkActive="active">Attach and Detach VVE</a>
+    <a routerLink="./search" routerLinkActive="active">Search and List</a>
+  </nav>
+</header>
+
+<section class="content">
+  <router-outlet></router-outlet>
+</section>

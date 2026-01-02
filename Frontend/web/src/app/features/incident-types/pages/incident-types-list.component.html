@@ -1,0 +1,44 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Incident Types Catalog</div>
+    <h2 class="users__title">List and Delete</h2>
+    <p class="users__sub">Review existing types and remove unused ones.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Incident Types</h3>
+      <p class="card__sub">Loaded from the OEM API.</p>
+    </header>
+
+    <div class="card__body">
+      <div *ngIf="loading" class="state">Loading...</div>
+
+      <div *ngIf="!loading && list.length === 0" class="empty">
+        No incident types found.
+      </div>
+
+      <div *ngIf="!loading && list.length > 0" class="table">
+        <div class="tr th">
+          <div>ID</div>
+          <div>Name</div>
+          <div>Severity</div>
+          <div class="right">Actions</div>
+        </div>
+
+        <div class="tr" *ngFor="let t of list">
+          <div class="mono">{{ t.id }}</div>
+          <div>{{ t.name }}</div>
+          <div class="badge">{{ t.severity }}</div>
+          <div class="right">
+            <button class="btn danger" (click)="onDelete(t)">Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn" (click)="load()" [disabled]="loading">Refresh</button>
+      </div>
+    </div>
+  </section>
+</section>

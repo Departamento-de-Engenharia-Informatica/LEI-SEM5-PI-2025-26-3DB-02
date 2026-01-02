@@ -1,0 +1,46 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Incidents Management</div>
+    <h2 class="users__title">Attach and Detach VVE</h2>
+    <p class="users__sub">Link incidents to vessel visit executions using the incident id.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>VVE Links</h3>
+      <p class="card__sub">
+        Attach uses POST /incidents/{{ '{' }}id{{ '}' }}/attach-vve and detach uses POST /incidents/{{ '{' }}id{{ '}' }}/detach-vve.
+      </p>
+    </header>
+
+    <div class="card__body">
+      <form>
+        <div class="row">
+          <label class="label" for="iid">Incident ID *</label>
+          <input id="iid" class="input" [(ngModel)]="incidentId" name="incidentId" placeholder="INC-001" required />
+        </div>
+
+        <div class="row">
+          <label class="label" for="vve">VVE ID *</label>
+          <input id="vve" class="input" [(ngModel)]="vveId" name="vveId" placeholder="Visit-ULCV-003-EXE-01" required />
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-primary" type="button" (click)="onAttach()"
+                  [disabled]="loading || !incidentId.trim() || !vveId.trim()">
+            Attach
+          </button>
+
+          <button class="btn" type="button" (click)="onDetach()"
+                  [disabled]="loading || !incidentId.trim() || !vveId.trim()">
+            Detach
+          </button>
+
+          <button class="btn" type="button" (click)="reset()" [disabled]="loading">Reset</button>
+        </div>
+
+        <div *ngIf="loading" class="state">Processing...</div>
+      </form>
+    </div>
+  </section>
+</section>

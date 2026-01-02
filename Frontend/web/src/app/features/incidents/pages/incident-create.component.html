@@ -1,0 +1,104 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Incidents Management</div>
+    <h2 class="users__title">Create Incident</h2>
+    <p class="users__sub">Record a new operational incident.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <header class="card__header">
+        <h3>New Incident</h3>
+        <p class="card__sub">Use an existing Incident Type and define scope and timestamps.</p>
+      </header>
+
+      <div class="card__body">
+        <form (ngSubmit)="onCreate()">
+          <div class="row">
+            <label class="label" for="id">Incident ID</label>
+            <input id="id" class="input" [(ngModel)]="id" name="id" placeholder="INC-001" />
+            <small class="hint">Depending on backend rules, this may be ignored if ids are generated server side.</small>
+          </div>
+
+          <div class="row">
+            <label class="label" for="type">Incident Type *</label>
+            <select id="type" class="input" [(ngModel)]="incidentTypeId" name="incidentTypeId" required>
+              <option value="" disabled>Select a type...</option>
+              <option *ngFor="let t of types" [value]="t.id">
+                {{ t.id }} - {{ t.name }} ({{ t.severity }})
+              </option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="label" for="start">Start Time *</label>
+            <input id="start" type="datetime-local" class="input" [(ngModel)]="startTime" name="startTime" required />
+          </div>
+
+          <div class="row">
+            <label class="label" for="desc">Description *</label>
+            <textarea id="desc" class="input" [(ngModel)]="description" name="description" rows="3"
+                      placeholder="Worker slipped in yard" required></textarea>
+          </div>
+
+          <div class="row">
+            <label class="label" for="by">Created By *</label>
+            <input id="by" class="input" [(ngModel)]="createdBy" name="createdBy" placeholder="user@email.com" required />
+          </div>
+
+          <div class="row">
+            <label class="label" for="scope">Scope *</label>
+            <select id="scope" class="input" [(ngModel)]="scope" name="scope" required>
+              <option *ngFor="let s of scopes" [value]="s">{{ s }}</option>
+            </select>
+            <small class="hint">If scope is SPECIFIC, affected VVE IDs should not be empty.</small>
+          </div>
+
+          <div class="row">
+            <label class="label" for="vves">Affected VVE IDs</label>
+            <input id="vves" class="input" [(ngModel)]="affectedVveIdsText" name="affectedVveIdsText"
+                   placeholder="Visit-ULCV-003-EXE-01, Visit-PMX-002-EXE-02" />
+            <small class="hint">Comma separated list.</small>
+          </div>
+
+          <div class="row">
+            <label class="label" for="status">Status *</label>
+            <select id="status" class="input" [(ngModel)]="status" name="status" required>
+              <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="label" for="end">End Time</label>
+            <input id="end" type="datetime-local" class="input" [(ngModel)]="endTime" name="endTime" />
+            <small class="hint">Required when status is RESOLVED in some backend validations.</small>
+          </div>
+
+          <div class="row">
+            <label class="label" for="ufrom">Upcoming From</label>
+            <input id="ufrom" type="datetime-local" class="input" [(ngModel)]="upcomingFrom" name="upcomingFrom" />
+          </div>
+
+          <div class="row">
+            <label class="label" for="uto">Upcoming To</label>
+            <input id="uto" type="datetime-local" class="input" [(ngModel)]="upcomingTo" name="upcomingTo" />
+          </div>
+
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit"
+                    [disabled]="loading || !incidentTypeId || !startTime || !description.trim() || !createdBy.trim()">
+              Create
+            </button>
+            <button class="btn" type="button" (click)="reset()" [disabled]="loading">Reset</button>
+          </div>
+
+          <p class="form-footer-note">
+            Fields marked <span class="required">*</span> are required.
+          </p>
+
+          <div *ngIf="loading" class="state">Creating incident...</div>
+        </form>
+      </div>
+    </section>
+  </div>
+</section>
