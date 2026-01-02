@@ -30,7 +30,13 @@ export const operationsPlansRoutes: Routes = [
           path: 'update-OperationPlan',
           loadComponent: () =>
             import('./pages/operation-plan-update.component').then(m => m.OperationPlanUpdateComponent)
+        },
+        {
+          path: 'missing-plans',
+          loadComponent: () =>
+            import('./pages/missing-plans.component').then(m => m.MissingPlansComponent)
         }
+
       ]
     }
   ]

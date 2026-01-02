@@ -2,7 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { GeneratePlanRequest, OperationPlans, ResourceUtilizationResult, ResourceUtilizationQuery } from '../models/operation-plans.dto';
+import {
+  GeneratePlanRequest,
+  OperationPlans,
+  ResourceUtilizationResult,
+  ResourceUtilizationQuery,
+  VvnWithoutOperationPlan,
+  RegeneratePlansRequest,
+  RegeneratePlansResult
+} from '../models/operation-plans.dto';
 
 /**
  * Service responsible for orchestrating Operation Plans.
@@ -32,6 +40,14 @@ export class OperationsPlansService {
 
   /** Base URL for updating an operation plan by VVN. */
   private baseURLforUpdate = `${environment.oemApiBaseUrl}/api/oem/operation-plans`;
+
+  /** Base URL for missing plans endpoint (VVNs without an associated Operation Plan). */
+  private baseURLforMissingPlans = `${environment.oemApiBaseUrl}/api/oem/operation-plans/missing`;
+
+  /** Base URL for regenerating all plans for a day. */
+  private baseURLforRegenerate = `${environment.oemApiBaseUrl}/api/oem/operation-plans/regenerate`;
+
+
 
 
   /**
@@ -167,4 +183,33 @@ export class OperationsPlansService {
       }
     );
   }
+
+  /**
+   * Retrieves VVNs without an associated Operation Plan for a given day.
+   *
+   * Backend:
+   * - GET /api/oem/operation-plans/missing?date=YYYY-MM-DD
+   */
+  listMissingPlans(date: string): Observable<VvnWithoutOperationPlan[]> {
+    const params = new HttpParams().set('date', date);
+    const url = `${environment.oemApiBaseUrl}/api/oem/operation-plans/missing`;
+    return this.http.get<VvnWithoutOperationPlan[]>(url, { params });
+  }
+
+
+  /**
+   * Regenerates all Operation Plans for a given day using a selected algorithm.
+   *
+   * Backend:
+   * - POST /api/oem/operation-plans/regenerate
+   * Body:
+   * - { date, algorithm }
+   */
+  regeneratePlansForDay(req: RegeneratePlansRequest): Observable<RegeneratePlansResult> {
+    return this.http.post<RegeneratePlansResult>(this.baseURLforRegenerate, req, {
+      headers: { 'x-user-email': 'ui-user@example.com' }
+    });
+  }
+
+
 }

@@ -1,0 +1,270 @@
+﻿/* src/app/features/vessel-visits-executions/pages/vve-search.component.scss */
+
+/**
+ * VVE Search page styles
+ *
+ * Matches the same visual language as the VVE Create and Complete pages:
+ * - Dark gradient card
+ * - Soft borders, blur accents
+ * - Primary button style
+ * - Custom select dropdown caret
+ */
+
+.users {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 12px 16px;
+  animation: fadeInUp 0.6s ease both;
+}
+
+.users__head {
+  text-align: center;
+  margin: 0.25rem 0 1.25rem;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  background: rgba(59, 130, 246, 0.18);
+  color: #cfe2ff;
+  backdrop-filter: blur(6px);
+}
+
+.users__title {
+  margin: 0.4rem 0 0.2rem;
+  font-weight: 900;
+  font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+  color: #eaf2ff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.users__sub {
+  color: #c7d2fe;
+  margin: 0;
+}
+
+.card {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.3);
+  overflow: hidden;
+}
+
+.card.wide {
+  max-width: 1100px;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card__header {
+  text-align: center;
+  padding: 1.25rem 1rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.card__header h3 {
+  color: #eaf2ff;
+  margin: 0;
+  font-weight: 900;
+}
+
+.card__sub {
+  color: #93c5fd;
+  opacity: 0.9;
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.card__body {
+  padding: 2rem 2.25rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 820px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 0.4rem;
+}
+
+.label {
+  font-size: 0.95rem;
+  color: #cfe2ff;
+  font-weight: 600;
+}
+
+.input {
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  outline: none;
+  transition: border 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+}
+
+.hint {
+  display: block;
+  color: #9fb3d9;
+  font-size: 0.85rem;
+  text-align: center;
+  margin-top: -0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.toolbar {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.2rem;
+  margin-bottom: 0.2rem;
+}
+
+.btn {
+  padding: 0.6rem 1.2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: #eaf2ff;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.btn-primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  box-shadow: 0 10px 24px rgba(29, 78, 216, 0.35);
+}
+
+.btn-primary:hover {
+  background: #1e40af;
+  box-shadow: 0 12px 28px rgba(30, 64, 175, 0.4);
+}
+
+.state {
+  text-align: center;
+  font-size: 0.9rem;
+  color: #9fb3d9;
+  margin-top: 0.2rem;
+}
+
+.muted {
+  color: #9fb3d9;
+}
+
+/* Table */
+.table-wrap {
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 980px;
+}
+
+.table th,
+.table td {
+  padding: 0.75rem 0.8rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #eaf2ff;
+  white-space: nowrap;
+}
+
+.table th {
+  text-align: left;
+  color: #93c5fd;
+  font-weight: 800;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 0.85rem;
+}
+
+/* Select dropdown, matching the Complete page look */
+select.input.select-custom {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393c5fd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 1em;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+select.input.select-custom option {
+  padding: 10px;
+  background-color: #0f1b35;
+  color: #cfe2ff;
+}
+
+/* Date time picker icon */
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(100%) !important;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* SweetAlert, consistent with the rest of the feature pages */
+.swal2-popup {
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+}
+
+.swal2-title {
+  font-family: 'Inter', sans-serif;
+  font-weight: 800 !important;
+}

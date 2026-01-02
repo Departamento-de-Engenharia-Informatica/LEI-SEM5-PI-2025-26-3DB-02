@@ -163,3 +163,61 @@ export interface ResourceUtilizationResult {
   associatedPlans: AssociatedPlan[];
   vvnIdsAssociated: string[];
 }
+
+
+
+/**
+ * Represents a Vessel Visit Notification (VVN) that does not yet have an associated Operation Plan.
+ * Mirrors the backend response for the "missing plans" endpoint.
+ */
+export interface VvnWithoutOperationPlan {
+  /** VVN unique identifier */
+  vvnId: string;
+
+  /** Vessel identifier */
+  vesselId: string;
+
+  /** Optional ETA or reference arrival time */
+  eta?: string | null;
+
+  /** Optional ETD for context */
+  etd?: string | null;
+
+  /** Optional status for context */
+  status?: string | null;
+}
+
+
+/**
+ * Request body used to regenerate all plans for a given day.
+ * The backend must warn and overwrite existing plans for that day once confirmed.
+ */
+export interface RegeneratePlansRequest {
+  /** Target date in YYYY-MM-DD format */
+  date: string;
+
+  /** Selected planning algorithm */
+  algorithm: PlanningAlgorithm;
+}
+
+/**
+ * Response metadata returned after regeneration.
+ * The backend must record creation date, author and algorithm used.
+ */
+export interface RegeneratePlansResult {
+  /** Target day regenerated */
+  targetDay: string;
+
+  /** Algorithm used */
+  algorithm: PlanningAlgorithm;
+
+  /** Author who triggered it */
+  createdBy: string;
+
+  /** Creation timestamp */
+  createdAt: string;
+
+  /** Optional count of generated operations */
+  regeneratedPlansCount?: number | null;
+}
+

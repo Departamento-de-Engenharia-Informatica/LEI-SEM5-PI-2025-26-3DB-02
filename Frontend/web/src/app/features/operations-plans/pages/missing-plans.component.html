@@ -1,0 +1,124 @@
+﻿<!-- src/app/features/operations-plans/pages/missing-plans.component.html -->
+
+<section class="users">
+  <header class="users__head">
+    <span class="eyebrow">Operational Planning</span>
+    <h2 class="users__title">Identify Missing Operation Plans</h2>
+    <p class="users__sub">
+      Lists VVNs that do not yet have an associated Operation Plan for a given day.
+    </p>
+  </header>
+
+  <div class="grid">
+    <section class="card wide">
+      <div class="card__body">
+        <div class="header-row">
+          <div class="header-left">
+            <h3 class="search-title">Search</h3>
+            <p class="muted search-sub">
+              Select a day, then click Load Missing Plans.
+            </p>
+          </div>
+
+          <div class="header-actions">
+            <button class="btn btn-primary" type="button" (click)="loadMissingPlans()" [disabled]="loading">
+              Load Missing Plans
+            </button>
+            <button class="btn" type="button" (click)="reset()" [disabled]="loading">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="row">
+            <label class="label" for="day">Day</label>
+            <input id="day" class="input" type="date" [(ngModel)]="selectedDay" [disabled]="loading" />
+            <small class="hint">Pick the target day to check missing plans.</small>
+          </div>
+
+          <div class="row">
+            <label class="label" for="algo">Scheduling algorithm</label>
+
+            <div class="select-box">
+              <select id="algo" class="input" [(ngModel)]="selectedAlgorithm" [disabled]="loading">
+                <option *ngFor="let a of algorithmOptions" [ngValue]="a.value">
+                  {{ a.label }}
+                </option>
+              </select>
+            </div>
+
+            <small class="hint">{{ selectedAlgorithmHint }}</small>
+          </div>
+        </div>
+
+        <div *ngIf="loading" class="state">Loading missing plans...</div>
+
+        <div class="analysis-separator" *ngIf="searched && !loading">
+          <div class="separator-line"></div>
+          <div class="separator-content">
+            <span class="separator-title">Results</span>
+            <span class="separator-badge">{{ totalMissing() }} Missing</span>
+          </div>
+          <div class="separator-line"></div>
+        </div>
+
+        <section class="card wide" *ngIf="searched && !loading && totalMissing() === 0">
+          <div class="card__body">
+            <div class="state">{{ emptyMessage }}</div>
+          </div>
+        </section>
+
+        <section *ngIf="searched && !loading && totalMissing() > 0">
+          <section class="card full-width" *ngFor="let group of missingByDay">
+            <div class="card__header">
+              <div class="header-row">
+                <div class="header-left">
+                  <h3>{{ group.day }}</h3>
+                  <p class="card__sub">{{ group.vvns.length }} VVNs missing an Operation Plan</p>
+                </div>
+
+                <div class="header-actions">
+                  <button
+                    class="btn btn-primary"
+                    type="button"
+                    (click)="regenerate(group.day)"
+                    [disabled]="regeneratingDay === group.day"
+                  >
+                    {{ regeneratingDay === group.day ? 'Regenerating...' : 'Regenerate for this day' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-container">
+              <table class="utilization-table">
+                <thead>
+                <tr>
+                  <th>VVN</th>
+                  <th>Vessel</th>
+                  <th>ETA</th>
+                  <th>Status</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr *ngFor="let v of group.vvns">
+                  <td class="mono">{{ v.vvnId }}</td>
+                  <td>{{ v.vesselId || '-' }}</td>
+                  <td class="mono">{{ v.eta ? (v.eta | date:'yyyy-MM-dd HH:mm') : '-' }}</td>
+                  <td>
+                      <span class="badge-status" [ngClass]="(v.status || '').toLowerCase()">
+                        {{ (v.status || '-') | uppercase }}
+                      </span>
+                  </td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      </div>
+    </section>
+  </div>
+</section>

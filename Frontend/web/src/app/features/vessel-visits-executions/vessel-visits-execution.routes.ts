@@ -15,6 +15,11 @@ export const vesselVisitsExecutionRoutes: Routes = [
           path: 'complete',
           loadComponent: () =>
             import('./pages/vve-complete.component').then(m => m.VveCompleteComponent)
+        },
+        {
+          path: 'search',
+          loadComponent: () =>
+            import('./pages/vve-search.component').then(m => m.VveSearchComponent),
         }
       ]
     }

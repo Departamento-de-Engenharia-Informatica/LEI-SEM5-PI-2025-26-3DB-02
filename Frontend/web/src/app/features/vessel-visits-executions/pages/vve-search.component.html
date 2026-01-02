@@ -1,0 +1,126 @@
+﻿<!-- src/app/features/vessel-visits-executions/pages/vve-search.component.html -->
+
+<!--
+  VVE Search Page
+
+  This page allows filtering VVEs and viewing computed metrics in minutes.
+  It calls GET /api/oem/vves/search via VesselVisitExecutionService.search().
+-->
+<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Vessel Visits Execution Management</div>
+    <h2 class="users__title">Search Executions</h2>
+    <p class="users__sub">Filter by date range, vessel, and status, and review execution metrics.</p>
+  </header>
+
+  <section class="card wide">
+    <header class="card__header">
+      <h3>Search filters</h3>
+      <p class="card__sub">All filters are optional.</p>
+    </header>
+
+    <div class="card__body">
+      <div class="grid2">
+        <div class="row">
+          <label class="label" for="from">From</label>
+          <input id="from" type="datetime-local" class="input" [(ngModel)]="from" name="from" />
+          <small class="hint">Filter by execution arrival window start.</small>
+        </div>
+
+        <div class="row">
+          <label class="label" for="to">To</label>
+          <input id="to" type="datetime-local" class="input" [(ngModel)]="to" name="to" />
+          <small class="hint">Filter by execution arrival window end.</small>
+        </div>
+
+        <div class="row">
+          <label class="label" for="vesselSelect">Vessel</label>
+          <select
+            id="vesselSelect"
+            class="input select-custom"
+            [(ngModel)]="vesselId"
+            name="vesselId"
+          >
+            <option [ngValue]="''">Filter by Vessel ID...</option>
+            <option *ngFor="let v of vesselOptions" [ngValue]="v">
+              {{ v }}
+            </option>
+          </select>
+          <small class="hint">Pick a vessel from existing executions.</small>
+        </div>
+
+        <div class="row">
+          <label class="label" for="statusSelect">Status</label>
+          <select
+            id="statusSelect"
+            class="input select-custom"
+            [(ngModel)]="status"
+            name="status"
+          >
+            <option [ngValue]="''">Filter by Vessel Status...</option>
+            <option *ngFor="let s of statusOptions" [ngValue]="s">
+              {{ s }}
+            </option>
+          </select>
+          <small class="hint">Choose one of the known lifecycle statuses.</small>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn btn-primary" type="button" (click)="onSearch()" [disabled]="loading">
+          Search
+        </button>
+        <button class="btn" type="button" (click)="reset()" [disabled]="loading">
+          Reset
+        </button>
+      </div>
+
+      <div *ngIf="loading" class="state">Searching...</div>
+
+      <!-- Empty state should only appear after the user actually searches -->
+      <div *ngIf="!loading && hasSearched && results.length === 0" class="state muted">
+        No executions found for the selected filters.
+      </div>
+
+      <div *ngIf="results.length > 0" class="table-wrap">
+        <table class="table">
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>VVN</th>
+            <th>Vessel</th>
+            <th>Status</th>
+            <th>Dock</th>
+            <th>Arrival</th>
+            <th>Departure</th>
+            <th>Waiting</th>
+            <th>Occupancy</th>
+            <th>Turnaround</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr *ngFor="let r of results">
+            <td class="mono">{{ r.id }}</td>
+            <td class="mono">{{ r.vvnId }}</td>
+            <td>{{ r.vesselId }}</td>
+            <td class="mono">{{ r.status | uppercase }}</td>
+            <td class="mono">{{ r.actualDockId || '-' }}</td>
+
+            <td class="mono">
+              {{ r.actualArrivalTime ? (r.actualArrivalTime | date:'yyyy-MM-dd HH:mm') : '-' }}
+            </td>
+
+            <td class="mono">
+              {{ r.actualDepartureTime ? (r.actualDepartureTime | date:'yyyy-MM-dd HH:mm') : '-' }}
+            </td>
+
+            <td>{{ r.waitingForBerthingMinutes ?? '-' }}</td>
+            <td>{{ r.berthOccupancyMinutes ?? '-' }}</td>
+            <td>{{ r.turnaroundMinutes ?? '-' }}</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</section>

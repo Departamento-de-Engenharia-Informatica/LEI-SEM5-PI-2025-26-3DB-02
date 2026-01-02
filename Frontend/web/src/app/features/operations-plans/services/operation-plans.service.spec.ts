@@ -122,4 +122,89 @@ describe('OperationsPlansService', () => {
     const req = httpMock.expectOne(req => req.url === baseUrlResourceUtilization);
     req.flush(emptyResponse);
   });
+
+  it('should call preview endpoint with POST and correct body', () => {
+    const reqBody: any = { targetDay: '2026-01-02', algorithm: 'daily' };
+
+    service.preview(reqBody).subscribe();
+
+    const req = httpMock.expectOne(r => r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/preview`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(reqBody);
+    req.flush({});
+  });
+
+  it('should call save endpoint with POST and correct body', () => {
+    const reqBody: any = { targetDay: '2026-01-02', algorithm: 'daily' };
+
+    service.save(reqBody).subscribe();
+
+    const req = httpMock.expectOne(r => r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/save`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(reqBody);
+    req.flush({});
+  });
+
+  it('should fetch all operation plans', () => {
+    service.listAllOperationPlans().subscribe(res => {
+      expect(Array.isArray(res)).toBeTrue();
+    });
+
+    const req = httpMock.expectOne(r => r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/all`);
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
+  });
+
+  it('should fetch operation plans by date with correct query params', () => {
+    service.listOperationPlans('2026-01-01', '2026-01-02').subscribe();
+
+    const req = httpMock.expectOne(r =>
+      r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/listOperationPlansByDate` &&
+      r.params.get('startDate') === '2026-01-01' &&
+      r.params.get('endDate') === '2026-01-02'
+    );
+
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
+  });
+
+  it('should fetch VVNs without an associated Operation Plan', () => {
+    service.listMissingPlans().subscribe(res => {
+      expect(res).toBeDefined();
+    });
+
+    const req = httpMock.expectOne(r => r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/missing-plans`);
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
+  });
+
+  it('should regenerate plans for a day and include x-user-email header', () => {
+    const body = { day: '2026-01-01', algorithm: 'daily' as const };
+
+    service.regeneratePlansForDay(body).subscribe();
+
+    const req = httpMock.expectOne(r => r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/regenerate`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(body);
+    expect(req.request.headers.get('x-user-email')).toBe('ui-user@example.com');
+    req.flush({});
+  });
+
+  it('should update an operation plan by VVN and include x-user-email header', () => {
+    const planId = 'OP-10';
+    const vvnId = 'VVN-99';
+    const body = { any: 'payload' };
+
+    service.updateOperationPlan(planId, vvnId, body).subscribe();
+
+    const req = httpMock.expectOne(r =>
+      r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/${planId}/vvns/${vvnId}`
+    );
+
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(body);
+    expect(req.request.headers.get('x-user-email')).toBe('ui-user@example.com');
+    req.flush({});
+  });
+
 });
