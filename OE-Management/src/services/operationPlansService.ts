@@ -66,7 +66,7 @@ export default class OperationPlansService implements IOperationPlansService {
             return "VVN-RESOLUTION-ERROR";
         }
     }
-
+    
     /**
      * Extracts the effective algorithm used by the Planning module from its warnings.
      * Planning applies an automatic selection policy in the /daily endpoint.

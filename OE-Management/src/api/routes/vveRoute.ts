@@ -1,5 +1,5 @@
-import {Router} from 'express';
-import {Container} from 'typedi';
+import { Router } from 'express';
+import { Container } from 'typedi';
 import IVVEController from '../../controllers/IControllers/IVVEController';
 import config from '../../config';
 import authMiddleware from '../../core/domain/AuthMiddleware';
@@ -16,8 +16,6 @@ export default (app: Router) => {
      * POST /vves/create
      *
      * Creates a new Vessel Visit Execution (VVE).
-     * This endpoint initializes the operational execution of a vessel visit,
-     * linking it to a previously generated operation plan.
      *
      * @openapi
      * /vves/create:
@@ -34,7 +32,13 @@ export default (app: Router) => {
      *             properties:
      *               vvnId:
      *                 type: string
-     *                 example: "Visit-XXX-TTT"
+     *                 example: "Visit-ULCV-003"
+     *               vesselId:
+     *                 type: string
+     *                 example: "Ever Summit"
+     *               operationPlanId:
+     *                 type: string
+     *                 example: "OPL-464C6ABC"
      *               actualArrivalTime:
      *                 type: string
      *                 format: date-time
@@ -43,7 +47,7 @@ export default (app: Router) => {
      *       201:
      *         description: Vessel Visit Execution successfully created
      *       400:
-     *         description: Invalid input data
+     *         description: Invalid input data or no operation plans for the VVN ID
      *       401:
      *         description: Unauthorized
      */
@@ -53,7 +57,6 @@ export default (app: Router) => {
      * PATCH /vves/:id/berthing
      *
      * Updates the berthing information of an existing Vessel Visit Execution.
-     * Used when the vessel effectively arrives at the port and is assigned to a berth.
      *
      * @openapi
      * /vves/{id}/berthing:
@@ -65,9 +68,10 @@ export default (app: Router) => {
      *       - in: path
      *         name: id
      *         required: true
-     *         description: Identifier of the Vessel Visit Execution
      *         schema:
      *           type: string
+     *           example: "VVN-RESOLUTION-ERROR-EXE-01"
+     *         description: Identifier of the Vessel Visit Execution
      *     requestBody:
      *       required: true
      *       content:
@@ -77,11 +81,11 @@ export default (app: Router) => {
      *             properties:
      *               actualDockId:
      *                 type: string
-     *                 example: "Dock-XXX-000"
+     *                 example: "Dock-PPX-1"
      *               actualBerthTime:
      *                 type: string
      *                 format: date-time
-     *                 example: "2025-12-25T08:30:00Z"
+     *                 example: "2025-12-26T08:30:00Z"
      *     responses:
      *       200:
      *         description: Berthing information successfully updated
@@ -96,7 +100,6 @@ export default (app: Router) => {
      * GET /vves
      *
      * Retrieves all Vessel Visit Executions currently registered in the system.
-     * Intended for monitoring and operational dashboards.
      *
      * @openapi
      * /vves:
@@ -115,14 +118,7 @@ export default (app: Router) => {
     /**
      * GET /vves/search
      *
-     * Searches Vessel Visit Executions (VVEs) using optional filters and returns
-     * a list including calculated operational metrics required by US 4.1.10.
-     *
-     * Supported query params:
-     * - from: ISO date or date-time lower bound (inclusive), applied to actualArrivalTime
-     * - to: ISO date or date-time upper bound (inclusive), applied to actualArrivalTime
-     * - vesselId: filter by vessel identifier
-     * - status: filter by execution status (e.g. IN_PROGRESS, COMPLETED)
+     * Searches Vessel Visit Executions (VVEs)
      *
      * @openapi
      * /vves/search:
@@ -133,37 +129,19 @@ export default (app: Router) => {
      *     parameters:
      *       - in: query
      *         name: from
-     *         required: false
-     *         description: Lower bound (inclusive) applied to actualArrivalTime
      *         schema:
      *           type: string
      *           format: date-time
      *           example: "2025-12-01T00:00:00Z"
      *       - in: query
      *         name: to
-     *         required: false
-     *         description: Upper bound (inclusive) applied to actualArrivalTime
      *         schema:
      *           type: string
      *           format: date-time
      *           example: "2025-12-31T23:59:59Z"
-     *       - in: query
-     *         name: vesselId
-     *         required: false
-     *         description: Filter by vessel identifier
-     *         schema:
-     *           type: string
-     *           example: "Feeder Alpha"
-     *       - in: query
-     *         name: status
-     *         required: false
-     *         description: Filter by execution status
-     *         schema:
-     *           type: string
-     *           example: "IN_PROGRESS"
      *     responses:
      *       200:
-     *         description: List of vessel visit executions with calculated metrics
+     *         description: List of vessel visit executions
      *       400:
      *         description: Invalid query parameters
      *       401:
@@ -174,8 +152,7 @@ export default (app: Router) => {
     /**
      * GET /vves/{id}/parent-operation-plan
      *
-     * Retrieves the parent Operation Plan associated with
-     * a specific Vessel Visit Execution (VVE).
+     * Retrieves the parent Operation Plan for a specific VVE.
      *
      * @openapi
      * /vves/{id}/parent-operation-plan:
@@ -187,7 +164,6 @@ export default (app: Router) => {
      *       - in: path
      *         name: id
      *         required: true
-     *         description: Identifier of the Vessel Visit Execution
      *         schema:
      *           type: string
      *     responses:
@@ -204,8 +180,6 @@ export default (app: Router) => {
      * PATCH /vves/{id}/complete
      *
      * Marks a Vessel Visit Execution as completed.
-     * This operation finalizes the execution by registering
-     * the actual unberthing and departure timestamps.
      *
      * @openapi
      * /vves/{id}/complete:
@@ -220,6 +194,7 @@ export default (app: Router) => {
      *         description: Identifier of the Vessel Visit Execution
      *         schema:
      *           type: string
+     *           example: "VVN-RESOLUTION-ERROR-EXE-01"
      *     requestBody:
      *       required: true
      *       content:
@@ -233,11 +208,11 @@ export default (app: Router) => {
      *               actualUnberthTime:
      *                 type: string
      *                 format: date-time
-     *                 example: "2025-12-26T14:00:00Z"
+     *                 example: "2025-12-26T08:30:00Z"
      *               actualDepartureTime:
      *                 type: string
      *                 format: date-time
-     *                 example: "2025-12-26T15:30:00Z"
+     *                 example: "2025-12-26T08:30:00Z"
      *     responses:
      *       200:
      *         description: Vessel Visit Execution successfully completed
@@ -247,16 +222,15 @@ export default (app: Router) => {
      *         description: Vessel Visit Execution not found
      */
     route.patch('/:id/complete', authMiddleware, (req, res, next) => ctrl.completeVVE(req, res, next));
-    
+
     /**
-     * POST /vves/{id}/executed-operations
+     * patch /vves/{id}/executed-operations
      *
      * Adds an executed operation to a Vessel Visit Execution.
-     * Supports both planned and unplanned executions.
      *
      * @openapi
      * /vves/{id}/executed-operations:
-     *   post:
+     *   patch:
      *     summary: Add an executed operation to a VVE
      *     tags:
      *       - Vessel Visit Execution
@@ -264,7 +238,6 @@ export default (app: Router) => {
      *       - in: path
      *         name: id
      *         required: true
-     *         description: Identifier of the Vessel Visit Execution
      *         schema:
      *           type: string
      *     requestBody:
@@ -276,25 +249,25 @@ export default (app: Router) => {
      *             properties:
      *               operationPlanId:
      *                 type: string
-     *                 description: Existing operation plan ID (for planned execution)
-     *                 example: "OPL-ITEM-001"
+     *                 example: "OPL-464C6ABC"
      *               overrides:
      *                 type: object
-     *                 description: Optional overrides for planned execution
      *               unplannedData:
      *                 type: object
-     *                 description: Data for unplanned execution
      *                 properties:
      *                   dockId:
      *                     type: string
+     *                     example: "Dock-PPX-1"
      *                   craneId:
      *                     type: string
+     *                     example: "RES-FDR-STS-01"
      *                   storageId:
      *                     type: string
      *                   staffIds:
      *                     type: array
      *                     items:
      *                       type: string
+     *                     example: ["Ana Pereira"]
      *                   executionNotes:
      *                     type: string
      *     responses:
@@ -307,5 +280,5 @@ export default (app: Router) => {
      *       401:
      *         description: Unauthorized
      */
-    route.post('/:id/executed-operations', authMiddleware, (req, res, next) => ctrl.addExecutedOperation(req, res, next));
+    route.patch('/:id/executed-operations', authMiddleware, (req, res, next) => ctrl.addExecutedOperation(req, res, next));
 };

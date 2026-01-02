@@ -23,7 +23,7 @@ export default interface IVVEController {
     /**
      * Records the actual berthing information for an existing VVE.
      *
-     * This operation updates the execution with the real berth and timestamp,
+     * Updates the execution with the real berth and timestamp,
      * allowing deviation tracking between planned and actual operations.
      *
      * @param req Express request containing berth data
@@ -44,26 +44,26 @@ export default interface IVVEController {
     getAllVVEs(req: Request, res: Response, next: NextFunction): Promise<any>;
 
     /**
-     * Searches Vessel Visit Executions (VVEs) using optional filters and returns
-     * a list including calculated operational metrics required by US 4.1.10.
+     * Searches Vessel Visit Executions (VVEs) using optional filters
+     * and returns a list including calculated operational metrics.
      *
-     * This endpoint supports monitoring, reporting, and dashboards with filters such as:
-     * - date range (from / to)
-     * - vessel identifier
-     * - execution status
+     * Supported query params:
+     * - from: ISO date/time lower bound (inclusive), applied to actualArrivalTime
+     * - to: ISO date/time upper bound (inclusive), applied to actualArrivalTime
+     * - vesselId: filter by vessel identifier
+     * - status: filter by execution status (e.g., IN_PROGRESS, COMPLETED)
      *
      * @param req Express request containing optional query filters
      * @param res Express response
      * @param next Express next middleware
      */
     searchVVEs(req: Request, res: Response, next: NextFunction): Promise<any>;
-    
 
     /**
      * Marks a Vessel Visit Execution (VVE) as completed.
      *
-     * This operation finalizes the execution lifecycle by registering the actual
-     * unberthing and departure timestamps, and transitioning the status to COMPLETED.
+     * Finalizes the execution lifecycle by registering the actual
+     * unberthing and departure timestamps, transitioning status to COMPLETED.
      *
      * @param req Express request containing VVE ID and completion timestamps
      * @param res Express response
@@ -71,4 +71,24 @@ export default interface IVVEController {
      */
     completeVVE(req: Request, res: Response, next: NextFunction): Promise<any>;
 
+    /**
+     * Retrieves the parent Operation Plan associated with a given VVE.
+     *
+     * @param req Express request containing VVE ID in params
+     * @param res Express response
+     * @param next Express middleware
+     */
+    getParentOperationPlanFromVVE(req: Request, res: Response, next: NextFunction): Promise<any>;
+
+    /**
+     * Adds an executed operation to a Vessel Visit Execution (VVE).
+     * Can be either:
+     * - Planned: linked to an existing operation plan
+     * - Unplanned: ad-hoc when no plan exists
+     *
+     * @param req Express request containing executed operation data
+     * @param res Express response
+     * @param next Express middleware
+     */
+    addExecutedOperation(req: Request, res: Response, next: NextFunction): Promise<any>;
 }
