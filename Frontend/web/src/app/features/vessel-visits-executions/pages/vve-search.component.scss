@@ -1,16 +1,4 @@
-﻿/* src/app/features/vessel-visits-executions/pages/vve-search.component.scss */
-
-/**
- * VVE Search page styles
- *
- * Matches the same visual language as the VVE Create and Complete pages:
- * - Dark gradient card
- * - Soft borders, blur accents
- * - Primary button style
- * - Custom select dropdown caret
- */
-
-.users {
+﻿.users {
   max-width: 1200px;
   margin: 0 auto;
   padding: 8px 12px 16px;
@@ -195,7 +183,6 @@
   color: #9fb3d9;
 }
 
-/* Table */
 .table-wrap {
   overflow: auto;
   border-radius: 12px;
@@ -227,7 +214,6 @@
   font-size: 0.85rem;
 }
 
-/* Select dropdown, matching the Complete page look */
 select.input.select-custom {
   appearance: none;
   background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393c5fd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
@@ -244,7 +230,6 @@ select.input.select-custom option {
   color: #cfe2ff;
 }
 
-/* Date time picker icon */
 input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   filter: invert(1) brightness(100%) !important;
   cursor: pointer;
@@ -257,7 +242,6 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
   transform: scale(1.1);
 }
 
-/* SweetAlert, consistent with the rest of the feature pages */
 .swal2-popup {
   border-radius: 16px !important;
   border: 1px solid rgba(255, 255, 255, 0.1);

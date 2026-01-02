@@ -1,6 +1,4 @@
-﻿// src/app/features/operations-plans/pages/missing-plans.component.ts
-
-import { Component, inject } from '@angular/core';
+﻿import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
@@ -13,7 +11,7 @@ import {
 } from '../models/operation-plans.dto';
 
 /**
- * Missing Plans UI (US 4.1.5)
+ * Missing Plans
  *
  * This page:
  * - Lists VVNs that do not yet have an associated Operation Plan.

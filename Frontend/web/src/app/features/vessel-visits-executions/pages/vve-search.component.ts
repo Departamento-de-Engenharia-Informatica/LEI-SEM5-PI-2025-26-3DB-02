@@ -1,6 +1,4 @@
-﻿// src/app/features/vessel-visits-executions/pages/vve-search.component.ts
-
-import { Component, inject, OnInit } from '@angular/core';
+﻿import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
@@ -9,16 +7,6 @@ import { VesselVisitExecutionService } from '../services/vessel-visit-execution.
 import { VveSearchResultDto } from '../models/vessel-visits-execution-search.dto';
 import { VesselVisitExecutionDto } from '../models/vessel-visits-execution.dto';
 
-/**
- * Search UI for Vessel Visit Executions
- *
- * Backend endpoint:
- * GET /api/oem/vves/search
- *
- * UX rules:
- * - "No results" is not an error, it is a valid empty state.
- * - Only network or server failures should show an error modal.
- */
 @Component({
   selector: 'app-vve-search',
   standalone: true,

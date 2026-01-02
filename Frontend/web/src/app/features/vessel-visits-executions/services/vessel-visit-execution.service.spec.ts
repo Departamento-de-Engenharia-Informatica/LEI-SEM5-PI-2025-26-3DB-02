@@ -138,10 +138,10 @@ describe('VesselVisitExecutionService', () => {
     expect(req.request.method).toBe('GET');
 
     const params = req.request.params;
-    expect(params.get('from')).toBe(query.from);
-    expect(params.get('to')).toBe(query.to);
-    expect(params.get('vesselId')).toBe(query.vesselId);
-    expect(params.get('status')).toBe(query.status);
+    expect(params.get('from')).toBe(query.from ?? null);
+    expect(params.get('to')).toBe(query.to ?? null);
+    expect(params.get('vesselId')).toBe(query.vesselId ?? null);
+    expect(params.get('status')).toBe(query.status ?? null);
 
     req.flush(mockSearchResponse);
   });

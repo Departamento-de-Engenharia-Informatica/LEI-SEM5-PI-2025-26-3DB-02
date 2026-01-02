@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import {OperationsPlansService } from './operation-plans.service';
+import { OperationsPlansService } from './operation-plans.service';
 import { ResourceUtilizationResult, ResourceUtilizationQuery } from '../models/operation-plans.dto';
 import { environment } from '../../../../environments/environment';
 
@@ -169,19 +169,24 @@ describe('OperationsPlansService', () => {
   });
 
   it('should fetch VVNs without an associated Operation Plan', () => {
-    service.listMissingPlans().subscribe(res => {
+    service.listMissingPlans('2026-01-01').subscribe(res => {
       expect(res).toBeDefined();
     });
 
-    const req = httpMock.expectOne(r => r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/missing-plans`);
+    const req = httpMock.expectOne(r =>
+      r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/missing` &&
+      r.params.get('date') === '2026-01-01'
+    );
+
     expect(req.request.method).toBe('GET');
     req.flush([]);
   });
 
-  it('should regenerate plans for a day and include x-user-email header', () => {
-    const body = { day: '2026-01-01', algorithm: 'daily' as const };
 
-    service.regeneratePlansForDay(body).subscribe();
+  it('should regenerate plans for a day and include x-user-email header', () => {
+    const body = { date: '2026-01-01', algorithm: 'daily' as const };
+
+    service.regeneratePlansForDay(body as any).subscribe();
 
     const req = httpMock.expectOne(r => r.url === `${environment.oemApiBaseUrl}/api/oem/operation-plans/regenerate`);
     expect(req.request.method).toBe('POST');
