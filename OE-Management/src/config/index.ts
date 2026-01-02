@@ -1,6 +1,6 @@
 export default {
     port: process.env.PORT ? parseInt(process.env.PORT, 10) : 4000,
-    
+
     api: {
         prefix: '/api/oem',
     },
@@ -19,23 +19,23 @@ export default {
             vesselVisits: '/api/VesselVisit'
         }
     },
-    
+
     planning: {
         baseUrl: process.env.PLANNING_BASE_URL || 'https://localhost:7124',
         scheduleRoute: '/api/planning/schedule',
-        
+
         endpoints: {
             daily: '/daily',
             heuristics: '/dailyHeuristics',
             multipleResources: '/dailyMultipleResources',
-            genetic: '/dailyGenetic'                    
+            genetic: '/dailyGenetic'
         }
     },
 
     auth: {
         devHeaderAuth: process.env.DEV_HEADER_AUTH === 'true'
     },
-    
+
     controllers: {
         operationPlans: {
             name: "operationPlansController"
@@ -46,7 +46,9 @@ export default {
         complementaryTaskCategory: {
             name: "complementaryTaskCategoryController"
         },
-        vve: { name: "vveController" }
+        vve: { name: "vveController" },
+        incidents: { name: "incidentsController" },
+        incidentTypes: { name: "incidentTypesController" }
     },
 
     services: {
@@ -59,7 +61,9 @@ export default {
         complementaryTaskCategory: {
             name: "complementaryTaskCategoryService"
         },
-        vve: { name: "vveService" }
+        vve: { name: "vveService" },
+        incidents: { name: "incidentsService" },
+        incidentTypes: { name: "incidentTypesService" }
     },
 
     repos: {
@@ -72,6 +76,8 @@ export default {
         complementaryTaskCategory: {
             name: "complementaryTaskCategoryRepo"
         },
-        vve: { name: "vveRepo" }
+        vve: { name: "vveRepo" },
+        incidents: { name: "incidentsRepo" },
+        incidentTypes: { name: "incidentTypesRepo" }
     }
 };
