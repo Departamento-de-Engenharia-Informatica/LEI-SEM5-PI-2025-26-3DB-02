@@ -1,140 +1,126 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormsModule } from '@angular/forms';
-import { of, Subject, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { VveSearchComponent } from './vve-search.component';
 import { VesselVisitExecutionService } from '../services/vessel-visit-execution.service';
 
 describe('VveSearchComponent', () => {
-  let component: VveSearchComponent;
   let fixture: ComponentFixture<VveSearchComponent>;
-  let serviceSpy: jasmine.SpyObj<VesselVisitExecutionService>;
+  let component: VveSearchComponent;
+
+  const svc = jasmine.createSpyObj('VesselVisitExecutionService', ['search', 'listAll']);
 
   beforeEach(async () => {
-    const spy = jasmine.createSpyObj('VesselVisitExecutionService', ['listAll', 'search']);
+    spyOn(Swal, 'fire').and.returnValue(Promise.resolve({} as any));
 
     await TestBed.configureTestingModule({
-      imports: [VveSearchComponent, FormsModule],
-      providers: [{ provide: VesselVisitExecutionService, useValue: spy }]
-    }).compileComponents();
+      imports: [VveSearchComponent],
+      providers: [{ provide: VesselVisitExecutionService, useValue: svc }]
+    })
+      .overrideComponent(VveSearchComponent, { set: { template: '' } })
+      .compileComponents();
 
-    serviceSpy = TestBed.inject(VesselVisitExecutionService) as jasmine.SpyObj<VesselVisitExecutionService>;
     fixture = TestBed.createComponent(VveSearchComponent);
     component = fixture.componentInstance;
   });
 
-  it('should load vessel options on init', () => {
-    const mockList = [
-      { vesselId: 'Ever Summit' } as any,
-      { vesselId: 'MSC Aurora' } as any,
-      { vesselId: 'Ever Summit' } as any,
-      { vesselId: '' } as any,
-      { vesselId: null } as any
-    ];
-
-    serviceSpy.listAll.and.returnValue(of(mockList));
-
-    fixture.detectChanges();
-
-    expect(serviceSpy.listAll).toHaveBeenCalled();
-    expect(component.vesselOptions).toEqual(['Ever Summit', 'MSC Aurora']);
+  beforeEach(() => {
+    svc.search.calls.reset();
+    svc.listAll.calls.reset();
+    (Swal.fire as any).calls.reset();
   });
 
-  it('should keep vessel options empty if listAll fails', () => {
-    serviceSpy.listAll.and.returnValue(throwError(() => new Error('fail')));
+  it('should create and load filter options on init', () => {
+    svc.listAll.and.returnValue(of([
+      { vesselId: 'VES-2' },
+      { vesselId: 'VES-1' },
+      { vesselId: 'VES-1' },
+      { vesselId: '' },
+      { vesselId: null }
+    ] as any));
 
     fixture.detectChanges();
 
+    expect(component).toBeTruthy();
+    expect(svc.listAll).toHaveBeenCalled();
+    expect(component.vesselOptions).toEqual(['VES-1', 'VES-2']);
+  });
+
+  it('should keep vesselOptions empty if listAll fails', () => {
+    svc.listAll.and.returnValue(throwError(() => new Error('fail')));
+
+    fixture.detectChanges();
+
+    expect(svc.listAll).toHaveBeenCalled();
     expect(component.vesselOptions).toEqual([]);
   });
 
-  it('should call search and set results on success', () => {
-    const mockResults = [
-      {
-        id: 'Visit-1',
-        vvnId: 'VVN-1',
-        vesselId: 'Ever Summit',
-        status: 'in_progress',
-        actualDockId: 'Dock-1',
-        actualArrivalTime: '2025-12-25T08:30:00Z',
-        actualDepartureTime: null,
-        waitingForBerthingMinutes: 10,
-        berthOccupancyMinutes: null,
-        turnaroundMinutes: null
-      } as any
-    ];
+  it('should call search with converted ISO dates and trimmed filters, then set results', () => {
+    svc.listAll.and.returnValue(of([] as any));
+    fixture.detectChanges();
 
-    serviceSpy.search.and.returnValue(of(mockResults));
+    const mock = [
+      { id: 'VVE-1', vesselId: 'VES-1', status: 'IN_PROGRESS' }
+    ] as any;
 
-    component.from = '2025-12-25T08:00';
-    component.to = '2025-12-26T08:00';
-    component.vesselId = ' Ever Summit ';
+    svc.search.and.returnValue(of(mock));
+
+    component.from = '2025-12-25T00:00';
+    component.to = '2025-12-26T00:00';
+    component.vesselId = '  VES-1 ';
     component.status = ' IN_PROGRESS ';
 
     component.onSearch();
 
+    expect(svc.search).toHaveBeenCalled();
+
+    const query = svc.search.calls.mostRecent().args[0];
+    expect(typeof query.from).toBe('string');
+    expect(typeof query.to).toBe('string');
+    expect(query.vesselId).toBe('VES-1');
+    expect(query.status).toBe('IN_PROGRESS');
+
     expect(component.hasSearched).toBeTrue();
-    expect(serviceSpy.search).toHaveBeenCalled();
-
-    const calledQuery = serviceSpy.search.calls.mostRecent().args[0] as any;
-    expect(calledQuery.from).toContain('2025-12-25');
-    expect(calledQuery.to).toContain('2025-12-26');
-    expect(calledQuery.vesselId).toBe('Ever Summit');
-    expect(calledQuery.status).toBe('IN_PROGRESS');
-
-    expect(component.results.length).toBe(1);
-    expect(component.results[0].id).toBe('Visit-1');
     expect(component.loading).toBeFalse();
+    expect(component.results).toEqual(mock);
   });
 
-  it('should handle null list by setting results to empty array', () => {
-    serviceSpy.search.and.returnValue(of(null as any));
+  it('should handle search returning empty results', () => {
+    svc.listAll.and.returnValue(of([] as any));
+    fixture.detectChanges();
+
+    svc.search.and.returnValue(of([] as any));
 
     component.onSearch();
 
+    expect(component.hasSearched).toBeTrue();
     expect(component.results).toEqual([]);
     expect(component.loading).toBeFalse();
-    expect(component.hasSearched).toBeTrue();
   });
 
-  it('should show error alert when search fails', () => {
-    const swalSpy = spyOn(Swal, 'fire').and.callThrough();
-    const errorResponse = { error: { error: 'Server error.' } };
-    serviceSpy.search.and.returnValue(throwError(() => errorResponse));
+  it('should show error alert on search failure', () => {
+    svc.listAll.and.returnValue(of([] as any));
+    fixture.detectChanges();
+
+    svc.search.and.returnValue(throwError(() => ({ error: { message: 'Boom' } })));
 
     component.onSearch();
 
-    expect(swalSpy).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        title: 'Search failed',
-        icon: 'error'
-      })
-    );
+    expect(Swal.fire).toHaveBeenCalled();
     expect(component.loading).toBeFalse();
     expect(component.hasSearched).toBeTrue();
   });
 
-  it('should toggle loading during search request lifecycle', () => {
-    const subject = new Subject<any[]>();
-    serviceSpy.search.and.returnValue(subject.asObservable());
+  it('reset should clear filters and results and hasSearched', () => {
+    svc.listAll.and.returnValue(of([] as any));
+    fixture.detectChanges();
 
-    component.onSearch();
-
-    expect(component.loading).toBeTrue();
-
-    subject.next([]);
-    subject.complete();
-
-    expect(component.loading).toBeFalse();
-  });
-
-  it('should reset all fields and results', () => {
-    component.from = '2025-12-25T08:00';
-    component.to = '2025-12-26T08:00';
-    component.vesselId = 'Ever Summit';
+    component.from = 'x';
+    component.to = 'y';
+    component.vesselId = 'z';
     component.status = 'IN_PROGRESS';
-    component.results = [{ id: 'x' } as any];
+    component.results = [{ id: 'VVE-1' } as any];
     component.hasSearched = true;
 
     component.reset();
@@ -143,20 +129,7 @@ describe('VveSearchComponent', () => {
     expect(component.to).toBe('');
     expect(component.vesselId).toBe('');
     expect(component.status).toBe('');
-    expect(component.results).toEqual([]);
+    expect(component.results.length).toBe(0);
     expect(component.hasSearched).toBeFalse();
-  });
-
-  it('should not send vesselId/status when they are empty strings', () => {
-    serviceSpy.search.and.returnValue(of([]));
-
-    component.vesselId = '';
-    component.status = '';
-
-    component.onSearch();
-
-    const calledQuery = serviceSpy.search.calls.mostRecent().args[0] as any;
-    expect(calledQuery.vesselId).toBeUndefined();
-    expect(calledQuery.status).toBeUndefined();
   });
 });

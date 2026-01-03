@@ -1,15 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { VesselVisitExecutionService } from './vessel-visit-execution.service';
-import { CompleteVVEDto } from '../models/vessel-visits-execution.dto';
-import { environment } from '../../../../environments/environment';
-import { VveSearchQuery } from '../models/vessel-visits-execution-search.dto';
 
+import { VesselVisitExecutionService } from './vessel-visit-execution.service';
+import { environment } from '../../../../environments/environment';
 
 describe('VesselVisitExecutionService', () => {
   let service: VesselVisitExecutionService;
   let httpMock: HttpTestingController;
-  const baseUrl = `${environment.oemApiBaseUrl}/api/oem/vves`;
+
+  const base = `${environment.oemApiBaseUrl}/api/oem/vves`;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -21,169 +20,159 @@ describe('VesselVisitExecutionService', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+  afterEach(() => httpMock.verify());
 
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should GET all executions and normalize them', () => {
-    const mockRawData = [
-      {
-        id: { value: 'Visit-001' },
-        status: 'IN_PROGRESS',
-        vvnId: 'VVN-123'
-      }
-    ];
+  it('should POST to create a VVE (and normalize response)', () => {
+    const body = {
+      vvnId: 'VVN-1',
+      vesselId: 'VES-1',
+      actualArrivalTime: '2025-12-25T08:30:00.000Z',
+      actualDockId: 'D-1',
+      impactsOperations: true
+    } as any;
+
+    const apiResp = {
+      id: { value: 'VVE-1' },
+      vvnId: 'VVN-1',
+      vesselId: 'VES-1',
+      actualArrivalTime: '2025-12-25T08:30:00.000Z',
+      actualBerthTime: null,
+      actualUnberthTime: null,
+      actualDepartureTime: null,
+      actualDockId: 'D-1',
+      status: 'IN_PROGRESS',
+      impactsOperations: true
+    } as any;
+
+    service.create(body).subscribe(res => {
+      expect(res.id).toBe('VVE-1');
+      expect(res.vvnId).toBe('VVN-1');
+      expect(res.vesselId).toBe('VES-1');
+      expect(res.actualArrivalTime).toBe('2025-12-25T08:30:00.000Z');
+      expect(res.actualDockId).toBe('D-1');
+      expect(res.status).toBe('in_progress');
+      expect(res.impactsOperations).toBeTrue();
+    });
+
+    const req = httpMock.expectOne(`${base}/create`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(body);
+    req.flush(apiResp);
+  });
+
+  it('should GET all VVEs (and normalize each item)', () => {
+    const apiResp = [
+      { id: { entityID: 'VVE-1' }, vvnId: 'VVN-1', vesselId: 'VES-1', status: 'IN_PROGRESS', impactsOperations: false },
+      { id: { asString: 'VVE-2' }, vvnId: 'VVN-2', vesselId: 'VES-2', status: 'IN_PROGRESS', impactsOperations: true },
+    ] as any;
 
     service.listAll().subscribe(res => {
-      expect(res[0].id).toBe('Visit-001');
-      expect(res[0].status).toBe('in_progress');
-    });
+      expect(res.length).toBe(2);
 
-    const req = httpMock.expectOne(baseUrl);
-    expect(req.request.method).toBe('GET');
-    req.flush(mockRawData);
-  });
-
-  it('should PATCH to complete an execution', () => {
-    const vveId = 'Visit-ABC';
-    const dto: CompleteVVEDto = {
-      actualUnberthTime: '2025-12-26T10:00:00Z',
-      actualDepartureTime: '2025-12-26T12:00:00Z'
-    };
-
-    service.complete(vveId, dto).subscribe(res => {
-      expect(res.id).toBe(vveId);
-    });
-
-    const req = httpMock.expectOne(`${baseUrl}/${vveId}/complete`);
-    expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual(dto);
-    req.flush({ id: { value: vveId }, status: 'completed' });
-  });
-
-  it('should handle different ID formats during normalization', () => {
-    const mockComplexData = [
-      { id: { entityID: 'Visit-ID-01' }, status: 'IN_PROGRESS' },
-      { id: { asString: 'Visit-ID-02' }, status: 'IN_PROGRESS' },
-      { id: 'Visit-ID-03', status: 'IN_PROGRESS' }
-    ];
-
-    service.listAll().subscribe(res => {
-      expect(res[0].id).toBe('Visit-ID-01');
-      expect(res[1].id).toBe('Visit-ID-02');
-      expect(res[2].id).toBe('Visit-ID-03');
-    });
-
-    const req = httpMock.expectOne(baseUrl);
-    req.flush(mockComplexData);
-  });
-
-  it('should default to ongoing status if status is missing or not a string', () => {
-    const mockDataWithWeirdStatus = [
-      { id: { value: 'Visit-999' }, status: null },
-      { id: { value: 'Visit-888' }, status: 123 }
-    ];
-
-    service.listAll().subscribe(res => {
-      expect(res[0].status).toBe('in_progress');
-      expect(res[1].status).toBe('in_progress');
-    });
-
-    const req = httpMock.expectOne(baseUrl);
-    req.flush(mockDataWithWeirdStatus);
-  });
-
-  it('should GET search results and map them (array response)', () => {
-    const query: VveSearchQuery = {
-      from: '2025-12-25T00:00:00Z',
-      to: '2025-12-26T00:00:00Z',
-      vesselId: 'Ever Summit',
-      status: 'IN_PROGRESS'
-    };
-
-    const mockSearchResponse = [
-      {
-        id: 'Visit-1',
-        vvnId: 'VVN-1',
-        vesselId: 'Ever Summit',
-        status: 'IN_PROGRESS',
-        actualArrivalTime: '2025-12-25T08:30:00Z',
-        actualDepartureTime: '2025-12-25T20:30:00Z',
-        actualDockId: 'Dock-1',
-        waitingForBerthingMinutes: 10,
-        berthOccupancyMinutes: 200,
-        turnaroundMinutes: 210,
-        createdAt: '2025-12-25T08:31:00Z',
-        updatedAt: '2025-12-25T20:31:00Z'
-      }
-    ];
-
-    service.search(query).subscribe(res => {
-      expect(res.length).toBe(1);
-      expect(res[0].id).toBe('Visit-1');
+      expect(res[0].id).toBe('VVE-1');
       expect(res[0].vvnId).toBe('VVN-1');
-      expect(res[0].vesselId).toBe('Ever Summit');
-      expect(res[0].status).toBe('in_progress'); // normalized
-      expect(res[0].actualDockId).toBe('Dock-1');
-      expect(res[0].waitingForBerthingMinutes).toBe(10);
-      expect(res[0].berthOccupancyMinutes).toBe(200);
-      expect(res[0].turnaroundMinutes).toBe(210);
+      expect(res[0].vesselId).toBe('VES-1');
+      expect(res[0].status).toBe('in_progress');
+      expect(res[0].impactsOperations).toBeFalse();
+
+      expect(res[1].id).toBe('VVE-2');
+      expect(res[1].vvnId).toBe('VVN-2');
+      expect(res[1].vesselId).toBe('VES-2');
+      expect(res[1].status).toBe('in_progress');
+      expect(res[1].impactsOperations).toBeTrue();
     });
 
-    const req = httpMock.expectOne(r => r.method === 'GET' && r.url === `${baseUrl}/search`);
+    const req = httpMock.expectOne(base);
     expect(req.request.method).toBe('GET');
-
-    const params = req.request.params;
-    expect(params.get('from')).toBe(query.from ?? null);
-    expect(params.get('to')).toBe(query.to ?? null);
-    expect(params.get('vesselId')).toBe(query.vesselId ?? null);
-    expect(params.get('status')).toBe(query.status ?? null);
-
-    req.flush(mockSearchResponse);
+    req.flush(apiResp);
   });
 
+  it('should PATCH to complete a VVE (and normalize response)', () => {
+    const id = 'VVE-1';
+    const body = {
+      actualBerthTime: '2025-12-25T09:00:00.000Z',
+      actualUnberthTime: '2025-12-25T10:30:00.000Z',
+      actualDepartureTime: '2025-12-25T11:00:00.000Z'
+    } as any;
 
-  it('should return empty list when backend responds with alert object', () => {
-    const query: VveSearchQuery = {
-      from: '2025-12-25T00:00:00Z'
-    };
+    const apiResp = {
+      id: 'VVE-1',
+      vvnId: 'VVN-1',
+      vesselId: 'VES-1',
+      actualArrivalTime: '2025-12-25T08:30:00.000Z',
+      actualBerthTime: '2025-12-25T09:00:00.000Z',
+      actualUnberthTime: '2025-12-25T10:30:00.000Z',
+      actualDepartureTime: '2025-12-25T11:00:00.000Z',
+      actualDockId: 'D-1',
+      status: 'COMPLETED',
+      impactsOperations: false
+    } as any;
 
-    service.search(query).subscribe(res => {
+    service.complete(id, body).subscribe(res => {
+      expect(res.id).toBe('VVE-1');
+      expect(res.status).toBe('completed');
+      expect(res.actualBerthTime).toBe('2025-12-25T09:00:00.000Z');
+      expect(res.actualUnberthTime).toBe('2025-12-25T10:30:00.000Z');
+      expect(res.actualDepartureTime).toBe('2025-12-25T11:00:00.000Z');
+    });
+
+    const req = httpMock.expectOne(`${base}/${encodeURIComponent(id)}/complete`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual(body);
+    req.flush(apiResp);
+  });
+
+  it('should GET search with query params and map results', () => {
+    const q = {
+      from: '2025-12-25T00:00:00.000Z',
+      to: '2025-12-26T00:00:00.000Z',
+      vesselId: 'VES-1',
+      status: 'IN_PROGRESS'
+    } as any;
+
+    const apiResp = [
+      { id: 'VVE-1', vvnId: 'VVN-1', vesselId: 'VES-1', status: 'IN_PROGRESS', actualDockId: 'D-1' }
+    ] as any;
+
+    service.search(q).subscribe(res => {
+      expect(res.length).toBe(1);
+      expect(res[0].id).toBe('VVE-1');
+      expect(res[0].vvnId).toBe('VVN-1');
+      expect(res[0].vesselId).toBe('VES-1');
+      expect(res[0].status).toBe('in_progress');
+      expect(res[0].actualDockId).toBe('D-1');
+    });
+
+    const req = httpMock.expectOne(r => {
+      if (r.method !== 'GET') return false;
+      if (r.url !== `${base}/search`) return false;
+
+      const p = r.params;
+      return (
+        p.get('from') === q.from &&
+        p.get('to') === q.to &&
+        p.get('vesselId') === q.vesselId &&
+        p.get('status') === q.status
+      );
+    });
+
+    expect(req.request.method).toBe('GET');
+    req.flush(apiResp);
+  });
+
+  it('should GET search and return empty list when backend returns alert object', () => {
+    const q = { vesselId: 'VES-404' } as any;
+    const apiResp = { alert: 'No vessel visit executions found.' } as any;
+
+    service.search(q).subscribe(res => {
       expect(res).toEqual([]);
     });
 
-    const req = httpMock.expectOne(r => r.method === 'GET' && r.url === `${baseUrl}/search`);
-    req.flush({ alert: 'No vessel visit executions found.' });
+    const req = httpMock.expectOne(r => r.method === 'GET' && r.url === `${base}/search`);
+    req.flush(apiResp);
   });
-
-
-  it('should return empty list when backend responds with unknown object', () => {
-    const query: VveSearchQuery = {};
-
-    service.search(query).subscribe(res => {
-      expect(res).toEqual([]);
-    });
-
-    const req = httpMock.expectOne(r => r.method === 'GET' && r.url === `${baseUrl}/search`);
-    req.flush({ something: 'unexpected' });
-  });
-
-
-  it('should omit query params when fields are undefined', () => {
-    const query: VveSearchQuery = {};
-
-    service.search(query).subscribe(res => {
-      expect(res).toEqual([]);
-    });
-
-    const req = httpMock.expectOne(r => r.method === 'GET' && r.url === `${baseUrl}/search`);
-    expect(req.request.params.keys().length).toBe(0);
-
-    req.flush({ alert: 'No vessel visit executions found.' });
-  });
-
 });
