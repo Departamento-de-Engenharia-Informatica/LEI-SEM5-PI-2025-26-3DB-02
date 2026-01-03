@@ -33,7 +33,7 @@ export class IncidentsService {
    * Lists incidents with optional filters.
    * GET /api/oem/incidents
    */
-  list(query: IncidentsSearchQuery): Observable<IncidentDto[] | { message: string }> {
+  list(query: IncidentsSearchQuery): Observable<IncidentDto[]> {
     let params = new HttpParams();
 
     if (query.vesselName) params = params.set('vesselName', query.vesselName);
@@ -45,7 +45,15 @@ export class IncidentsService {
     if (query.dateTo) params = params.set('dateTo', query.dateTo);
     if (query.createdBy) params = params.set('createdBy', query.createdBy);
 
-    return this.http.get<IncidentDto[] | { message: string }>(this.base, { params });
+    return this.http.get<IncidentDto[]>(this.base, { params });
+  }
+
+  /**
+   * Gets a single incident by id.
+   * GET /api/oem/incidents/{id}
+   */
+  getById(id: string): Observable<IncidentDto> {
+    return this.http.get<IncidentDto>(`${this.base}/${encodeURIComponent(id)}`);
   }
 
   /**
@@ -66,17 +74,31 @@ export class IncidentsService {
 
   /**
    * Attaches a VVE to an incident.
-   * POST /api/oem/incidents/{id}/attach-vve
+   * PATCH /api/oem/incidents/{id}/attach-vve
    */
   attachVve(id: string, dto: AttachDetachVveRequest): Observable<{ attached: boolean }> {
-    return this.http.post<{ attached: boolean }>(`${this.base}/${encodeURIComponent(id)}/attach-vve`, dto);
+    return this.http.patch<{ attached: boolean }>(
+      `${this.base}/${encodeURIComponent(id)}/attach-vve`,
+      dto
+    );
   }
 
   /**
    * Detaches a VVE from an incident.
-   * POST /api/oem/incidents/{id}/detach-vve
+   * PATCH /api/oem/incidents/{id}/detach-vve
    */
   detachVve(id: string, dto: AttachDetachVveRequest): Observable<{ detached: boolean }> {
-    return this.http.post<{ detached: boolean }>(`${this.base}/${encodeURIComponent(id)}/detach-vve`, dto);
+    return this.http.patch<{ detached: boolean }>(
+      `${this.base}/${encodeURIComponent(id)}/detach-vve`,
+      dto
+    );
+  }
+
+  /**
+   * Deletes an incident by id.
+   * DELETE /api/oem/incidents/{id}
+   */
+  delete(id: string): Observable<{ deleted: boolean }> {
+    return this.http.delete<{ deleted: boolean }>(`${this.base}/${encodeURIComponent(id)}`);
   }
 }

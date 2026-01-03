@@ -1,4 +1,5 @@
-﻿<section class="users">
+﻿<!-- incidents-search.component.html -->
+<section class="users">
   <header class="users__head">
     <div class="eyebrow">Incidents Management</div>
     <h2 class="users__title">Search and List</h2>
@@ -14,6 +15,12 @@
     <div class="card__body">
       <form (ngSubmit)="onSearch()">
         <div class="grid2">
+          <div class="row">
+            <label class="label">Incident Id</label>
+            <input class="input" [(ngModel)]="incidentId" name="incidentId" placeholder="INC-001" />
+            <div class="hint">If you set an id, it will fetch that single incident.</div>
+          </div>
+
           <div class="row">
             <label class="label">Vessel Name</label>
             <input class="input" [(ngModel)]="vesselName" name="vesselName" placeholder="Ever Summit" />
@@ -91,6 +98,7 @@
           <div>Status</div>
           <div>Scope</div>
           <div>Start</div>
+          <div class="actions-col">Actions</div>
         </div>
 
         <div class="tr" *ngFor="let r of results; trackBy: trackById">
@@ -99,11 +107,23 @@
           <div><span class="badge">{{ r.status }}</span></div>
           <div class="mono">{{ r.scope }}</div>
           <div class="mono">{{ r.startTime }}</div>
+
+          <div class="actions-col">
+            <button
+              type="button"
+              class="btn btn-danger btn-sm"
+              (click)="onDelete(r)"
+              [disabled]="loading || deletingId === r.id"
+              title="Delete incident"
+            >
+              {{ deletingId === r.id ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
         </div>
       </div>
 
       <div *ngIf="results.length > 0" class="details">
-        <p class="hint">Tip: open the Update tab to change a specific incident using its id.</p>
+        <p class="hint">Tip: resolved incidents may be locked by business rules, deletion can fail with a conflict.</p>
       </div>
     </div>
   </section>

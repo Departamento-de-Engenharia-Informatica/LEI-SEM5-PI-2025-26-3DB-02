@@ -66,12 +66,28 @@ export default class IncidentsController implements IIncidentsController {
                 return res.status(400).json({ error: this.readResultError(result) });
             }
 
-            const list = result.getValue() ?? [];
-            if (list.length === 0) {
-                return res.status(200).json({ message: "No incidents have been found." });
+            // Always return an array to keep SPA simpler
+            return res.status(200).json(result.getValue() ?? []);
+        } catch (e) {
+            return next(e);
+        }
+    };
+
+    /**
+     * GET /incidents/:id
+     * Reads a single incident by id.
+     */
+    public getIncidentById = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const { id } = req.params;
+
+            const result = (await this.incidentsService.getIncidentById(id)) as Result<IIncidentsDTO>;
+
+            if (result.isFailure) {
+                return res.status(404).json({ error: this.readResultError(result) });
             }
 
-            return res.status(200).json(list);
+            return res.status(200).json(result.getValue());
         } catch (e) {
             return next(e);
         }
@@ -118,6 +134,26 @@ export default class IncidentsController implements IIncidentsController {
     };
 
     /**
+     * DELETE /incidents/:id
+     * Deletes an incident by id.
+     */
+    public deleteIncident = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const { id } = req.params;
+
+            const result = (await this.incidentsService.deleteIncident(id)) as Result<boolean>;
+
+            if (result.isFailure) {
+                return res.status(404).json({ error: this.readResultError(result) });
+            }
+
+            return res.status(200).json({ deleted: result.getValue() });
+        } catch (e) {
+            return next(e);
+        }
+    };
+
+    /**
      * POST /incidents/:id/attach-vve
      * Body: { vveId: "..." }
      */
@@ -129,7 +165,12 @@ export default class IncidentsController implements IIncidentsController {
             const result = (await this.incidentsService.attachVve(id, vveId)) as Result<boolean>;
 
             if (result.isFailure) {
-                return res.status(400).json({ error: this.readResultError(result) });
+                const msg = String(this.readResultError(result));
+                const code =
+                    msg.toLowerCase().includes("resolved") ? 409 :
+                        msg.toLowerCase().includes("not found") ? 404 : 400;
+
+                return res.status(code).json({ error: msg });
             }
 
             return res.status(200).json({ attached: result.getValue() });

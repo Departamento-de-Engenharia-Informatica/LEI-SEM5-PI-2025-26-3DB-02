@@ -27,6 +27,11 @@ export interface IIncidentsRepo extends Repo<Incidents> {
     findById(id: IncidentsId | string): Promise<Incidents | null>;
 
     /**
+     * Deletes an Incident by its domain identifier.
+     */
+    deleteById(id: IncidentsId | string): Promise<boolean>;
+
+    /**
      * Retrieves all Incidents.
      */
     findAll(): Promise<Incidents[]>;

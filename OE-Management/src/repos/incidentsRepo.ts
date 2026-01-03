@@ -2,10 +2,6 @@
  * IncidentsRepo
  *
  * Mongoose-based repository for the Incidents entity.
- * Persistence identifier is stored in MongoDB as `domainId`.
- * Mapping between layers is performed by IncidentsMap:
- * - Domain to Persistence via `toPersistence`
- * - Persistence to Domain via `toDomain`
  */
 
 import { Service, Container } from "typedi";
@@ -25,12 +21,6 @@ export default class IncidentsRepo implements IIncidentsRepo {
         return Container.get("incidentsSchema");
     }
 
-    /**
-     * Checks existence by a raw id string or IncidentsId.
-     * Use this in services to enforce:
-     * - POST: 409 if already exists
-     * - PUT/PATCH: 404 if not found
-     */
     public async existsById(id: IncidentsId | string): Promise<boolean> {
         const domainId = (id instanceof IncidentsId ? id.value : id)?.toString().trim();
         if (!domainId) return false;
@@ -39,10 +29,6 @@ export default class IncidentsRepo implements IIncidentsRepo {
         return !!res;
     }
 
-    /**
-     * Legacy signature, kept for compatibility.
-     * Prefer existsById in services.
-     */
     public async exists(incident: Incidents): Promise<boolean> {
         const domainId = incident?.id?.toString().trim();
         if (!domainId) return false;
@@ -51,20 +37,11 @@ export default class IncidentsRepo implements IIncidentsRepo {
         return !!res;
     }
 
-    /**
-     * Upsert save:
-     * - If domainId exists, updates the document
-     * - Otherwise, creates a new document
-     *
-     * This is fine as long as the service enforces the create vs update rules.
-     */
     public async save(incident: Incidents): Promise<Incidents> {
         const domainId = incident?.id?.toString().trim();
         if (!domainId) throw new Error("Cannot save Incident without a valid domain id");
 
         const raw = IncidentsMap.toPersistence(incident);
-
-        // Ensure persistence id is consistent
         raw.domainId = domainId;
 
         const doc = await this.incidentsSchema.findOne({ domainId });
@@ -136,7 +113,6 @@ export default class IncidentsRepo implements IIncidentsRepo {
             if (filters.dateTo) query.startTime.$lte = filters.dateTo;
         }
 
-        // Filter by vessel via vveIds (resolved in service layer)
         if (Array.isArray(filters.vveIds) && filters.vveIds.length > 0) {
             query.affectedVveIds = { $in: filters.vveIds };
         }
@@ -150,12 +126,14 @@ export default class IncidentsRepo implements IIncidentsRepo {
         const vve = (vveId ?? "").trim();
         if (!domainId || !vve) return false;
 
-        const result = await this.incidentsSchema.updateOne(
-            { domainId },
-            { $addToSet: { affectedVveIds: vve } }
-        );
+        const incident = await this.findById(domainId);
+        if (!incident) return false;
 
-        return (result as any).modifiedCount > 0;
+        const ok = incident.attachVve(vve);
+        if (!ok) return false;
+
+        await this.save(incident);
+        return true;
     }
 
     public async detachVve(incidentId: IncidentsId | string, vveId: string): Promise<boolean> {
@@ -164,10 +142,26 @@ export default class IncidentsRepo implements IIncidentsRepo {
         if (!domainId || !vve) return false;
 
         const result = await this.incidentsSchema.updateOne(
-            { domainId },
+            {
+                domainId,
+                status: { $ne: "RESOLVED" },
+                $or: [
+                    { scope: { $ne: "SPECIFIC" } },
+                    { scope: "SPECIFIC", "affectedVveIds.1": { $exists: true } } // at least 2 elements
+                ]
+            },
             { $pull: { affectedVveIds: vve } }
         );
 
         return (result as any).modifiedCount > 0;
+    }
+
+
+    public async deleteById(id: IncidentsId | string): Promise<boolean> {
+        const domainId = (id instanceof IncidentsId ? id.value : id)?.toString().trim();
+        if (!domainId) return false;
+
+        const result = await this.incidentsSchema.deleteOne({ domainId });
+        return (result as any).deletedCount > 0;
     }
 }

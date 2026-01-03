@@ -27,6 +27,11 @@ export interface IIncidentsService {
     }): Promise<Result<IIncidentDTO[]>>;
 
     /**
+     * Reads a single incident by id.
+     */
+    getIncidentById(id: string): Promise<Result<IIncidentDTO>>;
+
+    /**
      * Updates an incident (edit fields, attach or detach VVEs, resolve incident, etc.).
      */
     updateIncident(dto: IIncidentDTO): Promise<Result<IIncidentDTO>>;
@@ -35,6 +40,11 @@ export interface IIncidentsService {
      * Resolves an incident by setting the end time.
      */
     resolveIncident(id: string, endTime: string): Promise<Result<IIncidentDTO>>;
+
+    /**
+     * Deletes an incident by id.
+     */
+    deleteIncident(id: string): Promise<Result<boolean>>;
 
     /**
      * Attaches a VVE to an incident.

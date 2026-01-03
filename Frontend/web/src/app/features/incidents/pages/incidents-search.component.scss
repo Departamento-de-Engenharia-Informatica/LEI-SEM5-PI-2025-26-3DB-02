@@ -39,3 +39,29 @@
 }
 
 .details { margin-top: 0.8rem; text-align: center; }
+
+/* incidents-search.component.scss add (or merge) */
+.actions-col {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-danger {
+  border: 1px solid transparent;
+  background: #ef4444;
+  color: #fff;
+}
+
+.btn-sm {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

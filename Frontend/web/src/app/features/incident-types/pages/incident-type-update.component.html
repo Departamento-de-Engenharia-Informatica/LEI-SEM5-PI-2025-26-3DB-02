@@ -1,0 +1,87 @@
+﻿<section class="users" *ngIf="!loading; else loadingTpl">
+  <header class="users__head">
+    <div class="eyebrow">Incident Types Management</div>
+    <h2 class="users__title">Update Incident Type</h2>
+    <p class="users__sub">Select an ID, load the current data, and update what you need.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Update</h3>
+      <p class="card__sub">Choose an ID first, then edit the fields and save.</p>
+    </header>
+
+    <div class="card__body">
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <div class="row">
+          <label class="label" for="id">Incident Type ID *</label>
+          <select
+            id="id"
+            class="input"
+            formControlName="id"
+            (change)="onIdChanged()"
+          >
+            <option value="" disabled>Select ID</option>
+            <option *ngFor="let id of ids" [value]="id">{{ id }}</option>
+          </select>
+          <small class="hint" *ngIf="ids.length === 0 && !loading">No incident types available.</small>
+        </div>
+
+        <div class="row">
+          <label class="label" for="name">Name *</label>
+          <input
+            id="name"
+            class="input"
+            formControlName="name"
+            placeholder="Incident type name"
+            [disabled]="!selectedId || fetchingDetails"
+          />
+        </div>
+
+        <div class="row">
+          <label class="label" for="description">Description *</label>
+          <textarea
+            id="description"
+            class="input"
+            formControlName="description"
+            rows="3"
+            [disabled]="!selectedId || fetchingDetails"
+          ></textarea>
+        </div>
+
+        <div class="row">
+          <label class="label" for="severity">Severity *</label>
+          <select
+            id="severity"
+            class="input"
+            formControlName="severity"
+            [disabled]="!selectedId || fetchingDetails"
+          >
+            <option value="" disabled>Select severity</option>
+            <option value="MINOR">Minor</option>
+            <option value="MAJOR">Major</option>
+            <option value="CRITICAL">Critical</option>
+          </select>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-primary" type="submit" [disabled]="form.invalid || saving || fetchingDetails || !selectedId">
+            <span *ngIf="!saving">Update</span>
+            <span *ngIf="saving">Updating...</span>
+          </button>
+
+          <button class="btn" type="button" (click)="cancel()" [disabled]="saving || fetchingDetails">
+            Cancel
+          </button>
+        </div>
+
+        <div *ngIf="fetchingDetails" class="state">Loading incident type details...</div>
+        <div *ngIf="error" class="state">{{ error }}</div>
+      </form>
+    </div>
+  </section>
+</section>
+
+<ng-template #loadingTpl>
+  <p class="state">Loading incident types...</p>
+</ng-template>

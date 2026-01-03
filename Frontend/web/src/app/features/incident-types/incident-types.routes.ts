@@ -4,7 +4,7 @@ export const incidentTypesRoutes: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('./pages/incident-types-page.component').then(m => m.IncidentTypesPageComponent),
+      import('./incident-types-page.component').then(m => m.IncidentTypesPageComponent),
     children: [
       {
         path: 'create',
@@ -15,6 +15,11 @@ export const incidentTypesRoutes: Routes = [
         path: 'list',
         loadComponent: () =>
           import('./pages/incident-types-list.component').then(m => m.IncidentTypesListComponent)
+      },
+      {
+        path: 'update',
+        loadComponent: () =>
+          import('./pages/incident-type-update.component').then(m => m.IncidentTypeUpdateComponent)
       }
     ]
   }

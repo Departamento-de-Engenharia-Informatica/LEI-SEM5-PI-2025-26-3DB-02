@@ -126,26 +126,38 @@ export class Incidents extends Entity<IIncidents> {
     }
 
     public attachVve(vveId: string): boolean {
-        if (!vveId || this.props.status === IncidentsStatus.RESOLVED) return false;
+        const vve = (vveId ?? "").trim();
+        if (!vve || this.props.status === IncidentsStatus.RESOLVED) return false;
 
-        if (!this.props.affectedVveIds.includes(vveId)) {
-            this.props.affectedVveIds.push(vveId);
+        // Only meaningful for SPECIFIC scope
+        if (this.props.scope !== IncidentsScope.SPECIFIC) return false;
+
+        if (!this.props.affectedVveIds.includes(vve)) {
+            this.props.affectedVveIds.push(vve);
         }
 
         return true;
     }
 
     public detachVve(vveId: string): boolean {
-        if (!vveId || this.props.status === IncidentsStatus.RESOLVED) return false;
+        const vve = (vveId ?? "").trim();
+        if (!vve || this.props.status === IncidentsStatus.RESOLVED) return false;
 
-        this.props.affectedVveIds = this.props.affectedVveIds.filter(v => v !== vveId);
+        // Only meaningful for SPECIFIC scope
+        if (this.props.scope !== IncidentsScope.SPECIFIC) return false;
 
-        if (this.props.scope === IncidentsScope.SPECIFIC && this.props.affectedVveIds.length === 0) {
-            return false;
-        }
+        // If it is not attached, consider it a no-op
+        if (!this.props.affectedVveIds.includes(vve)) return true;
 
+        const next = this.props.affectedVveIds.filter(x => x !== vve);
+
+        // Prevent invalid state, do NOT mutate if it would break invariants
+        if (next.length === 0) return false;
+
+        this.props.affectedVveIds = next;
         return true;
     }
+
 
     private static computeDurationMinutes(start: Date, end: Date): number {
         return Math.floor((end.getTime() - start.getTime()) / 60000);

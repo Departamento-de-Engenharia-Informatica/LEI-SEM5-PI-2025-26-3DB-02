@@ -1,0 +1,89 @@
+﻿.users { max-width: 1200px; margin: 0 auto; padding: 8px 12px 16px; animation: fadeInUp 0.6s ease both; }
+.users__head { text-align: center; margin: 0.25rem 0 1.25rem; }
+
+.eyebrow {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: rgba(59, 130, 246, 0.18);
+  color: #cfe2ff;
+  backdrop-filter: blur(6px);
+}
+
+.users__title { margin: 0.4rem 0 0.2rem; font-weight: 900; font-size: clamp(1.6rem, 3.2vw, 2.2rem); color: #eaf2ff; }
+.users__sub { color: #c7d2fe; margin: 0; }
+
+.card {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.3);
+  overflow: hidden;
+}
+
+.card__header { text-align: center; padding: 1.25rem 1rem 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.card__header h3 { color: #eaf2ff; margin: 0; font-weight: 900; }
+.card__sub { color: #93c5fd; margin: 0.25rem 0 0; font-size: 0.9rem; }
+
+.card__body { padding: 2rem 2.25rem 2.5rem; display: flex; flex-direction: column; gap: 1.2rem; }
+
+.row { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.1rem; }
+.label { font-size: 0.95rem; color: #cfe2ff; font-weight: 600; }
+
+.input {
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #eaf2ff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  outline: none;
+  transition: border 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+}
+
+.input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.hint { color: #9fb3d9; font-size: 0.85rem; }
+
+.toolbar { display: flex; justify-content: center; gap: 1rem; margin-top: 1rem; }
+
+.btn {
+  padding: 0.6rem 1.2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: #eaf2ff;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover { transform: translateY(-1px); background: rgba(255, 255, 255, 0.14); }
+
+.btn-primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  box-shadow: 0 10px 24px rgba(29, 78, 216, 0.35);
+}
+
+.btn-primary:hover { background: #1e40af; box-shadow: 0 12px 28px rgba(30, 64, 175, 0.4); }
+
+.btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+.state { text-align: center; font-size: 0.9rem; color: #9fb3d9; margin-top: 0.4rem; }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
