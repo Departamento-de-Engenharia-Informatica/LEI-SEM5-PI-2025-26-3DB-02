@@ -81,10 +81,14 @@ export default class IncidentTypesService implements IIncidentTypesService {
 
             const parentTypeCode = this.normalizeParent(dto);
 
-            const idObj = IncidentsTypeId.create(rawId);
-            const codeValue = idObj.value;
+            // --- FIXED: unwrap the Result from IncidentsTypeId.create() ---
+            const idResult = IncidentsTypeId.create(rawId);
+            if (idResult.isFailure) {
+                return Result.fail<IIncidentTypeDTO>(idResult.errorValue());
+            }
+            const idObj = idResult.getValue(); // <-- this is now a proper IncidentsTypeId
 
-            const existing = await this.typeRepo.findByCode(codeValue);
+            const existing = await this.typeRepo.findByCode(idObj.value);
             if (existing) return Result.fail<IIncidentTypeDTO>("Incident type code already exists");
 
             const typeOrError = IncidentTypes.create(
@@ -111,6 +115,7 @@ export default class IncidentTypesService implements IIncidentTypesService {
             throw e;
         }
     }
+
 
     public async listAll(filters?: { parentTypeCode?: string; severity?: string; name?: string }): Promise<Result<IIncidentTypeDTO[]>> {
         try {

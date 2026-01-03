@@ -42,8 +42,11 @@ interface IncidentTypesProps {
 export class IncidentTypes extends AggregateRoot<IncidentTypesProps> {
     // Returns the incident type code as a value object
     get code(): IncidentsTypeId {
-        return IncidentsTypeId.create(this.id.toString());
+        const result = IncidentsTypeId.create(this.id.toString());
+        if (result.isFailure) throw new Error("Invalid IncidentTypeId");
+        return result.getValue();
     }
+
 
     get name(): string {
         return this.props.name;

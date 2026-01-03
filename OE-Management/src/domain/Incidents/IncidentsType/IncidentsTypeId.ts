@@ -2,6 +2,8 @@
  * Custom ID helper for IncidentTypes, similar to IncidentsId.
  * Example format: T-INC0001
  */
+import { Result } from "../../../core/logic/Result";
+
 export class IncidentsTypeId {
     private constructor(public readonly value: string) {}
 
@@ -15,25 +17,35 @@ export class IncidentsTypeId {
      * Behavior:
      * - If an id is provided in the exact format T-INC0001, it is used as-is
      * - If an id is provided but not in the exact format, we normalize it to T-INC#### (digits extracted)
-     * - If no id is provided, we generate a new random T-INC#### id
+     * - Throws error if no digits can be extracted
      *
      * @param existing Optional existing code
      */
-    public static create(existing?: string): IncidentsTypeId {
-        const raw = (existing ?? "").toString().trim();
+    public static create(existing?: string): Result<IncidentsTypeId> {
+        try {
+            const raw = (existing ?? "").toString().trim();
 
-        // If caller provided nothing, generate
-        if (!raw) {
-            return new IncidentsTypeId(IncidentsTypeId.generateCustom());
+            if (!raw) {
+                return Result.fail<IncidentsTypeId>("Invalid IncidentTypeId: ID is required");
+            }
+
+            let finalId: string;
+
+            if (IncidentsTypeId.isValid(raw)) {
+                finalId = raw;
+            } else {
+                finalId = IncidentsTypeId.normalize(raw);
+                if (!finalId) {
+                    return Result.fail<IncidentsTypeId>(
+                        `Invalid IncidentTypeId format '${raw}'. Cannot extract digits for normalization`
+                    );
+                }
+            }
+
+            return Result.ok<IncidentsTypeId>(new IncidentsTypeId(finalId));
+        } catch (e) {
+            return Result.fail<IncidentsTypeId>("Failed to create IncidentsTypeId");
         }
-
-        // If already valid, keep it exactly (critical for bootstrap consistency)
-        if (IncidentsTypeId.isValid(raw)) {
-            return new IncidentsTypeId(raw);
-        }
-
-        // Otherwise normalize to the canonical format
-        return new IncidentsTypeId(IncidentsTypeId.normalize(raw));
     }
 
     /**
@@ -51,22 +63,18 @@ export class IncidentsTypeId {
      * - "5" -> "T-INC0005"
      * - "INC12" -> "T-INC0012"
      * - "T-INC1" -> "T-INC0001"
+     * - "abc" -> returns "" (invalid, will fail create)
      */
     private static normalize(raw: string): string {
         const digits = raw.replace(/\D/g, "");
-        const n = digits ? parseInt(digits, 10) : 1;
 
-        // clamp to 0..9999 just to avoid weird huge numbers
+        if (!digits) return ""; // return empty string if no digits
+
+        const n = parseInt(digits, 10);
+
+        // clamp to 0..9999 just to avoid huge numbers
         const clamped = Math.max(0, Math.min(9999, n));
 
         return `T-INC${clamped.toString().padStart(4, "0")}`;
-    }
-
-    /**
-     * Generates a random T-INC code.
-     */
-    private static generateCustom(): string {
-        const n = Math.floor(Math.random() * 10000);
-        return `T-INC${n.toString().padStart(4, "0")}`;
     }
 }
