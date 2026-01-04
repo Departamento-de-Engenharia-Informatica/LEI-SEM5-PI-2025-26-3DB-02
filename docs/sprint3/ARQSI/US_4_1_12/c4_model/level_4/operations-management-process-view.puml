@@ -1,0 +1,82 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Backend Technical Detail (US 4.1.12)
+
+autonumber
+
+participant ":incidentTypesRoute" as Route
+participant ":IncidentTypesController" as Ctrl
+participant ":IncidentTypesService" as Svc
+participant ":IncidentTypesRepo" as Repo
+participant "IncidentTypesMap" as Map
+database ":MongoDB" as DB
+
+[o-> Route : POST /incident-types
+activate Route
+
+Route -> Ctrl : createType(req, res, next)
+activate Ctrl
+
+Ctrl -> Ctrl : validate body required fields
+Ctrl -> Svc : createType(dto)
+activate Svc
+
+Svc -> Svc : validate severity enum\n(MINOR, MAJOR, CRITICAL)
+
+opt parentCode provided
+  Svc -> Repo : findByCode(parentCode)
+  activate Repo
+  Repo -> DB : findOne({code: parentCode})
+  activate DB
+  DB --> Repo : rawParent or null
+  deactivate DB
+  Repo --> Svc : parent or null
+  deactivate Repo
+  alt parent missing
+    Svc --> Ctrl : Result.fail("Parent type not found")
+    Ctrl --> Route : 400 Bad Request
+    deactivate Svc
+    deactivate Ctrl
+    deactivate Route
+    stop
+  end
+end
+
+Svc -> Repo : findByCode(code) to enforce uniqueness
+activate Repo
+Repo -> DB : findOne({code})
+activate DB
+DB --> Repo : rawExisting or null
+deactivate DB
+Repo --> Svc : existing or null
+deactivate Repo
+
+alt duplicate code
+  Svc --> Ctrl : Result.fail("Incident type already exists")
+  Ctrl --> Route : 409 Conflict
+else ok
+  Svc -> Repo : save(domain)
+  activate Repo
+  Repo -> DB : insert(rawType)
+  activate DB
+  DB --> Repo : created
+  deactivate DB
+  Repo --> Svc : created domain
+  deactivate Repo
+
+  Svc -> Map : toDTO(domain)
+  activate Map
+  Map --> Svc : dto
+  deactivate Map
+
+  Svc --> Ctrl : Result.ok(dto)
+  Ctrl --> Route : 201 Created (dto)
+end
+
+deactivate Svc
+deactivate Ctrl
+deactivate Route
+@enduml

@@ -1,0 +1,88 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 2) - US 4.1.12
+
+autonumber
+
+actor "Port Authority Officer" as User
+participant ":SPA Frontend" as SPA
+participant ":Incident Types API" as API
+database ":MongoDB" as DB
+
+activate User
+
+== List and filter types ==
+
+User -> SPA : opens Incident Types page
+activate SPA
+
+SPA -> API : GET /incident-types
+activate API
+API -> DB : find all incident types
+activate DB
+DB --> API : incidentTypes[]
+deactivate DB
+API --> SPA : 200 OK (incidentTypes[])
+deactivate API
+
+SPA -> SPA : build hierarchy groups\nand apply local filters
+SPA --> User : displays hierarchy and filters
+deactivate SPA
+
+== Create type ==
+
+User -> SPA : fills create form and clicks "Create"
+activate SPA
+SPA -> API : POST /incident-types\n{code, name, description, severity, parentCode?}
+activate API
+
+API -> DB : validate uniqueness and parent\ninsert incident type
+activate DB
+DB --> API : created incident type
+deactivate DB
+
+API --> SPA : 201 Created (IIncidentTypeDTO)
+deactivate API
+SPA --> User : shows success message
+deactivate SPA
+
+== Update type ==
+
+User -> SPA : edits type and clicks "Update"
+activate SPA
+SPA -> API : PUT /incident-types/{code}\n{name, description, severity, parentCode?}
+activate API
+
+API -> DB : validate target exists and parent\nupdate record
+activate DB
+DB --> API : updated record
+deactivate DB
+
+API --> SPA : 200 OK (IIncidentTypeDTO)
+deactivate API
+SPA --> User : shows success message
+deactivate SPA
+
+== Delete type ==
+
+User -> SPA : clicks delete and confirms
+activate SPA
+SPA -> API : DELETE /incident-types/{code}
+activate API
+
+API -> DB : check usage by incidents\nthen delete
+activate DB
+DB --> API : deletedCount or conflict
+deactivate DB
+
+API --> SPA : 204 No Content\nor 409 Conflict\nor 404 Not Found
+deactivate API
+
+SPA --> User : shows success or rejection message
+deactivate SPA
+
+deactivate User
+@enduml

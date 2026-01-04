@@ -1,0 +1,143 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Backend (US 4.1.12)
+
+autonumber
+
+participant ":incidentTypesRoute" as Route
+participant ":IncidentTypesController" as Ctrl
+participant ":IncidentTypesService" as Svc
+participant ":IncidentTypesRepo" as Repo
+participant "IncidentTypesMap" as Map
+database ":MongoDB" as DB
+
+[o-> Route : HTTP request\n(POST, GET, PUT, DELETE)
+activate Route
+
+alt GET /incident-types
+  Route -> Ctrl : listAll(req, res, next)
+  activate Ctrl
+  Ctrl -> Svc : listAll()
+  activate Svc
+  Svc -> Repo : findAll()
+  activate Repo
+  Repo -> DB : find({})
+  activate DB
+  DB --> Repo : rawTypes[]
+  deactivate DB
+  Repo --> Svc : domainTypes[]
+  deactivate Repo
+  Svc -> Map : toDTO(domainTypes[])
+  activate Map
+  Map --> Svc : dtos[]
+  deactivate Map
+  Svc --> Ctrl : Result.ok(dtos[])
+  deactivate Svc
+  Ctrl --> Route : 200 OK (dtos[])
+  deactivate Ctrl
+
+else POST /incident-types
+  Route -> Ctrl : createType(req, res, next)
+  activate Ctrl
+  Ctrl -> Svc : createType(dto)
+  activate Svc
+  Svc -> Svc : validate required fields\nvalidate severity enum
+  opt parentCode provided
+    Svc -> Repo : findByCode(parentCode)
+    activate Repo
+    Repo -> DB : findOne({code: parentCode})
+    activate DB
+    DB --> Repo : rawParent or null
+    deactivate DB
+    Repo --> Svc : parent or null
+    deactivate Repo
+    Svc -> Svc : reject if parent not found
+  end
+  Svc -> Repo : exists(code)
+  activate Repo
+  Repo -> DB : findOne({code})
+  activate DB
+  DB --> Repo : raw or null
+  deactivate DB
+  Repo --> Svc : exists?
+  deactivate Repo
+  Svc -> Svc : reject if exists
+  Svc -> Repo : save(domain)
+  activate Repo
+  Repo -> DB : insert(raw)
+  activate DB
+  DB --> Repo : created
+  deactivate DB
+  Repo --> Svc : saved domain
+  deactivate Repo
+  Svc -> Map : toDTO(domain)
+  activate Map
+  Map --> Svc : dto
+  deactivate Map
+  Svc --> Ctrl : Result.ok(dto)
+  deactivate Svc
+  Ctrl --> Route : 201 Created (dto)
+  deactivate Ctrl
+
+else PUT /incident-types/{code}
+  Route -> Ctrl : updateType(req, res, next)
+  activate Ctrl
+  Ctrl -> Svc : updateType(code, dto)
+  activate Svc
+  Svc -> Repo : findByCode(code)
+  activate Repo
+  Repo -> DB : findOne({code})
+  activate DB
+  DB --> Repo : raw or null
+  deactivate DB
+  Repo --> Svc : domain or null
+  deactivate Repo
+  alt not found
+    Svc --> Ctrl : Result.fail("Not found")
+    Ctrl --> Route : 404 Not Found
+  else found
+    Svc -> Svc : validate severity\nvalidate parent if provided
+    Svc -> Repo : save(updated)
+    activate Repo
+    Repo -> DB : updateOne({code}, rawUpdated)
+    activate DB
+    DB --> Repo : updated
+    deactivate DB
+    Repo --> Svc : saved
+    deactivate Repo
+    Svc --> Ctrl : Result.ok(dto)
+    Ctrl --> Route : 200 OK (dto)
+  end
+  deactivate Svc
+  deactivate Ctrl
+
+else DELETE /incident-types/{code}
+  Route -> Ctrl : deleteType(req, res, next)
+  activate Ctrl
+  Ctrl -> Svc : deleteType(code)
+  activate Svc
+  Svc -> Svc : check usage by incidents\nif in use reject conflict
+  Svc -> Repo : deleteByCode(code)
+  activate Repo
+  Repo -> DB : deleteOne({code})
+  activate DB
+  DB --> Repo : deletedCount
+  deactivate DB
+  Repo --> Svc : deletedCount
+  deactivate Repo
+  alt deleted
+    Svc --> Ctrl : Result.ok()
+    Ctrl --> Route : 204 No Content
+  else not found
+    Svc --> Ctrl : Result.fail("Not found")
+    Ctrl --> Route : 404 Not Found
+  end
+  deactivate Svc
+  deactivate Ctrl
+end
+
+deactivate Route
+@enduml

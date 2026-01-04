@@ -1,0 +1,28 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) - US 4.1.12
+
+autonumber
+
+actor "Port Authority Officer" as User
+participant ":Port Management System" as System
+
+activate User
+
+User -> System : opens Incident Types catalog management
+activate System
+
+System --> User : shows list, filters and hierarchy view\nand actions (create, update, delete)
+deactivate System
+
+User -> System : performs an action and provides data\n(code, name, description, severity, parent)
+activate System
+
+System --> User : returns result\n(updated list, created type,\nvalidation errors, conflicts)
+deactivate System
+
+deactivate User
+@enduml

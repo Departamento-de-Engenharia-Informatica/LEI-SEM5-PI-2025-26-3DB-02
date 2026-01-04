@@ -1,0 +1,119 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.12)
+
+autonumber
+
+actor "Port Authority Officer" as User
+participant ":IncidentTypesList\nComponent" as ListComp
+participant ":IncidentTypeCreate\nComponent" as CreateComp
+participant ":IncidentTypeUpdate\nComponent" as UpdateComp
+participant ":IncidentTypes\nService (Angular)" as Svc
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Swal
+participant ":Incident Types API" as API #eeeeee
+
+activate User
+
+== List and hierarchy view ==
+
+User -> ListComp : opens page
+activate ListComp
+
+ListComp -> Svc : listAll()
+activate Svc
+Svc -> Http : GET /incident-types
+activate Http
+Http -> API : GET /incident-types
+activate API
+API --> Http : 200 OK (types[])
+deactivate API
+Http --> Svc : Observable<types[]>
+deactivate Http
+Svc --> ListComp : types[]
+deactivate Svc
+
+ListComp -> ListComp : build parent child groups\napply local filters
+ListComp --> User : displays list and hierarchy
+deactivate ListComp
+
+== Create ==
+
+User -> CreateComp : fills fields and clicks "Create"
+activate CreateComp
+
+CreateComp -> CreateComp : validate required fields\nand optional parent selection
+CreateComp -> Svc : create(payload)
+activate Svc
+Svc -> Http : POST /incident-types
+activate Http
+Http -> API : POST /incident-types
+activate API
+API --> Http : 201 Created or 409 Conflict or 400 Bad Request
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> CreateComp : next or error
+deactivate Svc
+
+CreateComp -> Swal : fire(success or error)
+activate Swal
+Swal --> CreateComp
+deactivate Swal
+
+deactivate CreateComp
+
+== Update ==
+
+User -> UpdateComp : edits a type and clicks "Update"
+activate UpdateComp
+
+UpdateComp -> Svc : update(code, payload)
+activate Svc
+Svc -> Http : PUT /incident-types/{code}
+activate Http
+Http -> API : PUT /incident-types/{code}
+activate API
+API --> Http : 200 OK or 404 Not Found or 400 Bad Request
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> UpdateComp : next or error
+deactivate Svc
+
+UpdateComp -> Swal : fire(success or error)
+activate Swal
+Swal --> UpdateComp
+deactivate Swal
+
+deactivate UpdateComp
+
+== Delete (from list view) ==
+
+User -> ListComp : clicks delete and confirms
+activate ListComp
+
+ListComp -> Svc : delete(code)
+activate Svc
+Svc -> Http : DELETE /incident-types/{code}
+activate Http
+Http -> API : DELETE /incident-types/{code}
+activate API
+API --> Http : 204 No Content or 409 Conflict or 404 Not Found
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> ListComp : next or error
+deactivate Svc
+
+ListComp -> Swal : fire(success or error)
+activate Swal
+Swal --> ListComp
+deactivate Swal
+
+deactivate ListComp
+deactivate User
+@enduml

@@ -1,0 +1,192 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Frontend Component Detail (US 4.1.12)
+
+autonumber
+
+actor "Port Authority Officer" as User
+participant ":IncidentTypesList\nHTML" as ListHTML
+participant ":IncidentTypesList\nComponent" as ListComp
+participant ":IncidentTypeCreate\nComponent" as CreateComp
+participant ":IncidentTypeUpdate\nComponent" as UpdateComp
+participant ":IncidentTypes\nService (Angular)" as Svc
+participant "SweetAlert2\n(Library)" as Swal
+participant ":Incident Types API" as API
+
+activate User
+
+== Page load and hierarchy rendering ==
+
+User -> ListHTML : opens Incident Types screen
+activate ListHTML
+
+ListHTML -> ListComp : ngOnInit()
+activate ListComp
+
+ListComp -> ListComp : set loading = true
+ListComp -> Svc : listAll()
+activate Svc
+Svc -> API : GET /incident-types
+activate API
+API --> Svc : 200 OK (types[])
+deactivate API
+Svc --> ListComp : types[]
+deactivate Svc
+
+ListComp -> ListComp : set loading = false
+ListComp -> ListComp : buildHierarchy(types)\n(group by parentCode)
+ListComp -> ListComp : applyFilters(query, severity, parent)
+ListComp --> ListHTML : bind filtered list and hierarchy tree
+ListHTML --> User : shows hierarchy list\nand filter controls
+deactivate ListComp
+
+== Filtering ==
+
+User -> ListHTML : changes filters (text, severity, parent)
+ListHTML -> ListComp : onFilterChange()
+activate ListComp
+ListComp -> ListComp : applyFilters(...)
+ListComp --> ListHTML : update bindings
+deactivate ListComp
+ListHTML --> User : displays filtered results
+
+== Create type flow ==
+
+User -> ListHTML : clicks "Create"
+ListHTML -> CreateComp : open create form
+activate CreateComp
+
+CreateComp -> CreateComp : initialize form model
+CreateComp -> CreateComp : load parent candidates\n(from cached list, if available)
+
+User -> CreateComp : fills code, name, description,\nseverity and optional parent\nthen clicks "Create"
+CreateComp -> CreateComp : validate required fields\nand severity
+alt invalid form
+  CreateComp -> Swal : fire(warning: missing or invalid data)
+  activate Swal
+  Swal --> CreateComp
+  deactivate Swal
+else valid
+  CreateComp -> CreateComp : set loading = true
+  CreateComp -> Svc : create(payload)
+  activate Svc
+  Svc -> API : POST /incident-types
+  activate API
+  API --> Svc : 201 Created or 400 or 409
+  deactivate API
+  Svc --> CreateComp : next or error
+  deactivate Svc
+
+  CreateComp -> CreateComp : set loading = false
+  alt success
+    CreateComp -> Swal : fire(success)
+    activate Swal
+    Swal --> CreateComp
+    deactivate Swal
+    CreateComp -> ListComp : refresh list\n(or append created item)
+    activate ListComp
+    ListComp -> Svc : listAll()
+    activate Svc
+    Svc -> API : GET /incident-types
+    activate API
+    API --> Svc : 200 OK (types[])
+    deactivate API
+    Svc --> ListComp : types[]
+    deactivate Svc
+    ListComp -> ListComp : rebuild hierarchy and filters
+    deactivate ListComp
+  else error
+    CreateComp -> Swal : fire(error with message)
+    activate Swal
+    Swal --> CreateComp
+    deactivate Swal
+  end
+end
+
+deactivate CreateComp
+
+== Update type flow ==
+
+User -> ListHTML : clicks "Edit" on a type
+ListHTML -> UpdateComp : open update form\nwith selected type data
+activate UpdateComp
+
+User -> UpdateComp : edits fields and clicks "Update"
+UpdateComp -> UpdateComp : validate fields
+alt invalid form
+  UpdateComp -> Swal : fire(warning)
+  activate Swal
+  Swal --> UpdateComp
+  deactivate Swal
+else valid
+  UpdateComp -> UpdateComp : set loading = true
+  UpdateComp -> Svc : update(code, payload)
+  activate Svc
+  Svc -> API : PUT /incident-types/{code}
+  activate API
+  API --> Svc : 200 OK or 400 or 404
+  deactivate API
+  Svc --> UpdateComp : next or error
+  deactivate Svc
+
+  UpdateComp -> UpdateComp : set loading = false
+  alt success
+    UpdateComp -> Swal : fire(success)
+    activate Swal
+    Swal --> UpdateComp
+    deactivate Swal
+    UpdateComp -> ListComp : refresh list\n(or update local entry)
+  else error
+    UpdateComp -> Swal : fire(error)
+    activate Swal
+    Swal --> UpdateComp
+    deactivate Swal
+  end
+end
+
+deactivate UpdateComp
+
+== Delete type flow ==
+
+User -> ListHTML : clicks "Delete" on a type
+activate ListComp
+ListComp -> Swal : fire(confirm delete)
+activate Swal
+Swal --> ListComp : confirmed or cancelled
+deactivate Swal
+
+alt confirmed
+  ListComp -> ListComp : set loadingDelete = true
+  ListComp -> Svc : delete(code)
+  activate Svc
+  Svc -> API : DELETE /incident-types/{code}
+  activate API
+  API --> Svc : 204 No Content or 404 or 409
+  deactivate API
+  Svc --> ListComp : next or error
+  deactivate Svc
+
+  ListComp -> ListComp : set loadingDelete = false
+  alt success
+    ListComp -> Swal : fire(success)
+    activate Swal
+    Swal --> ListComp
+    deactivate Swal
+    ListComp -> ListComp : remove item\nrebuild hierarchy\napply filters
+  else error
+    ListComp -> Swal : fire(error with message)
+    activate Swal
+    Swal --> ListComp
+    deactivate Swal
+  end
+else cancelled
+  ListComp -> ListComp : no action
+end
+
+deactivate ListComp
+deactivate ListHTML
+deactivate User
+@enduml
