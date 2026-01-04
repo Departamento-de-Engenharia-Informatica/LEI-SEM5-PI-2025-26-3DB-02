@@ -17,7 +17,7 @@ export class OperationPlansSaveComponent {
   private service = inject(OperationsPlansService);
 
   date = '';
-  algorithm: 'daily' | 'heuristics' | 'generic' = 'daily';
+  algorithm: 'daily' | 'heuristics' | 'multiple_resources' | 'genetic' = 'daily';
 
   loading = false;
   data: OperationPlans | null = null;
