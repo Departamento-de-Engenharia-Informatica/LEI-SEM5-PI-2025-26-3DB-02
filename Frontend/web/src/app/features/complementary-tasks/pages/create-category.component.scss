@@ -1,0 +1,97 @@
+﻿.users {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 1rem;
+  animation: fadeInUp .6s ease both;
+}
+
+.users__head {
+  text-align: center;
+  margin-bottom: 1.8rem;
+}
+
+.eyebrow {
+  background: rgba(59,130,246,.18);
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  color: #cfe2ff;
+}
+
+.users__title {
+  font-size: 2.1rem;
+  font-weight: 900;
+  color: #eaf2ff;
+}
+
+.users__sub {
+  color: #c7d2fe;
+}
+
+.card {
+  max-width: 520px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #0b1220, #0f1b35);
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,.08);
+}
+
+.card__header {
+  padding: 1.2rem;
+  text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.card__header h3 {
+  color: #eaf2ff;
+}
+
+.card__body {
+  padding: 2rem;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  margin-bottom: 1.2rem;
+}
+
+.label {
+  font-weight: 600;
+  color: #cfe2ff;
+}
+
+.input {
+  padding: .65rem .8rem;
+  border-radius: 10px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  color: #eaf2ff;
+}
+
+textarea.input {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.6rem;
+}
+
+.btn-primary {
+  background: #1d4ed8;
+  color: #fff;
+  padding: .6rem 1.4rem;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}

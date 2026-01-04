@@ -37,6 +37,11 @@ export const complementaryTasksRoutes: Routes = [
           path: 'categories/delete',
           loadComponent: () =>
             import('./pages/delete-category.component').then(m => m.DeleteCategoryComponent)
+        },
+        {
+          path: 'categories/create',
+          loadComponent: () =>
+            import('./pages/create-category.component').then(m => m.CreateCategoryComponent)
         }
       ]
     }

@@ -1,0 +1,45 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Complementary Tasks Management</div>
+    <h2 class="users__title">Create Category</h2>
+    <p class="users__sub">Add a new task category to the system.</p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Category Creator</h3>
+      <p class="card__sub">Fill in category information.</p>
+    </header>
+
+    <div class="card__body">
+      <form (ngSubmit)="onCreate()" #form="ngForm">
+
+        <div class="row">
+          <label class="label">Category Code <span class="required">*</span></label>
+          <input class="input" [(ngModel)]="category.code" name="code" required />
+        </div>
+
+        <div class="row">
+          <label class="label">Name <span class="required">*</span></label>
+          <input class="input" [(ngModel)]="category.name" name="name" required />
+        </div>
+
+        <div class="row">
+          <label class="label">Description <span class="required">*</span></label>
+          <textarea class="input" [(ngModel)]="category.description" name="desc" required></textarea>
+        </div>
+
+        <div class="row">
+          <label class="label">Duration (minutes)</label>
+          <input class="input" type="number" [(ngModel)]="category.duration" name="duration" />
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-primary" type="submit" [disabled]="!form.valid || loading">
+            {{ loading ? 'Creating...' : 'Create Category' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</section>
