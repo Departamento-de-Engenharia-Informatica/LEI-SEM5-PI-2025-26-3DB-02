@@ -1,0 +1,97 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.4)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":OperationPlanUpdate\nComponent" as Comp
+participant ":OperationsPlans\nService" as Service
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Alert
+participant ":OEM Backend API" as API #eeeeee
+
+activate User
+
+User -> Comp : opens update page
+activate Comp
+
+Comp -> Service : listAllOperationPlans()
+activate Service
+
+Service -> Http : get<OperationPlans[]>(url)
+activate Http
+
+Http -> API : GET /operation-plans
+activate API
+API --> Http : 200 OK (plans list)
+deactivate API
+
+Http --> Service : Observable<OperationPlans[]>
+deactivate Http
+
+Service --> Comp : Observable<OperationPlans[]>
+deactivate Service
+
+Comp -> Comp : fills OperationalPlanId dropdown
+
+User -> Comp : selects OperationalPlanId
+Comp -> Comp : onPlanChange(planId)
+Comp -> Comp : fills VVN dropdown from selected plan
+
+User -> Comp : selects VVN id\nand edits fields + reasonForChange
+User -> Comp : clicks "Apply Update"
+activate Comp
+
+Comp -> Comp : submit()
+Comp -> Comp : validate required fields\n(operationalPlanId, vvnId, reasonForChange)
+
+alt Missing required data
+    Comp -> Alert : fire(Warning, "Missing information")
+    activate Alert
+    Alert --> Comp
+    deactivate Alert
+else Valid request
+    Comp -> Comp : set loading = true
+    Comp -> Service : updateOperationPlan(operationalPlanId, vvnId, body)
+    activate Service
+
+        Service -> Http : put(url, body)
+        activate Http
+
+            Http -> API : PUT /operation-plans/{operationalPlanId}/vvns/{vvnId}
+            activate API
+            alt Success
+                API --> Http : 200 OK
+            else Conflict or validation error
+                API --> Http : 409 or 400
+            end
+            deactivate API
+
+        Http --> Service : Observable<void>
+        deactivate Http
+
+    Service --> Comp : Observable<void>
+    deactivate Service
+
+    alt Success
+        Comp -> Comp : set loading = false
+        Comp -> Alert : fire(Success, "Operation Updated")
+        activate Alert
+        Alert --> Comp
+        deactivate Alert
+    else Error
+        Comp -> Comp : set loading = false
+        Comp -> Alert : fire(Error, "Update Failed")
+        activate Alert
+        Alert --> Comp
+        deactivate Alert
+    end
+end
+
+deactivate Comp
+deactivate User
+@enduml

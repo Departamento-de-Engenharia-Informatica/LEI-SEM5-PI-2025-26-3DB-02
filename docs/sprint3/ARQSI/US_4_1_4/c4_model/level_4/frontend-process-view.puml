@@ -1,0 +1,154 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - OEM Backend (US 4.1.4)
+
+autonumber
+
+participant ":SPA Frontend" as SPA
+participant ":OperationPlansRoute" as Route
+participant ":OperationPlansController" as Ctrl
+participant ":OperationPlansService" as Svc
+participant ":OperationPlansRepo" as Repo
+participant "OperationPlansMap" as AggMap
+participant "OperationPlanMap" as ItemMap
+participant ":OperationPlans\n(Aggregate)" as Aggregate
+participant ":OperationPlan\n(Entity)" as PlanEntity
+participant ":IOperationPlanDTO" as PlanDTO
+database ":operationplans\n(parent collection)" as PlansCol
+database ":operationplanitems\n(child collection)" as ItemsCol
+
+SPA -> Route : PUT /operation-plans/{operationalPlanId}/vvns/{vvnId}\nbody: { reasonForChange, ...changes }\nheader: x-user-email
+activate Route
+
+Route -> Ctrl : updateOperationPlan(req, res, next)
+activate Ctrl
+
+Ctrl -> Ctrl : extract operationalPlanId and vvnId
+Ctrl -> Ctrl : extract reasonForChange and changes
+Ctrl -> Ctrl : extract author from x-user-email or "unknown"
+Ctrl -> Ctrl : validate\nmissing ids, missing reason, empty changes
+
+Ctrl -> Svc : updateOperationPlan(operationalPlanId, vvnId,\nchanges, reasonForChange, author)
+activate Svc
+
+Svc -> Repo : findById(operationalPlanId)
+activate Repo
+
+Repo -> PlansCol : findOne({ domainId: operationalPlanId })
+activate PlansCol
+PlansCol --> Repo : rawParent
+deactivate PlansCol
+
+Repo -> ItemsCol : find({ parentOperationPlanId: operationalPlanId })
+activate ItemsCol
+ItemsCol --> Repo : rawItems[]
+deactivate ItemsCol
+
+Repo -> AggMap : toDomain({ ...rawParent, plans: rawItems[] })
+activate AggMap
+
+loop for each rawItem in rawItems[]
+    AggMap -> ItemMap : toDomain(rawItem)
+    activate ItemMap
+    ItemMap --> AggMap : PlanEntity
+    deactivate ItemMap
+end
+
+AggMap --> Repo : Aggregate
+deactivate AggMap
+
+Repo --> Svc : Aggregate
+deactivate Repo
+
+Svc -> Aggregate : plans.find(p => p.vvnId == vvnId)
+activate Aggregate
+Aggregate --> Svc : planItem or null
+deactivate Aggregate
+
+alt VVN not found in aggregate
+    Svc --> Ctrl : Result.fail("VVN not found")
+    Ctrl --> Route : res.status(409).json({ error, message })
+else VVN found
+    opt sequentialId provided
+        Svc -> Aggregate : reorderPlanItem(vvnId, sequentialId)
+        activate Aggregate
+        Aggregate --> Svc : reordered
+        deactivate Aggregate
+    end
+
+    Svc -> ItemMap : toPersistence(planItem)
+    activate ItemMap
+    ItemMap --> Svc : rawPersistence
+    deactivate ItemMap
+
+    Svc -> Svc : updatedRaw = merge(rawPersistence, changes)
+
+    Svc -> ItemMap : toDomain(updatedRaw)
+    activate ItemMap
+    ItemMap --> Svc : updatedPlan
+    deactivate ItemMap
+
+    alt updatedPlan invalid
+        Svc --> Ctrl : Result.fail("Invalid update payload")
+        Ctrl --> Route : res.status(409).json({ error, message })
+    else updatedPlan ok
+        Svc -> Aggregate : replacePlan(vvnId, updatedPlan)
+        activate Aggregate
+        Aggregate --> Svc : replaced and sorted
+        deactivate Aggregate
+
+        Svc -> Aggregate : set audit\n(updatedAt, updatedBy, reason)
+        activate Aggregate
+        Aggregate --> Svc : audit updated
+        deactivate Aggregate
+
+        Svc -> Repo : save(Aggregate)
+        activate Repo
+
+        Repo -> AggMap : toPersistence(Aggregate)
+        activate AggMap
+        AggMap --> Repo : parentPersistenceData
+        deactivate AggMap
+
+        Repo -> PlansCol : findOneAndUpdate({domainId}, parentPersistenceData, {upsert:true})
+        activate PlansCol
+        PlansCol --> Repo : upsert ack
+        deactivate PlansCol
+
+        Repo -> ItemsCol : deleteMany({ parentOperationPlanId: domainId })
+        activate ItemsCol
+        ItemsCol --> Repo : delete ack
+        deactivate ItemsCol
+
+        loop for each plan in Aggregate.plans
+            Repo -> ItemMap : toPersistence(plan)
+            activate ItemMap
+            ItemMap --> Repo : itemPersistence
+            deactivate ItemMap
+        end
+
+        Repo -> ItemsCol : insertMany(itemsToSave with parentOperationPlanId)
+        activate ItemsCol
+        ItemsCol --> Repo : insert ack
+        deactivate ItemsCol
+
+        Repo --> Svc : saved
+        deactivate Repo
+
+        Svc -> PlanDTO : OperationPlanMap.toDTO(updatedPlan)
+        activate PlanDTO
+        PlanDTO --> Svc : dto
+        deactivate PlanDTO
+
+        Svc --> Ctrl : Result.ok(dto)
+        Ctrl --> Route : res.status(200).json(dto)
+    end
+end
+
+deactivate Svc
+deactivate Ctrl
+deactivate Route
+@enduml

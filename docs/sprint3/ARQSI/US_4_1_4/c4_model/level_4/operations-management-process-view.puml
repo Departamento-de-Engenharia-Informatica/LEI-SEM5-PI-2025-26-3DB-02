@@ -1,0 +1,101 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - OEM Backend (US 4.1.6)
+
+autonumber
+
+participant ":Frontend" as SPA
+participant ":OperationPlansRoute" as Route
+participant ":IOperationPlansController\n<<interface>>" as ICtrl
+participant ":OperationPlansController" as Ctrl
+participant ":IOperationPlansService\n<<interface>>" as ISvc
+participant ":OperationPlansService" as Svc
+participant ":IOperationPlansRepo\n<<interface>>" as IRepo
+participant ":OperationPlansRepo" as Repo
+participant ":OperationPlansMap" as AggregateMap
+participant ":OperationPlanMap" as ItemMap
+participant ":OperationPlans" as Aggregate
+participant ":IResourceUtilizationDTO" as DTO
+database ":MongoDB" as DB
+
+[o-> Route : GET /utilization?resourceId=...
+activate Route
+
+    Route -> ICtrl : getResourceUtilization(req, res, next)
+    activate ICtrl
+
+        ICtrl -> Ctrl : getResourceUtilization(req, res, next)
+        activate Ctrl
+
+            Ctrl -> ISvc : getResourceUtilization(resourceId, type, start, end)
+            activate ISvc
+
+                ISvc -> Svc : getResourceUtilization(...)
+                activate Svc
+
+                    Svc -> IRepo : findByDateRange(start, end)
+                    activate IRepo
+                        
+                        IRepo -> Repo : findByDateRange(start, end)
+                        activate Repo
+                            
+                            Repo -> DB : find({targetDay: {$gte: start, $lte: end}})
+                            activate DB
+                            DB --> Repo : rawOperationPlans[]
+                            deactivate DB
+
+                            loop for each plan
+                                Repo -> DB : find items by parentId
+                                activate DB
+                                DB --> Repo : rawItems[]
+                                deactivate DB
+                                
+                                Repo -> AggregateMap : toDomain(rawAggregate + rawItems)
+                                activate AggregateMap
+                                    AggregateMap -> Aggregate : create(props)
+                                    activate Aggregate
+                                    Aggregate --> AggregateMap : domainInstance
+                                    deactivate Aggregate
+                                AggregateMap --> Repo : domainInstance
+                                deactivate AggregateMap
+                            end
+                            
+                            Repo --> IRepo : List<OperationPlans>
+                        deactivate Repo
+                        IRepo --> Svc : List<OperationPlans>
+                    deactivate IRepo
+
+                    loop for each Aggregate in List<OperationPlans>
+                        Svc -> Svc : filter items by resourceId & type
+                        
+                        loop for each matching Item
+                            Svc -> Svc : calculate duration (end - start)
+                            Svc -> Svc : increment totalAllocatedHours
+                            Svc -> Svc : add to associatedPlans list
+                        end
+                    end
+
+                    Svc -> DTO : create utilizationDTO(totalHours, plans, etc.)
+                    activate DTO
+                    DTO --> Svc : dto
+                    deactivate DTO
+
+                Svc --> ISvc : Result.ok(dto)
+                deactivate Svc
+
+            ISvc --> Ctrl : Result.ok(dto)
+            deactivate ISvc
+
+        Ctrl --> ICtrl : res.status(200).json(dto)
+        deactivate Ctrl
+
+    ICtrl --> Route : json response
+    deactivate ICtrl
+
+[<-- Route : 200 OK
+deactivate Route
+
+@enduml

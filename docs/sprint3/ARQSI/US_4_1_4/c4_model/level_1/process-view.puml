@@ -1,0 +1,28 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) - US 4.1.4
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":Port Management System" as System
+
+activate User
+
+User -> System : asks to update an operation plan for a VVN
+activate System
+
+System --> User : requests identifiers and audit data\n(operationalPlanId, vvnId, reasonForChange)
+deactivate System
+
+User -> System : provides operationalPlanId, vvnId,\nreasonForChange and updated fields
+activate System
+
+System --> User : confirms update result\n(success or conflict warning)
+deactivate System
+
+deactivate User
+@enduml

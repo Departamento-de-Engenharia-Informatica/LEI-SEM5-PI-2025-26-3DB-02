@@ -1,0 +1,57 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 2) - US 4.1.4
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":SPA Frontend" as SPA
+participant ":Operations and Execution Management" as OEM
+database ":MongoDB" as DB
+
+activate User
+
+User -> SPA : selects "Update Operation Plan"
+activate SPA
+
+SPA --> User : requests operationalPlanId, vvnId,\nreasonForChange and change fields
+deactivate SPA
+
+User -> SPA : provides plan id, vvn id, reason and changes
+activate SPA
+
+SPA -> OEM : PUT /operation-plans/{operationalPlanId}/vvns/{vvnId}\n{ reasonForChange, startHour, endHour, dockId, craneId, ... }
+activate OEM
+
+    OEM -> DB : load persisted OperationPlans aggregate by id
+    activate DB
+    DB --> OEM : returns operation plan aggregate data
+    deactivate DB
+
+    OEM -> OEM : validate request\n(reasonForChange required, fields format)
+    OEM -> OEM : locate plan item for vvnId
+    OEM -> OEM : validate time coherence\n(endHour >= startHour when both exist)
+    OEM -> OEM : check resource availability and related VVNs conflicts
+
+    alt Conflict detected
+        OEM --> SPA : returns 409 Conflict (conflict details)
+    else Update accepted
+        OEM -> DB : persist updated plan and audit log
+        activate DB
+        DB --> OEM : update acknowledged
+        deactivate DB
+
+        OEM --> SPA : returns 200 OK (updated plan or success message)
+    end
+
+deactivate OEM
+
+SPA -> SPA : show SweetAlert2 modal\n(success or error message)
+SPA --> User : displays update outcome
+deactivate SPA
+
+deactivate User
+@enduml
