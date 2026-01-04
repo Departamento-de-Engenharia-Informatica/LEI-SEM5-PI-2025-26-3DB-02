@@ -20,6 +20,11 @@ export const vesselVisitsExecutionRoutes: Routes = [
           path: 'search',
           loadComponent: () =>
             import('./pages/vve-search.component').then(m => m.VveSearchComponent),
+        },
+        {
+          path: 'executed-operations',
+          loadComponent: () =>
+            import('./pages/vve-executed-operations.component').then(m => m.VveExecutedOperationsComponent),
         }
       ]
     }

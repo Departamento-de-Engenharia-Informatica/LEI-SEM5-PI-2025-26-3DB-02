@@ -1,0 +1,201 @@
+﻿<section class="users">
+  <header class="users__head">
+    <div class="eyebrow">Vessel Visit Execution</div>
+    <h2 class="users__title">Update Executed Operations</h2>
+    <p class="users__sub">
+      Record real execution per planned operation and sync the plan status.
+    </p>
+  </header>
+
+  <section class="card">
+    <header class="card__header">
+      <h3>Select an in progress execution</h3>
+      <p class="card__sub">Pick a VVE, then load its parent operation plan.</p>
+    </header>
+
+    <div class="card__body">
+      <div class="row">
+        <label class="label" for="vveSelect">VVE</label>
+
+        <select
+          id="vveSelect"
+          class="input"
+          name="vveSelect"
+          [(ngModel)]="selectedVveId"
+          (ngModelChange)="loadParentPlan()"
+        >
+          <option value="">Select...</option>
+          <option *ngFor="let v of vves" [value]="v.id">
+            {{ v.id }} , {{ v.vvnId }} , {{ v.status }}
+          </option>
+        </select>
+
+        <span class="hint" *ngIf="loading">Loading...</span>
+      </div>
+
+      <div class="note" *ngIf="selectedVve">
+        Selected: <span class="muted">{{ selectedVve.vvnId }}</span> , Vessel: <span class="muted">{{ selectedVve.vesselId }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="ops" *ngIf="rows.length > 0">
+    <div class="ops__head">
+      <h3>Planned operations</h3>
+      <p class="muted">Edit values, then record execution and update status.</p>
+    </div>
+
+    <div class="ops__list">
+      <article class="op" *ngFor="let r of rows; let i = index">
+        <header class="op__top">
+          <div class="op__title">
+            <strong>{{ r.operationPlanId }}</strong>
+            <span class="badge active" *ngIf="r.saved">saved</span>
+            <span class="badge inactive" *ngIf="r.error">error</span>
+          </div>
+
+          <button class="btn btn-primary" type="button" [disabled]="r.saving" (click)="record(r)">
+            {{ r.saving ? 'Saving...' : 'Record' }}
+          </button>
+        </header>
+
+        <div class="op__grid">
+          <div>
+            <label class="label" [attr.for]="'dockId' + i">Dock</label>
+            <input
+              class="input"
+              [id]="'dockId' + i"
+              [name]="'dockId' + i"
+              [(ngModel)]="r.edit.dockId"
+            />
+          </div>
+
+          <div>
+            <label class="label" [attr.for]="'craneId' + i">Crane</label>
+            <input
+              class="input"
+              [id]="'craneId' + i"
+              [name]="'craneId' + i"
+              [(ngModel)]="r.edit.craneId"
+            />
+          </div>
+
+          <div>
+            <label class="label" [attr.for]="'storageId' + i">Storage</label>
+            <input
+              class="input"
+              [id]="'storageId' + i"
+              [name]="'storageId' + i"
+              [(ngModel)]="r.edit.storageId"
+            />
+          </div>
+
+          <div>
+            <label class="label" [attr.for]="'staffIds' + i">Staff IDs</label>
+            <input
+              class="input"
+              placeholder="id1, id2, id3"
+              [id]="'staffIds' + i"
+              [name]="'staffIds' + i"
+              [(ngModel)]="r.edit.staffIdsText"
+            />
+          </div>
+
+          <div>
+            <label class="label" [attr.for]="'startHour' + i">Start hour</label>
+            <input
+              class="input"
+              type="number"
+              [id]="'startHour' + i"
+              [name]="'startHour' + i"
+              [(ngModel)]="r.edit.startHour"
+            />
+          </div>
+
+          <div>
+            <label class="label" [attr.for]="'endHour' + i">End hour</label>
+            <input
+              class="input"
+              type="number"
+              [id]="'endHour' + i"
+              [name]="'endHour' + i"
+              [(ngModel)]="r.edit.endHour"
+            />
+          </div>
+
+          <div>
+            <label class="label" [attr.for]="'arrivalHour' + i">Arrival hour</label>
+            <input
+              class="input"
+              type="number"
+              [id]="'arrivalHour' + i"
+              [name]="'arrivalHour' + i"
+              [(ngModel)]="r.edit.arrivalHour"
+            />
+          </div>
+
+          <div>
+            <label class="label" [attr.for]="'desiredDep' + i">Desired departure</label>
+            <input
+              class="input"
+              type="number"
+              [id]="'desiredDep' + i"
+              [name]="'desiredDep' + i"
+              [(ngModel)]="r.edit.desiredDepartureHour"
+            />
+          </div>
+
+          <div>
+            <label class="label" [attr.for]="'delayMin' + i">Delay minutes</label>
+            <input
+              class="input"
+              type="number"
+              [id]="'delayMin' + i"
+              [name]="'delayMin' + i"
+              [(ngModel)]="r.edit.delayMinutes"
+            />
+          </div>
+
+          <div>
+            <label class="label" [attr.for]="'planStatus' + i">Plan status</label>
+            <select
+              class="input"
+              [id]="'planStatus' + i"
+              [name]="'planStatus' + i"
+              [(ngModel)]="r.edit.planStatus"
+            >
+              <option value="STARTED">started</option>
+              <option value="COMPLETED">completed</option>
+              <option value="DELAYED">delayed</option>
+            </select>
+          </div>
+
+          <div class="op__full">
+            <label class="label" [attr.for]="'execNotes' + i">Execution notes</label>
+            <input
+              class="input"
+              [id]="'execNotes' + i"
+              [name]="'execNotes' + i"
+              [(ngModel)]="r.edit.executionNotes"
+              placeholder="Optional notes..."
+            />
+          </div>
+
+          <div class="op__full">
+            <label class="label" [attr.for]="'reason' + i">Reason</label>
+            <input
+              class="input"
+              [id]="'reason' + i"
+              [name]="'reason' + i"
+              [(ngModel)]="r.edit.reasonForChange"
+              placeholder="Required for audit..."
+            />
+          </div>
+        </div>
+
+        <p class="alert-error" *ngIf="r.error">{{ r.error }}</p>
+        <p class="alert-success" *ngIf="r.saved">Execution recorded and plan synced.</p>
+      </article>
+    </div>
+  </section>
+</section>

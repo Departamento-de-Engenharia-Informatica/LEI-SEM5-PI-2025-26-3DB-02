@@ -1,3 +1,5 @@
+import { ExecutedOperationDto } from './vve-executed-operations.dto';
+
 export interface VesselVisitExecutionDto {
   id: string;
   vvnId: string;
@@ -9,10 +11,11 @@ export interface VesselVisitExecutionDto {
   actualDockId: string;
   status: string;
   impactsOperations: boolean;
+
+  executedOperations?: ExecutedOperationDto[];
 }
 
 export interface CompleteVVEDto {
   actualUnberthTime: string;
   actualDepartureTime: string;
 }
-

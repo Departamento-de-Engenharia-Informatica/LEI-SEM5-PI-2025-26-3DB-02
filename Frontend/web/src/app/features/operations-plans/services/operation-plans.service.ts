@@ -211,5 +211,18 @@ export class OperationsPlansService {
     });
   }
 
-
+  /**
+   * Updates a specific operation plan item by VVN.
+   */
+  updatePlanItem(operationalPlanId: string, vvnId: string, body: any) {
+    return this.http.put<any>(
+      `${this.baseURLforUpdate}/${encodeURIComponent(operationalPlanId)}/vvns/${encodeURIComponent(vvnId)}`,
+      body,
+      {
+        headers: {
+          'x-user-email': 'ui-user@example.com'
+        }
+      }
+    );
+  }
 }
