@@ -1,0 +1,28 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) - US 4.1.7
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":Port Management System" as System
+
+activate User
+
+User -> System : requests to create a VVE for an arrived vessel
+activate System
+
+System --> User : requests VVN selection and actual arrival time
+deactivate System
+
+User -> System : provides VVN and actual arrival time
+activate System
+
+System --> User : confirms VVE created with status IN_PROGRESS
+deactivate System
+
+deactivate User
+@enduml

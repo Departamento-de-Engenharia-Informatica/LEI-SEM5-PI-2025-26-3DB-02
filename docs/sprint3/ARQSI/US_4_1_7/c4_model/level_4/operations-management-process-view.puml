@@ -1,0 +1,127 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - OEM Backend Detail (US 4.1.7)
+
+autonumber
+
+participant ":Frontend" as SPA
+participant ":VVERoute" as Route
+participant ":IVVEController\n<<interface>>" as ICtrl
+participant ":VVEController" as Ctrl
+participant ":IVVEService\n<<interface>>" as ISvc
+participant ":VVEService" as Svc
+participant ":IOperationPlansRepo\n<<interface>>" as IOpRepo
+participant ":OperationPlansRepo" as OpRepo
+participant ":IVVERepo\n<<interface>>" as IVveRepo
+participant ":VVERepo" as VveRepo
+participant "VesselVisitExecution\n(Aggregate)" as Agg
+participant "AuditInfo" as Audit
+participant "UniqueEntityID" as UEID
+participant "VVEMap" as Map
+database ":MongoDB" as DB
+
+SPA -> Route : POST /vves/create
+activate Route
+
+Route -> ICtrl : createVVE(req, res, next)
+activate ICtrl
+ICtrl -> Ctrl : createVVE(req, res, next)
+activate Ctrl
+
+Ctrl -> Ctrl : validate payload required fields
+Ctrl -> ISvc : createVVE(vveDTO, userEmail)
+activate ISvc
+ISvc -> Svc : createVVE(vveDTO, userEmail)
+activate Svc
+
+Svc -> IOpRepo : findAllItemsByVvnId(vvnId)
+activate IOpRepo
+IOpRepo -> OpRepo : findAllItemsByVvnId(vvnId)
+activate OpRepo
+OpRepo -> DB : query plan items by vvnId
+activate DB
+DB --> OpRepo : plannedItems[]
+deactivate DB
+OpRepo --> IOpRepo : plannedItems[]
+deactivate OpRepo
+IOpRepo --> Svc : plannedItems[]
+deactivate IOpRepo
+
+Svc -> IVveRepo : findAllByVvnId(vvnId)
+activate IVveRepo
+IVveRepo -> VveRepo : findAllByVvnId(vvnId)
+activate VveRepo
+VveRepo -> DB : query executions by vvnId
+activate DB
+DB --> VveRepo : existingExecutions[]
+deactivate DB
+VveRepo --> IVveRepo : existingExecutions[]
+deactivate VveRepo
+IVveRepo --> Svc : existingExecutions[]
+deactivate IVveRepo
+
+Svc -> Svc : capacity validation and nextPlanItem selection
+
+Svc -> IOpRepo : findById(parentOperationPlanId)
+activate IOpRepo
+IOpRepo -> OpRepo : findById(parentId)
+activate OpRepo
+OpRepo -> DB : query parent plan aggregate
+activate DB
+DB --> OpRepo : parentAggregate
+deactivate DB
+OpRepo --> IOpRepo : parentAggregate
+deactivate OpRepo
+IOpRepo --> Svc : parentAggregate
+deactivate IOpRepo
+
+Svc -> Svc : executionId = {vvnId}-EXE-0N
+Svc -> Audit : new AuditInfo(userEmail, "Initial execution record creation")
+activate Audit
+Audit --> Svc
+deactivate Audit
+
+Svc -> UEID : new UniqueEntityID(executionId)
+activate UEID
+UEID --> Svc
+deactivate UEID
+
+Svc -> Agg : create(props, UEID)
+activate Agg
+Agg --> Svc : vve aggregate (status IN_PROGRESS)
+deactivate Agg
+
+Svc -> IVveRepo : save(vve)
+activate IVveRepo
+IVveRepo -> VveRepo : save(vve)
+activate VveRepo
+VveRepo -> DB : insert execution record
+activate DB
+DB --> VveRepo : persisted
+deactivate DB
+VveRepo --> IVveRepo : ok
+deactivate VveRepo
+IVveRepo --> Svc : ok
+deactivate IVveRepo
+
+Svc -> Map : toDTO(vve)
+activate Map
+Map --> Svc : IVVEDTO
+deactivate Map
+
+Svc --> ISvc : Result.ok(dto)
+deactivate Svc
+ISvc --> Ctrl : Result.ok(dto)
+deactivate ISvc
+
+Ctrl --> ICtrl : res.status(201).json(dto)
+deactivate Ctrl
+ICtrl --> Route : json response
+deactivate ICtrl
+
+Route --> SPA : 201 Created
+deactivate Route
+@enduml

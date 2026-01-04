@@ -1,0 +1,62 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 2) - US 4.1.7
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":SPA Frontend" as SPA
+participant ":Operations and Execution Management" as OEM
+database ":MongoDB" as DB
+
+activate User
+
+User -> SPA : opens VVE creation screen
+activate SPA
+
+SPA -> OEM : GET /operation-plans
+activate OEM
+OEM -> DB : fetch operation plans aggregates
+activate DB
+DB --> OEM : operation plans list
+deactivate DB
+OEM --> SPA : 200 OK (OperationPlans[])
+deactivate OEM
+
+SPA --> User : displays plan dropdown and VVN dropdown
+
+User -> SPA : selects Operation Plan ID and VVN ID
+activate SPA
+SPA -> SPA : auto fill vesselId and dockId based on selected plan item
+SPA --> User : shows pre filled values
+deactivate SPA
+
+User -> SPA : enters actual arrival time and clicks Create
+activate SPA
+
+SPA -> OEM : POST /vves/create (vvnId, actualArrivalTime, optional fields)
+activate OEM
+
+OEM -> DB : query plan items by vvnId and existing executions by vvnId
+activate DB
+DB --> OEM : planned items and existing execution count
+deactivate DB
+
+OEM -> OEM : generate execution id {vvnId}-EXE-0N
+OEM -> OEM : create VVE with status IN_PROGRESS and audit info
+OEM -> DB : save VVE
+activate DB
+DB --> OEM : persisted VVE
+deactivate DB
+
+OEM --> SPA : 201 Created (IVVEDTO)
+deactivate OEM
+
+SPA --> User : shows success message and created id
+deactivate SPA
+
+deactivate User
+@enduml

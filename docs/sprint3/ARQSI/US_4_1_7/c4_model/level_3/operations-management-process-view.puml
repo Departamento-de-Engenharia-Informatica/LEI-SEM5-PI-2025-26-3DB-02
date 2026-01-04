@@ -1,0 +1,87 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - OEM Backend (US 4.1.7)
+
+autonumber
+
+participant ":VVERoute" as Route
+participant ":VVEController" as Ctrl
+participant ":VVEService" as Svc
+participant ":OperationPlansRepo" as OpRepo
+participant ":VVERepo" as VveRepo
+participant "VesselVisitExecution\n(Domain)" as Domain
+participant "VVEMap" as Mapper
+database ":MongoDB" as DB
+
+[o-> Route : POST /vves/create
+activate Route
+
+Route -> Ctrl : createVVE(req, res, next)
+activate Ctrl
+
+Ctrl -> Ctrl : validate vvnId and actualArrivalTime
+Ctrl -> Svc : createVVE(vveDTO, userEmail)
+activate Svc
+
+Svc -> OpRepo : findAllItemsByVvnId(vvnId)
+activate OpRepo
+OpRepo -> DB : query plan items by vvnId
+activate DB
+DB --> OpRepo : plannedItems[]
+deactivate DB
+OpRepo --> Svc : plannedItems[]
+deactivate OpRepo
+
+Svc -> VveRepo : findAllByVvnId(vvnId)
+activate VveRepo
+VveRepo -> DB : query executions by vvnId
+activate DB
+DB --> VveRepo : existingExecutions[]
+deactivate DB
+VveRepo --> Svc : existingExecutions[]
+deactivate VveRepo
+
+Svc -> Svc : compute next index and validate capacity
+Svc -> Svc : select nextPlanItem
+
+Svc -> OpRepo : findById(parentOperationPlanId)
+activate OpRepo
+OpRepo -> DB : query parent plan aggregate
+activate DB
+DB --> OpRepo : parentAggregate
+deactivate DB
+OpRepo --> Svc : parentAggregate
+deactivate OpRepo
+
+Svc -> Svc : generate executionId {vvnId}-EXE-0N
+Svc -> Domain : create(props, executionId)
+activate Domain
+Domain --> Svc : VesselVisitExecution
+deactivate Domain
+
+Svc -> VveRepo : save(vve)
+activate VveRepo
+VveRepo -> DB : insert execution record
+activate DB
+DB --> VveRepo : persisted record
+deactivate DB
+VveRepo --> Svc : ok
+deactivate VveRepo
+
+Svc -> Mapper : toDTO(vve)
+activate Mapper
+Mapper --> Svc : IVVEDTO
+deactivate Mapper
+
+Svc --> Ctrl : Result.ok(dto)
+deactivate Svc
+
+Ctrl --> Route : res.status(201).json(dto)
+deactivate Ctrl
+
+[<-- Route : 201 Created
+deactivate Route
+@enduml

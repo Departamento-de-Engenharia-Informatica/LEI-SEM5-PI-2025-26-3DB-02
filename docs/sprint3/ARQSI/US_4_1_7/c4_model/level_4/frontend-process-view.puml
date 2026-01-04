@@ -1,0 +1,73 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Frontend Component Detail (US 4.1.7)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":VveCreate\nHTML" as HTML
+participant ":VveCreate\nComponent" as Comp
+participant ":OperationsPlans\nService" as PlansSvc
+participant ":VesselVisitExecution\nService" as VveSvc
+participant "SweetAlert2\n(Library)" as Swal
+participant ":OEM Backend API" as API
+
+activate User
+
+User -> HTML : opens screen
+activate HTML
+
+HTML -> Comp : ngOnInit()
+activate Comp
+
+Comp -> PlansSvc : listAllOperationPlans()
+activate PlansSvc
+PlansSvc -> API : GET /operation-plans
+activate API
+API --> PlansSvc : operation plans list
+deactivate API
+PlansSvc --> Comp : plans[]
+deactivate PlansSvc
+
+Comp -> Comp : set operationPlanIds and bind dropdown
+Comp --> HTML : update dropdown bindings
+
+User -> HTML : selects planId
+HTML -> Comp : onPlanChange(planId)
+Comp -> Comp : set vvnIds from plan.plans
+Comp --> HTML : update vvn dropdown
+
+User -> HTML : selects vvnId
+HTML -> Comp : onVvnChange(vvnId)
+Comp -> Comp : auto fill vesselId and dockId
+Comp --> HTML : update form fields
+
+User -> HTML : inputs arrivalTime and clicks Create
+HTML -> Comp : onCreate()
+Comp -> Comp : set loading = true
+Comp -> VveSvc : create(payload)
+activate VveSvc
+VveSvc -> API : POST /vves/create
+activate API
+API --> VveSvc : 201 Created (dto)
+deactivate API
+VveSvc --> Comp : created dto
+deactivate VveSvc
+
+Comp -> Comp : set loading = false
+Comp -> Swal : fire(success with created.id and status)
+activate Swal
+Swal --> Comp
+deactivate Swal
+
+Comp -> Comp : resetForm()
+Comp --> HTML : refresh bindings
+HTML --> User : shows success confirmation
+deactivate Comp
+
+deactivate HTML
+deactivate User
+@enduml

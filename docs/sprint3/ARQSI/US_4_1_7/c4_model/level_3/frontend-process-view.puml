@@ -1,0 +1,73 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.7)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":VveCreate\nComponent" as Comp
+participant ":OperationsPlans\nService" as PlansSvc
+participant ":VesselVisitExecution\nService" as VveSvc
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Alert
+participant ":OEM Backend API" as API
+
+activate User
+
+User -> Comp : opens page
+activate Comp
+
+Comp -> PlansSvc : listAllOperationPlans()
+activate PlansSvc
+PlansSvc -> Http : GET /operation-plans
+activate Http
+Http -> API : GET /operation-plans
+activate API
+API --> Http : 200 OK (OperationPlans[])
+deactivate API
+Http --> PlansSvc : Observable<OperationPlans[]>
+deactivate Http
+PlansSvc --> Comp : plans[]
+deactivate PlansSvc
+
+Comp -> Comp : fill operational plan dropdown
+
+User -> Comp : selects operationPlanId
+Comp -> Comp : onPlanChange(planId)
+Comp -> Comp : fill vvnIds from selected plan.plans
+
+User -> Comp : selects vvnId
+Comp -> Comp : onVvnChange(vvnId)
+Comp -> Comp : auto fill vesselId and dockId from selected plan item
+
+User -> Comp : enters arrivalTime and clicks Create
+Comp -> Comp : onCreate()
+Comp -> VveSvc : create(payload)
+activate VveSvc
+
+VveSvc -> Http : POST /vves/create
+activate Http
+Http -> API : POST /vves/create
+activate API
+API --> Http : 201 Created (IVVEDTO)
+deactivate API
+Http --> VveSvc : Observable<IVVEDTO>
+deactivate Http
+
+VveSvc --> Comp : created VVE
+deactivate VveSvc
+
+Comp -> Alert : fire(success with created.id and status)
+activate Alert
+Alert --> Comp
+deactivate Alert
+
+Comp -> Comp : resetForm()
+Comp --> User : shows created execution in UI
+deactivate Comp
+
+deactivate User
+@enduml
