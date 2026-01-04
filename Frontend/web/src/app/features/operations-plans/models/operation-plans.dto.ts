@@ -13,7 +13,7 @@
 /* Preview + Save DTOs                                                        */
 /* -------------------------------------------------------------------------- */
 
-export type PlanningAlgorithm = 'daily' | 'heuristics' | 'generic';
+export type PlanningAlgorithm = 'daily' | 'heuristics' | 'multiple_resources' |'genetic';
 
 /**
  * Request body for:

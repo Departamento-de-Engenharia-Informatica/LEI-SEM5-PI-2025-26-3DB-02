@@ -68,8 +68,13 @@ export class MissingPlansComponent {
       hint: 'Improved schedules using heuristics, typically better delays with moderate compute time.'
     },
     {
-      value: 'generic',
-      label: 'Generic',
+      value: 'multiple_resources',
+      label: 'Multiple Resources',
+      hint: 'Designed for medium-to-high complexity scenarios, where parallel resource assignment is critical for performance.'
+    },
+    {
+      value: 'genetic',
+      label: 'Genetic',
       hint: 'Exploratory approach, useful when input is diverse or constraints vary widely.'
     }
   ];
