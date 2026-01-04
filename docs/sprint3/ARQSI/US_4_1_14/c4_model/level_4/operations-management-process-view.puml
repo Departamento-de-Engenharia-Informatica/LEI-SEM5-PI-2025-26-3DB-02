@@ -1,0 +1,152 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Backend Technical Detail (US 4.1.14)
+
+autonumber
+
+participant ":complementaryTaskCategoryRoute" as Route
+participant ":ComplementaryTaskCategoryController" as Ctrl
+participant ":ComplementaryTaskCategoryService" as Svc
+participant ":ComplementaryTaskCategoryRepo" as Repo
+participant "CTCCode\n(Value Object)" as CodeVO
+participant "ComplementaryTaskCategory\n(Domain)" as Domain
+participant "ComplementaryTaskCategoryMap" as Map
+database ":MongoDB\ncomplementaryTaskCategorySchema" as DB
+
+[o-> Route : POST /complementary-tasks-categories
+activate Route
+
+Route -> Ctrl : createCategory(req, res, next)
+activate Ctrl
+
+Ctrl -> Svc : createCategory(dto)
+activate Svc
+
+Svc -> Svc : validate duration\n(typeof number and not NaN)\n(duration > 0)
+alt Duration invalid
+  Svc --> Ctrl : Result.fail("Duration must be a valid number.")
+  Ctrl --> Route : 400 Bad Request\n{ error: "..." }
+else Duration ok
+  Svc -> CodeVO : CTCCode.create(dto.code)
+  activate CodeVO
+  alt Invalid code
+    CodeVO --> Svc : failure
+    deactivate CodeVO
+    Svc --> Ctrl : Result.fail(codeError)
+    Ctrl --> Route : 400 Bad Request\n{ error: "..." }
+  else Valid code
+    CodeVO --> Svc : codeVO
+    deactivate CodeVO
+
+    Svc -> Repo : findByCode(codeVO)
+    activate Repo
+    Repo -> DB : findOne({ domainId: codeVO.value })
+    activate DB
+    DB --> Repo : record or null
+    deactivate DB
+    Repo --> Svc : domain or null
+    deactivate Repo
+
+    alt Already exists
+      Svc --> Ctrl : Result.fail("Category code already exists")
+      Ctrl --> Route : 400 Bad Request\n{ error: "Category code already exists" }
+    else Create new domain
+      Svc -> Domain : ComplementaryTaskCategory.create(props, codeVO)
+      activate Domain
+      Domain --> Svc : domainCategory
+      deactivate Domain
+
+      Svc -> Repo : save(domainCategory)
+      activate Repo
+      Repo -> Map : toPersistence(domainCategory)
+      activate Map
+      Map --> Repo : rawCategory
+      deactivate Map
+
+      Repo -> DB : findOne({ domainId: rawCategory.domainId })
+      activate DB
+      DB --> Repo : record or null
+      deactivate DB
+
+      alt Existing record
+        Repo -> DB : update name, description, duration\nand save
+        activate DB
+        DB --> Repo : savedRecord
+        deactivate DB
+      else New record
+        Repo -> DB : create(rawCategory)
+        activate DB
+        DB --> Repo : createdRecord
+        deactivate DB
+      end
+
+      Repo -> Map : toDomain(savedRecord)
+      activate Map
+      Map --> Repo : savedDomain
+      deactivate Map
+
+      Repo --> Svc : savedDomain
+      deactivate Repo
+
+      Svc -> Map : toDTO(savedDomain)
+      activate Map
+      Map --> Svc : dto
+      deactivate Map
+
+      Svc --> Ctrl : Result.ok(dto)
+      Ctrl --> Route : 201 Created (dto)
+    end
+  end
+end
+
+deactivate Svc
+deactivate Ctrl
+deactivate Route
+
+== Other operations follow the same layers ==
+
+[o-> Route : GET /complementary-tasks-categories
+Route -> Ctrl : listAll(...)
+Ctrl -> Svc : listAll()
+Svc -> Repo : findAll()
+Repo -> DB : find()
+Repo --> Svc : domain[]
+Svc --> Ctrl : Result.ok(dto[])
+Ctrl --> Route : 200 OK
+
+[o-> Route : GET /complementary-tasks-categories/{code}
+Route -> Ctrl : getByCode(...)
+Ctrl -> Svc : getByCode(code)
+Svc -> CodeVO : CTCCode.create(code)
+Svc -> Repo : findByCode(codeVO)
+Repo -> DB : findOne({domainId: code})
+alt Not found
+  Ctrl --> Route : 404 Not Found
+else Found
+  Ctrl --> Route : 200 OK
+end
+
+[o-> Route : PUT /complementary-tasks-categories/{code}
+Route -> Ctrl : updateCategory(...)
+Ctrl -> Svc : updateCategory(code, dto)
+Svc -> Repo : findByCode(codeVO)
+alt Not found or invalid
+  Ctrl --> Route : 400 Bad Request
+else Saved
+  Ctrl --> Route : 200 OK
+end
+
+[o-> Route : DELETE /complementary-tasks-categories/{code}
+Route -> Ctrl : deleteCategory(...)
+Ctrl -> Svc : deleteCategory(code)
+Svc -> Repo : deleteByCode(codeVO)
+alt Not deleted
+  Ctrl --> Route : 404 Not Found
+else Deleted
+  Ctrl --> Route : 204 No Content
+end
+
+@enduml

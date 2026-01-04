@@ -1,0 +1,219 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.13)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":IncidentsSearch\nComponent" as SearchComp
+participant ":IncidentCreate\nComponent" as CreateComp
+participant ":IncidentUpdate\nComponent" as UpdateComp
+participant ":IncidentResolve\nComponent" as ResolveComp
+participant ":IncidentVveLinks\nComponent" as LinksComp
+participant ":Incidents\nService (Angular)" as Svc
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Swal
+participant ":Incidents API" as API #eeeeee
+participant ":IncidentTypes\nService" as TypesSvc
+
+activate User
+
+== Load incident types for dropdown ==
+
+SearchComp -> TypesSvc : list()
+TypesSvc -> Http : GET /incident-types
+Http -> API : GET /incident-types
+API --> Http : 200 OK (types[])
+Http --> TypesSvc : Observable
+TypesSvc --> SearchComp : types[]
+
+CreateComp -> TypesSvc : list()
+TypesSvc -> Http : GET /incident-types
+Http -> API : GET /incident-types
+API --> Http : 200 OK (types[])
+Http --> TypesSvc : Observable
+TypesSvc --> CreateComp : types[]
+
+== Search and filter (IncidentsSearchComponent) ==
+
+User -> SearchComp : fills filters and clicks "Search"
+activate SearchComp
+
+SearchComp -> SearchComp : onSearch()
+SearchComp -> SearchComp : if incidentId provided\ncall getById, else list(query)
+
+alt incidentId provided
+  SearchComp -> Svc : getById(id)
+  activate Svc
+  Svc -> Http : get<IncidentDto>(/incidents/{id})
+  activate Http
+  Http -> API : GET /incidents/{id}
+  activate API
+  API --> Http : 200 OK or 404 Not Found
+  deactivate API
+  Http --> Svc : Observable
+  deactivate Http
+  Svc --> SearchComp : next or error
+  deactivate Svc
+else list with filters
+  SearchComp -> Svc : list(queryParams)
+  activate Svc
+  Svc -> Http : get<IncidentDto[] | {message:string}>(/incidents, {params})
+  activate Http
+  Http -> API : GET /incidents?...
+  activate API
+  API --> Http : 200 OK (incidents[] or {message})\nor 400 Bad Request
+  deactivate API
+  Http --> Svc : Observable
+  deactivate Http
+  Svc --> SearchComp : next or error
+  deactivate Svc
+end
+
+alt success with incidents[]
+  SearchComp -> SearchComp : results = incidents\nhighlight ACTIVE
+  SearchComp --> User : renders table
+else empty message
+  SearchComp -> SearchComp : emptyMessage = payload.message
+  SearchComp --> User : renders empty state
+else error
+  SearchComp -> Swal : fire("Search failed", message, "error")
+  activate Swal
+  Swal --> SearchComp
+  deactivate Swal
+end
+
+deactivate SearchComp
+
+== Create (IncidentCreateComponent) ==
+
+User -> CreateComp : fills form and clicks "Create"
+activate CreateComp
+
+CreateComp -> CreateComp : onCreate()\nparseCsv(affectedVveIdsText)\nconvert date inputs to ISO
+CreateComp -> Svc : create(payload)
+activate Svc
+Svc -> Http : post<IncidentDto>(/incidents, payload)
+activate Http
+Http -> API : POST /incidents
+activate API
+API --> Http : 201 Created or 400 Bad Request
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> CreateComp : next or error
+deactivate Svc
+
+alt success
+  CreateComp -> Swal : fire("Success", "Incident created: {id}", "success")
+  activate Swal
+  Swal --> CreateComp
+  deactivate Swal
+  CreateComp -> CreateComp : reset()
+else error
+  CreateComp -> Swal : fire("Create failed", message, "error")
+  activate Swal
+  Swal --> CreateComp
+  deactivate Swal
+end
+
+deactivate CreateComp
+
+== Update (IncidentUpdateComponent) ==
+
+User -> UpdateComp : edits and clicks "Update"
+activate UpdateComp
+
+UpdateComp -> Svc : update(id, payload)
+activate Svc
+Svc -> Http : put<IncidentDto>(/incidents/{id}, payload)
+activate Http
+Http -> API : PUT /incidents/{id}
+activate API
+API --> Http : 200 OK or 404 Not Found or 400 Bad Request
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> UpdateComp : next or error
+deactivate Svc
+
+UpdateComp -> Swal : fire(success or error)
+activate Swal
+Swal --> UpdateComp
+deactivate Swal
+
+deactivate UpdateComp
+
+== Resolve (IncidentResolveComponent) ==
+
+User -> ResolveComp : sets end time and clicks "Resolve"
+activate ResolveComp
+
+ResolveComp -> Svc : resolve(id, endTimeIso)
+activate Svc
+Svc -> Http : patch<IncidentDto>(/incidents/{id}/resolve, {endTime})
+activate Http
+Http -> API : PATCH /incidents/{id}/resolve
+activate API
+API --> Http : 200 OK (durationMinutes computed)\nor 404 Not Found or 409 Conflict
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> ResolveComp : next or error
+deactivate Svc
+
+ResolveComp -> Swal : fire(success or error)
+activate Swal
+Swal --> ResolveComp
+deactivate Swal
+
+deactivate ResolveComp
+
+== Attach or detach VVE (IncidentVveLinksComponent) ==
+
+User -> LinksComp : attach vveId
+activate LinksComp
+
+LinksComp -> Svc : attachVve(incidentId, vveId)
+activate Svc
+Svc -> Http : patch(/incidents/{id}/attach-vve, {vveId})
+activate Http
+Http -> API : PATCH /incidents/{id}/attach-vve
+activate API
+API --> Http : 200 OK or 409 Conflict
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> LinksComp : next or error
+deactivate Svc
+
+LinksComp -> Swal : fire(success or error)
+activate Swal
+Swal --> LinksComp
+deactivate Swal
+
+User -> LinksComp : detach vveId
+LinksComp -> Svc : detachVve(incidentId, vveId)
+activate Svc
+Svc -> Http : patch(/incidents/{id}/detach-vve, {vveId})
+activate Http
+Http -> API : PATCH /incidents/{id}/detach-vve
+activate API
+API --> Http : 200 OK or 409 Conflict
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> LinksComp : next or error
+deactivate Svc
+
+LinksComp -> Swal : fire(success or error)
+activate Swal
+Swal --> LinksComp
+deactivate Swal
+
+deactivate LinksComp
+deactivate User
+@enduml

@@ -1,0 +1,93 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 2) - US 4.1.14
+
+autonumber
+
+actor "Port Operations Supervisor" as User
+participant ":SPA Frontend" as SPA
+participant ":Backend API" as API
+database ":MongoDB" as DB
+
+activate User
+
+User -> SPA : opens category management
+activate SPA
+
+SPA -> API : GET /complementary-tasks-categories
+activate API
+API -> DB : find all categories
+activate DB
+DB --> API : categories[]
+deactivate DB
+API --> SPA : 200 OK (categories[] or alert)
+deactivate API
+
+SPA --> User : shows list and search controls
+deactivate SPA
+
+== Create ==
+
+User -> SPA : fills form and clicks "Create"
+activate SPA
+SPA -> API : POST /complementary-tasks-categories\n{code, name, description, duration?}
+activate API
+API -> DB : insert category (domainId = code)
+activate DB
+DB --> API : created record or error
+deactivate DB
+API --> SPA : 201 Created or 400 Bad Request
+deactivate API
+SPA --> User : shows success or error
+deactivate SPA
+
+== Search by Code ==
+
+User -> SPA : searches by code
+activate SPA
+SPA -> API : GET /complementary-tasks-categories/{code}
+activate API
+API -> DB : findOne(domainId = code)
+activate DB
+DB --> API : record or null
+deactivate DB
+API --> SPA : 200 OK or 404 Not Found
+deactivate API
+SPA --> User : shows category or not found
+deactivate SPA
+
+== Update ==
+
+User -> SPA : edits and clicks "Update"
+activate SPA
+SPA -> API : PUT /complementary-tasks-categories/{code}\n{fields}
+activate API
+API -> DB : update record
+activate DB
+DB --> API : updated record or error
+deactivate DB
+API --> SPA : 200 OK or 400 Bad Request
+deactivate API
+SPA --> User : shows success or error
+deactivate SPA
+
+== Delete ==
+
+User -> SPA : confirms deletion
+activate SPA
+SPA -> API : DELETE /complementary-tasks-categories/{code}
+activate API
+API -> DB : deleteOne(domainId = code)
+activate DB
+DB --> API : deletedCount
+deactivate DB
+API --> SPA : 204 No Content or 404 Not Found
+deactivate API
+SPA --> User : shows success or error
+deactivate SPA
+
+deactivate User
+@enduml

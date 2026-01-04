@@ -1,0 +1,132 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Backend Technical Detail (US 4.1.13)
+
+autonumber
+
+participant ":incidentsRoute" as Route
+participant ":IncidentsController" as Ctrl
+participant ":IncidentsService" as Svc
+participant ":IncidentsRepo" as Repo
+participant "Incidents\n(Domain)" as Domain
+participant "IncidentsMap" as Map
+database ":MongoDB" as DB
+
+[o-> Route : PATCH /incidents/{id}/resolve
+activate Route
+
+Route -> Ctrl : resolveIncident(req, res, next)
+activate Ctrl
+
+Ctrl -> Svc : resolveIncident(id, endTimeIso)
+activate Svc
+
+Svc -> Repo : findById(id)
+activate Repo
+Repo -> DB : findOne({domainId: id})
+activate DB
+DB --> Repo : rawIncident or null
+deactivate DB
+Repo -> Map : toDomain(rawIncident)
+activate Map
+Map --> Repo : domainIncident or null
+deactivate Map
+Repo --> Svc : domainIncident or null
+deactivate Repo
+
+alt Incident not found
+  Svc --> Ctrl : Result.fail("Incident not found")
+  Ctrl --> Route : 404 Not Found\n{ error: "Incident not found" }
+else Found
+  Svc -> Svc : validate endTimeIso\nparse endTime
+  Svc -> Svc : validate startTime exists
+  Svc -> Svc : durationMinutes = computeDurationMinutes(startTime, endTime)
+  Svc -> Svc : status = RESOLVED
+
+  Svc -> Domain : Incidents.create(updatedProps, existingId)
+  activate Domain
+  Domain --> Svc : updatedDomain
+  deactivate Domain
+
+  Svc -> Repo : save(updatedDomain)
+  activate Repo
+  Repo -> Map : toPersistence(updatedDomain)
+  activate Map
+  Map --> Repo : rawUpdated
+  deactivate Map
+
+  Repo -> DB : updateOne({domainId:id}, rawUpdated)
+  activate DB
+  DB --> Repo : savedRecord
+  deactivate DB
+
+  Repo -> Map : toDomain(savedRecord)
+  activate Map
+  Map --> Repo : savedDomain
+  deactivate Map
+
+  Repo --> Svc : savedDomain
+  deactivate Repo
+
+  Svc -> Map : toDTO(savedDomain)
+  activate Map
+  Map --> Svc : dto
+  deactivate Map
+
+  Svc --> Ctrl : Result.ok(dto)
+  Ctrl --> Route : 200 OK (dto)
+end
+
+deactivate Svc
+deactivate Ctrl
+deactivate Route
+
+== Attach VVE flow (active incidents only) ==
+
+[o-> Route : PATCH /incidents/{id}/attach-vve
+activate Route
+Route -> Ctrl : attachVve(req, res, next)
+activate Ctrl
+Ctrl -> Svc : attachVve(id, vveId)
+activate Svc
+Svc -> Repo : attachVve(id, vveId)
+activate Repo
+Repo -> DB : update affectedVveIds\nreject if status is RESOLVED
+activate DB
+DB --> Repo : ok or conflict
+deactivate DB
+Repo --> Svc : ok or fail
+deactivate Repo
+Svc --> Ctrl : Result.ok(true) or Result.fail(...)
+Ctrl --> Route : 200 OK or 409 Conflict
+deactivate Svc
+deactivate Ctrl
+deactivate Route
+
+== Detach VVE flow (scope guard for SPECIFIC) ==
+
+[o-> Route : PATCH /incidents/{id}/detach-vve
+activate Route
+Route -> Ctrl : detachVve(req, res, next)
+activate Ctrl
+Ctrl -> Svc : detachVve(id, vveId)
+activate Svc
+Svc -> Svc : if scope == SPECIFIC\nensure not removing last VVE
+Svc -> Repo : detachVve(id, vveId)
+activate Repo
+Repo -> DB : update affectedVveIds\nreject if status is RESOLVED
+activate DB
+DB --> Repo : ok or conflict
+deactivate DB
+Repo --> Svc : ok or fail
+deactivate Repo
+Svc --> Ctrl : Result.ok(true) or Result.fail(...)
+Ctrl --> Route : 200 OK or 409 Conflict
+deactivate Svc
+deactivate Ctrl
+deactivate Route
+
+@enduml

@@ -1,0 +1,159 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 4) - Frontend Component Detail (US 4.1.13)
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":IncidentsSearch\nComponent" as SearchComp
+participant ":IncidentCreate\nComponent" as CreateComp
+participant ":IncidentUpdate\nComponent" as UpdateComp
+participant ":IncidentResolve\nComponent" as ResolveComp
+participant ":IncidentVveLinks\nComponent" as LinksComp
+participant ":Incidents\nService" as Svc
+participant ":HttpClient" as Http
+participant "SweetAlert2\n(Library)" as Swal
+participant ":Backend API" as API
+
+activate User
+
+== IncidentsSearchComponent.onSearch() ==
+
+User -> SearchComp : clicks "Search"
+activate SearchComp
+
+SearchComp -> SearchComp : if incidentId provided\nuse GET by id, else list with filters
+alt Search by id
+  SearchComp -> Svc : getById(id)
+  activate Svc
+  Svc -> Http : get(url)
+  activate Http
+  Http -> API : GET /incidents/{id}
+  activate API
+  API --> Http : 200 OK or 404 Not Found
+  deactivate API
+  Http --> Svc : Observable
+  deactivate Http
+  Svc --> SearchComp : next or error
+  deactivate Svc
+else Filtered list
+  SearchComp -> SearchComp : build query params\n(vesselName, incidentTypeId,\nseverity?, status, scope, dateFrom, dateTo, createdBy)
+  SearchComp -> Svc : list(query)
+  activate Svc
+  Svc -> Http : get(url, {params})
+  activate Http
+  Http -> API : GET /incidents?...
+  activate API
+  API --> Http : 200 OK (incidents[] or {message})
+  deactivate API
+  Http --> Svc : Observable
+  deactivate Http
+  Svc --> SearchComp : next or error
+  deactivate Svc
+end
+
+SearchComp -> SearchComp : set loading = false\nrender results\nhighlight ACTIVE
+deactivate SearchComp
+
+== IncidentCreateComponent.onCreate() ==
+
+User -> CreateComp : clicks "Create"
+activate CreateComp
+
+CreateComp -> CreateComp : set loading = true
+CreateComp -> CreateComp : parseCsv(affectedVveIdsText)
+CreateComp -> Svc : create(payload)
+activate Svc
+Svc -> Http : post(url, payload)
+activate Http
+Http -> API : POST /incidents
+activate API
+API --> Http : 201 Created or 400 Bad Request
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> CreateComp : next or error
+deactivate Svc
+
+alt Success
+  CreateComp -> Swal : fire("Success", "Incident created: {id}", "success")
+  activate Swal
+  Swal --> CreateComp
+  deactivate Swal
+  CreateComp -> CreateComp : reset fields\nset loading = false
+else Error
+  CreateComp -> Swal : fire("Error", message, "error")
+  activate Swal
+  Swal --> CreateComp
+  deactivate Swal
+  CreateComp -> CreateComp : set loading = false
+end
+
+deactivate CreateComp
+
+== IncidentResolveComponent.resolve() ==
+
+User -> ResolveComp : clicks "Resolve"
+activate ResolveComp
+
+ResolveComp -> Svc : resolve(id, endTimeIso)
+activate Svc
+Svc -> Http : patch(url, {endTime})
+activate Http
+Http -> API : PATCH /incidents/{id}/resolve
+activate API
+API --> Http : 200 OK (durationMinutes computed) or error
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> ResolveComp : next or error
+deactivate Svc
+
+ResolveComp -> Swal : fire(success or error)
+activate Swal
+Swal --> ResolveComp
+deactivate Swal
+
+deactivate ResolveComp
+
+== IncidentVveLinksComponent.attach or detach ==
+
+User -> LinksComp : attach vveId
+activate LinksComp
+LinksComp -> Svc : attachVve(id, vveId)
+activate Svc
+Svc -> Http : patch(url, {vveId})
+activate Http
+Http -> API : PATCH /incidents/{id}/attach-vve
+activate API
+API --> Http : 200 OK or error
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> LinksComp : next or error
+deactivate Svc
+LinksComp -> Swal : fire(success or error)
+activate Swal
+Swal --> LinksComp
+deactivate Swal
+
+User -> LinksComp : detach vveId
+LinksComp -> Svc : detachVve(id, vveId)
+activate Svc
+Svc -> Http : patch(url, {vveId})
+activate Http
+Http -> API : PATCH /incidents/{id}/detach-vve
+activate API
+API --> Http : 200 OK or error
+deactivate API
+Http --> Svc : Observable
+deactivate Http
+Svc --> LinksComp : next or error
+deactivate Svc
+
+deactivate LinksComp
+deactivate User
+@enduml

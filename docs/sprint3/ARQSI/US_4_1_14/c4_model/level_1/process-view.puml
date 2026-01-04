@@ -1,0 +1,28 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) - US 4.1.14
+
+autonumber
+
+actor "Port Operations Supervisor" as User
+participant ":Port Management System" as System
+
+activate User
+
+User -> System : manages complementary task categories
+activate System
+
+System --> User : requests action and data\n(create, list, search, update, delete)
+deactivate System
+
+User -> System : provides category data\n(code, name, description, optional duration)
+activate System
+
+System --> User : shows result\n(success, list, or error)
+deactivate System
+
+deactivate User
+@enduml

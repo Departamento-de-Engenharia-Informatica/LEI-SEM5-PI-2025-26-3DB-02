@@ -1,0 +1,263 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Backend (US 4.1.13)
+
+autonumber
+
+participant ":incidentsRoute" as Route
+participant ":IIncidentsController\n<<interface>>" as ICtrl
+participant ":IncidentsController" as Ctrl
+participant ":IncidentsService" as Svc
+participant ":IIncidentsRepo\n<<interface>>" as IRepo
+participant ":IncidentsRepo" as Repo
+participant "IncidentsMap" as Map
+participant ":IIncidentTypesRepo" as TypesRepo
+participant ":IVVERepo" as VveRepo
+database ":MongoDB" as DB
+
+[o-> Route : HTTP request\n(POST, GET, PUT, PATCH, DELETE)
+activate Route
+
+alt POST /incidents
+  Route -> ICtrl : createIncident(req, res, next)
+  activate ICtrl
+  ICtrl -> Ctrl : createIncident(req, res, next)
+  activate Ctrl
+
+  Ctrl -> Svc : createIncident(dto)
+  activate Svc
+
+  Svc -> TypesRepo : ensure incidentTypeId exists
+  activate TypesRepo
+  TypesRepo --> Svc : ok or fail
+  deactivate TypesRepo
+
+  Svc -> Repo : save(domain)
+  activate Repo
+  Repo -> Map : toPersistence(domain)
+  activate Map
+  Map --> Repo : raw
+  deactivate Map
+  Repo -> DB : insert(raw)
+  activate DB
+  DB --> Repo : created
+  deactivate DB
+  Repo -> Map : toDTO(domain)
+  activate Map
+  Map --> Repo : dto
+  deactivate Map
+  Repo --> Svc : dto
+  deactivate Repo
+
+  Svc --> Ctrl : Result.ok(dto)
+  Ctrl --> Route : 201 Created (dto)
+
+  deactivate Svc
+  deactivate Ctrl
+  deactivate ICtrl
+
+else GET /incidents
+  Route -> ICtrl : listIncidents(req, res, next)
+  activate ICtrl
+  ICtrl -> Ctrl : listIncidents(...)
+  activate Ctrl
+
+  Ctrl -> Svc : listIncidents(filters from query)
+  activate Svc
+
+  Svc -> Svc : validate enums\nIncidentsStatus, IncidentsScope\noptional severity enum
+  Svc -> Svc : normalize dateFrom, dateTo
+
+  opt vesselName provided
+    Svc -> VveRepo : findAll()
+    activate VveRepo
+    VveRepo --> Svc : vves[]
+    deactivate VveRepo
+    Svc -> Svc : match vesselName with vve.props.vesselId\nbuild vveIds list
+  end
+
+  Svc -> IRepo : findAllWithFilters(repoFilters)
+  activate IRepo
+  IRepo -> Repo : findAllWithFilters(...)
+  activate Repo
+  Repo -> DB : find({filters...})
+  activate DB
+  DB --> Repo : raw incidents[]
+  deactivate DB
+  Repo -> Map : toDomain for each record
+  activate Map
+  Map --> Repo : domain incidents[]
+  deactivate Map
+  Repo --> IRepo : domain incidents[]
+  deactivate Repo
+  IRepo --> Svc : domain incidents[]
+  deactivate IRepo
+
+  Svc -> Map : toDTO(list)
+  activate Map
+  Map --> Svc : dtos[]
+  deactivate Map
+
+  Svc --> Ctrl : Result.ok(dtos[])
+  Ctrl --> Route : 200 OK (dtos[])\nor 200 OK ({message:"No incidents..."})
+
+  deactivate Svc
+  deactivate Ctrl
+  deactivate ICtrl
+
+else GET /incidents/:id
+  Route -> ICtrl : getIncidentById(...)
+  activate ICtrl
+  ICtrl -> Ctrl : getIncidentById(...)
+  activate Ctrl
+  Ctrl -> Svc : getIncidentById(id)
+  activate Svc
+  Svc -> Repo : findById(id)
+  activate Repo
+  Repo -> DB : findOne({domainId:id})
+  activate DB
+  DB --> Repo : raw or null
+  deactivate DB
+  Repo --> Svc : domain or null
+  deactivate Repo
+  alt not found
+    Svc --> Ctrl : Result.fail("Incident not found")
+    Ctrl --> Route : 404 Not Found
+  else found
+    Svc --> Ctrl : Result.ok(dto)
+    Ctrl --> Route : 200 OK (dto)
+  end
+  deactivate Svc
+  deactivate Ctrl
+  deactivate ICtrl
+
+else PUT /incidents/:id
+  Route -> Ctrl : updateIncident(req with id injected)
+  activate Ctrl
+  Ctrl -> Svc : updateIncident(dto)
+  activate Svc
+  Svc -> Repo : findById(id)
+  activate Repo
+  Repo -> DB : findOne({domainId:id})
+  activate DB
+  DB --> Repo : raw or null
+  deactivate DB
+  Repo --> Svc : existing domain or null
+  deactivate Repo
+  alt not found
+    Svc --> Ctrl : Result.fail("Incident not found")
+    Ctrl --> Route : 404 Not Found
+  else update
+    Svc -> Svc : validate enums, parse optional dates\nrecompute durationMinutes if endTime exists
+    Svc -> Repo : save(updated domain)
+    activate Repo
+    Repo -> DB : updateOne(...)
+    activate DB
+    DB --> Repo : saved
+    deactivate DB
+    Repo --> Svc : saved domain
+    deactivate Repo
+    Svc --> Ctrl : Result.ok(dto)
+    Ctrl --> Route : 200 OK (dto)
+  end
+  deactivate Svc
+  deactivate Ctrl
+
+else PATCH /incidents/:id/resolve
+  Route -> Ctrl : resolveIncident(...)
+  activate Ctrl
+  Ctrl -> Svc : resolveIncident(id, endTime)
+  activate Svc
+  Svc -> Repo : findById(id)
+  activate Repo
+  Repo -> DB : findOne({domainId:id})
+  activate DB
+  DB --> Repo : raw or null
+  deactivate DB
+  Repo --> Svc : domain or null
+  deactivate Repo
+  alt invalid or not found
+    Svc --> Ctrl : Result.fail(...)
+    Ctrl --> Route : 404 Not Found or 409 Conflict
+  else compute duration and save
+    Svc -> Svc : durationMinutes = endTime - startTime\nstatus = RESOLVED
+    Svc -> Repo : save(updated domain)
+    activate Repo
+    Repo -> DB : updateOne(...)
+    activate DB
+    DB --> Repo : saved
+    deactivate DB
+    Repo --> Svc : saved domain
+    deactivate Repo
+    Svc --> Ctrl : Result.ok(dto)
+    Ctrl --> Route : 200 OK (dto)
+  end
+  deactivate Svc
+  deactivate Ctrl
+
+else PATCH /incidents/:id/attach-vve
+  Route -> Ctrl : attachVve(...)
+  activate Ctrl
+  Ctrl -> Svc : attachVve(incidentId, vveId)
+  activate Svc
+  Svc -> Repo : attachVve(incidentId, vveId)
+  activate Repo
+  Repo -> DB : update affectedVveIds\n(if incident ACTIVE)
+  activate DB
+  DB --> Repo : ok or conflict
+  deactivate DB
+  Repo --> Svc : ok or fail
+  deactivate Repo
+  Svc --> Ctrl : Result.ok(true) or Result.fail(...)
+  Ctrl --> Route : 200 OK or 409 Conflict
+  deactivate Svc
+  deactivate Ctrl
+
+else PATCH /incidents/:id/detach-vve
+  Route -> Ctrl : detachVve(...)
+  activate Ctrl
+  Ctrl -> Svc : detachVve(incidentId, vveId)
+  activate Svc
+  Svc -> Svc : if scope SPECIFIC\nprevent detaching last VVE
+  Svc -> Repo : detachVve(incidentId, vveId)
+  activate Repo
+  Repo -> DB : update affectedVveIds\n(if incident ACTIVE)
+  activate DB
+  DB --> Repo : ok or conflict
+  deactivate DB
+  Repo --> Svc : ok or fail
+  deactivate Repo
+  Svc --> Ctrl : Result.ok(true) or Result.fail(...)
+  Ctrl --> Route : 200 OK or 409 Conflict
+  deactivate Svc
+  deactivate Ctrl
+
+else DELETE /incidents/:id
+  Route -> Ctrl : deleteIncident(...)
+  activate Ctrl
+  Ctrl -> Svc : deleteIncident(id)
+  activate Svc
+  Svc -> Repo : deleteById(id)
+  activate Repo
+  Repo -> DB : deleteOne({domainId:id})
+  activate DB
+  DB --> Repo : deletedCount
+  deactivate DB
+  Repo --> Svc : ok or not found
+  deactivate Repo
+  alt deleted
+    Svc --> Ctrl : Result.ok()
+    Ctrl --> Route : 204 No Content
+  else not found
+    Svc --> Ctrl : Result.fail("Incident not found")
+    Ctrl --> Route : 404 Not Found
+  end
+  deactivate Svc
+  deactivate Ctrl
+end
+
+deactivate Route
+@enduml

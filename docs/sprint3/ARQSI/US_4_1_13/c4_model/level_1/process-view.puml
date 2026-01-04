@@ -1,0 +1,29 @@
+```plantuml
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 1) - US 4.1.13
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":Port Management System" as System
+
+activate User
+
+User -> System : opens Incidents management
+activate System
+
+System --> User : shows options\n(list, filter, create, update, resolve,\nattach or detach affected VVEs, delete)
+deactivate System
+
+User -> System : performs an action and provides data\n(type, timestamps, severity, status,\ndescription, scope, affected VVEs)
+activate System
+
+System --> User : returns result\n(incidents list, incident details,\nsuccess, validation errors)\nand highlights ACTIVE incidents
+deactivate System
+
+deactivate User
+@enduml

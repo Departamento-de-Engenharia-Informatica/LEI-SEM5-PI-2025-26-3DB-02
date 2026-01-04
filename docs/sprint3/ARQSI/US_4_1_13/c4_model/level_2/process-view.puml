@@ -1,0 +1,138 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 2) - US 4.1.13
+
+autonumber
+
+actor "Logistics Operator" as User
+participant ":SPA Frontend" as SPA
+participant ":Incidents API" as API
+database ":MongoDB" as DB
+
+activate User
+
+== Load supporting data (Incident Types dropdown) ==
+
+User -> SPA : opens Incidents page
+activate SPA
+
+SPA -> API : GET /incident-types
+activate API
+API -> DB : query incident types
+activate DB
+DB --> API : incidentTypes[]
+deactivate DB
+API --> SPA : 200 OK (incidentTypes[])
+deactivate API
+
+== List and Filter Incidents ==
+
+User -> SPA : sets filters and clicks "Search"
+SPA -> API : GET /incidents?incidentTypeId&createdBy&status&scope&dateFrom&dateTo&vesselName&severity
+activate API
+
+API -> DB : query incidents with filters\n(status, scope, dates, type, creator, severity)\noptionally match vesselName through VVE lookup
+activate DB
+DB --> API : incidents[] or empty
+deactivate DB
+
+API --> SPA : 200 OK (incidents[])\nor 200 OK ({message:"No incidents..."})\nor 400 Bad Request (invalid enum)
+deactivate API
+
+SPA --> User : renders list and highlights ACTIVE incidents
+deactivate SPA
+
+== Create Incident ==
+
+User -> SPA : fills create form and clicks "Create"
+activate SPA
+SPA -> API : POST /incidents\n{ id, incidentTypeId, startTime, endTime?, severity,\ndescription, createdBy, scope, affectedVveIds,\nupcomingFrom?, upcomingTo?, status }
+activate API
+API -> DB : insert incident record
+activate DB
+DB --> API : created record
+deactivate DB
+API --> SPA : 201 Created (incident)
+deactivate API
+SPA --> User : shows success feedback
+deactivate SPA
+
+== Update Incident ==
+
+User -> SPA : edits incident fields and clicks "Update"
+activate SPA
+SPA -> API : PUT /incidents/{id}\n{ incidentTypeId?, startTime?, endTime?, severity?,\ndescription?, scope?, affectedVveIds?, upcomingFrom?,\nupcomingTo?, status? }
+activate API
+API -> DB : update incident record
+activate DB
+DB --> API : updated record or error
+deactivate DB
+API --> SPA : 200 OK (incident)\nor 404 Not Found
+deactivate API
+SPA --> User : shows success or error
+deactivate SPA
+
+== Resolve Incident (compute duration) ==
+
+User -> SPA : sets endTime and clicks "Resolve"
+activate SPA
+SPA -> API : PATCH /incidents/{id}/resolve\n{ endTime }
+activate API
+API -> API : durationMinutes = endTime - startTime
+API -> DB : update endTime, status, durationMinutes
+activate DB
+DB --> API : updated record
+deactivate DB
+API --> SPA : 200 OK (incident with durationMinutes)\nor 409 Conflict, or 404 Not Found
+deactivate API
+SPA --> User : shows resolved incident details
+deactivate SPA
+
+== Attach or Detach affected VVE ==
+
+User -> SPA : attaches a VVE id
+activate SPA
+SPA -> API : PATCH /incidents/{id}/attach-vve\n{ vveId }
+activate API
+API -> DB : add vveId to affectedVveIds
+activate DB
+DB --> API : updated record
+deactivate DB
+API --> SPA : 200 OK
+deactivate API
+SPA --> User : shows updated affected VVEs
+deactivate SPA
+
+User -> SPA : detaches a VVE id
+activate SPA
+SPA -> API : PATCH /incidents/{id}/detach-vve\n{ vveId }
+activate API
+API -> DB : remove vveId from affectedVveIds\n(if allowed by scope rules)
+activate DB
+DB --> API : updated record or error
+deactivate DB
+API --> SPA : 200 OK\nor 409 Conflict
+deactivate API
+SPA --> User : shows result
+deactivate SPA
+
+== Delete Incident ==
+
+User -> SPA : confirms delete
+activate SPA
+SPA -> API : DELETE /incidents/{id}
+activate API
+API -> DB : delete incident record
+activate DB
+DB --> API : deletedCount
+deactivate DB
+API --> SPA : 204 No Content\nor 404 Not Found
+deactivate API
+SPA --> User : shows success or error
+deactivate SPA
+
+deactivate User
+@enduml

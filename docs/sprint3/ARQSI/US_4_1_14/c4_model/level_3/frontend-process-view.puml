@@ -1,0 +1,191 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title System Sequence Diagram (Level 3) - Frontend (US 4.1.14)
+
+autonumber
+
+actor "Port Operations Supervisor" as User
+participant ":CreateCategory\nComponent" as CreateComp
+participant ":GetCategoryByCode\nComponent" as GetComp
+participant ":UpdateCategory\nComponent" as UpdComp
+participant ":DeleteCategory\nComponent" as DelComp
+participant ":ComplementaryTaskCategory\nService (Angular)" as Svc
+participant ":HttpClient" as Http
+participant "Swal (SweetAlert2)" as Swal
+participant ":Backend API" as API #eeeeee
+
+activate User
+
+== Create ==
+
+User -> CreateComp : fills form and clicks "Create"
+activate CreateComp
+
+CreateComp -> CreateComp : validate required fields\n(code, name, description)
+alt Missing required fields
+  CreateComp -> Swal : fire("Validation", "Please fill all required fields.", "warning")
+  activate Swal
+  Swal --> CreateComp
+  deactivate Swal
+else Valid
+  CreateComp -> CreateComp : loading = true
+  CreateComp -> Svc : create(categoryDTO)
+  activate Svc
+
+  Svc -> Http : post<IComplementaryTaskCategoryDTO>(url, dto)
+  activate Http
+  Http -> API : POST /complementary-tasks-categories
+  activate API
+  alt 201 Created
+    API --> Http : created category JSON
+  else 400 Bad Request
+    API --> Http : { error: "..." }
+  end
+  deactivate API
+  Http --> Svc : Observable result
+  deactivate Http
+
+  Svc --> CreateComp : next or error
+  deactivate Svc
+
+  alt Success
+    CreateComp -> CreateComp : loading = false\nreset form
+    CreateComp -> Swal : fire("Created!", "Category created successfully.", "success")
+    activate Swal
+    Swal --> CreateComp
+    deactivate Swal
+  else Error
+    CreateComp -> CreateComp : loading = false
+    CreateComp -> Swal : fire("Error", err.error.error, "error")
+    activate Swal
+    Swal --> CreateComp
+    deactivate Swal
+  end
+end
+
+deactivate CreateComp
+
+== Get by Code ==
+
+User -> GetComp : enters code and clicks "Search"
+activate GetComp
+
+GetComp -> GetComp : loading = true
+GetComp -> Svc : getByCode(code)
+activate Svc
+Svc -> Http : get<IComplementaryTaskCategoryDTO>(url)
+activate Http
+Http -> API : GET /complementary-tasks-categories/{code}
+activate API
+alt 200 OK
+  API --> Http : category JSON
+else 404 Not Found
+  API --> Http : { error: "Category not found" }
+end
+deactivate API
+Http --> Svc : Observable result
+deactivate Http
+Svc --> GetComp : next or error
+deactivate Svc
+
+alt Success
+  GetComp -> GetComp : category = data\nloading = false
+  GetComp --> User : shows category details
+else Error
+  GetComp -> GetComp : loading = false
+  GetComp -> Swal : fire("Not Found", err.error.error, "error")
+  activate Swal
+  Swal --> GetComp
+  deactivate Swal
+end
+
+deactivate GetComp
+
+== Update ==
+
+User -> UpdComp : edits fields and clicks "Update"
+activate UpdComp
+
+UpdComp -> UpdComp : loading = true
+UpdComp -> Svc : update(code, dto)
+activate Svc
+Svc -> Http : put<IComplementaryTaskCategoryDTO>(url, dto)
+activate Http
+Http -> API : PUT /complementary-tasks-categories/{code}
+activate API
+alt 200 OK
+  API --> Http : updated JSON
+else 400 Bad Request
+  API --> Http : { error: "..." }
+end
+deactivate API
+Http --> Svc : Observable result
+deactivate Http
+Svc --> UpdComp : next or error
+deactivate Svc
+
+alt Success
+  UpdComp -> UpdComp : loading = false
+  UpdComp -> Swal : fire("Updated!", "Category updated successfully.", "success")
+  activate Swal
+  Swal --> UpdComp
+  deactivate Swal
+else Error
+  UpdComp -> UpdComp : loading = false
+  UpdComp -> Swal : fire("Error", err.error.error, "error")
+  activate Swal
+  Swal --> UpdComp
+  deactivate Swal
+end
+
+deactivate UpdComp
+
+== Delete ==
+
+User -> DelComp : enters code and clicks "Delete"
+activate DelComp
+
+DelComp -> Swal : fire(confirm deletion)
+activate Swal
+Swal --> DelComp : result (confirmed or cancelled)
+deactivate Swal
+
+alt Confirmed
+  DelComp -> Svc : delete(code)
+  activate Svc
+  Svc -> Http : delete(url)
+  activate Http
+  Http -> API : DELETE /complementary-tasks-categories/{code}
+  activate API
+  alt 204 No Content
+    API --> Http : empty
+  else 404 Not Found
+    API --> Http : { error: "Category not found" }
+  end
+  deactivate API
+  Http --> Svc : Observable<void>
+  deactivate Http
+  Svc --> DelComp : next or error
+  deactivate Svc
+
+  alt Success
+    DelComp -> Swal : fire("Deleted!", "Category removed.", "success")
+    activate Swal
+    Swal --> DelComp
+    deactivate Swal
+  else Error
+    DelComp -> Swal : fire("Error", err.error.error, "error")
+    activate Swal
+    Swal --> DelComp
+    deactivate Swal
+  end
+else Cancelled
+  DelComp --> User : no changes
+end
+
+deactivate DelComp
+deactivate User
+@enduml
