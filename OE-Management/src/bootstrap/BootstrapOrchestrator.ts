@@ -178,121 +178,123 @@ export const bootstrapOrchestrator = {
     },
 
     /**
-     * Seed VVEs
+     * Seeds initial Vessel Visit Executions (VVE) based on your provided data.
      */
-    async seedVVEs(): Promise<{ vesselId: string; vveId: string }[]> {
+    async seedVVEs(): Promise<void> {
         Logger.info('Bootstrap, seeding Vessel Visit Executions (VVE)');
 
         const vveSvc = this.getVVEService();
-        const userEmail = 'diogomsgoncalves566@gmail.com';
 
-        // 1️⃣ Criar explicitamente os VVEs que o bootstrap tasks vai usar
-        const vveToSeed: IVVEDTO[] = [
+        const vveToSeed: any[] = [
             {
-                id: 'Visit-ULCV-003-EXE-01',
                 vvnId: "Visit-ULCV-003",
-                vesselId: 'Ever Summit',
-                operationPlanId: 'OPL-464C6ABC',
-                parentOperationPlanId: 'OPL-464C6ABC',
                 actualArrivalTime: "2025-12-25T08:30:00.000Z",
-                actualBerthTime: "2025-12-26T08:30:00.000Z",
-                actualDockId: "Dock-PPX-1",
-                actualCraneId: "RES-FDR-STS-01",
-                actualStaffIds: ['Ana Pereira'],
-                status: 'IN_PROGRESS',
-                createdBy: userEmail,
-                createdAt: new Date().toISOString()
+                berthData: {
+                    actualBerthTime: "2025-12-26T08:30:00.000Z",
+                    actualDockId: "Dock-PPX-1"
+                }
             },
             {
-                id: 'Visit-PMX-002-EXE-02',
                 vvnId: "Visit-PMX-002",
-                vesselId: 'MSC Aurora',
-                operationPlanId: 'OPL-464C6ABC',
-                parentOperationPlanId: 'OPL-464C6ABC',
-                actualArrivalTime: "2025-12-25T09:00:00.000Z",
-                actualDockId: "Dock-PPX-1",
-                actualCraneId: "RES-PPX-STS-02",
-                actualStaffIds: ['Ana Pereira'],
-                status: 'IN_PROGRESS',
-                createdBy: userEmail,
-                createdAt: new Date().toISOString()
+                actualArrivalTime: "2025-12-25T08:30:00.000Z",
+                berthData: {
+                    actualBerthTime: "2025-12-25T10:00:00.000Z",
+                    actualDockId: "Dock-PPX-1"
+                },
+                completeData: {
+                    unberthTime: "2025-12-26T14:00:00.000Z",
+                    departureTime: "2025-12-26T15:30:00.000Z"
+                }
             },
             {
-                id: 'Visit-ULCV-001-EXE-01',
-                vvnId: "Visit-ULCV-001",
-                vesselId: 'Ever Glory',
-                operationPlanId: 'OPL-464C6ABC',
-                parentOperationPlanId: 'OPL-464C6ABC',
-                actualArrivalTime: "2025-12-25T10:00:00.000Z",
-                actualDockId: "Dock-FDR-1",
-                actualCraneId: "RES-FDR-STS-01",
-                actualStaffIds: ['Ana Pereira'],
-                status: 'IN_PROGRESS',
-                createdBy: userEmail,
-                createdAt: new Date().toISOString()
-            },
-            {
-                id: 'Visit-VK-EXE-01',
-                vvnId: "Visit-VK",
-                vesselId: 'MSC Orion',
-                operationPlanId: 'OPL-464C6ABC',
-                parentOperationPlanId: 'OPL-464C6ABC',
-                actualArrivalTime: "2025-12-25T11:00:00.000Z",
-                actualDockId: "Dock-PPX-1",
-                actualCraneId: "RES-PPX-STS-02",
-                actualStaffIds: ['Ana Pereira'],
-                status: 'IN_PROGRESS',
-                createdBy: userEmail,
-                createdAt: new Date().toISOString()
-            },
-            {
-                id: 'Visit-ULCV-001-EXE-02',
-                vvnId: "Visit-ULCV-001",
-                vesselId: 'Ever Glory',
-                operationPlanId: 'OPL-464C6ABC',
-                parentOperationPlanId: 'OPL-464C6ABC',
-                actualArrivalTime: "2025-12-25T12:00:00.000Z",
-                actualDockId: "Dock-FDR-1",
-                actualCraneId: "RES-FDR-STS-02",
-                actualStaffIds: ['Ana Pereira'],
-                status: 'IN_PROGRESS',
-                createdBy: userEmail,
-                createdAt: new Date().toISOString()
-            },
-            {
-                id: 'Visit-ULCV-003-EXE-02',
                 vvnId: "Visit-ULCV-003",
-                vesselId: 'Ever Summit',
-                operationPlanId: 'OPL-464C6ABC',
-                parentOperationPlanId: 'OPL-464C6ABC',
-                actualArrivalTime: "2025-12-25T13:00:00.000Z",
-                actualDockId: "Dock-FDR-1",
-                actualCraneId: "RES-FDR-STS-02",
-                actualStaffIds: ['Ana Pereira'],
-                status: 'IN_PROGRESS',
-                createdBy: userEmail,
-                createdAt: new Date().toISOString()
+                actualArrivalTime: "2025-12-25T08:30:00.000Z"
+            },
+            {
+                vvnId: "Visit-ULCV-003",
+                actualArrivalTime: "2025-12-25T08:30:00.000Z"
+            },
+            {
+                vvnId: "Visit-PMX-002",
+                actualArrivalTime: "2025-12-25T08:30:00.000Z"
+            },
+            {
+                vvnId: "Visit-VK",
+                actualArrivalTime: "2025-12-27T08:30:00.000Z"
+            },
+            {
+                vvnId: "Visit-ULCV-001",
+                actualArrivalTime: "2025-12-27T10:00:00.000Z",
+                suspendData: {
+                    reason: "Vessel diverted to another port due to engine failure",
+                    cancelTime: "2025-12-27T12:00:00.000Z"
+                }
+            },
+            {
+                vvnId: "Visit-ULCV-001",
+                actualArrivalTime: "2025-12-27T08:30:00.000Z"
             }
         ];
 
-        const vveList: { vesselId: string; vveId: string }[] = [];
+        const userEmail = "diogomsgoncalves566@gmail.com";
 
-        for (const dto of vveToSeed) {
+        for (const data of vveToSeed) {
             try {
-                const result = await vveSvc.createVVE(dto, userEmail);
-                if (result.isSuccess) {
-                    Logger.info(`Bootstrap VVE created: ${dto.vvnId}`);
-                    vveList.push({ vesselId: dto.vesselId, vveId: dto.vvnId });
+                const createResult = await vveSvc.createVVE({
+                    vvnId: data.vvnId,
+                    actualArrivalTime: data.actualArrivalTime
+                } as ICreateVVEDTO, userEmail);
+
+                if (createResult.isSuccess) {
+                    const vve = createResult.getValue();
+                    Logger.info(`Bootstrap VVE created: ${vve.id}`);
+
+                    if (data.berthData) {
+                        await vveSvc.recordBerthing(
+                            vve.id,
+                            new Date(data.berthData.actualBerthTime),
+                            data.berthData.actualDockId,
+                            userEmail
+                        );
+                        Logger.info(`Bootstrap VVE updated with berth info: ${vve.id}`);
+                    }
+
+                    if (data.completeData) {
+                        await vveSvc.completeVVE(
+                            vve.id,
+                            new Date(data.completeData.unberthTime),
+                            new Date(data.completeData.departureTime),
+                            userEmail
+                        );
+                        Logger.info(`Bootstrap VVE COMPLETED and LOCKED: ${vve.id}`);
+                    }
+
+                    if (data.suspendData) {
+                        await vveSvc.suspendVVE(
+                            vve.id,
+                            data.suspendData.reason,
+                            userEmail
+                        );
+                        Logger.info(`Bootstrap VVE SUSPENDED: ${vve.id}`);
+                    }
                 } else {
-                    Logger.error(`Bootstrap VVE failed: ${this.toErrorText(result)}`);
+                    const err = this.toErrorText(createResult);
+                    if (err.includes("Capacity exhausted") || err.includes("already executed")) {
+                        Logger.info(`Bootstrap VVE for ${data.vvnId} skipped, capacity already met.`);
+                    } else {
+                        Logger.error(`Bootstrap VVE failed: ${err}`);
+                    }
                 }
             } catch (e) {
-                Logger.error(`Bootstrap VVE unexpected error: ${(e as Error).message}`);
+                if (e instanceof Error) {
+                    Logger.error(`Bootstrap VVE unexpected error: ${e.message}`);
+                } else {
+                    Logger.error(`Bootstrap VVE unexpected error: ${String(e)}`);
+                }
             }
         }
 
         Logger.info('Bootstrap, VVEs seeded successfully');
-        return vveList;
     },
 
     /**
