@@ -53,9 +53,15 @@ export class VVEMap extends Mapper<VesselVisitExecution> {
                 craneId: op.craneId,
                 storageId: op.storageId,
                 staffIds: op.staffIds,
+                startHour: op.startHour,
+                endHour: op.endHour,
+                arrivalHour: op.arrivalHour,
+                desiredDepartureHour: op.desiredDepartureHour,
+                delayMinutes: op.delayMinutes,
                 executionNotes: op.executionNotes,
                 isUnplanned: op.isUnplanned
             }))
+
         };
     }
 

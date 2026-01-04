@@ -2,6 +2,8 @@
 
 import { AggregateRoot } from "../../core/domain/AggregateRoot";
 import {raw} from "express";
+import { OperationPlan } from "../operationPlan/OperationPlan";
+
 
 export interface ExecutedOperationProps {
     operationPlanId?: string; // undefined if unplanned

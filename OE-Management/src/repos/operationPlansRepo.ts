@@ -360,7 +360,7 @@ export default class OperationPlansRepo implements IOperationPlansRepo {
         const itemModel = mongoose.model('OperationPlanItems');
 
         const record = await itemModel.findOne({
-            domainId: operationPlanId   // ✅ IMPORTANT CHANGE
+            domainId: operationPlanId
         });
 
         if (!record) return null;

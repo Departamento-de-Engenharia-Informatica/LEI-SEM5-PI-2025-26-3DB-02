@@ -61,6 +61,32 @@ export interface IVVEDTO {
     /** Timestamp of the last update, if any. */
     updatedAt?: string;
 
+    /** User that last updated the record, if any. */
+    updatedBy?: string;
+
     /** Reason for the last update or modification. */
     reason?: string;
+
+    /**
+     * Executed operations recorded for this execution.
+     * Derived from planned operations and can include unplanned ones.
+     */
+    executedOperations?: Array<{
+        /** The planned operationPlanId, undefined if unplanned. */
+        operationPlanId?: string;
+
+        dockId: string;
+        craneId: string;
+        storageId?: string;
+        staffIds?: string[];
+
+        startHour?: number;
+        endHour?: number;
+        arrivalHour?: number;
+        desiredDepartureHour?: number;
+        delayMinutes?: number;
+
+        executionNotes?: string;
+        isUnplanned: boolean;
+    }>;
 }

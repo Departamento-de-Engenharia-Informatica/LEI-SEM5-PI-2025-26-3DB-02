@@ -58,12 +58,15 @@ const VesselVisitExecutionSchema = new mongoose.Schema(
         executedOperations: [
             {
                 operationPlanId: { type: String },
-                dockId: { type: String },
-                craneId: { type: String },
+                dockId: { type: String, required: true },
+                craneId: { type: String, required: true },
                 storageId: { type: String },
                 staffIds: [{ type: String }],
-                startHour: { type: Number },
-                endHour: { type: Number },
+                startHour: { type: Number, required: true },
+                endHour: { type: Number, required: true },
+                arrivalHour: { type: Number },
+                desiredDepartureHour: { type: Number },
+                delayMinutes: { type: Number },
                 executionNotes: { type: String },
                 isUnplanned: { type: Boolean, required: true }
             }
