@@ -6,6 +6,8 @@ import { environment } from '../../../../environments/environment';
 import { VveSearchQuery, VveSearchResultDto } from '../models/vessel-visits-execution-search.dto';
 import { VesselVisitExecutionDto, CompleteVVEDto } from '../models/vessel-visits-execution.dto';
 import { AddExecutedOperationRequestDto } from '../models/vve-executed-operations.dto';
+import { OperationPlans } from '../../operations-plans/models/operation-plans.dto';
+
 
 
 /**
@@ -20,20 +22,33 @@ export class VesselVisitExecutionService {
 
   /** Normalizes backend VVE response for UI consumption. */
   private normalize(v: any): VesselVisitExecutionDto {
+    const src = v?.props ?? v; // supports both { props: {...} } and flat payloads
+
+    const rawId = v?.id?.value ?? v?.id?.entityID ?? v?.id?.asString ?? v?.id ?? src?.id;
+    const rawStatus = src?.status;
+
+    const impacts =
+      src?.impactsOperations ??
+      v?.impactsOperations ??
+      src?.impactsOperation ??
+      v?.impactsOperation;
+
     return {
-      id: v.id?.value ?? v.id?.entityID ?? v.id?.asString ?? String(v.id),
-      vvnId: v.vvnId,
-      vesselId: v.vesselId,
-      actualArrivalTime: v.actualArrivalTime,
-      actualBerthTime: v.actualBerthTime ?? null,
-      actualUnberthTime: v.actualUnberthTime ?? null,
-      actualDepartureTime: v.actualDepartureTime ?? null,
-      actualDockId: v.actualDockId,
-      status: typeof v.status === 'string' ? v.status.toLowerCase() : 'in_progress',
-      impactsOperations: !!v.impactsOperations,
-      executedOperations: Array.isArray(v.executedOperations) ? v.executedOperations : undefined
+      id: String(rawId),
+      vvnId: src?.vvnId,
+      vesselId: src?.vesselId,
+      actualArrivalTime: src?.actualArrivalTime,
+      actualBerthTime: src?.actualBerthTime ?? null,
+      actualUnberthTime: src?.actualUnberthTime ?? null,
+      actualDepartureTime: src?.actualDepartureTime ?? null,
+      actualDockId: src?.actualDockId,
+      status: typeof rawStatus === 'string' ? rawStatus.toLowerCase() : String(rawStatus ?? 'in_progress'),
+      impactsOperations: impacts === true || impacts === 'true' || impacts === 1,
+      executedOperations: Array.isArray(src?.executedOperations) ? src.executedOperations : undefined
     };
   }
+
+
 
   /** Creates a new VVE. */
   create(dto: { vvnId: string; vesselId: string; actualArrivalTime: string }): Observable<VesselVisitExecutionDto> {
@@ -104,4 +119,16 @@ export class VesselVisitExecutionService {
   getParentOperationPlan(vveId: string): Observable<any> {
     return this.http.get<any>(`${this.base}/${encodeURIComponent(vveId)}/parent-operation-plan`);
   }
+
+  findPlanByVvnId(vvnId: string) {
+    return this.listAllOperationPlans();
+  }
+
+  /** Lists all Operation Plans. */
+  listAllOperationPlans(): Observable<OperationPlans[]> {
+    const url = `${environment.oemApiBaseUrl}/api/oem/operation-plans/all`;
+    return this.http.get<OperationPlans[]>(url);
+  }
+
+
 }

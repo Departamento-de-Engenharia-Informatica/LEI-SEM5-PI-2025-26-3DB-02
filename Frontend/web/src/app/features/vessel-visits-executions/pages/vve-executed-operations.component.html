@@ -22,7 +22,7 @@
           class="input"
           name="vveSelect"
           [(ngModel)]="selectedVveId"
-          (ngModelChange)="loadParentPlan()"
+          (ngModelChange)="onVveChange()"
         >
           <option value="">Select...</option>
           <option *ngFor="let v of vves" [value]="v.id">
@@ -34,7 +34,8 @@
       </div>
 
       <div class="note" *ngIf="selectedVve">
-        Selected: <span class="muted">{{ selectedVve.vvnId }}</span> , Vessel: <span class="muted">{{ selectedVve.vesselId }}</span>
+        Selected: <span class="muted">{{ selectedVve.vvnId }}</span> , Vessel:
+        <span class="muted">{{ selectedVve.vesselId }}</span>
       </div>
     </div>
   </section>
@@ -54,7 +55,12 @@
             <span class="badge inactive" *ngIf="r.error">error</span>
           </div>
 
-          <button class="btn btn-primary" type="button" [disabled]="r.saving" (click)="record(r)">
+          <button
+            class="btn btn-primary"
+            type="button"
+            [disabled]="r.saving || !parentPlan"
+            (click)="record(r)"
+          >
             {{ r.saving ? 'Saving...' : 'Record' }}
           </button>
         </header>

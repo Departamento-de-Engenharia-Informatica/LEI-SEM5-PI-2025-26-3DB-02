@@ -16,7 +16,9 @@
 }
 
 export interface AddExecutedOperationRequestDto {
+  parentOperationPlanId?: string;
   operationPlanId?: string;
   overrides?: Partial<Omit<ExecutedOperationDto, 'operationPlanId' | 'isUnplanned'>>;
   unplannedData?: Omit<ExecutedOperationDto, 'operationPlanId'>;
 }
+

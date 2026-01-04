@@ -175,4 +175,73 @@ describe('VesselVisitExecutionService', () => {
     const req = httpMock.expectOne(r => r.method === 'GET' && r.url === `${base}/search`);
     req.flush(apiResp);
   });
+
+  // US 4.1.9 additions
+
+  it('should PATCH to add executed operation', () => {
+    const vveId = 'VVE-1';
+
+    const body = {
+      operationPlanId: 'OPL-1',
+      plannedOperationId: 'PN-1',
+      overrides: {
+        dockId: 'Dock-1',
+        craneId: 'RES-1',
+        staffIds: ['Ana Pereira'],
+        startHour: 0,
+        endHour: 2
+      }
+    } as any;
+
+    const apiResp = {
+      id: { value: 'VVE-1' },
+      vvnId: 'VVN-1',
+      vesselId: 'VES-1',
+      actualArrivalTime: '2025-12-25T08:30:00.000Z',
+      actualBerthTime: null,
+      actualUnberthTime: null,
+      actualDepartureTime: null,
+      actualDockId: 'Dock-1',
+      status: 'IN_PROGRESS',
+      impactsOperations: true,
+      executedOperations: [
+        { dockId: 'Dock-1', craneId: 'RES-1', isUnplanned: false }
+      ]
+    } as any;
+
+    service.addExecutedOperation(vveId, body).subscribe(res => {
+      expect(res.id).toBe('VVE-1');
+      expect(res.status).toBe('in_progress');
+      expect(res.executedOperations).toBeTruthy();
+      expect(Array.isArray(res.executedOperations)).toBeTrue();
+    });
+
+    const req = httpMock.expectOne(`${base}/${encodeURIComponent(vveId)}/executed-operations`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual(body);
+    req.flush(apiResp);
+  });
+
+  it('should GET parent operation plan of a VVE', () => {
+    const vveId = 'VVE-1';
+
+    const apiResp = {
+      id: { value: 'OPL-59F57371' },
+      props: {
+        plans: [
+          { id: { value: 'PN-722684' }, props: { vvnId: 'VVN-1' } }
+        ]
+      }
+    } as any;
+
+    service.getParentOperationPlan(vveId).subscribe(res => {
+      expect(res).toEqual(apiResp);
+      expect(res.id.value).toBe('OPL-59F57371');
+      expect(Array.isArray(res.props.plans)).toBeTrue();
+    });
+
+    const req = httpMock.expectOne(`${base}/${encodeURIComponent(vveId)}/parent-operation-plan`);
+    expect(req.request.method).toBe('GET');
+    req.flush(apiResp);
+  });
 });
