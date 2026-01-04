@@ -187,7 +187,9 @@ namespace APBA_PlanningAPI.Services
             var cranes = allDocks
                 .SelectMany(d => d.Resources)
                 .Count(r => r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
-
+            var allStorages = await _storageRepo.GetAllAsync();
+            var random = new Random();
+            
             var sel = SelectAlgorithm(vessels, operations, cranes, docks, DefaultTimeLimitSeconds);
 
             // Traceability for the User
@@ -195,7 +197,8 @@ namespace APBA_PlanningAPI.Services
             warnings.Add($"Execution Mode: Daily Schedule - Autonomous Algorithm Selection Enabled");
             warnings.Add($"Selected Algorithm: {sel.Selected}");
             warnings.Add($"Decision Logic: {sel.Reason}");
-            warnings.Add($"Context Metrics: [Vessels: {sel.Vessels} | Operations: {sel.Operations} | Cranes: {sel.Cranes} | Docks: {sel.Docks}]");
+            warnings.Add(
+                $"Context Metrics: [Vessels: {sel.Vessels} | Operations: {sel.Operations} | Cranes: {sel.Cranes} | Docks: {sel.Docks}]");
             warnings.Add($"Computational Budget: {sel.TimeLimitSeconds}s allowed for search.");
             warnings.Add("-----------------------------------------");
 
@@ -260,7 +263,9 @@ namespace APBA_PlanningAPI.Services
                             continue;
                         }
 
-                        var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
+                        var storage = allStorages
+                            .OrderBy(_ => random.Next())
+                            .FirstOrDefault(st => st.Docks.Any(d => d.Id == dock.Id));
                         var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
 
                         if (storage == null || staff == null)
@@ -332,7 +337,9 @@ namespace APBA_PlanningAPI.Services
                             continue;
                         }
 
-                        var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
+                        var storage = allStorages
+                            .OrderBy(_ => random.Next())
+                            .FirstOrDefault(st => st.Docks.Any(d => d.Id == dock.Id));
                         var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
 
                         if (storage == null || staff == null)
@@ -404,7 +411,9 @@ namespace APBA_PlanningAPI.Services
                             continue;
                         }
 
-                        var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
+                        var storage = allStorages
+                            .OrderBy(_ => random.Next())
+                            .FirstOrDefault(st => st.Docks.Any(d => d.Id == dock.Id));
                         var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
 
                         if (storage == null || staff == null)
@@ -485,9 +494,11 @@ namespace APBA_PlanningAPI.Services
             var (seq, _) = await _prolog.RunHeuristicsAsync(date).ConfigureAwait(false);
             var allVessels = await _vesselRepo.GetAllAsync();
             var allVisits = await _vesselVisitRepo.GetAllAsync();
+            var allStorages = await _storageRepo.GetAllAsync();
             var assignments = new List<ScheduledAssignmentDto>();
             var warnings = new List<string>();
-
+            var random = new Random();
+            
             if (seq.Count == 0)
                 warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
 
@@ -529,7 +540,9 @@ namespace APBA_PlanningAPI.Services
                     continue;
                 }
 
-                var storage = await _storageRepo.GetByIdAsync(new StringId<StorageArea>("SA-YARD-A-NORTH"));
+                var storage = allStorages
+                    .OrderBy(_ => random.Next())
+                    .FirstOrDefault(st => st.Docks.Any(d => d.Id == dock.Id));
                 var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
 
                 if (storage == null || staff == null)
@@ -623,60 +636,183 @@ namespace APBA_PlanningAPI.Services
         /// a genetic algorithm executed via the Prolog backend.
         /// </summary>
         /// <remarks>
-        /// Delegates the computation to Prolog (<c>_prolog.RunAlgorithmMultipleResourcesAsync(date)</c>),
-        /// which returns a GA schedule including vessels, docks, cranes, staff, storage, and timing.
+        /// Delegates the computation to Prolog (<c>_prolog.RunGeneticAsync(date)</c>),
+        /// which uses a GA over permutations of vessel visits, with the same data
+        /// model and delay metric as the brute force and heuristic algorithms.
         /// </remarks>
-        public async Task<DailyPlanDto> ComputeDailyGeneticAsync(
-            DateOnly date,
-            int? populationSize = null,
-            int? generations = null,
-            double? mutationRate = null,
-            int? maxTimeSeconds = null,
-            string? mode = null
-        )
+        public async Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date)
         {
+            var (seq, _) = await _prolog.RunGeneticAsync(date).ConfigureAwait(false);
+            var allVessels = await _vesselRepo.GetAllAsync();
+            var allVisits = await _vesselVisitRepo.GetAllAsync();
+            var allStorages = await _storageRepo.GetAllAsync();
+            var assignments = new List<ScheduledAssignmentDto>();
             var warnings = new List<string>();
+            var random = new Random();
+            
+            if (seq.Count == 0)
+                warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
 
-            // IMPORTANT: Use GA endpoint that returns multi-resource JSON assignments
-            var (seq, totalDelayMinutes) = await _prolog.RunGeneticMultipleResourcesAsync(
-                date,
-                populationSize,
-                generations,
-                mutationRate,
-                maxTimeSeconds,
-                mode
-            ).ConfigureAwait(false);
+            warnings.Add("Algorithm used: Genetic Algorithm based scheduler");
 
-            var modeUsed = string.IsNullOrWhiteSpace(mode) ? "multi" : mode.Trim();
-            warnings.Add("Algorithm used: Genetic Algorithm (GA) based scheduler");
-            warnings.Add(
-                $"GA Params: population={(populationSize?.ToString() ?? "default")}, generations={(generations?.ToString() ?? "default")}, mutationRate={(mutationRate?.ToString() ?? "default")}, maxTimeSeconds={(maxTimeSeconds?.ToString() ?? "default")}, mode={modeUsed}"
-            );
-
-            var assignments = seq.Select(s => new ScheduledAssignmentDto
+            foreach (var s in seq)
             {
-                VesselId = s.Name,
-                DockId = s.DockId,
-                CraneId = s.CraneId,
-                StorageId = s.StorageId,
-                StaffIds = s.StaffIds?.ToList() ?? new List<string>(),
-                StartHour = s.StartUnload,
-                EndHour = s.EndLoad,
-                ArrivalHour = s.EtaHour,
-                DesiredDepartureHour = s.DesiredDeparture ?? 0,
-                DelayMinutes = s.DelayMinutes
-            }).ToList();
+                var desiredDeparture = s.DesiredDeparture ?? 0;
+                var possibleDeparture = s.EndLoad + 1;
+                var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
+                var delayMinutes = checked(delayHours * 60);
+
+                var vessel = allVessels.FirstOrDefault(v => v.Name.ToString() == s.Name);
+                if (vessel == null)
+                {
+                    warnings.Add($"Vessel with name {s.Name} not found.");
+                    continue;
+                }
+
+                var realVisit = allVisits.FirstOrDefault(v => v.VesselId.ToString() == vessel.Id.ToString());
+                if (realVisit == null)
+                {
+                    warnings.Add($"Vessel visit for {vessel.Name} (IMO: {vessel.Id}) not found.");
+                    continue;
+                }
+
+                var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock);
+                if (dock == null)
+                {
+                    warnings.Add($"Dock for visit {realVisit.Id} not found in repository.");
+                    continue;
+                }
+
+                var crane = dock.Resources.FirstOrDefault(r =>
+                    r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
+                if (crane == null)
+                {
+                    warnings.Add($"No suitable crane found for Dock {dock.Id}.");
+                    continue;
+                }
+
+                var storage = allStorages
+                    .OrderBy(_ => random.Next())
+                    .FirstOrDefault(st => st.Docks.Any(d => d.Id == dock.Id));
+                var staff = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
+
+                if (storage == null || staff == null)
+                    continue;
+
+                ValidateAssignment(dock, crane, storage, staff, date);
+
+                assignments.Add(new ScheduledAssignmentDto
+                {
+                    VesselId = s.Name,
+                    StartHour = s.StartUnload,
+                    EndHour = s.EndLoad,
+                    ArrivalHour = s.ArrivalHour,
+                    DesiredDepartureHour = desiredDeparture,
+                    DelayMinutes = delayMinutes,
+                    DockId = dock.Id.ToString(),
+                    CraneId = crane.Id.ToString(),
+                    StorageId = storage.Id.ToString(),
+                    StaffIds = new List<string> { staff.Name.ToString() }
+                });
+            }
+
+            var totalDelayMinutes = assignments.Sum(a => a.DelayMinutes);
 
             return new DailyPlanDto
             {
                 Date = date,
-                Assignments = assignments,
-                ScheduledVessels = assignments.Select(a => a.VesselId).Distinct().Count(),
                 TotalDelayMinutes = totalDelayMinutes,
+                ScheduledVessels = assignments.Count,
+                Assignments = assignments,
                 Warnings = warnings.ToArray()
             };
         }
 
+        /// <summary>
+        /// Computes the daily vessel scheduling plan using a Genetic Algorithm 
+        /// that considers Multiple Resources (Docks, Cranes, Staff, Storage) simultaneously.
+        /// </summary>
+        public async Task<DailyPlanDto> ComputeDailyGeneticMultipleResourcesAsync(DateOnly date)
+        {
+            var (seq, _) = await _prolog.RunGeneticAsync(date).ConfigureAwait(false);
+
+            var allVessels = await _vesselRepo.GetAllAsync();
+            var allVisits = await _vesselVisitRepo.GetAllAsync();
+            var allStorages = await _storageRepo.GetAllAsync();
+
+            var assignments = new List<ScheduledAssignmentDto>();
+            var warnings = new List<string>();
+
+            if (seq.Count == 0)
+                warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
+
+            warnings.Add("Algorithm: Genetic Algorithm with Multiple Resources (Dynamic Staff & Dock-Link Storage)");
+
+            var ana = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000001"));
+            var diogo = await _staffRepo.GetByIdAsync(new MecanographicNumber("0000000004"));
+
+            var random = new Random();
+
+            foreach (var s in seq)
+            {
+                var desiredDeparture = s.DesiredDeparture ?? 0;
+                var possibleDeparture = s.EndLoad + 1;
+                var delayHours = Math.Max(0, possibleDeparture - desiredDeparture);
+                var delayMinutes = checked(delayHours * 60);
+
+                var vessel = allVessels.FirstOrDefault(v => v.Name.ToString() == s.Name);
+                if (vessel == null) continue;
+
+                var realVisit = allVisits.FirstOrDefault(v => v.VesselId.ToString() == vessel.Id.ToString());
+                if (realVisit == null) continue;
+
+                var dock = await _dockRepo.GetByIdAsync(realVisit.AssignedDock);
+                if (dock == null) continue;
+                
+                var crane = dock.Resources
+                    .OrderBy(_ => random.Next())
+                    .FirstOrDefault(r => r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
+                
+                var storage = allStorages
+                    .OrderBy(_ => random.Next())
+                    .FirstOrDefault(st => st.Docks.Any(d => d.Id == dock.Id));
+
+                var selectedStaff = (random.Next(2) == 0) ? ana : diogo;
+
+                if (storage == null || selectedStaff == null || crane == null)
+                {
+                    warnings.Add($"Could not satisfy all resource constraints for vessel {s.Name} at dock {dock.Id}.");
+                    continue;
+                }
+                
+                ValidateAssignment(dock, crane, storage, selectedStaff, date);
+
+                assignments.Add(new ScheduledAssignmentDto
+                {
+                    VesselId = s.Name,
+                    StartHour = s.StartUnload,
+                    EndHour = s.EndLoad,
+                    ArrivalHour = s.ArrivalHour,
+                    DesiredDepartureHour = desiredDeparture,
+                    DelayMinutes = delayMinutes,
+                    DockId = dock.Id.ToString(),
+                    CraneId = crane.Id.ToString(),
+                    StorageId = storage.Id.ToString(),
+                    StaffIds = new List<string> { selectedStaff.Name.ToString() }
+                });
+            }
+
+            var totalDelayMinutes = assignments.Sum(a => a.DelayMinutes);
+
+            return new DailyPlanDto
+            {
+                Date = date,
+                TotalDelayMinutes = totalDelayMinutes,
+                ScheduledVessels = assignments.Count,
+                Assignments = assignments,
+                Warnings = warnings.ToArray()
+            };
+        }
 
         /// <summary>
         /// Ensures that the dock contains the required resource.

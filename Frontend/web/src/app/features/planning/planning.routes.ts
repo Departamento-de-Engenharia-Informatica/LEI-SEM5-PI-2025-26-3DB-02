@@ -20,11 +20,6 @@ export const planningRoutes: Routes = [
           path: 'rebalance-docks',
           loadComponent: () =>
             import('./pages/rebalance-docks.component').then(m => m.RebalanceDocksComponent)
-        },
-        {
-          path: 'daily-generic',
-          loadComponent: () =>
-            import('./pages/daily-genetic.component').then(m => m.DailyGeneticComponent)
         }
       ]
     }

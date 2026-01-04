@@ -60,13 +60,20 @@ namespace APBA_PlanningAPI.Services
         /// </remarks>
         /// <param name="date">The target date for which the genetic schedule should be computed.</param>
         /// <returns>A <see cref="DailyPlanDto"/> representing the computed genetic schedule.</returns>
-        Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date,
-            int? populationSize = null,
-            int? generations = null,
-            double? mutationRate = null,
-            int? maxTimeSeconds = null,
-            string? mode = null
-        );
+        Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date);
+        
+        /// <summary>
+        /// Computes the daily vessel scheduling plan for the specified date using a Genetic Algorithm (GA) 
+        /// with advanced multiple resource allocation.
+        /// </summary>
+        /// <remarks>
+        /// This method optimizes the assignment of Docks, Cranes, Storage Areas, and specific Staff members 
+        /// (e.g., parallel assignment of different operators) simultaneously within the meta-heuristic process.
+        /// The output includes dynamic resource mapping instead of static defaults.
+        /// </remarks>
+        /// <param name="date">The target date for which the multi-resource genetic schedule should be computed.</param>
+        /// <returns>A <see cref="DailyPlanDto"/> containing assignments with dynamic resource and staff distribution.</returns>
+        Task<DailyPlanDto> ComputeDailyGeneticMultipleResourcesAsync(DateOnly date);
 
         /// <summary>
         /// Computes a dock rebalancing proposal to optimize vessel distribution across active berths (US 4.3.3).

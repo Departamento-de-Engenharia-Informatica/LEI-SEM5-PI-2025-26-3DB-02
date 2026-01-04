@@ -22,6 +22,17 @@ export class OperationPlansSaveComponent {
   loading = false;
   data: OperationPlans | null = null;
 
+  public readonly algorithmDisplayNames: Record<string, string> = {
+    'daily': 'Daily Schedule',
+    'heuristics': 'Heuristics (ATC)',
+    'multiple_resources': 'Multiple Resources',
+    'genetic': 'Genetic Algorithm'
+  };
+
+  getAlgorithmLabel(key: string): string {
+    return this.algorithmDisplayNames[key] || key;
+  }
+
   onSave() {
     if (!this.date || !this.algorithm) return;
 
@@ -44,7 +55,7 @@ export class OperationPlansSaveComponent {
       },
       error: (err) => {
         this.loading = false;
-        const msg = err?.error?.error || err?.error?.message || 'Failed to save operation plans.';
+        const msg = err?.error?.message || err?.error?.error || 'Failed to save preview.';
         Swal.fire({
           title: 'Save error',
           text: msg,

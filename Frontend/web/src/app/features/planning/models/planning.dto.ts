@@ -4,15 +4,6 @@ export interface ScheduleDailyRequestDto {
   date: string;
 }
 
-export interface ScheduleDailyGeneticRequestDto {
-  date: string;
-  populationSize?: number;
-  generations?: number;
-  mutationRate?: number;
-  maxTimeSeconds?: number;
-  mode?: 'single' | 'multi';
-}
-
 export interface DailyPlanDto {
   date: string;
   totalDelayMinutes: number;

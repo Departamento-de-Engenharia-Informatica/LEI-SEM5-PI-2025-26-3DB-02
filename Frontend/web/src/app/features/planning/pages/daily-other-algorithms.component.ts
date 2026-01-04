@@ -20,6 +20,7 @@ export class DailyOtherAlgorithmsComponent {
   public success: string | null = null;
   public dailyPlan: DailyPlanDto | null = null;
   public lastExecutedAlgo: string | null = null;
+  public processingTimeMs: number | null = null;
   public readonly ALGO_CONFIG = {
     heuristics: { label: 'Heuristics', desc: 'Simple rule-based scheduling.' },
     multiple: { label: 'Multiple Resources', desc: 'Advanced resource allocation logic.' },
@@ -29,45 +30,72 @@ export class DailyOtherAlgorithmsComponent {
   constructor(private fb: FormBuilder) {
     this.form = this.fb.group({
       date: ['', Validators.required],
-      algorithm: ['heuristics', Validators.required]
+      algorithm: ['heuristics', Validators.required],
+      useMultipleResources: [false],
+      populationSize: [null, [Validators.min(10)]],
+      generations: [null, [Validators.min(10)]],
+      mutationRate: [null, [Validators.min(0), Validators.max(1)]],
+      maxTimeSeconds: [null, [Validators.min(1)]]
+    });
+
+    this.form.get('algorithm')?.valueChanges.subscribe(() => {
+      this.dailyPlan = null;
+      this.success = null;
+      this.error = null;
+      this.form.get('useMultipleResources')?.setValue(false, { emitEvent: false });
     });
   }
 
   submit() {
     if (this.form.invalid) {
-      this.error = 'Please provide a valid date and select an algorithm.';
+      this.error = 'Please provide valid data.';
       return;
     }
 
-    const { date, algorithm } = this.form.value;
+    const { date, algorithm, useMultipleResources } = this.form.value;
     this.loading = true;
     this.error = null;
     this.success = null;
+    this.dailyPlan = null;
 
+    const startTime = performance.now();
     let request$: Observable<DailyPlanDto>;
 
-    switch (algorithm) {
-      case 'multiple':
-        request$ = this.service.computeDailyMultipleResources(date);
-        break;
-      case 'genetic':
+    if (algorithm === 'multiple') {
+      request$ = this.service.computeDailyMultipleResources(date);
+    } else if (algorithm === 'genetic') {
+      if (useMultipleResources) {
+        request$ = this.service.computeDailyGeneticMultipleResources(date);
+      } else {
         request$ = this.service.computeDailyGenetic(date);
-        break;
-      default:
-        request$ = this.service.computeDailyScheduleHeuristics(date);
+      }
+    } else {
+      request$ = this.service.computeDailyScheduleHeuristics(date);
     }
 
     request$.subscribe({
       next: (data) => {
+        const endTime = performance.now();
+        this.processingTimeMs = Math.round(endTime - startTime);
         this.loading = false;
         this.dailyPlan = data;
-        this.lastExecutedAlgo = this.ALGO_CONFIG[algorithm as keyof typeof this.ALGO_CONFIG].label;
+        this.lastExecutedAlgo = this.ALGO_CONFIG[algorithm as keyof typeof this.ALGO_CONFIG].label +
+          (algorithm === 'genetic' && useMultipleResources ? ' (Multiple Resources)' : '');
         this.success = `Schedule computed successfully using ${algorithm} algorithm.`;
       },
       error: (err) => {
         this.loading = false;
         this.error = `Error calculating schedule with ${algorithm}.`;
       },
+    });
+  }
+
+  resetOptional() {
+    this.form.patchValue({
+      populationSize: null,
+      generations: null,
+      mutationRate: null,
+      maxTimeSeconds: null
     });
   }
 

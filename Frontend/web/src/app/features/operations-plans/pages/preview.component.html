@@ -15,10 +15,10 @@
       <div class="field">
         <label>Algorithm</label>
         <select class="input" [(ngModel)]="algorithm">
-          <option value="daily">daily</option>
-          <option value="heuristics">heuristics</option>
-          <option value="multiple_resources">multiple resources</option>
-          <option value="genetic">genetic</option>
+          <option value="daily">Daily Schedule</option>
+          <option value="heuristics">Heuristics (ATC)</option>
+          <option value="multiple_resources">Multiple Resources</option>
+          <option value="genetic">Genetic Algorithm</option>
         </select>
       </div>
 
@@ -55,7 +55,9 @@
             <span class="meta-icon">🧠</span>
             <span class="meta-label">Algorithm</span>
           </div>
-          <span class="meta-value">{{ data.algorithm }}</span>
+          <span class="meta-value" style="text-transform: capitalize;">
+            {{ getAlgorithmLabel(data.algorithm) }}
+          </span>
         </div>
 
         <div class="summary-item">

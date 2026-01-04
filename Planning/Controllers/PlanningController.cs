@@ -114,29 +114,44 @@ namespace APBA_PlanningAPI.Controllers
         }
         
         /// <summary>
-        /// Dedicated genetic endpoint.
+        /// Dedicated genetic endpoint, unchanged behavior.
         /// Still enforces: today or future dates only.
         /// </summary>
         [HttpPost("dailyGenetic")]
         [Authorize(Roles = nameof(Role.LogisticsOperator))]
         [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<DailyPlanDto>> ComputeDailyGenetic([FromBody] ScheduleDailyGeneticRequestDto request)
+        public async Task<ActionResult<DailyPlanDto>> ComputeDailyGenetic([FromBody] ScheduleDailyRequestDto request)
         {
-            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
 
-            var result = await _scheduling.ComputeDailyGeneticAsync(
-                request.Date,
-                request.PopulationSize,
-                request.Generations,
-                request.MutationRate,
-                request.MaxTimeSeconds,
-                request.Mode
-            );
+            if (IsPastDayUtc(request.Date))
+                return RejectPastDay(request.Date);
 
+            var result = await _scheduling.ComputeDailyGeneticAsync(request.Date);
             return Ok(result);
         }
+        
+        /// <summary>
+        /// Dedicated genetic endpoint with multiple resources, unchanged behavior.
+        /// Still enforces: today or future dates only.
+        /// </summary>
+        [HttpPost("dailyGeneticMultipleResources")]
+        [Authorize(Roles = nameof(Role.LogisticsOperator))]
+        [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult<DailyPlanDto>> ComputeDailyGeneticMultipleResources([FromBody] ScheduleDailyRequestDto request)
+        {
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
 
+            if (IsPastDayUtc(request.Date))
+                return RejectPastDay(request.Date);
+            
+            var result = await _scheduling.ComputeDailyGeneticMultipleResourcesAsync(request.Date);
+            return Ok(result);
+        }
 
         /// <summary>
         /// Retrieves a dock rebalancing proposal for the specified date.

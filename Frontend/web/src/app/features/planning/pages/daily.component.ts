@@ -18,6 +18,7 @@ export class DailyScheduleComponent {
   public error: string | null = null;
   public success: string | null = null;
   public dailyPlan: DailyPlanDto | null = null;
+  public processingTimeMs: number | null = null;
 
   constructor(private fb: FormBuilder) {
     this.form = this.fb.group({
@@ -34,7 +35,7 @@ export class DailyScheduleComponent {
       this.error = 'Please provide a valid date.';
       return;
     }
-
+    const startTime = performance.now();
     const date = this.form.value.date;
 
     this.loading = true;
@@ -43,6 +44,8 @@ export class DailyScheduleComponent {
 
     this.service.computeDailySchedule(date).subscribe({
       next: (data) => {
+        const endTime = performance.now();
+        this.processingTimeMs = Math.round(endTime - startTime);
         this.loading = false;
         this.dailyPlan = data;
         this.success = 'Daily schedule computed successfully.';

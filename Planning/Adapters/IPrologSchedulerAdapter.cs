@@ -55,13 +55,7 @@ namespace APBA_PlanningAPI.Adapters
         /// - A list of <see cref="PrologSequenceItem"/> representing the evolved vessel sequence.
         /// - An integer representing the total computed delay in hours.
         /// </returns>
-        Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(DateOnly date,
-            int? populationSize = null,
-            int? generations = null,
-            double? mutationRate = null,
-            int? maxTimeSeconds = null,
-            string? mode = null
-        );
+        Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(DateOnly date);
 
         /// <summary>
         /// Executes the Prolog rebalancing engine (US 4.3.3) to optimize vessel-to-dock distribution.
@@ -77,19 +71,6 @@ namespace APBA_PlanningAPI.Adapters
         /// complete JSON structure with performance reports and action logs.
         /// </remarks>
         Task<RebalanceResultDto> RunRebalanceAsync(DateOnly date);
-
-        /// <summary>
-        /// GA that consumes the multi-resource JSON output you showed (assignments, dockId, craneId, staffIds, storageId).
-        /// </summary>
-        Task<(IReadOnlyList<PrologSequenceItemMultipleResources> sequence, int totalDelayMinutes)>
-            RunGeneticMultipleResourcesAsync(
-                DateOnly date,
-                int? populationSize = null,
-                int? generations = null,
-                double? mutationRate = null,
-                int? maxTimeSeconds = null,
-                string? mode = null
-            );
     }
 
     /// <summary>

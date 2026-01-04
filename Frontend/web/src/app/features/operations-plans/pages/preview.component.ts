@@ -19,6 +19,17 @@ export class OperationPlansPreviewComponent {
   date = '';
   algorithm: 'daily' | 'heuristics' | 'multiple_resources' | 'genetic' = 'daily';
 
+  public readonly algorithmDisplayNames: Record<string, string> = {
+    'daily': 'Daily Schedule',
+    'heuristics': 'Heuristics (ATC)',
+    'multiple_resources': 'Multiple Resources',
+    'genetic': 'Genetic Algorithm'
+  };
+
+  getAlgorithmLabel(key: string): string {
+    return this.algorithmDisplayNames[key] || key;
+  }
+
   loading = false;
   data: OperationPlans | null = null;
 
@@ -44,7 +55,7 @@ export class OperationPlansPreviewComponent {
       },
       error: (err) => {
         this.loading = false;
-        const msg = err?.error?.error || err?.error?.message || 'Failed to generate preview.';
+        const msg = err?.error?.message || err?.error?.error || 'Failed to generate preview.';
         Swal.fire({
           title: 'Preview error',
           text: msg,

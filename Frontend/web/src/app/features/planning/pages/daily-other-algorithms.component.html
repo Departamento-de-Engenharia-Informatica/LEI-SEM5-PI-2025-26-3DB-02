@@ -18,7 +18,7 @@
         <div class="row">
           <div class="field-group">
             <label class="label" for="date">Target Date</label>
-            <input id="date" class="input" type="date" formControlName="date" />
+            <input id="date" class="input" type="date" formControlName="date"/>
           </div>
 
           <div class="field-group">
@@ -31,9 +31,51 @@
           </div>
         </div>
 
-        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
-          {{ loading ? 'Processing Strategy...' : 'Execute ' + selectedAlgoInfo.label }}
-        </button>
+        <div *ngIf="form.get('algorithm')?.value === 'genetic'" class="advanced-settings-box animate-fade-in">
+          <div class="settings-header">
+            <span class="badge">Advanced Genetic Algorithm Parameters</span>
+            <label class="toggle-switch">
+              <input type="checkbox" formControlName="useMultipleResources"/>
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Enable Parallel Resource Assignment</span>
+            </label>
+          </div>
+
+          <div class="grid-params mt-4">
+            <div class="field-group">
+              <label class="label--small">Population Size</label>
+              <input class="input--compact" type="number" formControlName="populationSize" placeholder="Default: 40"/>
+            </div>
+
+            <div class="field-group">
+              <label class="label--small">Generations</label>
+              <input class="input--compact" type="number" formControlName="generations" placeholder="Default: 150"/>
+            </div>
+
+            <div class="field-group">
+              <label class="label--small">Mutation Rate (%)</label>
+              <input class="input--compact" type="number" step="0.01" formControlName="mutationRate"
+                     placeholder="Default: 0.05"/>
+            </div>
+
+            <div class="field-group">
+              <label class="label--small">Time Limit (s)</label>
+              <input class="input--compact" type="number" formControlName="maxTimeSeconds" placeholder="Default: 10"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions mt-4">
+          <button *ngIf="form.get('algorithm')?.value === 'genetic'"
+                  class="btn btn-outline" type="button" (click)="resetOptional()">
+            Restore Defaults
+          </button>
+
+          <button class="btn btn-primary btn-lg" type="submit" [disabled]="form.invalid || loading">
+            <span *ngIf="!loading">Execute Plan</span>
+            <span *ngIf="loading">Processing...</span>
+          </button>
+        </div>
 
         <div *ngIf="error" class="state state--error">{{ error }}</div>
         <div *ngIf="success" class="state state--success">{{ success }}</div>
@@ -41,13 +83,25 @@
     </div>
   </section>
 
-  <div *ngIf="dailyPlan" class="results-container">
+  <div *ngIf="dailyPlan" class="results-container animate-fade-in">
     <h3 class="schedule__header">
       Results for {{ dailyPlan.date }} ({{ lastExecutedAlgo }})
     </h3>
     <div class="plan-summary">
-      <div><strong>Total Delay:</strong> {{ dailyPlan.totalDelayMinutes }} minutes</div>
-      <div><strong>Scheduled Vessels:</strong> {{ dailyPlan.scheduledVessels }}</div>
+      <div class="summary-item">
+        <strong>Total Delay:</strong>
+        <span>{{ dailyPlan.totalDelayMinutes }} minutes</span>
+      </div>
+
+      <div class="summary-item">
+        <strong>Scheduled Vessels:</strong>
+        <span>{{ dailyPlan.scheduledVessels }}</span>
+      </div>
+
+      <div class="summary-item" *ngIf="processingTimeMs">
+        <strong>Execution Time:</strong>
+        <span>{{ processingTimeMs }} ms</span>
+      </div>
     </div>
 
     <div *ngIf="dailyPlan.assignments?.length">

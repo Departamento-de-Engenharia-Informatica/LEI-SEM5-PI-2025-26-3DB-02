@@ -27,8 +27,9 @@ export default {
         endpoints: {
             daily: '/daily',
             heuristics: '/dailyHeuristics',
-            multipleResources: '/dailyMultipleResources',
-            genetic: '/dailyGenetic'
+            multiple_resources: '/dailyMultipleResources',
+            genetic: '/dailyGenetic',
+            auto: '/daily',
         }
     },
 

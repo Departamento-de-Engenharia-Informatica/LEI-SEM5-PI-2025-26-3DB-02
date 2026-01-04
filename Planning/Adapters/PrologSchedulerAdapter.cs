@@ -99,53 +99,20 @@ namespace APBA_PlanningAPI.Adapters
         /// Executes the Genetic Algorithm (GA) scheduler via Prolog.
         /// </summary>
         public async Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(
-            DateOnly date,
-            int? populationSize = null,
-            int? generations = null,
-            double? mutationRate = null,
-            int? maxTimeSeconds = null,
-            string? mode = null
-        )
+            DateOnly date)
         {
             const string algorithm = "schedule_ga_on";
             var dateStr = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var goalWithDate = $"{algorithm}('{dateStr}')";
 
-            // Every field besides date is optional, send 0 for "use default"
-            var popArg = populationSize ?? 0;
-            var genArg = generations ?? 0;
-
-            // Prolog expects numbers, keep invariant culture, and use 0 for default
-            var mutArg = mutationRate.HasValue
-                ? mutationRate.Value.ToString("0.################", CultureInfo.InvariantCulture)
-                : "0";
-
-            var maxTimeArg = maxTimeSeconds ?? 0;
-
-            // Mode is optional, default to multi if not provided
-            var modeArg = string.IsNullOrWhiteSpace(mode) ? "multi" : mode.Trim().ToLowerInvariant();
-
-            // Build Prolog goal: schedule_ga_on('YYYY-MM-DD',Pop,Gens,Mut,MaxTime,Mode)
-            // Mode is an atom, so quote it
-            var goalWithArgs = $"{algorithm}('{dateStr}',{popArg},{genArg},{mutArg},{maxTimeArg},'{EscapePrologAtom(modeArg)}')";
-
-            var (stdout, stderr, exitCode) = await RunPrologAsync(goalWithArgs).ConfigureAwait(false);
+            var (stdout, stderr, exitCode) = await RunPrologAsync(goalWithDate).ConfigureAwait(false);
 
             if (exitCode != 0)
                 throw BuildPrologFailure(exitCode, stdout, stderr);
 
             var result = DeserializeFirstJson<PrologResult>(stdout, stderr);
-
-            // Keep your existing mapping for now
             return MapSingleResource(result);
         }
-
-        
-        // Escapes single quotes for Prolog atoms inside single quotes
-        private static string EscapePrologAtom(string value)
-        {
-            return value.Replace("'", "''");
-        }
-
 
         /// <summary>
         /// Executes the high-complexity "Multiple Resources" algorithm which includes 
@@ -183,71 +150,6 @@ namespace APBA_PlanningAPI.Adapters
             }));
 
             return (list, result.TotalDelayMinutes);
-        }
-        
-        /// <summary>
-        /// GA that consumes the multi-resource JSON output you showed (assignments, dockId, craneId, staffIds, storageId).
-        /// </summary>
-        public async Task<(IReadOnlyList<PrologSequenceItemMultipleResources> sequence, int totalDelayMinutes)>
-            RunGeneticMultipleResourcesAsync(
-                DateOnly date,
-                int? populationSize = null,
-                int? generations = null,
-                double? mutationRate = null,
-                int? maxTimeSeconds = null,
-                string? mode = null
-            )
-        {
-            const string algorithm = "schedule_ga_on";
-            var dateStr = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-            var popArg = populationSize ?? 0;
-            var genArg = generations ?? 0;
-
-            var mutArg = mutationRate.HasValue
-                ? mutationRate.Value.ToString("0.################", CultureInfo.InvariantCulture)
-                : "0";
-
-            var maxTimeArg = maxTimeSeconds ?? 0;
-
-            var modeAtom = SanitizePrologAtom(string.IsNullOrWhiteSpace(mode) ? "multi" : mode.Trim().ToLowerInvariant());
-
-            var goalWithArgs = $"{algorithm}('{dateStr}',{popArg},{genArg},{mutArg},{maxTimeArg},{modeAtom})";
-
-            var (stdout, stderr, exitCode) = await RunPrologAsync(goalWithArgs).ConfigureAwait(false);
-
-            if (exitCode != 0)
-                throw BuildPrologFailure(exitCode, stdout, stderr);
-
-            // The stdout contains a lot of text then a JSON object, DeserializeFirstJson extracts the JSON safely
-            var result = DeserializeFirstJson<PrologResultMultipleResources>(stdout, stderr);
-
-            var list = new List<PrologSequenceItemMultipleResources>(result.Assignments?.Count ?? 0);
-            if (result.Assignments == null) return (list, result.TotalDelayMinutes);
-
-            list.AddRange(result.Assignments.Select(item => new PrologSequenceItemMultipleResources
-            {
-                Name = item.VesselId ?? string.Empty,
-                StartUnload = item.StartHour,
-                EndLoad = item.EndHour,
-                DesiredDeparture = item.DesiredDepartureHour,
-                DelayMinutes = item.DelayMinutes,
-                DockId = item.DockId ?? string.Empty,
-                CraneId = item.CraneId ?? string.Empty,
-                StorageId = item.StorageId ?? string.Empty,
-                EtaHour = item.EtaHour,
-                StaffIds = item.StaffIds ?? new List<string>()
-            }));
-
-            return (list, result.TotalDelayMinutes);
-        }
-        
-        // Only allow simple atoms like: multi, single, multi_resources
-        private static string SanitizePrologAtom(string value)
-        {
-            var trimmed = value.Trim().ToLowerInvariant();
-            var ok = trimmed.All(ch => char.IsLetterOrDigit(ch) || ch == '_');
-            return ok && trimmed.Length > 0 ? trimmed : "multi";
         }
 
         /// <summary>

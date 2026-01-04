@@ -3,7 +3,8 @@
     <div class="eyebrow">Scheduling and Planning</div>
     <h2 class="plan__title">Automatic Daily Scheduling</h2>
     <p class="plan__sub">
-      Generate the daily schedule based on the selected date and utilize the system's automated engine to optimize vessel operations for the selected date.
+      Generate the daily schedule based on the selected date and utilize the system's automated engine to optimize
+      vessel operations for the selected date.
     </p>
   </header>
 
@@ -38,11 +39,25 @@
     </div>
   </section>
 
-  <div *ngIf="dailyPlan">
-    <h3 class="schedule__header">Daily Plan for {{ dailyPlan.date }}</h3>
+  <div *ngIf="dailyPlan" class="results-container animate-fade-in">
+    <h3 class="schedule__header">
+      Daily Plan for {{ dailyPlan.date }}
+    </h3>
     <div class="plan-summary">
-      <div><strong>Total Delay:</strong> {{ dailyPlan.totalDelayMinutes }} minutes</div>
-      <div><strong>Scheduled Vessels:</strong> {{ dailyPlan.scheduledVessels }}</div>
+      <div class="summary-item">
+        <strong>Total Delay:</strong>
+        <span>{{ dailyPlan.totalDelayMinutes }} minutes</span>
+      </div>
+
+      <div class="summary-item">
+        <strong>Scheduled Vessels:</strong>
+        <span>{{ dailyPlan.scheduledVessels }}</span>
+      </div>
+
+      <div class="summary-item" *ngIf="processingTimeMs">
+        <strong>Execution Time:</strong>
+        <span>{{ processingTimeMs }} ms</span>
+      </div>
     </div>
 
     <div *ngIf="dailyPlan.assignments?.length">
