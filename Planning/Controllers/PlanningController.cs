@@ -124,7 +124,6 @@ namespace APBA_PlanningAPI.Controllers
         public async Task<ActionResult<DailyPlanDto>> ComputeDailyGenetic([FromBody] ScheduleDailyGeneticRequestDto request)
         {
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
-            if (IsPastDayUtc(request.Date)) return RejectPastDay(request.Date);
 
             var result = await _scheduling.ComputeDailyGeneticAsync(
                 request.Date,

@@ -1,5 +1,4 @@
-﻿// daily-genetic.component.ts
-import { Component, inject } from '@angular/core';
+﻿import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
@@ -17,25 +16,23 @@ export class DailyGeneticComponent {
   private service = inject(PlanningService);
   private fb = inject(FormBuilder);
 
-  public loading = false;
-  public error: string | null = null;
-  public success: string | null = null;
+  loading = false;
+  error: string | null = null;
+  success: string | null = null;
 
-  public dailyPlan: DailyPlanDto | null = null;
+  dailyPlan: DailyPlanDto | null = null;
 
-  public lastRunParams: Omit<ScheduleDailyGeneticRequestDto, 'date'> | null = null;
+  lastRunParams: Omit<ScheduleDailyGeneticRequestDto, 'date'> | null = null;
 
-  public form: FormGroup = this.fb.group({
+  form: FormGroup = this.fb.group({
     date: ['', Validators.required],
 
-    // optional fields, backend defaults apply when omitted
-    populationSize: [null, [Validators.min(10), Validators.max(500)]],
-    generations: [null, [Validators.min(10), Validators.max(5000)]],
+    populationSize: [null, [Validators.min(1)]],
+    generations: [null, [Validators.min(1)]],
     mutationRate: [null, [Validators.min(0), Validators.max(1)]],
-    maxTimeSeconds: [null, [Validators.min(1), Validators.max(3600)]],
+    maxTimeSeconds: [null, [Validators.min(1)]],
 
-    // optional, if your backend supports it
-    mode: ['multi'], // or 'single'
+    mode: ['multi'],
   });
 
   resetOptional() {
@@ -52,36 +49,21 @@ export class DailyGeneticComponent {
     this.success = null;
   }
 
-  useDefaults() {
-    const date = this.form.get('date')?.value ?? '';
-    this.form.patchValue({
-      date,
-      populationSize: 40,
-      generations: 150,
-      mutationRate: 0.05,
-      maxTimeSeconds: 10,
-      mode: this.form.get('mode')?.value ?? 'multi',
-    });
-    this.error = null;
-    this.success = null;
-  }
-
   submit() {
     if (this.form.invalid) {
-      this.error = 'Please provide a valid date and valid GA parameters.';
+      this.error = 'Please provide a valid date.';
       return;
     }
 
     const v = this.form.value as any;
 
     const req: ScheduleDailyGeneticRequestDto = {
-      date: String(v.date),
+      date: this.toIsoDateOnly(v.date),
 
-      // only include if not null/empty, so backend defaults kick in
-      populationSize: v.populationSize != null && v.populationSize !== '' ? Number(v.populationSize) : undefined,
-      generations: v.generations != null && v.generations !== '' ? Number(v.generations) : undefined,
-      mutationRate: v.mutationRate != null && v.mutationRate !== '' ? Number(v.mutationRate) : undefined,
-      maxTimeSeconds: v.maxTimeSeconds != null && v.maxTimeSeconds !== '' ? Number(v.maxTimeSeconds) : undefined,
+      populationSize: v.populationSize != null ? Number(v.populationSize) : undefined,
+      generations: v.generations != null ? Number(v.generations) : undefined,
+      mutationRate: v.mutationRate != null ? Number(v.mutationRate) : undefined,
+      maxTimeSeconds: v.maxTimeSeconds != null ? Number(v.maxTimeSeconds) : undefined,
 
       mode: v.mode === 'single' || v.mode === 'multi' ? v.mode : undefined,
     };
@@ -99,10 +81,9 @@ export class DailyGeneticComponent {
       mode: req.mode,
     };
 
+    const svcAny = this.service as any;
     let request$: Observable<DailyPlanDto>;
 
-    // Prefer the params endpoint if available, otherwise fallback to date-only
-    const svcAny = this.service as any;
     if (typeof svcAny.computeDailyGeneticWithParams === 'function') {
       request$ = svcAny.computeDailyGeneticWithParams(req);
     } else {
@@ -112,20 +93,36 @@ export class DailyGeneticComponent {
     request$.subscribe({
       next: (data) => {
         this.loading = false;
-
-        // normalize optional arrays for easier template rendering
         this.dailyPlan = {
           ...data,
           assignments: data.assignments ?? [],
           warnings: data.warnings ?? [],
         };
-
         this.success = 'Genetic schedule computed successfully.';
       },
-      error: () => {
+      error: (err) => {
         this.loading = false;
-        this.error = 'Error calculating schedule with Genetic Algorithm.';
+
+        const errors = err?.error?.errors;
+        if (errors) {
+          this.error = Object.entries(errors)
+            .map(([k, v]) => `${k}: ${(v as any[]).join(', ')}`)
+            .join(', ');
+          return;
+        }
+
+        this.error =
+          err?.error?.title ||
+          err?.error?.detail ||
+          'Error calculating schedule with Genetic Algorithm.';
       },
     });
+  }
+
+  private toIsoDateOnly(value: any): string {
+    if (!value) return '';
+    if (typeof value === 'string') return value;
+    const d = new Date(value);
+    return !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : String(value);
   }
 }

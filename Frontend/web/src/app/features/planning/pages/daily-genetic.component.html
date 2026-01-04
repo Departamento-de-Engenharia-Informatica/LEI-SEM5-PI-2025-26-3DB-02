@@ -12,7 +12,7 @@
     <header class="card__header">
       <h3>Compute Genetic Schedule</h3>
       <p class="card__sub">
-        Tune GA parameters, and compute an optimized daily operation plan.
+        Tune GA parameters and compute an optimized daily operation plan.
       </p>
     </header>
 
@@ -82,11 +82,20 @@
             />
             <small class="hint">Optional. If empty, defaults are used.</small>
           </div>
+
+          <div class="field-group">
+            <label class="label" for="mode">Mode</label>
+            <select id="mode" class="input" formControlName="mode">
+              <option value="multi">multi</option>
+              <option value="single">single</option>
+            </select>
+            <small class="hint">Optional. multi uses multiple cranes per dock, single forces one.</small>
+          </div>
         </div>
 
         <div class="actions">
           <button class="btn btn-secondary" type="button" (click)="resetOptional()" [disabled]="loading">
-            Reset Defaults
+            Clear optional parameters
           </button>
 
           <button class="btn btn-primary" type="submit" [disabled]="form.invalid || loading">
@@ -125,6 +134,10 @@
         <strong>Time</strong>
         <span>{{ lastRunParams.maxTimeSeconds }}s</span>
       </div>
+      <div class="meta__chip" *ngIf="lastRunParams.mode != null">
+        <strong>Mode</strong>
+        <span>{{ lastRunParams.mode }}</span>
+      </div>
     </div>
 
     <div *ngIf="dailyPlan.assignments?.length">
@@ -133,17 +146,16 @@
       </div>
 
       <div class="assignment-cards">
-        <div *ngFor="let assignment of dailyPlan.assignments" class="assignment-card">
-          <div class="assignment-detail"><strong>Vessel:</strong> {{ assignment.vesselId }}</div>
-          <div class="assignment-detail"><strong>Dock ID:</strong> {{ assignment.dockId }}</div>
-          <div class="assignment-detail"><strong>Crane ID:</strong> {{ assignment.craneId }}</div>
-          <div class="assignment-detail"><strong>Storage ID:</strong> {{ assignment.storageId }}</div>
-          <div class="assignment-detail"><strong>Staff:</strong> {{ assignment.staffIds?.join(', ') }}</div>
-          <div class="assignment-detail"><strong>Start Hour:</strong> {{ assignment.startHour }}</div>
-          <div class="assignment-detail"><strong>End Hour:</strong> {{ assignment.endHour }}</div>
-          <div class="assignment-detail"><strong>Arrival Hour:</strong> {{ assignment.arrivalHour }}</div>
-          <div class="assignment-detail"><strong>Desired Departure Hour:</strong> {{ assignment.desiredDepartureHour }}</div>
-          <div class="assignment-detail"><strong>Delay Minutes:</strong> {{ assignment.delayMinutes }}</div>
+        <div *ngFor="let a of dailyPlan.assignments" class="assignment-card">
+          <div class="assignment-detail"><strong>Vessel:</strong> {{ a.vesselId }}</div>
+          <div class="assignment-detail"><strong>Dock ID:</strong> {{ a.dockId }}</div>
+          <div class="assignment-detail"><strong>Crane ID:</strong> {{ a.craneId }}</div>
+          <div class="assignment-detail"><strong>Storage ID:</strong> {{ a.storageId }}</div>
+          <div class="assignment-detail"><strong>Staff:</strong> {{ a.staffIds?.join(', ') }}</div>
+          <div class="assignment-detail"><strong>Start Hour:</strong> {{ a.startHour }}</div>
+          <div class="assignment-detail"><strong>End Hour:</strong> {{ a.endHour }}</div>
+          <div class="assignment-detail"><strong>Desired Departure Hour:</strong> {{ a.desiredDepartureHour }}</div>
+          <div class="assignment-detail"><strong>Delay Minutes:</strong> {{ a.delayMinutes }}</div>
         </div>
       </div>
     </div>
@@ -153,7 +165,7 @@
         <h4>Warnings</h4>
       </div>
       <div class="warnings-list">
-        <div *ngFor="let warning of dailyPlan.warnings" class="warning-item">{{ warning }}</div>
+        <div *ngFor="let w of dailyPlan.warnings" class="warning-item">{{ w }}</div>
       </div>
     </div>
   </div>
