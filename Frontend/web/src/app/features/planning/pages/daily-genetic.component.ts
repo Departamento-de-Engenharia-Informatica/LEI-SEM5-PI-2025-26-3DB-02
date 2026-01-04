@@ -4,15 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { PlanningService } from '../services/planning.service';
-import { DailyPlanDto } from '../models/planning.dto';
-
-type GeneticRequest = {
-  date: string;
-  populationSize?: number;
-  generations?: number;
-  mutationRate?: number;
-  maxTimeSeconds?: number;
-};
+import { DailyPlanDto, ScheduleDailyGeneticRequestDto } from '../models/planning.dto';
 
 @Component({
   selector: 'app-daily-genetic',
@@ -31,27 +23,45 @@ export class DailyGeneticComponent {
 
   public dailyPlan: DailyPlanDto | null = null;
 
-  public lastRunParams: Omit<GeneticRequest, 'date'> | null = null;
-
-  private readonly DEFAULTS: Required<Omit<GeneticRequest, 'date'>> = {
-    populationSize: 40,
-    generations: 150,
-    mutationRate: 0.05,
-    maxTimeSeconds: 10,
-  };
+  public lastRunParams: Omit<ScheduleDailyGeneticRequestDto, 'date'> | null = null;
 
   public form: FormGroup = this.fb.group({
     date: ['', Validators.required],
 
+    // optional fields, backend defaults apply when omitted
     populationSize: [null, [Validators.min(10), Validators.max(500)]],
     generations: [null, [Validators.min(10), Validators.max(5000)]],
     mutationRate: [null, [Validators.min(0), Validators.max(1)]],
     maxTimeSeconds: [null, [Validators.min(1), Validators.max(3600)]],
+
+    // optional, if your backend supports it
+    mode: ['multi'], // or 'single'
   });
 
-  resetDefaults() {
+  resetOptional() {
     const date = this.form.get('date')?.value ?? '';
-    this.form.reset({ date, ...this.DEFAULTS });
+    this.form.reset({
+      date,
+      populationSize: null,
+      generations: null,
+      mutationRate: null,
+      maxTimeSeconds: null,
+      mode: 'multi',
+    });
+    this.error = null;
+    this.success = null;
+  }
+
+  useDefaults() {
+    const date = this.form.get('date')?.value ?? '';
+    this.form.patchValue({
+      date,
+      populationSize: 40,
+      generations: 150,
+      mutationRate: 0.05,
+      maxTimeSeconds: 10,
+      mode: this.form.get('mode')?.value ?? 'multi',
+    });
     this.error = null;
     this.success = null;
   }
@@ -62,14 +72,18 @@ export class DailyGeneticComponent {
       return;
     }
 
-    const value = this.form.value;
+    const v = this.form.value as any;
 
-    const req: GeneticRequest = {
-      date: value.date,
-      populationSize: value.populationSize ?? undefined,
-      generations: value.generations ?? undefined,
-      mutationRate: value.mutationRate ?? undefined,
-      maxTimeSeconds: value.maxTimeSeconds ?? undefined,
+    const req: ScheduleDailyGeneticRequestDto = {
+      date: String(v.date),
+
+      // only include if not null/empty, so backend defaults kick in
+      populationSize: v.populationSize != null && v.populationSize !== '' ? Number(v.populationSize) : undefined,
+      generations: v.generations != null && v.generations !== '' ? Number(v.generations) : undefined,
+      mutationRate: v.mutationRate != null && v.mutationRate !== '' ? Number(v.mutationRate) : undefined,
+      maxTimeSeconds: v.maxTimeSeconds != null && v.maxTimeSeconds !== '' ? Number(v.maxTimeSeconds) : undefined,
+
+      mode: v.mode === 'single' || v.mode === 'multi' ? v.mode : undefined,
     };
 
     this.loading = true;
@@ -82,14 +96,15 @@ export class DailyGeneticComponent {
       generations: req.generations,
       mutationRate: req.mutationRate,
       maxTimeSeconds: req.maxTimeSeconds,
+      mode: req.mode,
     };
 
     let request$: Observable<DailyPlanDto>;
 
-    const maybeHasParams = (this.service as any).computeDailyGeneticWithParams;
-
-    if (typeof maybeHasParams === 'function') {
-      request$ = (this.service as any).computeDailyGeneticWithParams(req);
+    // Prefer the params endpoint if available, otherwise fallback to date-only
+    const svcAny = this.service as any;
+    if (typeof svcAny.computeDailyGeneticWithParams === 'function') {
+      request$ = svcAny.computeDailyGeneticWithParams(req);
     } else {
       request$ = this.service.computeDailyGenetic(req.date);
     }
@@ -97,7 +112,14 @@ export class DailyGeneticComponent {
     request$.subscribe({
       next: (data) => {
         this.loading = false;
-        this.dailyPlan = data;
+
+        // normalize optional arrays for easier template rendering
+        this.dailyPlan = {
+          ...data,
+          assignments: data.assignments ?? [],
+          warnings: data.warnings ?? [],
+        };
+
         this.success = 'Genetic schedule computed successfully.';
       },
       error: () => {

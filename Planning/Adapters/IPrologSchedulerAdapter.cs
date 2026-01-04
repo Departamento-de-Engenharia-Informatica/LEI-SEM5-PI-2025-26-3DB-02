@@ -77,6 +77,19 @@ namespace APBA_PlanningAPI.Adapters
         /// complete JSON structure with performance reports and action logs.
         /// </remarks>
         Task<RebalanceResultDto> RunRebalanceAsync(DateOnly date);
+
+        /// <summary>
+        /// GA that consumes the multi-resource JSON output you showed (assignments, dockId, craneId, staffIds, storageId).
+        /// </summary>
+        Task<(IReadOnlyList<PrologSequenceItemMultipleResources> sequence, int totalDelayMinutes)>
+            RunGeneticMultipleResourcesAsync(
+                DateOnly date,
+                int? populationSize = null,
+                int? generations = null,
+                double? mutationRate = null,
+                int? maxTimeSeconds = null,
+                string? mode = null
+            );
     }
 
     /// <summary>

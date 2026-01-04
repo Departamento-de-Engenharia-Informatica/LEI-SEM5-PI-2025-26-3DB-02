@@ -1,28 +1,4 @@
-﻿% ================================================================
-%  algorithms_ga.pl
-%  Genetic Algorithm based scheduler for vessel visits, aligned with US 4.3.1
-%
-%  Goals, data model, and constraints follow Sprint B:
-%    - Per dock scheduling
-%    - Single-crane or multi-crane per dock
-%    - Uses dock resources and qualified staff lists
-%    - Produces assignments compatible with assignments_to_json/5 in run.pl
-%
-%  Normalized visit format expected:
-%    _{ name, eta, tdep, tload, tunload }
-%
-%  Public API:
-%    compute_schedule_ga/3 and /4, legacy sequence mode
-%    compute_schedule_ga_with_resources/8 and /9, Sprint B compatible mode
-%
-%  Params dict keys (optional, defaults in parentheses):
-%    population_size (40)
-%    generations     (150)
-%    mutation_rate   (0.05)
-%    max_time        (10.0) seconds
-% ================================================================
-
-:- module(algorithms_ga, [
+﻿:- module(algorithms_ga, [
     compute_schedule_ga/3,
     compute_schedule_ga/4,
     compute_schedule_ga_with_resources/8,
@@ -39,9 +15,38 @@
 
 :- dynamic vessel/5.
 
-% ------------------------------------------------
-% Defaults and parameter handling
-% ------------------------------------------------
+% ------------------------------------------------------------
+% Key normalization helpers
+% ------------------------------------------------------------
+
+key_atom(In, AtomKey) :-
+    ( var(In) ->
+        AtomKey = In
+    ; string(In) ->
+        atom_string(AtomKey, In)
+    ; atom(In) ->
+        AtomKey = In
+    ; number(In) ->
+        atom_number(AtomKey, In)
+    ; AtomKey = In
+    ).
+
+keys_atoms([], []).
+keys_atoms([H | T], [AH | AT]) :-
+    key_atom(H, AH),
+    keys_atoms(T, AT).
+
+pair_key_atom(Key-Val, AKey-Val) :-
+    key_atom(Key, AKey).
+
+pairs_keys_atoms([], []).
+pairs_keys_atoms([P | Ps], [AP | APs]) :-
+    pair_key_atom(P, AP),
+    pairs_keys_atoms(Ps, APs).
+
+% ------------------------------------------------------------
+% Params
+% ------------------------------------------------------------
 
 default_params(_{
     population_size: 40,
@@ -70,9 +75,9 @@ default_get(Key, Default, User, Value) :-
         Value = VDef
     ).
 
-% ------------------------------------------------
-% Normalized data to internal facts
-% ------------------------------------------------
+% ------------------------------------------------------------
+% Vessel facts load
+% ------------------------------------------------------------
 
 assert_vessel(D) :-
     get_dict(name,    D, Name),
@@ -92,9 +97,9 @@ extract_names(InputNorm, Names) :-
             ),
             Names).
 
-% ------------------------------------------------
-% Legacy API, sequence only, kept for compatibility
-% ------------------------------------------------
+% ------------------------------------------------------------
+% Plain GA scheduling (no resources)
+% ------------------------------------------------------------
 
 compute_schedule_ga(InputNorm, SeqJson, TotalDelay) :-
     DefaultUserParams = _{},
@@ -131,10 +136,10 @@ ga_run_sequence(Names, Params, SeqJson, TotalDelay) :-
     TotalDelay = BestDelay.
 
 ga_generations_sequence(Gen, MaxGen, StartTime, MaxTime,
-                        Population, Params,
+                        Population, _Params,
                         BestSoFarOrder, BestSoFarDelay,
                         FinalOrder, FinalDelay) :-
-    evaluate_population_sequence(Population, Scored, GenBestOrder, GenBestDelay),
+    evaluate_population_sequence(Population, _Scored, GenBestOrder, GenBestDelay),
     pick_best(GenBestOrder, GenBestDelay, BestSoFarOrder, BestSoFarDelay, CurrBestOrder, CurrBestDelay),
     get_time(Now),
     Elapsed is Now - StartTime,
@@ -210,19 +215,9 @@ order_to_json_sequence(Order, SeqJson, Delay) :-
     sum_delays_sequence(Triplets, Delay),
     seq_to_json_sequence(Triplets, SeqJson).
 
-% ------------------------------------------------
-% Sprint B compatible API, resources and staff, per dock
-% ------------------------------------------------
-%
-% compute_schedule_ga_with_resources(
-%   +NormVisits,
-%   +ResourceStates,      list of resource_state(ResourceId, StaffIds, NextFree)
-%   +DocksMapping,        list of json([dockId=..., resources=[json([id=...]),...]])
-%   +NameDockPairs,       list of Name-DockId, aligns each visit to a dock
-%   +Mode,                single or multi
-%   -Assignments,         list of dicts: _{name,eta,tdep,resourceId,staffId,start,finish,delay}
-%   -TotalDelay
-% )
+% ------------------------------------------------------------
+% GA scheduling with resources and staff
+% ------------------------------------------------------------
 
 compute_schedule_ga_with_resources(Norm, ResourceStates, DocksMapping, NameDockPairs, Mode, Assignments, TotalDelay, Warnings) :-
     DefaultUserParams = _{},
@@ -254,17 +249,16 @@ ga_run_resources(Names, ResourceStates, DocksMapping, NameDockPairs, Mode, Param
         Population, Params,
         ResourceStates, DocksMapping, NameDockPairs, Mode,
         [], InitialBestDelay,
-        BestChrom, BestDelay
+        BestChrom, _BestDelay
     ),
-    simulate_assignments(BestChrom, ResourceStates, DocksMapping, NameDockPairs, Mode, Assignments, TotalDelay, Warnings),
-    TotalDelay = BestDelay.
+    simulate_assignments(BestChrom, ResourceStates, DocksMapping, NameDockPairs, Mode, Assignments, TotalDelay, Warnings).
 
 ga_generations_resources(Gen, MaxGen, StartTime, MaxTime,
-                         Population, Params,
+                         Population, _Params,
                          ResourceStates, DocksMapping, NameDockPairs, Mode,
                          BestSoFarChrom, BestSoFarDelay,
                          FinalChrom, FinalDelay) :-
-    evaluate_population_resources(Population, ResourceStates, DocksMapping, NameDockPairs, Mode, Scored, GenBestChrom, GenBestDelay),
+    evaluate_population_resources(Population, ResourceStates, DocksMapping, NameDockPairs, Mode, _Scored, GenBestChrom, GenBestDelay),
     pick_best(GenBestChrom, GenBestDelay, BestSoFarChrom, BestSoFarDelay, CurrBestChrom, CurrBestDelay),
     get_time(Now),
     Elapsed is Now - StartTime,
@@ -318,9 +312,9 @@ pick_best(GenBestOrder, GenBestDelay, BestSoFarOrder, BestSoFarDelay, CurrBestOr
         CurrBestDelay = BestSoFarDelay
     ).
 
-% ------------------------------------------------
-% GA operators for permutation chromosomes
-% ------------------------------------------------
+% ------------------------------------------------------------
+% GA operators
+% ------------------------------------------------------------
 
 init_population(PopSize, Names, Population) :-
     PopSize > 0,
@@ -387,7 +381,6 @@ set_nth1([H | T], Index, Val, [H | R]) :-
     I1 is Index - 1,
     set_nth1(T, I1, Val, R).
 
-% Order crossover OX for permutations
 crossover_ox(P1, P2, Child) :-
     length(P1, Len),
     ( Len =< 1 ->
@@ -433,9 +426,9 @@ place_gene(G, [Slot | _]) :-
 place_gene(G, [_ | Rest]) :-
     place_gene(G, Rest).
 
-% ------------------------------------------------
-% Resource aware simulation, used by fitness and final output
-% ------------------------------------------------
+% ------------------------------------------------------------
+% Simulation model for resource assignment
+% ------------------------------------------------------------
 
 simulate_total_delay(Chrom, RS, DM, NDP, Mode, TotalDelay) :-
     simulate_assignments(Chrom, RS, DM, NDP, Mode, _Assignments, TotalDelay, _Warnings).
@@ -452,18 +445,27 @@ docks_from_pairs(NameDockPairs, DockIdsSorted) :-
     findall(DockId, member(_-DockId, NameDockPairs), DockIds),
     sort(DockIds, DockIdsSorted).
 
-% DockState dict: dockId -> dock_state(Mode, ResourceIds, DockNextFree, ResourceNextFreeDict)
 init_dock_state(DockIds, DocksMapping, Mode, DockState, Warnings) :-
-    findall(W, (member(D, DockIds), dock_resources_for(D, DocksMapping, Rs), Rs == [], format(string(W), "Dock ~w has no resources, schedule may be empty for this dock", [D])), Warns),
-    Warnings = Warns,
-    findall(DockId-dock_state(Mode, ResIds, 0, ResFreeDict),
+    findall(W,
+        (
+            member(D, DockIds),
+            dock_resources_for(D, DocksMapping, Rs),
+            Rs == [],
+            format(string(W), "Dock ~w has no resources, schedule may be empty for this dock", [D])
+        ),
+        Warnings
+    ),
+    findall(DockKey-dock_state(Mode, ResIdsAtoms, 0, ResFreeDict),
         (
             member(DockId, DockIds),
+            key_atom(DockId, DockKey),
             dock_resources_for(DockId, DocksMapping, ResIds0),
-            ( ResIds0 == [] -> ResIds = [] ; ResIds = ResIds0 ),
-            resources_free_dict(ResIds, ResFreeDict)
+            keys_atoms(ResIds0, ResIdsAtoms),
+            resources_free_dict(ResIdsAtoms, ResFreeDict)
         ),
-        Pairs),
+        Pairs0
+    ),
+    pairs_keys_atoms(Pairs0, Pairs),
     dict_pairs(DockState, docks, Pairs).
 
 dock_resources_for(DockId, DocksMapping, ResIds) :-
@@ -479,34 +481,37 @@ dock_resources_for(DockId, DocksMapping, ResIds) :-
     ; ResIds = []
     ).
 
-resources_free_dict(ResIds, Dict) :-
-    findall(ResId-0, member(ResId, ResIds), Pairs),
+resources_free_dict(ResIdsAtoms, Dict) :-
+    findall(ResAtom-0, member(ResAtom, ResIdsAtoms), Pairs),
     dict_pairs(Dict, resfree, Pairs).
 
-% ResourceStates are used only to map resourceId -> qualified staff ids
 init_resource_state(ResourceStates, ResToStaffDict) :-
-    findall(ResId-StaffIds,
-        member(resource_state(ResId, StaffIds, _), ResourceStates),
-        Pairs),
+    findall(ResAtom-StaffAtoms,
+        (
+            member(resource_state(ResId, StaffIds, _), ResourceStates),
+            key_atom(ResId, ResAtom),
+            keys_atoms(StaffIds, StaffAtoms)
+        ),
+        Pairs0
+    ),
+    pairs_keys_atoms(Pairs0, Pairs),
     dict_pairs(ResToStaffDict, restaff, Pairs).
 
-% StaffState dict: staffId -> nextFree time
 init_staff_state(ResourceStates, StaffState) :-
-    findall(StaffId-0,
+    findall(StaffAtom-0,
         (
             member(resource_state(_ResId, StaffIds, _), ResourceStates),
-            member(StaffId, StaffIds)
+            member(StaffId, StaffIds),
+            key_atom(StaffId, StaffAtom)
         ),
-        Pairs0),
+        Pairs0
+    ),
     sort(Pairs0, Pairs),
     dict_pairs(StaffState, stafffree, Pairs).
 
 assign_by_chromosome([], _Pairs, _DockState, _ResToStaff, _StaffState, [], 0, []).
 assign_by_chromosome([Name | Rest], NameDockPairs, DockState0, ResToStaff, StaffState0, [A | As], TotalDelay, Warnings) :-
-    ( memberchk(Name-DockId, NameDockPairs) ->
-        true
-    ;   DockId = "UNKNOWN_DOCK"
-    ),
+    ( memberchk(Name-DockId, NameDockPairs) -> true ; DockId = "UNKNOWN_DOCK" ),
     ( DockId == "UNKNOWN_DOCK" ->
         A = _{ name: Name, eta: 0, tdep: 0, resourceId: "UNKNOWN", staffId: "UNKNOWN", start: 0, finish: 0, delay: 0 },
         assign_by_chromosome(Rest, NameDockPairs, DockState0, ResToStaff, StaffState0, As, TotalDelay, Warnings)
@@ -517,46 +522,76 @@ assign_by_chromosome([Name | Rest], NameDockPairs, DockState0, ResToStaff, Staff
         ( Warn1 == "" -> Warnings = WarnRest ; Warnings = [Warn1 | WarnRest] )
     ).
 
+% ------------------------------------------------------------
+% schedule_one reserves resource after staff shift
+% ------------------------------------------------------------
+
 schedule_one(Name, DockId, DockState0, ResToStaff, StaffState0, DockState1, StaffState1, Assignment, Delay, Warning) :-
     vessel(Name, Eta, TDep, TUnload, TLoad),
     Dur is TUnload + TLoad,
-
-    get_dict(DockId, DockState0, dock_state(Mode, ResIds, DockNextFree, ResFreeDict0)),
-
+    key_atom(DockId, DockKey),
+    get_dict(DockKey, DockState0, dock_state(Mode, ResIds, DockNextFree, ResFreeDict0)),
     ( ResIds == [] ->
-        % No resources for dock, cannot schedule properly
         Start is Eta,
         Finish is Start + Dur - 1,
-        Delay is max(0, (Finish + 1) - TDep),
+        Delay0 is max(0, (Finish + 1) - TDep),
         Assignment = _{
             name: Name, eta: Eta, tdep: TDep,
             resourceId: "NO_RESOURCE",
             staffId: "NO_STAFF",
             start: Start, finish: Finish,
-            delay: Delay
+            delay: Delay0
         },
+        Delay = Delay0,
         format(string(Warning), "Dock ~w has no resources, vessel ~w scheduled without crane", [DockId, Name]),
         DockState1 = DockState0,
         StaffState1 = StaffState0
     ;
-        pick_resource_and_time(Mode, ResIds, DockNextFree, ResFreeDict0, Eta, Dur, ResId, Start0, Finish0, ResFreeDict1, DockNextFree1),
-        pick_staff_for_resource(ResId, ResToStaff, StaffState0, Start0, Finish0, StaffId, StaffState1, StaffWarning),
+        pick_resource_and_time(Mode, ResIds, DockNextFree, ResFreeDict0, Eta, Dur, ResIdAtom0, Start0, Finish0, _ResFreeTmp, DockNextFreeTmp),
 
-        Delay is max(0, (Finish0 + 1) - TDep),
+        pick_staff_for_resource(ResIdAtom0, ResToStaff, StaffState0, Start0, Finish0, Start1, Finish1, StaffIdAtom, StaffState1, StaffWarning),
+
+        reserve_resource_at(Mode, ResIds, ResFreeDict0, Eta, Dur, Start1, ResIdAtom, ResFreeDict1),
+
+        ( Mode == single ->
+            DockNextFree1 is Finish1 + 1
+        ;   DockNextFree1 = DockNextFreeTmp
+        ),
+
+        Delay0 is max(0, (Finish1 + 1) - TDep),
         Assignment = _{
             name: Name, eta: Eta, tdep: TDep,
-            resourceId: ResId,
-            staffId: StaffId,
-            start: Start0, finish: Finish0,
-            delay: Delay
+            resourceId: ResIdAtom,
+            staffId: StaffIdAtom,
+            start: Start1, finish: Finish1,
+            delay: Delay0
         },
-
-        put_dict(DockId, DockState0, dock_state(Mode, ResIds, DockNextFree1, ResFreeDict1), DockState1),
-        ( StaffWarning == "" -> Warning = "" ; Warning = StaffWarning )
+        Delay = Delay0,
+        put_dict(DockKey, DockState0, dock_state(Mode, ResIds, DockNextFree1, ResFreeDict1), DockState1),
+        Warning = StaffWarning
     ).
 
-% single, use DockNextFree as single timeline, resource is first
-% multi, pick earliest free resource, and start at max(Eta, resourceFree)
+reserve_resource_at(single, ResIds, ResFreeDict0, _Eta, Dur, FinalStart, ResId, ResFreeDict1) :-
+    ResIds = [ResId | _],
+    Finish is FinalStart + Dur - 1,
+    NewFree is Finish + 1,
+    put_dict(ResId, ResFreeDict0, NewFree, ResFreeDict1).
+
+reserve_resource_at(multi, ResIds, ResFreeDict0, _Eta, Dur, FinalStart, ResId, ResFreeDict1) :-
+    findall(Free-Id,
+        ( member(Id, ResIds),
+          get_dict(Id, ResFreeDict0, Free)
+        ),
+        Pairs),
+    keysort(Pairs, Sorted),
+    ( member(FreeOk-ResId, Sorted), FreeOk =< FinalStart ->
+        true
+    ; Sorted = [_-ResId | _]
+    ),
+    Finish is FinalStart + Dur - 1,
+    NewFree is Finish + 1,
+    put_dict(ResId, ResFreeDict0, NewFree, ResFreeDict1).
+
 pick_resource_and_time(single, ResIds, DockNextFree, ResFreeDict0, Eta, Dur, ResId, Start, Finish, ResFreeDict1, DockNextFree1) :-
     ResIds = [ResId | _],
     Start is max(Eta, DockNextFree),
@@ -576,29 +611,26 @@ pick_resource_and_time(multi, ResIds, DockNextFree, ResFreeDict0, Eta, Dur, ResI
     NewFree is Finish + 1,
     put_dict(ResId, ResFreeDict0, NewFree, ResFreeDict1).
 
-pick_staff_for_resource(ResId, ResToStaff, StaffState0, Start0, Finish0, StaffIdOut, StaffState1, Warning) :-
-    ( get_dict(ResId, ResToStaff, StaffIds), StaffIds \= [] ->
-        % Choose staff with earliest availability, and enforce no overlap
+pick_staff_for_resource(ResIdAtom, ResToStaff, StaffState0, Start0, Finish0, StartOut, FinishOut, StaffIdOut, StaffState1, Warning) :-
+    ( get_dict(ResIdAtom, ResToStaff, StaffIds), StaffIds \= [] ->
         findall(Free-StaffId,
             ( member(StaffId, StaffIds),
               get_dict(StaffId, StaffState0, Free)
             ),
             Pairs0),
         keysort(Pairs0, [BestFree-StaffIdBest | _]),
-        Start is max(Start0, BestFree),
-        Shift is Start - Start0,
-        Finish is Finish0 + Shift,
-        put_dict(StaffIdBest, StaffState0, Finish + 1, StaffState1),
+        StartOut is max(Start0, BestFree),
+        Shift is StartOut - Start0,
+        FinishOut is Finish0 + Shift,
+        put_dict(StaffIdBest, StaffState0, FinishOut + 1, StaffState1),
         StaffIdOut = StaffIdBest,
         ( Shift =:= 0 ->
             Warning = ""
-        ;   format(string(Warning), "Staff ~w was not available at ~w, shifted vessel to ~w", [StaffIdBest, Start0, Start])
+        ;   format(string(Warning), "Staff ~w was not available at ~w, shifted vessel to ~w", [StaffIdBest, Start0, StartOut])
         )
-    ;   StaffIdOut = "NO_STAFF",
+    ;   StartOut = Start0,
+        FinishOut = Finish0,
+        StaffIdOut = "NO_STAFF",
         StaffState1 = StaffState0,
         Warning = ""
     ).
-
-% ------------------------------------------------
-% JSON helper for legacy sequence mode is above
-% ------------------------------------------------

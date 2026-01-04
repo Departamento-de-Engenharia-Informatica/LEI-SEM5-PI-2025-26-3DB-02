@@ -1,34 +1,37 @@
+// planning.dto.ts (relevant parts)
+
 export interface ScheduleDailyRequestDto {
-  date: string; // Formato ISO string (ex: '2025-02-14')
+  date: string;
 }
 
 export interface ScheduleDailyGeneticRequestDto {
-  date: string;            // ISO date string
-  populationSize: number; // GA population size
-  generations: number;    // Number of generations
-  mutationRate: number;   // Mutation rate between 0 and 1
-  maxTimeSeconds: number; // Time budget for the GA execution
+  date: string;
+  populationSize?: number;
+  generations?: number;
+  mutationRate?: number;
+  maxTimeSeconds?: number;
+  mode?: 'single' | 'multi';
 }
 
 export interface DailyPlanDto {
-  date: string;   // Formato ISO string (ex: '2025-02-14')
-  totalDelayMinutes: number;   // Total de minutos de atraso
-  scheduledVessels: number;   // Número de navios agendados
-  assignments?: ScheduledAssignmentDto[] | null;  // Atribuições agendadas para os navios
-  warnings?: string[] | null;  // Avisos gerados pelo algoritmo
+  date: string;
+  totalDelayMinutes: number;
+  scheduledVessels: number;
+  assignments?: ScheduledAssignmentDto[] | null;
+  warnings?: string[] | null;
 }
 
 export interface ScheduledAssignmentDto {
-  vesselId: string | null;
+  vesselId: string;
   dockId?: string | null;
   craneId?: string | null;
   storageId?: string | null;
   staffIds?: string[] | null;
-  startHour: number;            // Hora de início do descarregamento
-  endHour: number;              // Hora de término do carregamento
-  arrivalHour: number;          // Hora estimada de chegada (ETA)
-  desiredDepartureHour: number; // Hora desejada de partida
-  delayMinutes: number;         // Atraso em minutos
+  startHour: number;
+  endHour: number;
+  arrivalHour: number;
+  desiredDepartureHour: number;
+  delayMinutes: number;
 }
 
 export interface PerformanceReportDto {
@@ -51,3 +54,4 @@ export interface RebalanceResultDto {
   rebalance_actions: string[];
   proposed_assignments: ProposedAssignmentDto[];
 }
+

@@ -114,7 +114,7 @@ namespace APBA_PlanningAPI.Controllers
         }
         
         /// <summary>
-        /// Dedicated genetic endpoint, unchanged behavior.
+        /// Dedicated genetic endpoint.
         /// Still enforces: today or future dates only.
         /// </summary>
         [HttpPost("dailyGenetic")]
