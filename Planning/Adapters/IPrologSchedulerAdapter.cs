@@ -55,7 +55,13 @@ namespace APBA_PlanningAPI.Adapters
         /// - A list of <see cref="PrologSequenceItem"/> representing the evolved vessel sequence.
         /// - An integer representing the total computed delay in hours.
         /// </returns>
-        Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(DateOnly date);
+        Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(DateOnly date,
+            int? populationSize = null,
+            int? generations = null,
+            double? mutationRate = null,
+            int? maxTimeSeconds = null,
+            string? mode = null
+        );
 
         /// <summary>
         /// Executes the Prolog rebalancing engine (US 4.3.3) to optimize vessel-to-dock distribution.

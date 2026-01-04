@@ -121,17 +121,23 @@ namespace APBA_PlanningAPI.Controllers
         [Authorize(Roles = nameof(Role.LogisticsOperator))]
         [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<DailyPlanDto>> ComputeDailyGenetic([FromBody] ScheduleDailyRequestDto request)
+        public async Task<ActionResult<DailyPlanDto>> ComputeDailyGenetic([FromBody] ScheduleDailyGeneticRequestDto request)
         {
-            if (!ModelState.IsValid)
-                return ValidationProblem(ModelState);
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+            if (IsPastDayUtc(request.Date)) return RejectPastDay(request.Date);
 
-            if (IsPastDayUtc(request.Date))
-                return RejectPastDay(request.Date);
+            var result = await _scheduling.ComputeDailyGeneticAsync(
+                request.Date,
+                request.PopulationSize,
+                request.Generations,
+                request.MutationRate,
+                request.MaxTimeSeconds,
+                request.Mode
+            );
 
-            var result = await _scheduling.ComputeDailyGeneticAsync(request.Date);
             return Ok(result);
         }
+
 
         /// <summary>
         /// Retrieves a dock rebalancing proposal for the specified date.

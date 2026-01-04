@@ -99,20 +99,52 @@ namespace APBA_PlanningAPI.Adapters
         /// Executes the Genetic Algorithm (GA) scheduler via Prolog.
         /// </summary>
         public async Task<(IReadOnlyList<PrologSequenceItem> sequence, int totalDelayHours)> RunGeneticAsync(
-            DateOnly date)
+            DateOnly date,
+            int? populationSize = null,
+            int? generations = null,
+            double? mutationRate = null,
+            int? maxTimeSeconds = null,
+            string? mode = null
+        )
         {
             const string algorithm = "schedule_ga_on";
             var dateStr = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var goalWithDate = $"{algorithm}('{dateStr}')";
 
-            var (stdout, stderr, exitCode) = await RunPrologAsync(goalWithDate).ConfigureAwait(false);
+            // Every field besides date is optional, send 0 for "use default"
+            var popArg = populationSize ?? 0;
+            var genArg = generations ?? 0;
+
+            // Prolog expects numbers, keep invariant culture, and use 0 for default
+            var mutArg = mutationRate.HasValue
+                ? mutationRate.Value.ToString("0.################", CultureInfo.InvariantCulture)
+                : "0";
+
+            var maxTimeArg = maxTimeSeconds ?? 0;
+
+            // Mode is optional, default to multi if not provided
+            var modeArg = string.IsNullOrWhiteSpace(mode) ? "multi" : mode.Trim().ToLowerInvariant();
+
+            // Build Prolog goal: schedule_ga_on('YYYY-MM-DD',Pop,Gens,Mut,MaxTime,Mode)
+            // Mode is an atom, so quote it
+            var goalWithArgs = $"{algorithm}('{dateStr}',{popArg},{genArg},{mutArg},{maxTimeArg},'{EscapePrologAtom(modeArg)}')";
+
+            var (stdout, stderr, exitCode) = await RunPrologAsync(goalWithArgs).ConfigureAwait(false);
 
             if (exitCode != 0)
                 throw BuildPrologFailure(exitCode, stdout, stderr);
 
             var result = DeserializeFirstJson<PrologResult>(stdout, stderr);
+
+            // Keep your existing mapping for now
             return MapSingleResource(result);
         }
+
+        // Escapes single quotes for Prolog atoms inside single quotes
+        private static string EscapePrologAtom(string value)
+        {
+            return value.Replace("'", "''");
+        }
+
 
         /// <summary>
         /// Executes the high-complexity "Multiple Resources" algorithm which includes 

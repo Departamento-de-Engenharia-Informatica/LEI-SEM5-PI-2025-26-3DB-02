@@ -2,6 +2,14 @@ export interface ScheduleDailyRequestDto {
   date: string; // Formato ISO string (ex: '2025-02-14')
 }
 
+export interface ScheduleDailyGeneticRequestDto {
+  date: string;            // ISO date string
+  populationSize: number; // GA population size
+  generations: number;    // Number of generations
+  mutationRate: number;   // Mutation rate between 0 and 1
+  maxTimeSeconds: number; // Time budget for the GA execution
+}
+
 export interface DailyPlanDto {
   date: string;   // Formato ISO string (ex: '2025-02-14')
   totalDelayMinutes: number;   // Total de minutos de atraso

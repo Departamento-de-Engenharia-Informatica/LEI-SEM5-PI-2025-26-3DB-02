@@ -60,7 +60,13 @@ namespace APBA_PlanningAPI.Services
         /// </remarks>
         /// <param name="date">The target date for which the genetic schedule should be computed.</param>
         /// <returns>A <see cref="DailyPlanDto"/> representing the computed genetic schedule.</returns>
-        Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date);
+        Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date,
+            int? populationSize = null,
+            int? generations = null,
+            double? mutationRate = null,
+            int? maxTimeSeconds = null,
+            string? mode = null
+        );
 
         /// <summary>
         /// Computes a dock rebalancing proposal to optimize vessel distribution across active berths (US 4.3.3).

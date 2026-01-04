@@ -627,18 +627,36 @@ namespace APBA_PlanningAPI.Services
         /// which uses a GA over permutations of vessel visits, with the same data
         /// model and delay metric as the brute force and heuristic algorithms.
         /// </remarks>
-        public async Task<DailyPlanDto> ComputeDailyGeneticAsync(DateOnly date)
+       public async Task<DailyPlanDto> ComputeDailyGeneticAsync(
+            DateOnly date,
+            int? populationSize = null,
+            int? generations = null,
+            double? mutationRate = null,
+            int? maxTimeSeconds = null,
+            string? mode = null
+        )
         {
-            var (seq, _) = await _prolog.RunGeneticAsync(date).ConfigureAwait(false);
+            var (seq, meta) = await _prolog.RunGeneticAsync(
+                date,
+                populationSize,
+                generations,
+                mutationRate,
+                maxTimeSeconds,
+                mode
+            ).ConfigureAwait(false);
+
             var allVessels = await _vesselRepo.GetAllAsync();
             var allVisits = await _vesselVisitRepo.GetAllAsync();
+
             var assignments = new List<ScheduledAssignmentDto>();
             var warnings = new List<string>();
 
             if (seq.Count == 0)
                 warnings.Add($"No vessel visits scheduled on or after {date:yyyy-MM-dd}.");
 
-            warnings.Add("Algorithm used: Genetic Algorithm based scheduler");
+            var modeUsed = string.IsNullOrWhiteSpace(mode) ? "default" : mode.Trim();
+            warnings.Add("Algorithm used: Genetic Algorithm (GA) based scheduler");
+            warnings.Add($"GA Params: population={(populationSize?.ToString() ?? "default")}, generations={(generations?.ToString() ?? "default")}, mutationRate={(mutationRate?.ToString() ?? "default")}, maxTimeSeconds={(maxTimeSeconds?.ToString() ?? "default")}, mode={modeUsed}");
 
             foreach (var s in seq)
             {
@@ -670,6 +688,7 @@ namespace APBA_PlanningAPI.Services
 
                 var crane = dock.Resources.FirstOrDefault(r =>
                     r.ResourceType is ResourceType.STS_Crane or ResourceType.Yard_Crane);
+
                 if (crane == null)
                 {
                     warnings.Add($"No suitable crane found for Dock {dock.Id}.");
@@ -710,6 +729,7 @@ namespace APBA_PlanningAPI.Services
                 Warnings = warnings.ToArray()
             };
         }
+
 
         /// <summary>
         /// Ensures that the dock contains the required resource.

@@ -581,25 +581,87 @@ schedule_on(DateAtom) :-
     nl.
 
 /* ------------------------------------------------------------------
-   Genetic Algorithm entry point - schedule_ga_on/1
+   Genetic Algorithm entry points
    ------------------------------------------------------------------ */
+
+% Backwards compatible, defaults and multi-crane by default
 schedule_ga_on(DateAtom) :-
+    schedule_ga_on(DateAtom, 0, 0, 0, 0, multi).
+
+% Matches your current C# call pattern: schedule_ga_on(Date,0,0,0,0)
+% Default mode is multi
+schedule_ga_on(DateAtom, PopSize, Gens, MutRate, MaxTime) :-
+    schedule_ga_on(DateAtom, PopSize, Gens, MutRate, MaxTime, multi).
+
+% Full control, including mode: single or multi
+schedule_ga_on(DateAtom, PopSize, Gens, MutRate, MaxTime, Mode) :-
     config:base_url(Base),
     config:default_auth(Auth),
 
-    % fetch and filter visits by date
     vesselvisitcontroller:get_all_vessel_visits(Base, Auth, RawVisits),
-    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V),
-            RawVisits,
-            Filtered),
+    include({DateAtom}/[V]>>visit_on_or_after_date(DateAtom, V), RawVisits, Filtered),
 
-    % normalize with vessel names
+    operationalstaffcontroller:get_all_staffs(Base, Auth, RawStaffRaw),
+    operationalstaffcontroller:json_term_to_dict(RawStaffRaw, AllStaff),
+
+    findall(DockId,
+            ( member(V, Filtered),
+              get_dict(assignedDockId, V, DockId)
+            ),
+            DockIdsAll),
+    sort(DockIdsAll, UniqueDockIds),
+
+    print_docks_and_collect_resource_states(
+        Base, Auth, AllStaff, UniqueDockIds, ResourceStates
+    ),
+
     vesselcontroller:get_all_vessels(Base, Auth, RawVessels),
     vesselcontroller:project_vessels_index(RawVessels, NameIdx),
     vesselvisitcontroller:normalize_visits_for_algo(Filtered, NameIdx, Norm),
 
-    % run GA using the generic printer
-    algorithms_heuristics:print_schedule(algorithms_ga:compute_schedule_ga, Norm).
+    build_name_to_dock_pairs(Filtered, Norm, NameDockPairs),
+    build_dock_to_resources_index(DocksMapping),
+
+    % Build Params dict, zeros mean default
+    UserParams0 = _{},
+    ( PopSize =:= 0 -> UserParams1 = UserParams0 ; put_dict(population_size, UserParams0, PopSize, UserParams1) ),
+    ( Gens    =:= 0 -> UserParams2 = UserParams1 ; put_dict(generations,     UserParams1, Gens,    UserParams2) ),
+    ( MutRate =:= 0 -> UserParams3 = UserParams2 ; put_dict(mutation_rate,   UserParams2, MutRate, UserParams3) ),
+    ( MaxTime =:= 0 -> UserParams  = UserParams3 ; put_dict(max_time,        UserParams3, MaxTime, UserParams) ),
+
+    algorithms_ga:compute_schedule_ga_with_resources(
+        Norm,
+        ResourceStates,
+        DocksMapping,
+        NameDockPairs,
+        Mode,
+        UserParams,
+        Schedule,
+        TotalDelay,
+        WarningsGA
+    ),
+
+    storageareacontroller:get_all_storage_areas(Base, Auth, RawStorageAreas),
+    assignments_to_json(
+        Schedule,
+        NameDockPairs,
+        _{},              % staff names are handled in assignments_to_json via StaffNameIdx, keep your current if needed
+        RawStorageAreas,
+        AssignmentsJson
+    ),
+
+    length(Schedule, Count),
+
+    Result = _{
+        date: DateAtom,
+        totalDelayMinutes: TotalDelay,
+        scheduledVessels: Count,
+        assignments: AssignmentsJson,
+        warnings: WarningsGA
+    },
+
+    json_write(current_output, Result, [width(100)]),
+    nl.
 
 /**
  * rebalance_docks_on(+DateInput)
